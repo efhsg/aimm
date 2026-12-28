@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { Jaar, Uitkomst, Winstbrug as Verschillen, Winstbrugpost, Winstbrugpunt } from "./model";
-import { MIN, bedragNotatie, groot, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
+import { MIN, afrondingsverschil, bedragNotatie, groot, jarenreeks, klein, kort, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
 import { useBreedte } from "./grafieken";
 import { Herkomst, vind } from "./herkomst";
 import { Bespreek } from "../dialoog/kaarten";
@@ -89,6 +89,7 @@ function Boekjaar({ rij }: { rij: Brugjaar }) {
   if (w.overig.bedrag == null) return <p aria-live="polite"><strong>{jaar} is open.</strong> {w.per_100.reden}</p>;
   const munt = w.resultaat.valuta;
   const getoond = POSTEN.filter(([veld]) => w[veld].bedrag != null);
+  const afronding = afrondingsverschil(kort(w.groepswinst.bedrag), ["resultaat" as const, ...BIJDRAGEN].map(veld => kort(w[veld].bedrag)));
   return <>
     <p aria-live="polite" className={styles.kern}>{w.per_100.verlies
       ? <><strong>Verlies in {jaar}.</strong> Het bedrijfsresultaat of de groepswinst is niet positief. Daarom is er geen stroom en geen getal per 100.</>
@@ -97,6 +98,7 @@ function Boekjaar({ rij }: { rij: Brugjaar }) {
       ? <ul>{getoond.map(([veld]) => <li key={veld} {...beeld(naamVan(veld, w[veld]), jaar)}>{naamVan(veld, w[veld])}: <strong>{
         bedragtekst(veld, w[veld], miljoen)} miljoen {munt}</strong>, {status(veld, w[veld])}</li>)}</ul>
       : <Stroom rij={rij}/>}
+    {afronding > 0 && <p>Door afronding sluiten de getallen niet precies aan: het verschil is {(afronding / 10).toLocaleString("nl-NL")} miljoen {munt}.</p>}
     <p className={styles.noot}>{!w.per_100.verlies && <>Miljoen {munt}. De breedte volgt het bedrag; gearceerd gaat eraf. Elk jaar heeft
       zijn eigen schaal. {w.resultaat.status === "afgeleid" && "Het bedrijfsresultaat en het getal per 100 zijn afgeleid volgens AIMM. "}
       Overig is de berekende rest{w.rente.status === "opgeteld" && `, ${klein(naamVan("rente", w.rente))} een optelsom van gerapporteerde posten`}. </>}
@@ -122,12 +124,14 @@ function kant(velden: Winstbrugpost[], dikte: (veld: Winstbrugpost) => number, b
 }
 
 /** Links komt binnen, rechts gaat eruit. Bedrijfsresultaat en groepswinst lopen bovenaan op één lijn door; in de stam is de som van
-    links gelijk aan die van rechts. */
+    links gelijk aan die van rechts. Een vastgesteld bedrag van nul staat zonder band aan de gewone kant van zijn post. */
 function Stroom({ rij: { jaar, winstbrug: w } }: { rij: Brugjaar }) {
   const [ref, breedte] = useBreedte<HTMLDivElement>(480, 60);
   const arcering = useId();
   const waarde = (veld: Winstbrugpost) => Number(w[veld].bedrag ?? 0);
-  const erbij = BIJDRAGEN.filter(veld => waarde(veld) > 0), eraf = BIJDRAGEN.filter(veld => waarde(veld) < 0);
+  const bekend = BIJDRAGEN.filter(veld => w[veld].bedrag != null);
+  const gaatEraf = (veld: Winstbrugpost) => waarde(veld) < 0 || waarde(veld) === 0 && (veld === "belasting" || veld === "rente");
+  const erbij = bekend.filter(veld => !gaatEraf(veld)), eraf = bekend.filter(gaatEraf);
   const totaal = ["resultaat" as const, ...erbij].reduce((som, veld) => som + waarde(veld), 0);
   const dikte = (veld: Winstbrugpost) => Math.abs(waarde(veld)) / totaal * HOOGTE;
   const boven = Math.max(0, LABEL - Math.min(dikte("resultaat"), dikte("groepswinst"))) / 2;
@@ -136,6 +140,7 @@ function Stroom({ rij: { jaar, winstbrug: w } }: { rij: Brugjaar }) {
   const [van, tot] = [breedte * 0.4, breedte * 0.6];
   /** Een band van het label naar de stam. Een klein bedrag blijft als streep zichtbaar. */
   const baan = (b: Band, x: number, stam: number) => {
+    if (!b.dikte) return undefined;
     const m = (x + stam) / 2, d = Math.max(b.dikte, 1.5);
     return `M${x},${b.y}C${m},${b.y} ${m},${b.stam} ${stam},${b.stam}V${b.stam + d}C${m},${b.stam + d} ${m},${b.y + d} ${x},${b.y + d}Z`;
   };
