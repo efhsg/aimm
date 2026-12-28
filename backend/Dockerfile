@@ -19,7 +19,8 @@ WORKDIR /app
 # Ook afzonderlijke Python-interpreters moeten de lokale AIMM-modules vinden.
 ENV PYTHONPATH=/app
 COPY --chown=aimm pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project
+# De pakketten zijn bij het bouwen al vertaald; anders doet elke wegwerpcontainer van een controle dat opnieuw.
+RUN uv sync --frozen --no-install-project --compile-bytecode
 # Het koppelpunt voor de tijdelijke opslag van een testomgeving; op main blijft het leeg en ongebruikt.
 RUN mkdir /app/eigen
 COPY --chown=aimm . .

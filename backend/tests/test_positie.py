@@ -2,8 +2,8 @@
 
 from copy import deepcopy
 
-from test_prijsgrenzen import GEEN_CONVENANT, _kies, _krediet
-from test_waardering import BASIS, INVOER
+from test_prijsgrenzen import GEEN_CONVENANT, INVOER, _kies, _krediet
+from test_waardering import BASIS
 
 from aimm.analyse import PADEN, positie, prijsgrenzen, waardeer
 
