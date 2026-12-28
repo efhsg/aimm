@@ -159,7 +159,8 @@
   overflow-wrap: anywhere;
 }
 
-/* De lijst. Koers, rendement, boekjaren, beslissing en ⋮ krijgen wat zij nodig hebben; naam en industrie delen de rest. */
+/* De lijst. Rendement, koers / winst, hun boekjaren, beslissing en ⋮ krijgen wat hun langste tekst nodig heeft, samen 623 px;
+   naam en industrie delen de rest. Zo past ook de langste industrie op 1280 px naast een schuifbalk. */
 .lijst {
   margin-bottom: var(--s3);
   overflow: hidden;
@@ -174,12 +175,13 @@
   border-collapse: collapse;
 }
 
-.lijst col:nth-child(1) { width: min(272px, 50vw - 356px); }
-.lijst col:nth-child(3) { width: 116px; }
-.lijst col:nth-child(4) { width: 73px; }
-.lijst col:nth-child(5) { width: 204px; }
-.lijst col:nth-child(6) { width: 204px; }
-.lijst col:nth-child(7) { width: 46px; }
+.lijst col:nth-child(1) { width: min(295px, 50vw - 337px); }
+.lijst col:nth-child(3) { width: 77px; }
+.lijst col:nth-child(4) { width: 147px; }
+.lijst col:nth-child(5) { width: 75px; }
+.lijst col:nth-child(6) { width: 69px; }
+.lijst col:nth-child(7) { width: 209px; }
+.lijst col:nth-child(8) { width: 46px; }
 
 .lijst :is(th, td) {
   padding: 11px var(--s2) 12px;
@@ -279,7 +281,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Neemt geen ruimte, zodat de cijfers van alle rijen recht onder elkaar staan. */
+.ster {
+  position: absolute;
+}
+
 .getal strong {
+  white-space: nowrap;
   font-size: var(--fs-4);
   line-height: 1;
   font-weight: 600;
@@ -516,6 +524,7 @@
   box-shadow: 0 4px 16px var(--backdrop);
   font-weight: 400;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .menu dl {

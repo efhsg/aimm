@@ -3,7 +3,7 @@ import { useBreedte } from "./verdienkracht/grafieken";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
-import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
+import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
 import { Bespreek } from "./dialoog/kaarten";
 import { AlleenScherm, AlleenTekst } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
@@ -66,7 +66,7 @@ export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas
       {r.waarde == null && r.reden && <>{r.reden}<br/></>}
       {[r.waarde == null ? bedragen : percentages, tegenKas].filter(Boolean).join(" · ")}</>}
     status={[
-      r.waarde != null && r.terugval && `Berekend op ${dag(r.datum!)}; voor ${dag(koersdag!)} ontbreekt nog de wisselkoers`,
+      r.waarde != null && r.terugval && terugvalzin(r.datum!, koersdag!),
       r.geschat && `≈: ${r.geschat}`,
       ...deelredenen(j),
       ...tegenKas ? [geschat(maat?.markeringen) && "≈ van de kas: geschat", afleiding(maat?.markeringen), ...voorbehoud(maat, j.kas.valuta),

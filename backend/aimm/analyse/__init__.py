@@ -1,7 +1,7 @@
 """Verdienkracht volgens het opgeslagen model, de prijs van een notering (`prijs`), de economische waarde bij aannames van
 de belegger (`waardeer`, met `waarderingsbasis` als grondslag) , de prijsgrenzen bij diens eigen keuzes (`prijsgrenzen`),
 de grootte van een belang op het gekozen stresspad (`positie`) de stand van een vastgelegd besluit (`beslissing`)
-en de ene indicator voor de lijst met aandelen (`kwaliteit`)."""
+en per aandeel in de lijst de ene indicator voor kwaliteit (`kwaliteit`) en die voor prijs (`prijsindicator`)."""
 
 from decimal import Decimal
 
@@ -112,6 +112,16 @@ def kwaliteit(analyse: dict | None) -> dict | None:
     return {"naam": naam, "afkorting": afkorting, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
             "jaar": jaar, **{k: laatste[k] for k in ("waarde", "reden") if k in laatste}, **(gemiddelde(bekend) if bekend else {}),
             "voorbehoud": _voorbehouden(analyse.get("waarschuwing"), {jaar: punten[jaar] for jaar in bekend})}
+
+
+def prijsindicator(uitkomst: dict | None) -> dict | None:
+    """De ene indicator voor prijs in Mijn aandelen: koers / winst op de winst van het laatste boekjaar zoals Prijs haar geeft, met haar koersdag of
+    de reden waarom zij openblijft, en als Prijs die heeft ook koers / winst op de gemiddelde winst. None zonder opgeslagen uitkomst."""
+    if not uitkomst:
+        return None
+    verhouding, gemiddeld = uitkomst["koers_winst"], uitkomst.get("gemiddelde_winst") or {}
+    return {"jaar": uitkomst["winst"].get("boekjaar"), **{k: verhouding[k] for k in ("waarde", "reden", "niet_zinvol", "datum", "terugval") if k in verhouding},
+            **({"gemiddeld": {k: gemiddeld[k] for k in ("basisjaar", "mee", "koers_winst")}} if "waarde" in gemiddeld.get("koers_winst", {}) else {})}
 
 
 def _voorbehouden(waarschuwing, punten):

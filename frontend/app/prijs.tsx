@@ -17,7 +17,7 @@ import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
-import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt } from "./verdienkracht/notatie";
+import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import { Waarderingskaart } from "./waardering";
 import { Positiekaart } from "./waardering/positie";
@@ -311,7 +311,7 @@ function kasrendement(k: Prijsanalyse["kasrendement"], koersdag?: string): Tegel
       ? `${gem.kasmaat?.grens ? `${groot(gem.kasmaat.grens)} ` : ""}${circa(gem.kasmaat?.markeringen)}${punt(gem.waarde!)}% met de gemiddelde kas over ${jarenreeks(gem.jaren!)}`
       : gem?.reden,
     status: k.waarde == null ? [] : [
-      k.terugval && `Berekend op ${dag(k.datum!)}; voor ${dag(koersdag!)} ontbreekt nog de wisselkoers`,
+      k.terugval && terugvalzin(k.datum!, koersdag!),
       geschat(markeringen) && "≈: geschat", afleiding(markeringen), betalingen, ...overig, k.grens_reden && klein(k.grens_reden)] };
 }
 

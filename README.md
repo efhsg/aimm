@@ -115,8 +115,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   blijft staan. Zo'n identificatie wijzigt geen registratie, overgang of gekozen levering. Zij groeit na een geslaagde opvraag uit tot de volledige levering.
   Ook het bewijs van leveringen die alleen in het register staan, telt mee. Voor het aandeel zelf volstaat het exacte ISIN in
   het EODHD-bestand, los van andere registers. Een indeling telt alleen zolang dat bestand in de broncache te lezen is.
-  Koers, rendement en beslissing komen per notering uit `GET /api/v1/aandelen/standen`, dat alleen opgeslagen uitkomsten leest. Elk veld faalt op zichzelf.
-  [Analyse](backend/aimm/analyse/__init__.py) kiest met `kwaliteit` het rendement van het laatste boekjaar en zijn voorbehouden, zonder terugval naar een eerder jaar.
+  Koers, koers / winst, rendement en beslissing komen per notering uit `GET /api/v1/aandelen/standen`, dat alleen opgeslagen uitkomsten leest. Elk veld faalt op zichzelf.
+  [Analyse](backend/aimm/analyse/__init__.py) kiest met `kwaliteit` het rendement van het laatste boekjaar en zijn voorbehouden, zonder terugval naar een eerder jaar, en met `prijsindicator` koers / winst uit de uitkomst van Prijs. Zolang de bronnen na de koers nog binnenkomen, staat een notering op `aanvullen` en leest het scherm de standen opnieuw.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.

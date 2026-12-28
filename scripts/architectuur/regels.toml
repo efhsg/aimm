@@ -30,6 +30,15 @@ verwijzingen = ["aimm-cache", "selecties/"]
 functie = "aimm.bronlevering.lever"
 ingangen = ["aimm.ophalen.haal_jaarcijfers", "aimm.ophalen.haal_aanvulling"]
 
+[sql]
+# A1: alleen Opslag voert SQL uit. Een andere module staat hier alleen met de tabellen die zij zelf beheert.
+# Zij noemt geen tabel van Opslag en schrijft haar SQL als letterlijke tekst.
+# Bekende afwijking: de applicatie beheert `opvragen`. Zie docs/roadmap.md, Architectuur: bekende afwijkingen.
+eigen_tabellen = { "aimm.app" = ["opvragen"] }
+# A1: Opslag bewaart de uitkomst van een andere module als geheel en leest er in SQL geen velden uit.
+# Bekende afwijkingen uit dezelfde lijst: alleen in deze functies staat nog een JSON-pad.
+bekende_velden = ["Prijzen.koers", "Waarderingen.lijst"]
+
 [rollen]
 # De enige mappen met een eigen rol. Een map die nog niet bestaat, levert niets op.
 strategieen = "strategieen"          # A2: elke map met deze naam onder de modellenmodules

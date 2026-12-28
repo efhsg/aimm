@@ -123,7 +123,11 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
   het veld welk aandeel Enter opent.
 - **Geen treffer** is een kaart met één zin en twee knoppen: de term wissen en hem zoeken om toe te voegen. Past de term alleen buiten de gekozen sector, dan zoekt een knop in alle sectoren.
 - **Lijst.** Eén regel van 44 px per aandeel. Naam en industrie breken in hun cel; een signaal staat onder de naam. Een lichte pijl ↕ in de kop betekent sorteerbaar, een donkere pijl
-  is de richting van nu. Koers is niet sorteerbaar. Bij sorteren op rendement staat elke andere maat onder haar eigen tussenkop, daarna wat nog niet is gelezen en als laatste “Zonder rendement”.
+  is de richting van nu. De koers staat niet in de lijst. Bij sorteren op rendement staat elke andere maat onder haar eigen tussenkop, daarna wat nog niet is gelezen en als laatste “Zonder rendement”.
+- **Koers / winst** staat in de lijst naast het rendement, in hetzelfde gewicht, met één decimaal en het boekjaar van de winst ernaast. Het is het getal van Prijs op de laatste jaarwinst.
+  Zonder getal staat er één tekst in `--text-2`: “bezig met bijwerken” zolang de uitkomst nog wordt aangevuld, daarna “nog geen koers”, “niet zinvol” of “staat niet vast”, met de reden
+  achter ⋮. Sorteren begint laag; wat geen getal heeft, staat altijd onderaan. Kleur of rangorde zegt niets over goedkoop of duur. De telefoonweergave en Per sector tonen haar niet; stond de
+  volgorde erop, dan staat de telefoonweergave op naam.
 - **Beslissing in de lijst** is de keuze met haar stand in een paar woorden; zonder nieuw jaarverslag alleen de keuze.
 - **Telefoonweergave** geldt onder 1000 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij. Keuzelijst en sortering staan achter
   “Filter en sorteer”; de regel eronder zegt wat geldt.
@@ -133,9 +137,9 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
 
 - **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers, met rechts de boekjaren; passen die er niet naast, dan staan zij op een eigen regel. Alleen de beslissing heeft een eigen link.
 - **Rendement** is het gemiddelde van de bekende jaren in de laatste vijf boekjaren volgens het eigen model, zonder kleur, score of rangorde. Boven elk blok staat
-  “Gem. rendement”. Eronder staan de boekjaren waarop het rust: “2021–2025”, “2021–2022 en 2024” of “alleen 2025”. “met voorbehoud” staat er in `--warn` naast als een reden
-  geldt voor een meegeteld jaar, voor een overgang tussen twee meegetelde jaren of voor de hele analyse. Zonder bekend jaar staat er een streep, met eronder kort waarom:
-  “2025 · staat niet vast” of “geen jaarcijfers”. De voetregel noemt de maten.
+  “Gem. rendement”. Eronder staan de boekjaren waarop het rust: “2021–2025”, “2021–2022 en 2024” of “alleen 2025”. Het percentage staat in `--warn` met een sterretje erachter als een reden
+  geldt voor een meegeteld jaar, voor een overgang tussen twee meegetelde jaren of voor de hele analyse. Het sterretje hangt buiten de uitlijning van de cijfers; een schermlezer leest “met voorbehoud”. Zonder bekend jaar staat er een streep, met eronder kort waarom:
+  “2025 · staat niet vast” of “geen jaarcijfers”. De voetregel noemt de maten, legt een zichtbaar sterretje uit en in de lijst ook koers / winst.
 - **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
 - **Koersen bijwerken** begint vanzelf bij het openen en na een andere beursnotering ([koersen.ts](../../frontend/app/koersen.ts)). De opgeslagen koers staat er meteen en
   verandert ter plaatse, zonder dat een rij of vlak verspringt. De **koersregel** staat boven de voetregel, in dezelfde stijl: de dagen van de slotkoersen en het oudste ophaalmoment van de getoonde aandelen,
@@ -144,6 +148,7 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
 - **Derde regel** alleen als iets aandacht vraagt: ophalen, een koers die niet is bijgewerkt, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
 - **Beslissing** staat er alleen als zij er is. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
 - **Details en beheer** staan bij elk aandeel achter de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)), rechts in het vlak en altijd zichtbaar: ISIN, beurs, valuta, industrie,
+  de slotkoers met haar dag, koers / winst op de laatste en de gemiddelde winst,
   het gemiddelde naast het laatste boekjaar, redenen voluit met hun jaren, notering wijzigen en verwijderen. Een verwijzing erheen luidt “zie details”. Het vlak opent boven de knop als het eronder niet past.
 - **Herkomst per aandeel** staat onderaan ingeklapt: sector, industrie, ophaaldatum en koersdatum. Op de telefoon staan die onder elkaar.
 

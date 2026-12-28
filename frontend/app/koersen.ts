@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { standVan, type Koers, type Standen } from "./aandelenstand";
+import { standVan, type Koers, type Koerswinst, type Standen } from "./aandelenstand";
 import { vergelijkNaam, type Aandeel } from "./overzicht";
 import { haal } from "./toegang";
 
 /** Het bijwerken van één notering. `koers` ontbreekt zolang de server geen nieuwe stand gaf. */
-type Taak = { id: number; code: string; /** Telt mee in de voortgang. */ opvraag: boolean; /** Bij het begin was er nog geen koers. */ zonder: boolean; klaar?: true; koers?: Koers | null; fout?: string };
+type Taak = { id: number; code: string; /** Telt mee in de voortgang. */ opvraag: boolean; /** Bij het begin was er nog geen koers. */ zonder: boolean; /** Wanneer het antwoord er was, op de klok van `Gelezen`. */ klaar?: number;
+  koers?: Koers | null; prijs?: Koerswinst | null; fout?: string };
+/** De opgeslagen standen, wanneer zij zijn opgevraagd en bij welke lezing van de lijst. */
+export type Gelezen = { standen: Standen; op: number; bij: number };
 type Ronde = { taken: Map<number, Taak>; rij: Taak[]; lopers: number; stop: AbortController };
 
 /** Zoveel aandelen vragen tegelijk om hun koers. */
 const TEGELIJK = 3;
 
-async function werkBij({ id, code }: Taak, stop: AbortSignal): Promise<Pick<Taak, "koers" | "fout">> {
+async function werkBij({ id, code }: Taak, stop: AbortSignal): Promise<Pick<Taak, "koers" | "prijs" | "fout">> {
   try {
     const antwoord = await haal(`/api/v1/aandelen/${id}/koers?${new URLSearchParams({ code })}`,
       { method: "POST", signal: AbortSignal.any([stop, AbortSignal.timeout(60000)]) });
     if (antwoord.ok) {
-      const { koers, fout } = await antwoord.json();
-      return { koers, fout: fout ?? undefined };
+      const { koers, prijs, fout } = await antwoord.json();
+      return { koers, prijs, fout: fout ?? undefined };
     }
     const detail = await antwoord.json().then(data => data.detail, () => undefined);
     return { fout: typeof detail === "string" ? detail : "De server gaf een fout." };
@@ -25,9 +28,10 @@ async function werkBij({ id, code }: Taak, stop: AbortSignal): Promise<Pick<Taak
   }
 }
 
-/** De opgeslagen standen, met per aandeel de koers die na het openen van Mijn aandelen of na een andere notering is bijgewerkt.
-    De server beslist per notering of een opvraag nodig is; de browser vraagt elke notering één keer. */
-export function useKoersen(lijst: Aandeel[] | undefined, opgeslagen: Standen | undefined, open: boolean): Standen | undefined {
+/** De opgeslagen standen, met per aandeel de koers en koers / winst die na het openen van Mijn aandelen of na een andere notering zijn
+    bijgewerkt, tot de standen opnieuw zijn gelezen. De server beslist per notering of een opvraag nodig is; de browser vraagt elke notering
+    één keer, en nog eens als haar uitkomst daarna niet meer past, zoals bij nieuwe jaarcijfers. */
+export function useKoersen(lijst: Aandeel[] | undefined, gelezen: Gelezen | undefined, open: boolean): Standen | undefined {
   const [taken, toon] = useState<Ronde["taken"]>(new Map());
   const ronde = useRef<Ronde>(undefined);
 
@@ -43,10 +47,12 @@ export function useKoersen(lijst: Aandeel[] | undefined, opgeslagen: Standen | u
 
   useEffect(() => {
     const deze = ronde.current;
-    if (!deze || !lijst || !opgeslagen) return;
+    if (!deze || !lijst || !gelezen) return;
     const nieuw = lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam)).flatMap((a): Taak[] => {
-      const stand = standVan(opgeslagen, a);
-      return stand && deze.taken.get(a.id)?.code !== a.code ? [{ id: a.id, code: a.code, opvraag: stand.koersopvraag, zonder: stand.koers?.waarde == null }] : [];
+      const stand = standVan(gelezen.standen, a), vorige = deze.taken.get(a.id);
+      const past = vorige?.code === a.code && (!vorige.klaar || vorige.koers === undefined || vorige.klaar > gelezen.op
+        || !stand || stand.prijs || stand.aanvullen || stand.fouten.includes("prijs"));
+      return stand && !past ? [{ id: a.id, code: a.code, opvraag: stand.koersopvraag, zonder: stand.koers?.waarde == null }] : [];
     });
     if (!nieuw.length) return;
     // Een afgeronde telling telt niet mee in de volgende.
@@ -61,7 +67,7 @@ export function useKoersen(lijst: Aandeel[] | undefined, opgeslagen: Standen | u
         if (taken.get(taak.id) !== taak) continue;
         const uitkomst = await werkBij(taak, signal);
         if (signal.aborted) return;
-        Object.assign(taak, uitkomst, { klaar: true });
+        Object.assign(taak, uitkomst, { klaar: performance.now() });
         toon(new Map(taken));
       }
       deze!.lopers--;
@@ -70,12 +76,16 @@ export function useKoersen(lijst: Aandeel[] | undefined, opgeslagen: Standen | u
       deze.lopers++;
       loop(deze);
     }
-  }, [lijst, opgeslagen]);
+  }, [lijst, gelezen]);
 
-  return opgeslagen && Object.fromEntries(Object.entries(opgeslagen).map(([id, stand]) => {
+  return gelezen && Object.fromEntries(Object.entries(gelezen.standen).map(([id, stand]) => {
     const taak = taken.get(Number(id));
-    if (taak?.code !== stand.code) return [id, { ...stand, bijwerken: stand.koersopvraag ? "bezig" : undefined }];
+    // Tot het antwoord er is, kan de uitkomst nog veranderen.
+    if (taak?.code !== stand.code) return [id, { ...stand, aanvullen: true, bijwerken: stand.koersopvraag ? "bezig" : undefined }];
     return [id, { ...stand, koersfout: taak.fout, eersteKoers: taak.zonder, bijwerken: !taak.opvraag ? undefined : taak.klaar ? "klaar" : "bezig",
-      ...taak.koers !== undefined && { koers: taak.koers, fouten: stand.fouten.filter(veld => veld !== "koers") } }];
+      ...!taak.klaar && { aanvullen: true },
+      // Na het antwoord vult de server aan; pas een latere lezing weet of dat klaar is.
+      ...taak.koers !== undefined && taak.klaar! > gelezen.op && { koers: taak.koers, prijs: taak.prijs ?? null, aanvullen: true,
+        fouten: stand.fouten.filter(veld => veld !== "koers" && veld !== "prijs") } }];
   }));
 }
