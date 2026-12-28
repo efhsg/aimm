@@ -48,11 +48,10 @@ type Vlak = {
   stand?: Stand; /** Of het lezen van alle standen mislukte. */ mislukt: boolean; beheren: boolean;
 };
 
-/** Rechts in het vlak: het rendement met zijn boekjaar, of een streep met de reden. */
+/** Rechts in het vlak: het rendement met zijn boekjaar, of een streep met kort waarom. De reden voluit staat alleen in Toelichting. */
 function rendement({ cijfer, fout }: Kwaliteit): [waarde: string, eronder: ReactNode] {
   if (cijfer?.waarde) return [`${punt(cijfer.waarde)}%`, <>{cijfer.jaar}{!!cijfer.voorbehoud?.length && <> · <span className={styles.let}>met voorbehoud</span></>}</>];
-  return ["–", cijfer?.jaar ? `${cijfer.jaar} · ${cijfer.reden ?? "rendement ontbreekt"}`
-    : cijfer ? "geen jaarcijfers, zie Beheren" : fout ? "geen jaarcijfers" : "nog geen jaarcijfers"];
+  return ["–", cijfer?.jaar ? `${cijfer.jaar} · staat niet vast` : cijfer || fout ? "geen jaarcijfers" : "nog geen jaarcijfers"];
 }
 
 /** Eén aandeel: twee regels die samen Verdienkracht openen, en alleen meer regels als iets aandacht vraagt. */

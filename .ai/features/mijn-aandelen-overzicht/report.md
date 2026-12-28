@@ -41,4 +41,22 @@ Er is geen automatische test toegevoegd: de uitkomst is zichtbaar op het scherm.
 ## Grenzen
 
 - Met meer signalen of beslissingen wordt de lijst langer; het passen zonder scrollen geldt voor de lijst van nu zonder beslissingen.
-- Een verzekeraar staat niet in de lijst en is niet op het scherm bekeken.
+
+## Herstel: ontbrekend rendement
+
+**Aanname: de reden uit de analyse past op de tweede regel.** Zij besliste op één plek, `rendement` in `aandelenstand.tsx`. Redenen zijn hele zinnen:
+Airbus werd daardoor 142 px hoog. De toevoeging “, zie Beheren” bij “geen jaarcijfers” was op 390 px ook te breed.
+Nu staat er bij een open boekjaar “2025 · staat niet vast” en zonder jaarcijfers “geen jaarcijfers”, voor elke onderneming en elk model.
+De reden voluit staat alleen in de details; de voetregel verwijst daarheen.
+
+De tekst “2025 · rendement ontbreekt, zie Beheren” is gemeten en niet gekozen. Zij is 254 px breed, terwijl er naast “AIR · nog geen koers”
+224 px (1280) en 169 px (390) over is. Het vlak zou dan drie regels houden.
+
+| Proef met leveringen uit de broncache | 1280 en 390 px | Details |
+|---|---|---|
+| Airbus | Twee regels, 64 px: “–”, “2025 · staat niet vast” | De eindbalans van 2025 is onzeker, met de hele uitleg |
+| Travelers, verzekeraar | Twee regels, 65 px: “–”, “2025 · staat niet vast” | “De totale groepswinst ontbreekt of is tegenstrijdig.” |
+| Tryg, zonder boekjaren | Twee regels, 65 px: “–”, “geen jaarcijfers” | “Geen geconsolideerde XBRL-jaarcijfers voor deze verzekeraar.” |
+| De lijst van dertien, daarna | Zeven blokken; op 1280 × 800 geen scrollen, op 390 px geen overloop | Ongewijzigd |
+
+In de broncache hebben ook Progressive, NextEra en LVMH een open laatste boekjaar. Zij volgen dezelfde regel en zijn niet apart op het scherm bekeken.

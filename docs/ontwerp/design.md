@@ -118,7 +118,7 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
 
 - **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers, met rechts het boekjaar. Alleen de beslissing heeft een eigen link.
 - **Rendement** is dat van het laatste boekjaar volgens het eigen model, zonder kleur, score of rangorde. Rust het op een voorbehoud, dan staat dat in
-  `--warn` naast het jaar. Een streep is “ontbreekt”, met de reden eronder. De voetregel noemt de maten en de koersdagen.
+  `--warn` naast het jaar. Een streep is “ontbreekt”, met eronder kort waarom: “2025 · staat niet vast” of “geen jaarcijfers”. De reden voluit staat onder Beheren. De voetregel noemt de maten en de koersdagen.
 - **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
 - **Derde regel** alleen als iets aandacht vraagt: ophalen, achterstand, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
 - **Beslissing** staat er alleen als zij er is. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
