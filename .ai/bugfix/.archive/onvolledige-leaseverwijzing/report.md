@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Restrisico uit [loop 165, ronde 5](../.archive/leasebewijs-us-gaap/report.md).
+Restrisico uit [loop 165, ronde 5](../leasebewijs-us-gaap/report.md).
 Op 85f0f02 geeft de ongewijzigde registerlevering van Netflix een afgeleide nul.
 Vervang in een kopie van 0001065280-26-000034_pre.xml het fragment van de eerste
 US GAAP-verwijzing door `us-gaap_FinanceLeaseLiability`. De aflossing over
@@ -40,7 +40,7 @@ Hergebruik bestaande controles en breid alleen de kleinste essentiële proef uit
 **Oorzaak.** `_uit_linkbase` gaf alleen de leesbare begrippen terug. Een verwijzing zonder doel verdween daardoor, en één
 geldige verwijzing elders in de bijlage was genoeg om de bijlage volledig te noemen.
 
-**Herstel.** De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) geeft per bijlage nu twee dingen terug: de
+**Herstel.** De [SEC-lezer](../../../../backend/aimm/normalisatie/lezers/sec.py) geeft per bijlage nu twee dingen terug: de
 leesbare US GAAP-begrippen, en of elke verwijzing een begrip aanwijst. Een gat is:
 
 - een `loc` zonder `xlink:href`, met een lege, of zonder begripsnaam achter `#`;
@@ -49,7 +49,7 @@ leesbare US GAAP-begrippen, en of elke verwijzing een begrip aanwijst. Een gat i
 
 Een verwijzing naar een eigen begrip of een ander schema blijft geldig. Voor presentatie en rekenrelaties geldt dezelfde
 regel, ook als zij in het `.xsd` staan. De beslissing over de jaren blijft in
-[leasetoelichting](../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py), die de bestaande melding van een
+[leasetoelichting](../../../../backend/aimm/normalisatie/ondernemingen/leasetoelichting.py), die de bestaande melding van een
 gat al volgt. De aflossing en de jaarlast op gebruiksrechten gebruiken samen die ene vaststelling. De reden bij een open
 jaar luidt nu dat de bijlagen “niet volledig aanwezig en leesbaar” zijn, omdat “onleesbaar” voor dit geval niet klopt.
 `PUBLICATIEKEUZE` gaat van 159 naar 160, zodat opgeslagen jaarcijfers volgens de nieuwe regel worden herberekend.
@@ -101,7 +101,7 @@ Invoer: de registerlevering van Netflix (CIK 1065280) uit de broncache. In het g
 **Oorzaak.** De regel hierboven somde op wat stuk was en nam elke niet-lege naam aan. Zo gold `#us-gaap_#` als begrip, en
 `#us-gaap_Foo Bar` ook. Wie alleen foute vormen uitsluit, mist steeds de volgende.
 
-**Herstel.** De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) toetst nu wat goed is. Achter `#` hoort het
+**Herstel.** De [SEC-lezer](../../../../backend/aimm/normalisatie/lezers/sec.py) toetst nu wat goed is. Achter `#` hoort het
 id van een begrip: een XML-naam van voorvoegsel, liggend streepje en begripsnaam. Alles wat daar niet volledig aan
 voldoet, is een gat. Dit vervangt de toets op een lege naam. Eén patroon geldt voor `us-gaap` en eigen begrippen, in de
 presentatie en de rekenbijlage. `PUBLICATIEKEUZE` blijft 160.
@@ -132,7 +132,7 @@ te herkennen.
 **Oorzaak.** Beide eerdere versies beschreven zelf wat een naam is. Het patroon uit R1-F1 gebruikte `\w`, en dat omvat ook
 tekens die XML in een naam verbiedt, zoals `²`. Van de eerste 129.000 Unicode-tekens nam het er 121 ten onrechte aan.
 
-**Herstel.** De [SEC-lezer](../../../backend/aimm/normalisatie/lezers/sec.py) heeft geen eigen patroon meer. De XML-lezer
+**Herstel.** De [SEC-lezer](../../../../backend/aimm/normalisatie/lezers/sec.py) heeft geen eigen patroon meer. De XML-lezer
 die ook de bijlagen leest, beslist of het voorvoegsel en de begripsnaam geldige XML-namen zijn. Een schema kan een begrip
 alleen zo noemen. De rest van de regel en `PUBLICATIEKEUZE` (160) zijn gelijk.
 
@@ -159,3 +159,57 @@ alleen zo noemen. De rest van de regel en `PUBLICATIEKEUZE` (160) zijn gelijk.
 **Grens.** Een geldige XML-naam die in de taxonomie niet bestaat, geldt niet als gat. Dat is een typefout als
 `us-gaap_FinanceLeaseLiabilit`, en ook `us-gaap__`, want een los streepje is in XML een geldige naam. Het vorige patroon
 weigerde die laatste. Een extra regel daarvoor zou weer een eigen tekenuitzondering zijn.
+
+<!-- promptmanager-loop-run-trace run=855 -->
+### Runspoor AIMM #260
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #260 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #260
+- Keten: `Bugfix`
+- Branch: `delivery/run-855-onvolledige-leaseverwijzing` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: ‘Koppeling niet aantoonbaar’
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-28 12:22:37 na een positieve acceptatieproef (item #14683).
+- Releasecommit: `65471bf95ca6`
+- Mergecommit: `8a70011bc74b`
+- Gedeployde commit: `8a70011bc74b`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Controles bij de geaccepteerde release: ‘Koppeling niet aantoonbaar’
+- Vastgelegde controlerondes in deze run: 5
+
+#### Hoofdbranch
+
+- Hoofdbranch `13c70567b2d3` samengevoegd na de acceptatie: merge `9716886bbfc0`
+- Controles op het samengevoegde resultaat (item #14690): uitkomst green
+- Hoofdbranch `300e75c2e775` samengevoegd na de acceptatie: merge `65471bf95ca6`
+- Controles op het samengevoegde resultaat (item #14694): uitkomst green; deze controles gaven de geaccepteerde release vrij
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `51ce80586fdf`, spec `38cc0db3e774`, bevindingen: 1
+  - hoog: Bij de Netflix-registerlevering 0001065280-26-000034 accepteert de lezer zowel in de presentatie als in de rekenbijlage het nagebootste fragment '#us-gaap\_#' als geldig begrip doordat elke niet-lege naam volstaat, waardoor de aflossing over 2022–2025 opnieuw nul wordt en de belegger het kasvoorbeho…
+  - Tegelijk met de controles (item #14664): controles green in 182 s, review in 141 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `5863e2d5d7ae`, spec `38cc0db3e774`, bevindingen: 1
+  - hoog: De reguliere expressie accepteert '#us-gaap\_²' ondanks de ongeldige XML-naam, waardoor bij deze nagebootste beschadiging van de eerste US GAAP-verwijzing in beide Netflix-bijlagen van 0001065280-26-000034 het gat onopgemerkt blijft en bij de rekenbijlage de aflossing over 2022–2025 aantoonbaar weer…
+  - Tegelijk met de controles (item #14671): controles green in 177 s, review in 128 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `477d22223301`, spec `38cc0db3e774`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14678): controles green in 197 s, review in 129 s
+
+#### Acceptatieproeven
+
+- Versie `b8a9373dea5f`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
