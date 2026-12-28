@@ -16,6 +16,7 @@ import { conceptnaam, Lijst } from "./lijst";
 import type { Afwijzing, Controle } from "./onderbouwing";
 import { useVerrijking } from "./verrijking";
 import { meegaand, metVerslagtekst, VERSLAGPLEK } from "./verslagtekst";
+import { geopendePaginas } from "./raadpleging";
 import { Verwijzingsbron, voegIn, voegVraagIn } from "./verwijzingen";
 import { OORDEELROL } from "../vasterollen";
 import styles from "./dialoog.module.css";
@@ -467,7 +468,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         leesplek.current = e.scrollHeight - e.scrollTop - e.clientHeight < 60 ? "einde" : undefined; }}>
       {(fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}</Melding>}
       {gesprek?.beurten.map((b, i, alle) => <Beurt key={b.id} gesprek={id} beurt={b}
-        keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, scherm, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} vorige={alle[i - 1]} dienst={gesprek.dienst} verbonden={verbonden}
+        keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, scherm, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} vorige={alle[i - 1]} geopend={geopendePaginas(alle.slice(0, i + 1))} dienst={gesprek.dienst} verbonden={verbonden}
         tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} open={wachtend === b.id}
         uitgeklapt={isOpen(b)} klap={blijftOpen(b) ? undefined : () => klap(b.id, !isOpen(b))}
         kies={optie => editor.current && voegVraagIn(editor.current, optie)} toonBeurt={toonBeurt}
@@ -534,6 +535,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             ...(basis && metVerslagtekst(kaarten) ? [["Verslagtekst", meegaand(verslag)] as [string, ReactNode]] : []),
             ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
             ["Dienst", "Codex, via je eigen abonnement"],
+            ["Web", "de specialist zoekt en leest zelf; een zoekopdracht kan delen van je vraag bevatten"],
             ["Eerder", `${nieuw ? "niets, dit wordt een nieuwe sessie" : "Codex kent ook de eerdere beurten van dit gesprek"}${
               overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
       </>}

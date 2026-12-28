@@ -8,6 +8,7 @@ import type { Beurt as Gegevens } from "./gegevens";
 import { antwoordkopie } from "./kopie";
 import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
 import { Onderbouwing, Reden, VasteKaart, type Afwijzing, type Controle, type Doel } from "./onderbouwing";
+import { Bronnen, isLeeg, type Geopend } from "./raadpleging";
 import { afwijkendeWeergave, sleutelVan, type Vindplaats } from "./uitspraak";
 import { metVerslagtekst, passageplek, VERSLAGPLEK } from "./verslagtekst";
 import { Verwijzingsbron } from "./verwijzingen";
@@ -35,8 +36,9 @@ export type Keuze = {
 };
 
 /** Eén vraag met het antwoord dat erbij hoort, onder een rij die de beurt samenvat. Ingeklapt blijft alles staan, zodat ik eruit kan citeren. */
-export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, open, uitgeklapt, klap, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
+export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, geopend, tegenvraag, open, uitgeklapt, klap, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
   gesprek: string; beurt: Gegevens; keuze: Keuze; dienst: string; vorige?: Gegevens;
+  /** De pagina's die in dit gesprek tot en met deze beurt zijn geopend. */ geopend: Geopend;
   /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string;
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
   uitgeklapt: boolean; /** Ontbreekt zolang de beurt open moet blijven. */ klap?: () => void;
@@ -63,7 +65,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
   const controle: Controle | undefined = doel && vast && { nummer: b.nummer, periode: b.periode, vast, doel, doelen: doelen.map(d => d.doel),
     kies: id => keuze.kies(doelen.find(d => d.doel.cijfer.id === id)!.plek), sluit: keuze.sluit, toonAlles: toonCijfers };
   const onvolledig = (b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && !!b.antwoord;
-  const betekenis: Betekenis = { kaarten, passages: actief ? undefined : b.passages,
+  const betekenis: Betekenis = { kaarten, geopend, passages: actief ? undefined : b.passages,
     cijfer: plek => { const u = uitslagen.get(plek); return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); } };
   /** Elke mislukte verwijzing in leesvolgorde. Alleen deze krijgen het teken; zij staan pas vast als de controle niet meer loopt. */
   const twijfels = useMemo(() => beantwoord && (vast || fout || !verwijst) ? links.flatMap(link => {
@@ -104,7 +106,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
       <p className={styles.van}><strong>{b.rol}</strong> · AI-rol via {dienst}{b.model && ` (${b.model})`}</p>
       {b.antwoord && <Antwoord inhoud={inhoud} omgeving={omgeving} citeerbaar={actief ? undefined : b.id}/>}
       <p className={styles.stand} role="status">{stand && <strong>{stand}</strong>}
-        {actief && !verbonden ? " · Geen verbinding. We proberen het opnieuw." : b.status === "bezig" && !b.antwoord && !b.stoppen && " · De specialist leest de cijfers…"}
+        {actief && !verbonden ? " · Geen verbinding. We proberen het opnieuw." : b.status === "bezig" && !b.antwoord && !b.stoppen && (isLeeg(b.raadpleging) ? " · De specialist leest de cijfers…" : " · De specialist zoekt en leest op het web…")}
         {onvolledig && " · Dit antwoord is niet volledig."}</p>
       {b.fout && <Melding soort="fout" kop={b.status === "onderbroken" ? "Het antwoord werd onderbroken." : "Er kwam geen volledig antwoord."}>{b.fout}</Melding>}
       {b.tegenvraag && <div className={styles.tegenvraag}>
@@ -115,6 +117,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
           <p className="muted">{b.tegenvraag.opties.length > 0 ? "Een keuze komt in je bericht. " : ""}Schrijf hieronder je antwoord en verstuur het zelf.</p>
         </> : b.tegenvraag.opties.length > 0 && <p className="muted">Mogelijke antwoorden: {b.tegenvraag.opties.join(" · ")}</p>}
       </div>}
+      {b.raadpleging && <Bronnen raadpleging={b.raadpleging} actief={actief}/>}
       <div className={styles.acties}>
         {actief && <button type="button" disabled={b.stoppen} onClick={stop}>Stop</button>}
         {!actief && (doelen.length > 0 ? <button ref={overzichtknop} type="button" aria-expanded={overzicht === "cijfers"} onClick={() => zetOverzicht(overzicht === "cijfers" ? undefined : "cijfers")}>Gebruikte cijfers · {doelen.length}</button>
@@ -125,7 +128,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, tegenvraag, op
         {!actief && metVerslagtekst(b.kaarten) && <button type="button" onClick={() => toonCijfers(VERSLAGPLEK)}>Verslagtekst</button>}
         {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
         {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && <> Een onderstreept getal klopt met de cijfers. Een vermelding
-          met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd. De uitleg keurt AIMM niet.</>}{!actief && !doelen.length && ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`}</small>}
+          met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd, ook niet in een link naar een webpagina (↗) of naar een passage of kaart (›). De uitleg keurt AIMM niet.</>}{!actief && !doelen.length && ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`}</small>}
       </div>
       {beantwoord && !vast && (verwijst || fout) && <p className={styles.klein} role="status">{fout
         ? <>{verwijst ? "De getallen zijn nog niet te controleren." : "De herkomst van dit antwoord is nog niet te lezen."} {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}

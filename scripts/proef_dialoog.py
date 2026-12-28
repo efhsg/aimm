@@ -122,7 +122,7 @@ def invoer():
     if not regels:
         sys.exit("Er is nog geen modelinvoer.")
     verzoek = json.loads(regels[-1])
-    print(f"Beurt {len(regels)} · gereedschap: {[t['name'] for t in verzoek.get('tools', [])]}")
+    print(f"Beurt {len(regels)} · gereedschap: {[t.get('name') or t['type'] for t in verzoek.get('tools', [])]}")
     print("".join(d.get("text", "") for d in verzoek["input"][-1]["content"]))
 
 

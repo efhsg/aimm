@@ -1455,6 +1455,8 @@ class Gesprekken:
                 );
                 -- Per link die de specialist bij deze beurt kreeg het cijfer dat zij aanwijst. Leeg bij beurten van vóór de cijferverwijzingen.
                 ALTER TABLE beurten ADD COLUMN IF NOT EXISTS verwijzingen jsonb;
+                -- Waarop de specialist zocht en welke pagina's zij opende. Leeg bij beurten van vóór het raadplegen van bronnen.
+                ALTER TABLE beurten ADD COLUMN IF NOT EXISTS raadpleging jsonb;
                 CREATE UNIQUE INDEX IF NOT EXISTS een_actieve_beurt ON beurten (gesprek) WHERE status IN ('wacht', 'bezig');
             """)
 
@@ -1524,9 +1526,9 @@ class Gesprekken:
         """, (id,))
 
     def voortgang(self, id, vanaf):
-        """De stand van de beurt en haar antwoord na teken `vanaf`."""
+        """De stand van de beurt, haar antwoord na teken `vanaf` en wat zij raadpleegde."""
         return self.db.execute("""
-            SELECT status, length(antwoord) AS lengte, substr(antwoord, %s + 1) AS tekst FROM beurten WHERE id = %s
+            SELECT status, length(antwoord) AS lengte, substr(antwoord, %s + 1) AS tekst, raadpleging FROM beurten WHERE id = %s
         """, (vanaf, id)).fetchone()
 
     # ------------------------------------------------------------ uitvoering door het werkproces
@@ -1551,6 +1553,10 @@ class Gesprekken:
             UPDATE beurten SET antwoord = antwoord || %s, gewijzigd_op = now() WHERE id = %s AND status = 'bezig' RETURNING stoppen
         """, (tekst, beurt)).fetchone()
         return rij is not None and not rij["stoppen"]
+
+    def leg_raadpleging_vast(self, beurt, raadpleging):
+        """Alles wat de specialist tot nu toe zocht en opende, zodat het ook bij een afgebroken beurt blijft staan."""
+        self.db.execute("UPDATE beurten SET raadpleging = %s WHERE id = %s AND status = 'bezig'", (Jsonb(raadpleging), beurt))
 
     def rond_af(self, beurt, status, *, fout=None, tegenvraag=None, sessie_verloren=False):
         self.db.execute("""

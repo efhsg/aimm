@@ -1,7 +1,9 @@
 """Eén beurt met Codex via `codex app-server`, in de eigen sessie van AIMM en op Erwins abonnement.
 
-Het programma krijgt een lege werkmap en een omgeving zonder sleutels, database of broncache. Alle gereedschappen van
-Codex staan uit en opgeslagen API-sleutels tellen niet. Begint Codex toch aan iets anders dan schrijven, dan stopt de beurt.
+Het programma krijgt een lege werkmap en een omgeving zonder sleutels, database of broncache. Van de gereedschappen van
+Codex staat alleen zoeken en lezen op het web aan; opgeslagen API-sleutels tellen niet. Begint Codex toch aan iets anders dan
+schrijven of zoeken, dan stopt de beurt. Zoeken loopt via het hulpprogramma codex-code-mode-host, dat zelf geen bestanden,
+netwerk of programma's bereikt. `multi_agent` uitzetten volstaat niet: alleen `agents.enabled=false` neemt de hulpagent weg.
 De versie van Codex staat vast in backend/Dockerfile; toets bij een nieuwe versie opnieuw welk gereedschap het model krijgt.
 """
 
@@ -14,17 +16,18 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from .raadpleging import Raadpleging
 from .verwijzing import zonder_links
 
 LOGIN = Path("/data/codex")  # login en sessies van AIMM, op een eigen volume
 _UIT = ("shell_tool", "unified_exec", "view_image", "multi_agent", "goals", "sleep_tool", "apps", "plugins", "image_generation",
-        "browser_use", "computer_use", "in_app_browser", "hooks", "tool_suggest", "shell_snapshot", "code_mode_host",
+        "browser_use", "computer_use", "in_app_browser", "hooks", "tool_suggest", "shell_snapshot",
         "skill_mcp_dependency_install")
 _PROGRAMMA = ["codex", "app-server", "--forced-login-method", "chatgpt", *(d for f in _UIT for d in ("--disable", f)),
-              "-c", 'web_search="disabled"', "-c", "skills.include_instructions=false", "-c", "project_doc_max_bytes=0"]
-_SCHRIJVEN = {"userMessage", "agentMessage", "reasoning", "plan", "contextCompaction"}
+              "--enable", "code_mode_host", "-c", 'web_search="live"', "-c", "agents.enabled=false", "-c", "skills.include_instructions=false", "-c", "project_doc_max_bytes=0"]
+_TOEGESTAAN = {"userMessage", "agentMessage", "reasoning", "plan", "contextCompaction", "webSearch"}
 _TIK, _WACHT, _MAXIMUM = 0.4, 60, 20 * 60  # seconden: teken van leven, één antwoord van het programma, de hele beurt
-_BLOK = "```tegenvraag"
+_TEGENVRAAG, _HERKOMST = "```tegenvraag", "```herkomst"  # blokken voor AIMM, geen deel van het antwoord
 _LINKBEGIN = re.compile(r"\[[^\[\]\n]*(?:\](?:\([^()\s]*)?)?\Z")
 
 
@@ -47,13 +50,14 @@ class _Mislukt(Exception):
         self.sessie_verloren = sessie_verloren
 
 
-def voer_uit(tekst, sessie, begonnen, deel):
+def voer_uit(tekst, sessie, begonnen, deel, geraadpleegd):
     """Stuur `tekst` in de sessie, of in een nieuwe als `sessie` None is.
 
     `begonnen(sessie, model)` meldt de sessie zodra Codex de beurt aanneemt. `deel(tekst)` krijgt elke fractie van een
-    seconde de nieuwe tekst, ook als die leeg is, en geeft False als de beurt moet stoppen."""
+    seconde de nieuwe tekst, ook als die leeg is, en geeft False als de beurt moet stoppen. `geraadpleegd(stand)` krijgt bij het begin en na
+    elke stap op het web alles wat tot dan is gezocht en geopend."""
     try:
-        with _Server(deel) as server:
+        with _Server(deel, geraadpleegd) as server:
             return server.beurt(tekst, sessie, begonnen)
     except _Gestopt:
         return Antwoord("gestopt")
@@ -62,9 +66,10 @@ def voer_uit(tekst, sessie, begonnen, deel):
 
 
 class _Server:
-    def __init__(self, deel):
+    def __init__(self, deel, geraadpleegd):
         self._deel, self._nummer, self._berichten, self._eerder = deel, 0, queue.Queue(), []
         self._ruw, self._verstuurd, self._tik = "", 0, 0.0
+        self._geraadpleegd, self._raadpleging = geraadpleegd, Raadpleging()
 
     def __enter__(self):
         werkmap = LOGIN / "werkmap"
@@ -157,8 +162,10 @@ class _Server:
                                if verloren else f"Codex kon de sessie niet hervatten: {fout}", verloren) from None
         sessie = gestart["thread"]["id"]
         self._eerder.clear()
-        id_ = self._vraag("turn/start", {"threadId": sessie, "input": [{"type": "text", "text": tekst, "text_elements": []}]})["turn"]["id"]
+        id_ = self._vraag("turn/start", {"threadId": sessie, "input": [{"type": "text", "text": tekst, "text_elements": []}],
+                                           "effort": "high"})["turn"]["id"]
         begonnen(sessie, gestart["model"])
+        self._geraadpleegd(self._raadpleging.stand())
         try:
             return self._volg(id_)
         except _Gestopt:
@@ -172,13 +179,16 @@ class _Server:
             methode, gegevens = bericht.get("method"), bericht.get("params") or {}
             if methode == "item/started":
                 item = gegevens["item"]
-                if item["type"] not in _SCHRIJVEN:
-                    raise _Mislukt("Codex wilde gereedschap gebruiken. AIMM staat dat niet toe en heeft de beurt gestopt.")
+                if not _toegestaan(item):
+                    raise _Mislukt("Codex wilde ander gereedschap gebruiken dan het web. AIMM staat dat niet toe en heeft de beurt gestopt.")
                 if item["type"] == "agentMessage":
                     if item.get("phase") == "commentary":  # een aankondiging, geen antwoord
                         tussendoor.add(item["id"])
                     elif self._ruw:
                         self._ruw += "\n\n"
+            elif methode == "item/completed" and gegevens["item"]["type"] == "webSearch":
+                self._raadpleging.neem_op(gegevens["item"])
+                self._geraadpleegd(self._raadpleging.stand())
             elif methode == "item/agentMessage/delta" and gegevens["itemId"] not in tussendoor:
                 self._ruw += gegevens["delta"].replace("\0", "")
             elif methode == "turn/completed" and gegevens["turn"]["id"] == id_:
@@ -188,9 +198,11 @@ class _Server:
         if beurt["status"] != "completed":
             self._geef_door(_zichtbaar(self._ruw))
             raise _Mislukt(_oorzaak(beurt.get("error") or {}))
-        tekst, tegenvraag = splits(self._ruw)
+        tekst, tegenvraag, herkomst = splits(self._ruw)
         if not tekst.strip() and not tegenvraag:
             raise _Mislukt("Codex gaf geen antwoord.")
+        self._raadpleging.benoem(herkomst)
+        self._geraadpleegd(self._raadpleging.stand())
         self._geef_door(tekst)
         return Antwoord("klaar", tegenvraag=tegenvraag)
 
@@ -206,6 +218,12 @@ class _Server:
             pass
 
 
+def _toegestaan(item):
+    """Schrijven en zoeken. Lukt zoeken niet, dan vraagt het model soms de ingebouwde lijst met MCP-bronnen van Codex op. AIMM koppelt
+    er geen, dus die lijst is leeg; afbreken zou de belegger zijn antwoord kosten."""
+    return item["type"] in _TOEGESTAAN or item["type"] == "mcpToolCall" and item.get("server") == "codex"
+
+
 def _oorzaak(fout):
     soort = fout.get("codexErrorInfo")
     details = next(iter(soort.values()), None) if isinstance(soort, dict) else None
@@ -217,19 +235,27 @@ def _oorzaak(fout):
 
 
 def _zichtbaar(ruw):
-    """De tekst tot het blok met een tegenvraag, ook als het begin van dat blok nog binnenkomt. Een link wacht tot zij compleet is."""
-    if (begin := ruw.find(_BLOK)) >= 0:
-        return ruw[:begin]
-    ruw = next((ruw[:-n] for n in range(len(_BLOK) - 1, 0, -1) if ruw.endswith(_BLOK[:n])), ruw)
+    """De tekst tot het eerste blok voor AIMM, ook als het begin van dat blok nog binnenkomt. Een link wacht tot zij compleet is."""
+    if blok := re.search(f"{_TEGENVRAAG}|{_HERKOMST}", ruw):
+        return ruw[:blok.start()]
+    if (begin := re.search(r"`{1,3}[a-z]*\Z", ruw)) and any(blok.startswith(begin[0]) for blok in (_TEGENVRAAG, _HERKOMST)):
+        ruw = ruw[:begin.start()]
     return _LINKBEGIN.sub("", ruw)
 
 
 def splits(ruw):
-    """Het antwoord en de tegenvraag van de specialist. Zonder leesbare tegenvraag blijft de hele tekst staan."""
-    if not (blok := re.search(rf"{_BLOK}[^\n]*\n(.*?)(?:```|\Z)", ruw, flags=re.S)):
-        return ruw, None
+    """Het antwoord, de tegenvraag en de regels over de herkomst van de geopende pagina's. Zonder leesbare tegenvraag blijft haar blok in de tekst staan."""
+    herkomst = ""
+    if blok := _blok(_HERKOMST, ruw):
+        ruw, herkomst = (ruw[:blok.start()] + ruw[blok.end():]).rstrip(), blok[1]
+    if not (blok := _blok(_TEGENVRAAG, ruw)):
+        return ruw, None, herkomst
     regels = [r.strip() for r in zonder_links(blok[1]).splitlines() if r.strip()]
     vraag = " ".join(r for r in regels if not r.startswith("- "))
     if not vraag:
-        return ruw, None
-    return ruw[:blok.start()], {"vraag": vraag, "opties": [r[2:].strip() for r in regels if r.startswith("- ")]}
+        return ruw, None, herkomst
+    return ruw[:blok.start()], {"vraag": vraag, "opties": [r[2:].strip() for r in regels if r.startswith("- ")]}, herkomst
+
+
+def _blok(naam, ruw):
+    return re.search(rf"{naam}[^\n]*\n(.*?)(?:```|\Z)", ruw, flags=re.S)
