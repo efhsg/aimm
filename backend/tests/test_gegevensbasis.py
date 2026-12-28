@@ -1,9 +1,12 @@
+import json
 import re
 from collections import Counter
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
+from aimm import normalisatie
 from aimm.app import melding, opmerking
+from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie import PUBLICATIEKEUZE, gegevensbasis, voorbehoud
 from aimm.opslag import Bronfout
 
@@ -103,3 +106,37 @@ def test_een_melding_verdringt_geen_andere():
     brits, nederlands = ({"soort": "jaarverslag", "boekjaar": 2021, "landen": [land]} for land in ("GB", "NL"))
     reeksen = {1: {**reeks(1), "onbereikbaar": [brits]}, 2: {**reeks(2), "onbereikbaar": [brits, nederlands]}}
     assert {"gb", "nl"} <= woorden(voorbehoud(reeksen, 1)).keys()
+
+
+def test_alleen_een_bewezen_gelijke_uitkomst_wordt_overgenomen(monkeypatch):
+    toen, nu = datetime(2026, 12, 20, tzinfo=UTC), datetime(2026, 12, 27, tzinfo=UTC)
+
+    def levering(dag, aantal, winst, *indieningen):
+        velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
+        rijen = [("10-k", "10-K", "2026-02-01", "2025-12-31", 1, "", 0), *indieningen]
+        feit = {"accn": "10-q", "form": "10-Q", "filed": "2026-08-01", "end": "2026-06-30", "val": winst}
+        inhoud = {"EODHD": {"General": {"ISIN": "US0000000001", "CIK": 1, "GicGroup": "Energy"}, "SharesStats": {"SharesOutstanding": aantal},
+                            "Financials": {"Balance_Sheet": {"quarterly": {"2026-09-30": {"commonStockSharesOutstanding": aantal}}}}},
+                  "SEC": {"cik": 1, "facts": {"us-gaap": {"EarningsPerShareDiluted": {"units": {"USD/shares": [feit]}}}}},
+                  "SEC-indieningen": {"filings": {"recent": dict(zip(velden, zip(*rijen)))}}}
+        return Levering("CIK:1", "US0000000001", "A.US", {naam: Bronbestand(dag, json.dumps(i).encode()) for naam, i in inhoud.items()})
+
+    def verwerk(bestanden, *_):
+        verwerkt.append(bestanden)
+        aandeel = {"verslagen": [{"eind": "2025-12-31", "versies": [{"referentie": "10-k"}]}], "tussentijds": {"stand": "geen", "gezocht_op": toen.isoformat()}}
+        aandeel["aantal"] = normalisatie.per_aandeel.aantal({"bron": "SEC"}, bestanden["EODHD"], aandeel["verslagen"])
+        return {"model": "onderneming", "bron": "SEC", "jaren": [{}], "reden": None, "opgehaald_op": toen.isoformat(), "per_aandeel": aandeel}
+
+    verwerkt = []
+    monkeypatch.setattr(normalisatie, "_normaliseer", verwerk)
+    eerder = normalisatie.normaliseer(levering(toen, 100, 1))
+    over = normalisatie.normaliseer(levering(nu, 90, 1, ("4", "4", "2026-12-22", "", 0, "", 0)), [eerder])
+    assert len(verwerkt) == 1
+    # Het aantal en de datums komen altijd uit de nieuwe levering.
+    assert over["per_aandeel"]["aantal"]["controle"]["waarde"] == "90"
+    assert {over["opgehaald_op"], over["per_aandeel"]["aantal"]["opgehaald_op"], over["per_aandeel"]["tussentijds"]["gezocht_op"]} == {nu.isoformat()}
+    # Een gewijzigd cijferbericht en een 10-Q die alleen de lijst noemt, vragen volledige verwerking.
+    for nieuw in (levering(nu, 90, 2), levering(nu, 90, 1, ("10-q2", "10-Q", "2026-11-01", "2026-09-30", 1, "", 0))):
+        verwerkt.clear()
+        normalisatie.normaliseer(nieuw, [eerder])
+        assert len(verwerkt) == 1

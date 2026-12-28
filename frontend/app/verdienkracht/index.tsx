@@ -24,7 +24,7 @@ import styles from "../verdienkracht.module.css";
 export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   cijfers: Jaarcijfers; periode: number; kiesPeriode: (periode: number) => void;
 }) {
-  const { volledig, vorigeAnalyse, status, bezig, begin, ververs, onderbroken } = cijfers;
+  const { volledig, vorigeAnalyse, verslagbericht, status, bezig, begin, ververs, onderbroken } = cijfers;
 
   const analyse = volledig && overPeriode(volledig, periode);
   const eerder = vorigeAnalyse && overPeriode(vorigeAnalyse, periode);
@@ -48,7 +48,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
       {!laden && <button onClick={ververs}>Opnieuw ophalen</button>}
     </div>}
     {/* Alleen een kaart als er iets te melden is. De status blijft staan, zodat een schermlezer een nieuwe melding voorleest. */}
-    <div className={bezig || verschillen ? `card ${styles.ophalen}${bezig ? ` ${styles.actief}` : ""}` : undefined}>
+    <div className={bezig || verschillen || verslagbericht ? `card ${styles.ophalen}${bezig ? ` ${styles.actief}` : ""}` : undefined}>
       <div className={styles.bron}>
         <div role="status">
           {status === "controleren" && "Cijfers laden…"}
@@ -57,6 +57,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
           {verschillen && <strong>{aantal
             ? `Bijgewerkt: ${aantal} ${aantal === 1 ? "uitkomst" : "uitkomsten"} gewijzigd`
             : "Opnieuw opgehaald: uitkomsten ongewijzigd"}</strong>}
+          {verslagbericht && <div>{verslagbericht}</div>}
         </div>
         {status === "bezig" && begin != null && <Teller begin={begin}/>}
       </div>

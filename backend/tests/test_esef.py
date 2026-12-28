@@ -1,5 +1,8 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from threading import Lock
+from time import sleep
 
 import pytest
 
@@ -211,6 +214,36 @@ def test_verversen_haalt_alleen_op_wat_ontbreekt_of_gewijzigd_is(nu_gemeld, op_s
     assert gevraagd == opgevraagd and geleverd.keys() == {"/LEI/a.json", "/LEI/a.zip"}
     # Een hergebruikt bestand houdt zijn eigen ophaaltijd.
     assert all((b.opgehaald_op == toen) == (naam not in opgevraagd) for naam, b in geleverd.items())
+
+
+def test_tegelijk_ophalen_levert_hetzelfde_met_hoogstens_drie_open_verzoeken(monkeypatch):
+    def opgave(jaar, land, hash_):
+        return {"attributes": {"period_end": f"{jaar}-12-31", "sha256": hash_, "json_url": f"/LEI/{jaar}{land}.json", "package_url": f"/LEI/{jaar}{land}.zip"}}
+
+    # 2019 is dubbel ingediend; van de eerste indiening is geen bestand bereikbaar. Van 2020 ontbreekt het enige feitenbestand.
+    opgaven = [opgave(2019, "NL", "a"), opgave(2019, "GB", "a"), *(opgave(jaar, "NL", str(jaar)) for jaar in range(2020, 2026))]
+    weg = {"/LEI/2019NL.json", "/LEI/2019NL.zip", "/LEI/2020NL.json"}
+    slot, open_, meeste, gevraagd = Lock(), [0], [0], []
+
+    def haal(url, *_):
+        pad = url.removeprefix("https://filings.xbrl.org")
+        with slot:
+            open_[0] += 1
+            meeste[0] = max(meeste[0], open_[0])
+            gevraagd.append(pad)
+        sleep(0.01)
+        with slot:
+            open_[0] -= 1
+        return Antwoord(datetime.now(UTC), None if pad in weg else pad.encode())
+
+    monkeypatch.setattr(esef, "haal", haal)
+    verzoek = "LEI", json.dumps({"data": opgaven}).encode(), {}
+    with ThreadPoolExecutor(2) as beurten:
+        uitkomsten = list(beurten.map(lambda _: list(esef.levering(*verzoek)), range(2)))
+    verwacht = {f"/LEI/{naam}.{soort}" for naam in ("2019GB", *(f"{jaar}NL" for jaar in range(2021, 2026))) for soort in ("json", "zip")}
+    for uit in uitkomsten:
+        assert len(uit) == len(verwacht) and {pad: b.inhoud.decode() for pad, b in uit} == {pad: pad for pad in verwacht}
+    assert meeste[0] == 3 and "/LEI/2020NL.zip" not in gevraagd
 
 
 @pytest.mark.parametrize("geleverd", [None, b"nieuw"])

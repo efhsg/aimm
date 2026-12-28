@@ -155,6 +155,8 @@ met een gestreepte pijl ertussen. Eronder staan de datum van haar slotkoers, bei
 Eronder staat één zin met laagste, middelste en hoogste van beide reeksen, zonder een reeks te kiezen, en per ontbrekend punt de reden.
 Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. AIMM geeft geen oordeel; alleen de belegger legt er zelf een vast.
 Alleen als opnieuw ophalen een ontbrekende twaalfmaandswinst kan aanvullen, heeft de tegel koers / winst een link naar Verdienkracht. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
+Na **Opnieuw ophalen** staat bij het resultaat op Verdienkracht of de bron een nieuw of gewijzigd jaarverslag heeft, of waarom dat niet vaststaat.
+Dat is een andere vraag dan of uitkomsten wijzigden; beide zinnen staan onder elkaar.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
 
 Bij een bank of verzekeraar staan onder dezelfde koerskaart drie gewone tegels naast elkaar: koers / boekwaarde, rendement op boekwaarde en

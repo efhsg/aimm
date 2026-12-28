@@ -25,6 +25,7 @@ from ..sec_kandidaat import (INDIENINGEN, JAARVERSLAG as _BUITENLANDS_JAARVERSLA
 BERICHTEN = "SEC-berichten"
 _KWARTAALBERICHT, _JAARVERSLAG = {"10-Q", "10-Q/A"}, {"10-K", "10-K/A"}
 _BUITENLANDS = {"6-K", "6-K/A"}
+VORMEN = _KWARTAALBERICHT | _BUITENLANDS
 # Van meer SEC-kandidaten telt de eerste stand in deze volgorde.
 _VOLGORDE = ("gevonden", "mislukt", "koppeling", "geen_nieuwer", "geen")
 # Korter is geen verslagperiode, zoals de dagen na het einde van een kwartaal.
@@ -114,7 +115,7 @@ def sec(kenmerken, winst, feiten, bestanden, bron):
         if _instantie(i.nummer) not in bestanden:
             return _onbereikbaar(i)
         berichten[i.nummer] = _lees(i, bestanden, kenmerken.cik)
-    return {"gezocht_op": bestanden["SEC"].opgehaald_op.isoformat(), **_uitkomst(list(berichten.values()), winst, bron)}
+    return {"gezocht_op": gezocht_op(kenmerken, bestanden), **_uitkomst(list(berichten.values()), winst, bron)}
 
 
 @_leesbaar
@@ -127,10 +128,15 @@ def esef(kenmerken, winst, vindplaatsen, bestanden):
     kandidaten = _kandidaten(kenmerken, bestanden)
     if any(_lijst(cik) not in bestanden for cik in kandidaten):
         return {"stand": "niet_gezocht"}
-    gezocht = [bestanden[naam].opgehaald_op for naam in (NAMEN, *map(_lijst, kandidaten)) if naam in bestanden]
     standen = [_kandidaat(cik, winst, vindplaatsen, bestanden) for cik in kandidaten]
     beste = min(standen, default={"stand": "geen"}, key=lambda s: _VOLGORDE.index(s["stand"]))
-    return beste if beste["stand"] == "mislukt" else {"gezocht_op": max(gezocht).isoformat(), **beste}
+    return beste if beste["stand"] == "mislukt" else {"gezocht_op": gezocht_op(kenmerken, bestanden), **beste}
+
+
+def gezocht_op(kenmerken, bestanden):
+    """Wanneer de SEC naar nieuwere berichten is gevraagd: met Companyfacts, of met de lijsten bij jaarcijfers uit ESEF."""
+    namen = ("SEC",) if "SEC" in bestanden else (NAMEN, *map(_lijst, _kandidaten(kenmerken, bestanden)))
+    return max(bestanden[naam].opgehaald_op for naam in namen if naam in bestanden).isoformat()
 
 
 def _onbereikbaar(indiening):

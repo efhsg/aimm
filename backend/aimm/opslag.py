@@ -37,7 +37,7 @@ def broncache(voorlopig=None):
 
 
 def _pad(digest, basis):
-    if not isinstance(digest, str) or len(digest) != 64 or not all(c in "0123456789abcdef" for c in digest):
+    if not isinstance(digest, str) or len(digest) != 64 or not set(digest) <= set("0123456789abcdef"):
         raise ValueError("Ongeldige bronverwijzing.")
     return basis / digest[:2] / digest
 

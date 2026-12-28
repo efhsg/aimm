@@ -2,6 +2,9 @@
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
+from queue import SimpleQueue
+from threading import BoundedSemaphore, Event, Lock
 from urllib.parse import quote, urlencode
 
 from ..brondata import Bronbestand
@@ -10,6 +13,14 @@ from aimm.ophalen.web import Antwoord, haal
 _GLEIF = "https://api.gleif.org/api/v1/lei-records"
 _FIRDS = "https://registers.esma.europa.eu/solr/esma_registers_firds/select"
 _REGISTER = "https://filings.xbrl.org"
+# Het register weigert soms verbindingen. Deze grens geldt voor alle lopende ophaalbeurten samen.
+_GELIJKTIJDIG = 3
+_verbinding = BoundedSemaphore(_GELIJKTIJDIG)
+
+
+def _vraag_register(pad):
+    with _verbinding:
+        return haal(f"{_REGISTER}{pad}", "ESEF-register")
 
 
 def onderneming(isin: str) -> Antwoord:
@@ -62,14 +73,14 @@ def jaarverslagen(lei: str) -> Antwoord:
     """De lijst van ingediende verslagen; elk item noemt zijn bestand in `json_url`."""
     filter_ = json.dumps([{"name": "entity.identifier", "op": "eq", "val": lei}])
     query = urlencode({"filter": filter_, "page[size]": "200"}, quote_via=quote)
-    return haal(f"{_REGISTER}/api/filings?{query}", "ESEF-register")
+    return _vraag_register(f"/api/filings?{query}")
 
 
 def jaarverslag(json_url: str) -> Antwoord:
     """Feitenbestand of bijbehorend rapportpakket."""
     if not json_url.startswith("/"):
         raise ValueError("verwacht een pad binnen het ESEF-register")
-    return haal(f"{_REGISTER}{json_url}", "ESEF-register")
+    return _vraag_register(json_url)
 
 
 def _taxonomie(feitenbestand):
@@ -134,12 +145,43 @@ def ongewijzigd(register, eerdere, beschreven):
 
 
 def levering(lei, register, bewaard):
-    """Lever de bestanden die dit al ontvangen register noemt één voor één, identieke pakketten eenmaal.
+    """Lever elk bestand dat dit al ontvangen register noemt zodra het binnen is, identieke pakketten eenmaal. Enkele pakketten tegelijk.
 
     Per pakket volstaan één feitenbestand en één rapportpakket. Is een bestand onbereikbaar, dan volgt dat van de
     volgende indiening van hetzelfde pakket. Normalisatie ziet aan het register wat daarna nog ontbreekt.
     `bewaard` bevat wat het register ongewijzigd noemt. Pas als daarin geen indiening van het pakket staat, volgt
-    een opvraag. Een labelbestand wordt altijd opgevraagd; dat uit `bewaard` geldt als de taxonomie niet levert."""
+    een opvraag. Een labelbestand wordt altijd opgevraagd; dat uit `bewaard` geldt als de taxonomie niet levert.
+    Stopt de afnemer, dan begint er geen nieuwe opvraag meer."""
+    klaar, gestopt = SimpleQueue(), Event()
+    taxonomieen, slot = {None}, Lock()
+
+    def haal_labels(versie):
+        with slot:
+            if versie in taxonomieen:
+                return
+            taxonomieen.add(versie)
+        labels = ifrs_labels(versie)
+        bestand = bewaard.get(_labelnaam(versie)) if labels.inhoud is None else Bronbestand(labels.opgehaald_op, labels.inhoud)
+        # Zonder labels blijven de cijfers bruikbaar; dan toont AIMM het begrip in woorden.
+        if bestand is not None:
+            klaar.put((_labelnaam(versie), bestand))
+
+    def haal_pakket(versies):
+        try:
+            for soort in ("json_url", "package_url"):
+                paden = [pad for pad in dict.fromkeys(p.get(soort) for p in versies)
+                         if isinstance(pad, str) and pad.startswith(f"/{lei}/") and ".." not in pad]
+                gevonden = next(((pad, b) for zoek in (bewaard.get, _opgehaald) for pad in paden
+                                 if not gestopt.is_set() and (b := zoek(pad))), None)
+                if gevonden is None:
+                    return  # zonder feitenbestand is het rapportpakket niet te gebruiken
+                klaar.put(gevonden)
+                if soort == "json_url":
+                    haal_labels(_taxonomie(gevonden[1].inhoud))
+        finally:
+            klaar.put(None)
+
+    uitvoerder = ThreadPoolExecutor(_GELIJKTIJDIG)
     try:
         lijst = json.loads(register)
         regels = lijst["data"]
@@ -149,26 +191,17 @@ def levering(lei, register, bewaard):
         for regel in regels:
             p = regel["attributes"]
             pakketten.setdefault((p["period_end"], p.get("sha256") or p.get("json_url")), []).append(p)
-        ontvangen, taxonomieen = set(), {None}
-        for versies in pakketten.values():
-            for soort in ("json_url", "package_url"):
-                paden = [pad for pad in dict.fromkeys(p.get(soort) for p in versies)
-                         if isinstance(pad, str) and pad.startswith(f"/{lei}/") and ".." not in pad]
-                if ontvangen.intersection(paden):
-                    continue
-                gevonden = next(((pad, b) for zoek in (bewaard.get, _opgehaald) for pad in paden if (b := zoek(pad))), None)
-                if gevonden is None:
-                    break  # zonder feitenbestand is het rapportpakket niet te gebruiken
-                pad, bestand = gevonden
-                ontvangen.add(pad)
-                yield pad, bestand
-                if soort == "json_url" and (versie := _taxonomie(bestand.inhoud)) not in taxonomieen:
-                    taxonomieen.add(versie)
-                    labels = ifrs_labels(versie)
-                    bestand = (bewaard.get(_labelnaam(versie)) if labels.inhoud is None
-                               else Bronbestand(labels.opgehaald_op, labels.inhoud))
-                    # Zonder labels blijven de cijfers bruikbaar; dan toont AIMM het begrip in woorden.
-                    if bestand is not None:
-                        yield _labelnaam(versie), bestand
+        taken = [uitvoerder.submit(haal_pakket, versies) for versies in pakketten.values()]
+        ontvangen = set()
+        for _ in taken:
+            for pad, bestand in iter(klaar.get, None):
+                if pad not in ontvangen:
+                    ontvangen.add(pad)
+                    yield pad, bestand
+        for taak in taken:
+            taak.result()
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as fout:
         raise ValueError("Ongeldig ESEF-register.") from fout
+    finally:
+        gestopt.set()
+        uitvoerder.shutdown(wait=False, cancel_futures=True)

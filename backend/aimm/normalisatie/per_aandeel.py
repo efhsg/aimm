@@ -141,9 +141,9 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
     return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
             "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
-            "aantal": {**_eodhd(bestanden["EODHD"], eind), "enige_soort": _enige_soort(
+            "aantal": aantal({"bron": "EODHD", "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
-                [(pub, v.klassen) for pub, v in verklaard.items() if pub in recent and v.klassen])}}
+                [(pub, v.klassen) for pub, v in verklaard.items() if pub in recent and v.klassen])}, bestanden["EODHD"], verslagen)}
 
 
 def begrens(aandeel, onbereikbaar):
@@ -249,8 +249,18 @@ def _enige_soort(publicaties, toelichtingen, bron, jaar, soorten, oordelen):
         if gelezen else f"Het jaarverslag over {jaar} bevat geen tekstblok over het aandelenkapitaal.")}
 
 
+def aantal(stand, bestand, verslagen):
+    """De stand met wat dit EODHD-bestand er nu over zegt, in plaats van een eerder bestand. Het hoort bij het effect waarvoor de levering
+    is opgehaald. Noemt de SEC het aantal, dan geeft EODHD alleen de controlecijfers."""
+    # Een onbereikbaar verslag heeft geen referentie en telt niet als laatste boekjaar.
+    nu = _eodhd(bestand, max(v["eind"] for v in verslagen if any("referentie" in versie for versie in v["versies"])))
+    if stand["bron"] != "EODHD":
+        nu = {k: nu[k] for k in ("opgehaald_op", "controle", "jaarcijfer")}
+    return {**stand, **nu}
+
+
 def _eodhd(bestand, eind):
-    """Het aantal bij EODHD met zijn controlecijfers. Het hoort bij het effect waarvoor de levering is opgehaald."""
+    """Het aantal bij EODHD met zijn controlecijfers."""
     algemeen = eodhd_lezer.eodhd(bestand.inhoud)
     isin = algemeen and algemeen.isin
     try:
@@ -312,8 +322,7 @@ def sec(feiten, alle, bestanden, bron):
 
     return {"winst": winst, "verslagen": verslagen, "zonder_winst": _zonder_winst(alle, bestanden, verslagen),
             "boekjaren": winstreeks.boekjaren(verslagen[-MAX_BOEKJAREN - 1:], splitsingen),
-            "aantal": {**{k: v for k, v in _eodhd(bestanden["EODHD"], eind).items() if k in ("opgehaald_op", "controle", "jaarcijfer")},
-                       **_voorblad(alle, bestanden, bron)}}
+            "aantal": aantal(_voorblad(alle, bestanden, bron), bestanden["EODHD"], verslagen)}
 
 
 def _zonder_winst(alle, bestanden, verslagen):
