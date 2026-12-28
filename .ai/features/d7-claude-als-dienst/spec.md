@@ -2,8 +2,6 @@
 
 **Status:** concept · vervolg op [D6](../d6-model-en-denktijd/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
-**Wacht op Erwin:** de wijziging van de architectuurregel onder [Architectuur](#architectuur).
-
 ## Resultaat
 
 **Houdt de verklaring stand als een andere dienst dezelfde vraag beantwoordt?**
@@ -30,7 +28,7 @@ dezelfde correctie staat Kroger op ongeveer 1,5% en Ahold op ongeveer 1,1%.
 
 ## Afspraken
 
-- Claude draait op mijn abonnement, met een eigen aanmelding voor AIMM. AIMM valt nooit terug op betaalde API-toegang.
+- Claude draait op mijn abonnement, met een eigen [aanmelding](#aanmelding) voor AIMM. AIMM valt nooit terug op betaalde API-toegang.
 - **Geopend is alleen wat de specialist kon lezen.** Een pagina die een fout gaf, staat niet
   tussen de geopende pagina's. Een pdf telt pas als de tekst is gelezen.
 - Claude leest ook pdf's. Ondernemingen publiceren hun verslagen vaak alleen zo, en juist die bron staat het
@@ -45,18 +43,26 @@ De bouwer beslist hoe dit eruitziet, volgens de [huisstijl](../../../docs/ontwer
 
 ## Architectuur
 
-Twee zinnen in [CLAUDE.md](../../../CLAUDE.md#architectuur) passen niet meer. Er komt geen regel bij.
+Erwin keurde op 29 december 2026 twee gewijzigde zinnen goed. Zij staan in [CLAUDE.md](../../../CLAUDE.md#architectuur),
+onder "Duiding legt uit en wijzigt niets". Er kwam geen regel bij.
 
-"Duiding stelt de opdracht op en voert de beurt uit met Codex, in een eigen sessie op het abonnement" wordt:
+## Aanmelding
 
-> Duiding stelt de opdracht op en voert de beurt uit met de dienst die de belegger kiest, Codex of
-> Claude, in een eigen sessie op het abonnement.
+AIMM neemt de werkwijze van PromptManager over: een token dat een jaar geldig is, uit de lokale `.env`.
+Erwin maakt het eenmaal met `claude setup-token`: link openen, code plakken, token in `.env` zetten.
 
-"Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen" wordt:
+| Mogelijkheid | Oordeel |
+|---|---|
+| Token van een jaar | Gekozen. Anthropic wijst deze route aan voor omgevingen zonder browser. Er is geen bestand dat ververst of gedeeld moet worden. |
+| `claude auth login` in de container | Werkt ook met link en code. De aanmelding verloopt eerder en vraagt schrijfbare opslag. |
+| Aanmelding van de computer kopiëren | Vervalt. Twee plekken delen dan één aanmelding die ververst wordt; de documentatie zegt niet of dat goed gaat. |
 
-> Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen, ook in pdf's die het daar opent.
+PromptManager bewaart daarnaast een aanmeldbestand voor zijn verbruiksmeter. AIMM heeft die meter niet en laat dat weg.
 
-De zin erna blijft gelden: "Ander gereedschap, geheimen, database en broncache heeft het niet."
+- Alleen het werkproces krijgt het token, en geeft het alleen door aan Claude. Het staat niet in Git, log, database of antwoord.
+- Een API-sleutel gaat bij Claude vóór het token. Claude krijgt er daarom geen, zodat AIMM niet ongemerkt op betaalde toegang draait.
+- Sessies en opgeslagen pagina's van Claude blijven bewaard als de container wordt vernieuwd. Anders eindigt elk gesprek bij een release.
+- Een worktree krijgt geen persoonlijk token, net als bij Codex.
 
 ## Bronproef
 
@@ -71,7 +77,10 @@ AIMM. Opdrachtregel en antwoorden staan in [bronproef.md](bronproef.md).
 | Rust elke weblink op een geopende pagina? | Ja, alle 26 links in de drie antwoorden. |
 | Is een mislukte pagina herkenbaar? | Alleen aan de code. Een 403 of 404 komt binnen als een geslaagde stap. |
 | Leest Claude pdf's? | Niet met `WebFetch` alleen: de kwartaalcijfers van Ahold bleven onleesbaar. Met leesrecht op zijn eigen opgeslagen kopie wel. Hij gaf toen de juiste Amerikaanse marge: 4,3% tegen 4,6%. |
-| Blijven andere bestanden dan dicht? | `/etc/hostname` werd geweigerd. Dat ook de aanmelding dicht blijft, moet de bouw bewijzen. |
+| Blijven andere bestanden dan dicht? | Ja. `/etc/hostname` en Claudes eigen instellingenbestand `.claude.json` werden geweigerd. |
+| Werkt het token van een jaar in een container? | Ja, op 29 december in de container van PromptManager, met een lege map en zonder aanmeldbestand. Zoeken, lezen en de pdf slaagden. |
+| Start het aanmaken van een token in de container van AIMM? | Ja. Het toont een link en vraagt een code. Afronden doet Erwin. |
+| Is een ontbrekend of ongeldig token herkenbaar? | Ja, in de container van AIMM. Ontbrekend: "Not logged in". Ongeldig: fout 401. |
 | Geeft Claude zelf een lijst met modellen? | Ja, met de niveaus per model. Bij Haiku 4.5 ontbreken niveaus. Claude neemt `high` daar zonder melding aan. |
 | Kan ik binnen een gesprek van model wisselen? | Ja. Haiku 5.5 onthield een woord, Opus 5.6 noemde het in dezelfde sessie. |
 | Is een verdwenen sessie herkenbaar? | Ja, met de reden `resume_target_not_found`. |
@@ -90,11 +99,13 @@ Codex deed over dezelfde vragen 140 en 158 seconden.
 model de pagina lezen en geeft de specialist een uittreksel. Zij ziet dus niet altijd de letterlijke tekst. De bedragen die
 ik natrok klopten, maar dit blijft een verschil met Codex. `WebFetch` geeft ook geen paginatitel; dan toont AIMM de
 bestandsnaam, zoals na het [herstel van de paginatitel](../../bugfix/.archive/onleesbare-paginatitel/report.md).
-Aanmelden vanuit de container is niet beproefd.
+Een volledige beurt in de container van AIMM is nog niet beproefd; daarvoor is Erwins token nodig.
+Per pagina uit een pdf lezen mislukte, omdat `pdftoppm` ontbrak. Dat programma ontbreekt ook in het image van AIMM.
+De hele pdf in één keer lezen lukte wel. Of dat bij een lang jaarverslag ook lukt, is niet beproefd.
 
 ## Acceptatietest eigenaar
 
-Vooraf meld ik AIMM eenmaal aan bij Claude, volgens de README. Deze stap vraagt nieuwe gegevens van het web; het
+Proef 1 doe ik zonder token. Daarna maak ik het token volgens de README en zet ik het in `.env`. Deze stap vraagt nieuwe gegevens van het web; het
 bouwverslag bevat van proef 2 en 3 de echte beurt met vraag, antwoord en geopende pagina's.
 
 1. Vóór de aanmelding: kies Claude en verstuur een vraag. AIMM zegt dat de aanmelding ontbreekt en hoe ik die

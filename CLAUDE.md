@@ -47,11 +47,12 @@ eenmaal per publicatie en periode. Alle analyses gebruiken dezelfde opgeslagen j
 en bewaren elk hun eigen uitkomst. Koersen en noteringsvaluta horen bij de beursnotering.
 
 **Duiding legt uit en wijzigt niets.** Duiding stelt de opdracht op en voert de beurt uit met
-Codex, in een eigen sessie op het abonnement. Via Opslag krijgt zij per beurt het cijferpakket
-dat de belegger vóór verzending zag. Rapportage maakt dat pakket uit de vastgelegde
-analyse-uitkomsten, voor kopiëren en dialoog met dezelfde definitie. Opslag bewaart bij elke
+de dienst die de belegger kiest, Codex of Claude, in een eigen sessie op het abonnement.
+Via Opslag krijgt zij per beurt het cijferpakket dat de belegger vóór verzending zag.
+Rapportage maakt dat pakket uit de vastgelegde analyse-uitkomsten, voor kopiëren en dialoog met dezelfde definitie. Opslag bewaart bij elke
 beurt de modelinvoer en de gebruikte uitkomsten met hun herkomst, los van leveringen en
-broncache. Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen.
+broncache. Het model zoekt en leest zelfstandig op het web om zijn antwoord te onderbouwen,
+ook in pdf's die het daar opent.
 Ander gereedschap, geheimen, database en broncache heeft het niet. Alleen een uitdrukkelijke
 verzending of nieuwe poging start een beurt. Een gesprek wijzigt geen jaarcijfers, berekening,
 these of beslissing.
@@ -60,7 +61,9 @@ these of beslissing.
 de cache. Via haar publieke API levert zij een volledige `Levering` per rapporterende
 onderneming, met het oorspronkelijke verzoek, de ophaaltijden en alle bronbestanden.
 Een vergelijking gebruikt uitsluitend de vastgelegde selectie via Opslag en haalt
-nooit gegevens op. Een proefselectie bepaalt niet welke cijfers de belegger ziet.
+nooit gegevens op. Een vaste lijst verdringt nooit een levering uit het register. Kent het register
+de onderneming niet, dan mag de applicatie een volledige levering uit een vaste lijst hergebruiken
+(akkoord Erwin, 29 december 2026).
 
 **Eerst Opslag raadplegen.** Alleen de applicatie start vanuit één functie het ophalen
 van financiële bronleveringen. Ze vraagt vóór de eerste externe opvraag aan Opslag of
