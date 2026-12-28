@@ -225,7 +225,7 @@ belegger raakt of de volgende stap blokkeert.
 | Het bankmodel mist de strategie-interface | `normalisatie/banken.py` | 28 dec | open |
 | De opdracht wordt op twee plekken opgesteld | `frontend/app/duiding.tsx`, `duidingsbestanden.ts`, `duiding/opdracht.py` | 28 dec | open |
 | Modelregels staan in de verdelers | `analyse/__init__.py`, `normalisatie/__init__.py`, `overname.py` | 28 dec | open, teruggekeerd |
-| A1 en de opslagcontrole draaien niet bij een release | `scripts/release.sh` | 28 dec | open; de gedragstest en databasetests horen er sinds [dit bugfixrapport](../.ai/bugfix/.archive/release-zonder-gedragstest/report.md) wel bij |
+| A1 en de opslagcontrole draaien niet bij een release | `scripts/release.sh` | 28 dec | open; de gedragstest en databasetests horen er sinds [dit bugfixrapport](../.ai/bugfix/.archive/release-zonder-gedragstest/report.md) wel bij. De release hergebruikt het bewijs van `check.sh` voor dezelfde inhoud |
 | A1 ziet de frontend (`frontend/app`, `frontend/pages/api`), `haal_prijsbron`, de gedeelde modules, SQL in `scripts/` en veldlezingen in Python niet | `scripts/architectuur/regels.toml` | 23 dec | open; SQL buiten Opslag en JSON-paden in de SQL van Opslag ziet A1 sinds 28 dec |
 | `proef_overgang.py` schrijft rechtstreeks in tabellen van Opslag | `scripts/proef_overgang.py` | 23 dec | open |
 | Aantal aandelen uit EODHD, buiten XBRL | `normalisatie/per_aandeel.py` | 28 dec | besluit Erwin |
@@ -254,8 +254,8 @@ belegger raakt of de volgende stap blokkeert.
 - `zet_klaar` is testgereedschap in `app.py`; `ANALYSES` is een register met één regel.
 - Dubbel: `_STANDAARD`, de formuliersets, de afrondingsmarge, de schaalformule in de frontend
   en de grens van 1 tot en met 15 jaar in `app.py` en `waardering/model.ts`.
-- Tests: `test_indeling`, de woordtelling in `test_gegevensbasis`, de procestest in `test_esef`
-  en de koppentest in `test_verslagtekst` toetsen zichtbaar gedrag of tekst.
+- Tests: bij herlezing op 28 december bleef weinig over. De woordtelling in `test_gegevensbasis` en de koppentest in
+  `test_verslagtekst` bewaken wel iets. `test_indeling` en de procestest in `test_esef` zijn twijfel.
 
 ### Wat de normalisatie nog kan verbeteren
 

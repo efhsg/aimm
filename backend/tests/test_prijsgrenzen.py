@@ -2,9 +2,13 @@
 
 from copy import deepcopy
 
-from test_waardering import BASIS, INVOER
+from test_waardering import BASIS
+from test_waardering import INVOER as _MET_ZOEKEN
 
 from aimm.analyse import PADEN, prijsgrenzen, waardeer
+
+# Prijsgrenzen en positie lezen de vereiste marge niet. Zonder zoekinterval zoekt `waardeer` haar niet bij elke berekening.
+INVOER = _MET_ZOEKEN | {"zoek": {"van": None, "tot": None}}
 
 GEEN_CONVENANT = {"stand": "geen", "voorwaarden": [], "motivering": "De lening kent geen beperkende voorwaarden."}
 SCHULDLIMIET = {"stand": "getoetst", "motivering": "contract", "voorwaarden": [

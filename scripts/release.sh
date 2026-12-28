@@ -53,8 +53,15 @@ map=$(mktemp -d "$PWD/artifacts/.release.XXXXXX")
 trap 'rm -rf "$map"' EXIT
 versie=$(git rev-parse HEAD)
 git archive "$versie" -o "$map/bron.tar" && tar -xf "$map/bron.tar" -C "$map" || terug "Uitpakken mislukt"
-# Altijd, want deze opdracht kent geen eerdere testuitslag. Gelijke code als de branch bewijst niet dat die is getest.
-sh "$map/scripts/check.sh" || terug "De controle is mislukt"
+# check.sh legt vast welke inhoud zij heeft gecontroleerd, ook vanuit een worktree of de lus. Die inhoud is bewezen;
+# gelijke code als de branch alleen niet. Zonder dat bewijs controleert de release zelf.
+bewijs=$(sh "$map/scripts/bewijs.sh" "$versie") || terug "Het bewijs van de controle is niet te bepalen"
+if [ -f "$bewijs" ]; then
+    echo "Controle overgeslagen: check.sh heeft deze inhoud al gecontroleerd."
+else
+    sh "$map/scripts/check.sh" || terug "De controle is mislukt"
+    mkdir -p "${bewijs%/*}" && touch "$bewijs" || true
+fi
 if [ "$versie" != "$(git rev-parse origin/main)" ]; then
     git push -q origin "$versie:refs/heads/main" || terug "Pushen is mislukt"
 fi
