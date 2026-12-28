@@ -1,7 +1,7 @@
 # Mijn aandelen: koers / winst in de lijst
 
 **Status:** concept · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: koersen bijwerken vanuit het overzicht](../mijn-aandelen-koersen-bijwerken/spec.md)
+[Mijn aandelen: koersen bijwerken vanuit het overzicht](../.archive/mijn-aandelen-koersen-bijwerken/spec.md)
 
 ## Resultaat
 
@@ -28,7 +28,7 @@ haar. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin de para
 aandelen bij.
 
 Deze stap bouwt op
-[koersen bijwerken vanuit het overzicht](../mijn-aandelen-koersen-bijwerken/spec.md). Zonder
+[koersen bijwerken vanuit het overzicht](../.archive/mijn-aandelen-koersen-bijwerken/spec.md). Zonder
 die stap heeft de kolom gaten en koersen van verschillende dagen.
 
 ## Schermontwerp

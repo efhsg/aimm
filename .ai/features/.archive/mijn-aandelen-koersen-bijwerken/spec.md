@@ -1,7 +1,7 @@
 # Mijn aandelen: koersen bijwerken vanuit het overzicht
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: zoeken en lijst](../.archive/mijn-aandelen-lijst/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: zoeken en lijst](../mijn-aandelen-lijst/spec.md)
 
 ## Resultaat
 
@@ -25,7 +25,7 @@ een koers van 22 december.
 
 Dit berust op dezelfde prijsbronnen, normalisatie en berekening als het tabblad Prijs. Mijn
 aandelen toont de opgeslagen uitkomst daarvan. Er komt geen nieuwe bron, berekening of maat
-bij. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn
+bij. Volg het [ontwerp](../../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn
 aandelen bij.
 
 ## Schermontwerp
@@ -34,11 +34,11 @@ De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6
 en in de repository. Alle koersen zijn die van AIMM op 28 december 2026, vóór en na het
 bijwerken van 18:04.
 
-- [Bijgewerkt](../../../docs/ontwerp/mijn-aandelen-koersen-bijwerken/bijgewerkt.html): alle
+- [Bijgewerkt](../../../../docs/ontwerp/mijn-aandelen-koersen-bijwerken/bijgewerkt.html): alle
   twaalf met een koers en de koersregel onder de lijst.
-- [Bezig](../../../docs/ontwerp/mijn-aandelen-koersen-bijwerken/bezig.html): de eerste vijf zijn
+- [Bezig](../../../../docs/ontwerp/mijn-aandelen-koersen-bijwerken/bezig.html): de eerste vijf zijn
   bijgewerkt, de rest toont wat was opgeslagen.
-- [Niet bijgewerkt](../../../docs/ontwerp/mijn-aandelen-koersen-bijwerken/niet-bijgewerkt.html):
+- [Niet bijgewerkt](../../../../docs/ontwerp/mijn-aandelen-koersen-bijwerken/niet-bijgewerkt.html):
   de mislukte koers bij Walt Disney is verzonnen.
 
 ## Afspraken
