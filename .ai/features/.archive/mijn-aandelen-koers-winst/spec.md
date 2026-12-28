@@ -1,7 +1,7 @@
 # Mijn aandelen: koers / winst in de lijst
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: koersen bijwerken vanuit het overzicht](../.archive/mijn-aandelen-koersen-bijwerken/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: koersen bijwerken vanuit het overzicht](../mijn-aandelen-koersen-bijwerken/spec.md)
 
 ## Resultaat
 
@@ -24,7 +24,7 @@ zijn niet te vergelijken. De koers zelf staat in het venster achter ⋮ en op Pr
 
 Het getal is de koers / winst op de laatste jaarwinst uit de opgeslagen uitkomst van Prijs.
 Er komt geen nieuwe bron of berekening bij. Analyse levert de indicator, Rapportage toont
-haar. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn
+haar. Volg het [ontwerp](../../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn
 aandelen bij.
 
 Bij het automatisch bijwerken volgen de lijst en het venster achter ⋮ zonder herladen
@@ -38,8 +38,8 @@ De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6
 en in de repository. Alle getallen zijn die van AIMM op 28 december 2026, op de slotkoers van
 24 december.
 
-- [Lijst](../../../docs/ontwerp/mijn-aandelen-koers-winst/lijst.html): alle twaalf op naam.
-- [Gesorteerd](../../../docs/ontwerp/mijn-aandelen-koers-winst/gesorteerd.html): van laag naar
+- [Lijst](../../../../docs/ontwerp/mijn-aandelen-koers-winst/lijst.html): alle twaalf op naam.
+- [Gesorteerd](../../../../docs/ontwerp/mijn-aandelen-koers-winst/gesorteerd.html): van laag naar
   hoog.
 
 Het canvas toont ook de variant op de gemiddelde winst. Die is niet gekozen, zie de bronproef.
@@ -103,7 +103,7 @@ van Prijs. Alle getallen rekenen met de slotkoers van 24 december.
 
 De laatste kolom geeft de afgeronde rekenwaarden zonder status ter vergelijking. Voorbeelden van de weergave
 in Prijs en achter ⋮ zijn ≈ 40,5 bij Alphabet, ≈ 12,6 bij Shell en ≈ 111 bij Sligro
-(zie ook de [schermproef van 07i](../.archive/07i-gemiddelde-winst-per-aandeel/implementation/report.md)).
+(zie ook de [schermproef van 07i](../07i-gemiddelde-winst-per-aandeel/implementation/report.md)).
 
 | Aandeel | Laatste jaarwinst | Gemiddelde winst (rekenwaarde) |
 |---|---|---|

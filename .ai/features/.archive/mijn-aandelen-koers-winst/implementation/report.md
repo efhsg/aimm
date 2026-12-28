@@ -8,7 +8,7 @@ waarschuwingskleur en een sterretje, ook in Per sector en op de telefoon. Tijden
 
 ## Keuzes
 
-- **Eén indicator.** `prijsindicator` in [analyse](../../../../backend/aimm/analyse/__init__.py) neemt koers / winst, koersdag, reden en gemiddelde
+- **Eén indicator.** `prijsindicator` in [analyse](../../../../../backend/aimm/analyse/__init__.py) neemt koers / winst, koersdag, reden en gemiddelde
   over uit de opgeslagen uitkomst van Prijs en rekent niets. Zij telt alleen als die uitkomst bij de koers en jaarcijfers van nu past
   (`_opgeslagen_prijs`). Het scherm rondt het gemiddelde af met dezelfde functies als Prijs.
 - **Weten wanneer de aanvulling klaar is.** De koers komt eerst binnen, daarna splitsingen, wisselkoers en ESMA FIRDS. De applicatie houdt bij
@@ -46,10 +46,10 @@ notering in Londen. Alles gemeten in Chromium.
 - **R1-F1, het venster achter ⋮ verdween.** De aanname: een rij en haar groep houden tijdens het lezen hun plaats. Zij besliste op twee plekken. De groep kreeg
   haar identiteit van het eerste aandeel, in de tabel en in de blokken van Per sector en de telefoon. En het venster stond in de rij zelf, terwijl
   de browser een geopend venster sluit zodra zijn rij in de pagina verhuist. Met alleen een vaste groepssleutel gingen de vensters van Bank of
-  America en Genuine Parts nog dicht. Nu heeft de groep haar kop als sleutel ([aandelenlijst.tsx](../../../../frontend/app/aandelenlijst.tsx)) en staat het venster
-  buiten de lijst ([aandeelmenu.tsx](../../../../frontend/app/aandeelmenu.tsx)).
+  America en Genuine Parts nog dicht. Nu heeft de groep haar kop als sleutel ([aandelenlijst.tsx](../../../../../frontend/app/aandelenlijst.tsx)) en staat het venster
+  buiten de lijst ([aandeelmenu.tsx](../../../../../frontend/app/aandeelmenu.tsx)).
 - **R1-F2, de koersdag ontbrak bij alleen een gemiddelde.** De aanname: alleen koers / winst op de laatste jaarwinst kan op een eerdere koersdag
-  rusten. De toelichting neemt nu de koersdag van de verhouding die er staat ([aandelenstand.tsx](../../../../frontend/app/aandelenstand.tsx)).
+  rusten. De toelichting neemt nu de koersdag van de verhouding die er staat ([aandelenstand.tsx](../../../../../frontend/app/aandelenstand.tsx)).
   Prijs zelf noemt in dat geval al de koersdag.
 
 | Proef in Chromium | Uitkomst |
@@ -67,3 +67,57 @@ notering in Londen. Alles gemeten in Chromium.
 - Is ESMA FIRDS traag, dan blijft “bezig met bijwerken” zolang staan bij een aandeel zonder getal, ook als de reden al vaststaat.
 - Het lezen van alle standen duurt in de testomgeving ongeveer 1,5 seconde; het nalopen van Prijs is daarvan een halve seconde.
 - Tussen 1000 en 1280 px breken namen en industrieën over meer regels, zoals voorheen.
+
+<!-- promptmanager-loop-run-trace run=868 -->
+## Runspoor AIMM #273
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #273 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #273
+- Keten: `Implementation`
+- Branch: `delivery/run-868-mijn-aandelen-koers-winst` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `917fb1c016b4`, spec `25f4a591a55b`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-28 20:34:19 na een positieve acceptatieproef (item #14862) en het oordeel van de Supervisor (item #14866).
+- Releasecommit: `33e843bbb7a6`
+- Mergecommit: `3e56c8705b5a`
+- Gedeployde commit: `3e56c8705b5a`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `917fb1c016b4`, spec `25f4a591a55b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `917fb1c016b4`, spec `25f4a591a55b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `917fb1c016b4`, spec `25f4a591a55b`
+- Eerdere controlerondes: 1
+
+### Hoofdbranch
+
+- Hoofdbranch `d63775e8901d` samengevoegd vóór de review: merge `d10f0ef3f08c`
+- Controles op het samengevoegde resultaat (item #14846): uitkomst green
+- Hoofdbranch `f17fafd9715d` samengevoegd na de acceptatie: merge `33e843bbb7a6`
+- Controles op het samengevoegde resultaat (item #14868): overgenomen van item #14853, de hoofdbranch bracht alleen Markdown
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `b83a8a1ae13c`, spec `25f4a591a55b`, bevindingen: 2
+  - middel: De tabel gebruikt het eerste aandeel als React-sleutel, waardoor bij sorteren op koers / winst het geopende detailvenster verdwijnt zodra de aanvulling de eerste rij verandert, zoals bevestigd in Chromium met de opgeslagen standen en een vertraagde uitkomst voor Micron die Bank of America bovenaan …
+  - middel: De toelichting vermeldt een eerdere koersdag uitsluitend bij een getal voor de laatste jaarwinst, waardoor bij een verliesjaar met positieve gemiddelde winst en een ontbrekende wisselkoers de belegger de gemiddelde verhouding ten onrechte aan de nieuwste slotkoers kan toeschrijven, een combinatie v…
+  - Tegelijk met de controles (item #14846): controles green in 216 s, review in 135 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `917fb1c016b4`, spec `25f4a591a55b`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14853): controles green in 219 s, review in 108 s
+
+### Acceptatieproeven
+
+- Versie `a8065eaa638e`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
