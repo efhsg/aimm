@@ -3,12 +3,12 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from ..brondata import Bronbestand, Levering
+from ..brondata import Bronbestand, Levering, kies
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.esef import register
 from . import banken, boekwaarde, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
-from .prijs import (EENHEID, HANDEL, KOERS, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
+from .prijs import (EENHEID, HANDEL, KOERS, bronkern, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
 
@@ -225,6 +225,17 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
                  "reden": str(fout) or "De jaarcijfers konden niet worden verwerkt."}
     return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE,
             "verversing": {"invoer": invoer, "bronnen": verslagnieuws.stukken(kenmerken, bestanden, publicaties, reeks)}}
+
+
+def kern(reeks: dict) -> dict:
+    """Het korte deel van een reeks waarop `verouderd`, `heeft_jaarcijfers`, `gegevensbasis`, `voorbehoud`, `prijsreeks`, `prijsbronnen`,
+    `rentebron` en de herkomst van Prijs hetzelfde antwoord geven als op de hele reeks. Leest een van hen een ander veld, dan hoort dat hier ook."""
+    return kies(reeks, _KERN)
+
+
+_KERN = {**dict.fromkeys(("model", "publicatiekeuze", "opgehaald_op", "bevestigd", "reden", "onbereikbaar", "boekwaarde")),
+         "jaren": {"jaar": None, "kas": {"valuta": None}},
+         "per_aandeel": dict.fromkeys(("winst", "verslagen", "voor_esef", "zonder_winst", "tussentijds"))}
 
 
 def heeft_jaarcijfers(reeks):

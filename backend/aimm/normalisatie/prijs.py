@@ -7,6 +7,7 @@ from bisect import bisect_left
 from datetime import date
 from decimal import Decimal
 
+from ..brondata import Bronstand
 from ..noteringen import hoofdvaluta
 from . import historie, koersreeks, rente, wissel
 from .lezers import identificatie as lezer
@@ -51,6 +52,18 @@ def loopt_achter(bron, bestanden):
     return bron in (SPLITSINGEN, _EERDERE_SPLITSINGEN, DIVIDEND) and {KOERS, bron} <= bestanden.keys() and bestanden[bron].opgehaald_op < bestanden[KOERS].opgehaald_op
 
 
+def bronkern(bron, bestand):
+    """De eerste en laatste dag met een slotkoers van het koersbestand, die Opslag ernaast bewaart zodat `onvolledig` het niet hoeft te lezen."""
+    return _bereik(bestand) if bron == KOERS else None
+
+
+def _bereik(bestand):
+    if isinstance(bestand, Bronstand) and bestand.kern:
+        return bestand.kern
+    dagen = slotkoersen(bestand.inhoud)
+    return [min(dagen), max(dagen)]
+
+
 def onvolledig(bron, bestanden, vandaag):
     """Of een bewaarde koersreeks hooguit een maand beslaat, zoals eerdere versies haar ophaalden, of de nieuwste dag mist:
     vandaag, buiten het weekend, en voor een wisselkoers ook de koersdatum. De bron kan die dag later alsnog leveren.
@@ -59,9 +72,10 @@ def onvolledig(bron, bestanden, vandaag):
         return not any(r.naam for r in lezer.handel(bestanden[bron].inhoud))
     if bron in (SPLITSINGEN, DIVIDEND, EENHEID) or rente.is_rente(bron) or not {KOERS, bron} <= bestanden.keys():
         return False
-    dagen, koersdagen = (slotkoersen(bestanden[b].inhoud) for b in (bron, KOERS))
-    kort = (date.fromisoformat(max(dagen)) - date.fromisoformat(min(dagen))).days <= 31
-    return kort or max(koersdagen) not in dagen or vandaag.weekday() < 5 and max(dagen) < vandaag.isoformat()
+    eerste, laatste = _bereik(bestanden[bron])
+    kort = (date.fromisoformat(laatste) - date.fromisoformat(eerste)).days <= 31
+    mist_koersdag = bron != KOERS and _bereik(bestanden[KOERS])[1] not in slotkoersen(bestanden[bron].inhoud)
+    return kort or mist_koersdag or vandaag.weekday() < 5 and laatste < vandaag.isoformat()
 
 
 # Hoeveel FIRDS over het begin van de notering bevestigt.
