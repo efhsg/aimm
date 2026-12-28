@@ -119,7 +119,7 @@ type Inhoud = { o: Overzicht; standen?: Standen; mislukt: boolean; menu: (a: Aan
 /** Blokken met een vlak per aandeel: de weergave per sector, en op een smal scherm ook de lijst. */
 function Blokken({ o, standen, mislukt, menu }: Inhoud) {
   const lijst = o.weergave === "lijst";
-  return <div className={lijst ? styles.onderelkaar : styles.blokken}>{o.blokken.map(({ kop, rijen }) => <section key={kop ?? rijen[0]!.id} className={styles.blok}>
+  return <div className={lijst ? styles.onderelkaar : styles.blokken}>{o.blokken.map(({ kop, rijen }) => <section key={kop ?? ""} className={styles.blok}>
     {kop && <div className={styles.kop}><h2>{kop}</h2>{!lijst && <span>Gem. rendement</span>}</div>}
     <ul>{rijen.map(a => <li key={a.id} className={a === o.treffer ? styles.treffer : undefined}>
       <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} lijst={lijst}/></div>
@@ -144,7 +144,7 @@ function Tabel({ o, standen, mislukt, menu }: Inhoud) {
       <Kolomkop o={o} kolom="naam"/><Kolomkop o={o} kolom="industrie"/>
       <Kolomkop o={o} kolom="rendement" breed={2}/><Kolomkop o={o} kolom="koerswinst" breed={2}/><Kolomkop o={o} kolom="beslissing"/><th scope="col"><span className="visually-hidden">Details en beheer</span></th>
     </tr></thead>
-    {o.blokken.map(({ kop, rijen }) => <tbody key={kop ?? rijen[0]!.id}>
+    {o.blokken.map(({ kop, rijen }) => <tbody key={kop ?? ""}>
       {kop && <tr className={styles.tussenkop}><th scope="rowgroup" colSpan={8}>{kop}</th></tr>}
       {rijen.map(a => <Aandeelrij key={a.id} aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} treffer={a === o.treffer}>{menu(a)}</Aandeelrij>)}
     </tbody>)}

@@ -1,7 +1,9 @@
 import { useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import styles from "./aandelen.module.css";
 
-/** De knop ⋮ met gegevens en beheer van één aandeel. De browser regelt Escape, klikken ernaast en de teruggave van de focus. */
+/** De knop ⋮ met gegevens en beheer van één aandeel. De browser regelt Escape, klikken ernaast en de teruggave van de focus.
+    Het vlak staat buiten de lijst: de browser sluit het zodra zijn plaats in de pagina wijzigt, en bij sorteren verhuizen rijen. */
 export function Aandeelmenu({ id, naam, children, acties }: {
   id: number; naam: string; children: ReactNode; acties: [tekst: string, voorzetsel: string, doe: () => void][];
 }) {
@@ -20,7 +22,7 @@ export function Aandeelmenu({ id, naam, children, acties }: {
 
   return <>
     <button ref={knop} className={styles.meerknop} popoverTarget={`menu-${id}`} aria-label={`Details en beheer van ${naam}`}>⋮</button>
-    <div ref={vlak} id={`menu-${id}`} popover="auto" role="group" aria-label={`Details en beheer van ${naam}`} className={styles.menu}
+    {createPortal(<div ref={vlak} id={`menu-${id}`} popover="auto" role="group" aria-label={`Details en beheer van ${naam}`} className={styles.menu}
       onBeforeToggle={event => { if (event.newState === "open") requestAnimationFrame(plaats); }}>
       <strong>{naam}</strong>
       <dl>{children}</dl>
@@ -29,6 +31,6 @@ export function Aandeelmenu({ id, naam, children, acties }: {
         vlak.current?.hidePopover();
         doe();
       }}>{tekst}<span className="visually-hidden"> {voorzetsel} {naam}</span></button>)}</div>
-    </div>
+    </div>, document.body)}
   </>;
 }

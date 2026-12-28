@@ -220,13 +220,13 @@ export function Voetregel({ rijen, inBeeld, tabel }: { rijen: Rij[]; inBeeld: Ri
 
 /** Koers / winst in woorden, of waarom zij er niet is. */
 function Prijstoelichting({ stand: { koers, prijs, aanvullen } }: { stand: Stand }) {
-  const gemiddeld = prijs?.gemiddeld;
+  const gemiddeld = prijs?.gemiddeld, datum = prijs?.datum ?? gemiddeld?.koers_winst?.datum;
   if (prijs?.waarde == null && aanvullen) return <p>Bezig met bijwerken.</p>;
   return <>
     <p>{prijs?.waarde != null ? `${percentage(Number(prijs.waarde))} keer de winst per aandeel over ${prijs.jaar}.` : prijs?.reden
         ?? (koers ? "Nog niet berekend met deze koers en jaarcijfers. Open Prijs." : "Nog geen koers voor deze notering.")}
       {gemiddeld && ` ${prijs.waarde != null ? "Dat" : "De koers"} is ${metStatus(kwstatus(gemiddeld), gemiddeldgetal(gemiddeld))} keer de gemiddelde winst over ${jarenreeks(gemiddeld.mee!)}.`}</p>
-    {prijs?.waarde != null && isDag(koers?.datum) && prijs.datum !== koers.datum && <p>{terugvalzin(prijs.datum!, koers.datum)}.</p>}
+    {datum && isDag(koers?.datum) && datum !== koers.datum && <p>{terugvalzin(datum, koers.datum)}.</p>}
   </>;
 }
 

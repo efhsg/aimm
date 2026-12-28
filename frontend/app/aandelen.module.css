@@ -523,6 +523,7 @@
   box-shadow: 0 4px 16px var(--backdrop);
   font-weight: 400;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .menu dl {

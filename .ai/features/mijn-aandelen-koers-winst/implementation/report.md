@@ -39,9 +39,28 @@ notering in Londen. Alles gemeten in Chromium.
 | Langste teksten | “2025 · staat niet vast”, “2021–2022 en 2025”, “Houden · buiten je grens”, “−12,3%” en “1.254,3” passen op één regel |
 | Browser breekt zes koersopvragen af | Geen notering blijft op `aanvullen` staan |
 
-`sh scripts/check.sh` (484 tests) en `sh scripts/architectuur.sh` zijn groen; daarna wijzigden alleen drie regels opmaak. Er is geen test bijgekomen: dit gedrag is op het scherm te zien.
+`sh scripts/check.sh` (484 tests) en `sh scripts/architectuur.sh` zijn groen op de eerste bouw. Er is geen test bijgekomen: dit gedrag is op het scherm te zien.
+
+## Herstel na review 1
+
+- **R1-F1, het venster achter ⋮ verdween.** De aanname: een rij en haar groep houden tijdens het lezen hun plaats. Zij besliste op twee plekken. De groep kreeg
+  haar identiteit van het eerste aandeel, in de tabel en in de blokken van Per sector en de telefoon. En het venster stond in de rij zelf, terwijl
+  de browser een geopend venster sluit zodra zijn rij in de pagina verhuist. Met alleen een vaste groepssleutel gingen de vensters van Bank of
+  America en Genuine Parts nog dicht. Nu heeft de groep haar kop als sleutel ([aandelenlijst.tsx](../../../../frontend/app/aandelenlijst.tsx)) en staat het venster
+  buiten de lijst ([aandeelmenu.tsx](../../../../frontend/app/aandeelmenu.tsx)).
+- **R1-F2, de koersdag ontbrak bij alleen een gemiddelde.** De aanname: alleen koers / winst op de laatste jaarwinst kan op een eerdere koersdag
+  rusten. De toelichting neemt nu de koersdag van de verhouding die er staat ([aandelenstand.tsx](../../../../frontend/app/aandelenstand.tsx)).
+  Prijs zelf noemt in dat geval al de koersdag.
+
+| Proef in Chromium | Uitkomst |
+|---|---|
+| Gesorteerd op koers / winst, uitkomst van Micron vertraagd; Micron vervangt daarna Bank of America als eerste rij | Het geopende venster van Bank of America, van Genuine Parts en van Micron zelf blijft open bij hetzelfde aandeel. Bij Micron wordt “Bezig met bijwerken.” vanzelf 10,2. Escape geeft de focus terug aan ⋮ |
+| TotalEnergies met een ingevoerd verlies over 2025 en zonder wisselkoers van 28 december | “Over 2025 is er verlies per aandeel. Koers / winst is dan niet zinvol. De koers is ≈ 11,0 keer de gemiddelde winst over 2021–2025.” en “Berekend op 24 december 2026; voor 28 december 2026 ontbreekt nog de wisselkoers.” |
+| Nike (verlies) en Shell, zonder eerdere koersdag | Geen zin over een andere koersdag |
 
 ## Grenzen
+
+- Verhuist een aandeel bij sorteren op rendement naar een andere groep, zoals wanneer zijn eerste jaarcijfers binnenkomen, dan sluit zijn venster nog wel.
 
 - ASML (49,4), Shell (16,4) en Sligro (17,4) wijken iets af van de bronproef. Bij ASML en Sligro stond er een nieuwere slotkoers, van 28 december;
   bij Shell gaat het om de notering in Londen in plaats van Amsterdam.
