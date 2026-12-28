@@ -121,7 +121,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   de status, de bijbehorende posten en hun betekenis voor de grafiek.
 - [Kwaliteitskader](docs/theorie/kwaliteitskader.md) met de rekenkaders en gegevens per financieel model.
 - `.ai/loop.json` en `.promptmanager`: de aansluiting op PromptManager. `/start-loop` start een lus via MCP.
-- `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, pusht naar main en zet de branch live. De [back-up](#back-up-en-herstel) draait apart.
+- `scripts/check.sh` controleert; `scripts/release.sh` voegt samen, draait die controle altijd op de samengevoegde versie, pusht naar main en zet de branch live. De [back-up](#back-up-en-herstel) draait apart.
 
 ## Ontwikkelen
 

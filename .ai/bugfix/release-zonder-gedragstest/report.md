@@ -108,3 +108,30 @@ branch draait de controle nu ook, ongeveer 50 seconden.
 bewijs op de testuitslag die de [README](../../../README.md#werkmap-en-release) vraagt; `release.sh` ziet die
 niet. `check.sh` geeft die uitslag nu wel overal met database. Bij een harde afbreking (KILL) kan de
 wegwerpcontainer blijven draaien, zonder netwerk en zonder gegevens van de belegger.
+
+### Herstel van R1-F1: gelijke code is geen testuitslag
+
+**Oorzaak.** `release.sh` leidde uit gelijke code af dat de branch was getest. Zij krijgt die uitslag nergens
+te zien. Bij alle vijftien laatste merges op `main`, ook 46c3232, was de code van branch en release gelijk.
+De controle in de release werd daar dus steeds overgeslagen.
+
+**Herstel.** [release.sh](../../../scripts/release.sh) draait `check.sh` nu altijd op de uitgepakte versie, vóór
+push en start. De voorwaarde is vervallen. Een testuitslag vastleggen en doorgeven zou extra
+toestand vragen om nog geen minuut te besparen. Dit vervangt hierboven het hergebruik van eerder bewijs
+en de eerste grens over de handmatige release. De README noemt de vaste controle.
+
+**Proef** (28 december 2026, losse kloon met eigen remote, echte controle, start vervangen door een logregel).
+In de branch vraagt `bronlevering.lever` de bron op vóór Opslag. `main` is niet gewijzigd, zoals bij 46c3232.
+
+| Geval | Uitkomst |
+|---|---|
+| Ongeteste branch met gebroken volgorde | Status 1; alle dertien gevallen rood; main teruggezet, niets gepusht of gestart |
+| Dezelfde branch met de vorige `release.sh` | Status 0; gepusht en gestart zonder controle |
+| Goede branch, `main` niet gewijzigd | Status 0; 485 geslaagd vóór push en start |
+| Dezelfde versie nogmaals, al live | Status 0; opnieuw gecontroleerd, niet opnieuw gestart |
+
+De database van de belegger had na afloop geen proefschema en 12 aandelen. Er bleef geen testdatabase achter.
+`check.sh` is in deze stap niet gewijzigd; het eerdere bewijs daarvoor blijft gelden.
+
+**Duur.** Elke release duurt met gevulde bouwcache ongeveer 50 seconden langer (51 en 47 gemeten), want bij
+gelijke code draaide er voorheen geen controle. Dat geldt ook voor een release met alleen Markdown.
