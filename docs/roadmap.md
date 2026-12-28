@@ -190,6 +190,70 @@ te wijzigen. Lukt dat niet, dan herstelt Build met de reden van Refactor
 ([PromptManager-spec](../../../pma/promptmanager/.ai/features/.archive/loop-refactorstap/spec.md),
 [notitie 973](http://localhost:8503/note/view?id=973&p=36)).
 
+### Architectuur: bekende afwijkingen
+
+De [architectuuraudit](http://localhost:8503/prompt-template/view?id=296&p=36) bouwt voort op deze lijst.
+Zij meldt wat nieuw of teruggekeerd is en noemt de regels waarmee de lijst bij te werken is.
+Geen audit vond een fout bedrag. Herstel is een keuze per regel: alleen wat het oordeel van de
+belegger raakt of de volgende stap blokkeert.
+
+**Audits.** 19 december 2026 op `ddaa8da`, 23 december op `7292dda`, 28 december op `c850031`.
+
+**Hersteld.** Keert zo'n klasse terug, dan ligt de oorzaak bij de bron en niet bij het geval.
+
+- Gegevensbasis los van de analyse-uitkomst, zelfstandige stappen:
+  [gegevensbasis-los-van-analyse](../.ai/bugfix/.archive/gegevensbasis-los-van-analyse/report.md).
+- Rapportage beslist zelf, gedragstest op de route van de belegger:
+  [rapportage-beslist-zelf](../.ai/bugfix/.archive/rapportage-beslist-zelf/report.md).
+- Opslag, opruimen en applicatie kennen regels van Normalisatie, modelregels in gedeelde code:
+  [regels-bij-hun-eigenaar](../.ai/bugfix/.archive/regels-bij-hun-eigenaar/report.md).
+
+| Afwijking van de Architectuur | Waar | Sinds | Stand |
+|---|---|---|---|
+| Rapportage legt betekenis vast: bankmaten, "vóór belasting", leasevoorbehoud, formules | `frontend/app/vergelijking.tsx`, `verdienkracht/rapport.tsx` | 28 dec | open, teruggekeerd |
+| De regel "prijs past bij deze jaarcijfers" staat op drie plekken naast `prijs_verouderd` | `app.py`, `frontend/app/prijs.tsx` | 28 dec | open |
+| De eerste koersdag van een notering begrenst de levering van de onderneming | `bronlevering.lever`, `Verdienkracht.koersbegin`, `voor_esef.bij_aanvang` | 28 dec | open |
+| Lezers beslissen over teller, leasebetaling en aandelensoort | `lezers/banktoelichting.py`, `lezers/toelichting.py`, `lezers/jaarverslag.py` | 28 dec | open |
+| Opslag leest velden uit uitkomsten van Normalisatie en Analyse | `Jaarcijfers.indelingen`, `Waarderingen.lijst`, `Prijzen.koers` | 28 dec | open, teruggekeerd |
+| De applicatie beheert de tabel `opvragen` met eigen SQL | `app.py` | 28 dec | open |
+| De indeling van het cacheregister lekt via `Vermelding.item` | `bronlevering.py`, `app.py`, `opruimen.py`, `scripts/broncache.py` | 28 dec | open |
+| De tabelindeling van `beurten` is de interface: de applicatie noemt de kolommen | `opslag.Gesprekken.voeg_toe`, `dialoog.py` | 28 dec | open |
+| Opslag kent de bronnaam `EODHD` en de onderbrekingsregel van een beurt | `opslag.py` | 28 dec | open |
+| Het bankmodel mist de strategie-interface | `normalisatie/banken.py` | 28 dec | open |
+| De opdracht wordt op twee plekken opgesteld | `frontend/app/duiding.tsx`, `duidingsbestanden.ts`, `duiding/opdracht.py` | 28 dec | open |
+| Modelregels staan in de verdelers | `analyse/__init__.py`, `normalisatie/__init__.py`, `overname.py` | 28 dec | open, teruggekeerd |
+| Gedragstest en databasetests draaien niet bij een release; A1 evenmin | `scripts/check.sh`, `scripts/release.sh` | 28 dec | open |
+| A1 ziet de frontend (`frontend/app`, `frontend/pages/api`), SQL buiten Opslag, `haal_prijsbron` en de gedeelde modules niet | `scripts/architectuur/regels.toml` | 23 dec | open |
+| `proef_overgang.py` schrijft rechtstreeks in tabellen van Opslag | `scripts/proef_overgang.py` | 23 dec | open |
+| Aantal aandelen uit EODHD, buiten XBRL | `normalisatie/per_aandeel.py` | 28 dec | besluit Erwin |
+| Tekst telt als bewijs voor één aandelensoort | `normalisatie/per_aandeel.py`, `lezers/toelichting.py` | 28 dec | besluit Erwin |
+| Vallen prijsbronnen onder "Eerst Opslag raadplegen"? | `app._haal_prijsbronnen` | 23 dec | besluit Erwin |
+| Is een vaste lijst als terugval een proefselectie? | `Broncache._van` | 23 dec | besluit Erwin |
+| `≈` bij het kasrendement gelijktrekken met het uitkeringsrendement | `frontend/app/prijs.tsx` | 23 dec | besluit Erwin |
+| De leasebetaling uit tekst rust op één bewezen uitgever | `ondernemingen/leasebetalingen.py` | 28 dec | besluit Erwin |
+| De afscherming van Codex rust op gereedschapsvlaggen; de container kent het databasewachtwoord | `duiding/codex.py`, `compose.yaml` | 28 dec | onzeker |
+
+**Afwijkingen van principes, open sinds 28 december.**
+
+- Normalisatie heeft meer dan één taak: de applicatie gebruikt 36 publieke namen, waaronder bronplanning.
+- De applicatie en `opruimen.py` bevatten beslisregels: status, meldingen en bewaarregels.
+- Analyse verwijdert interne velden van Normalisatie met een uitsluitlijst.
+- Private namen dienen als interface tussen normalisatiemodules en in 20 van de 36 testbestanden.
+- Modelcode leidt de grondslag af uit het kanaal (`verslagperiode`).
+- `banken.py` vangt vier fouttypen en meldt dan "geen bruikbare jaarcijfers".
+- Waarschuwingen in de gespreksbasis komen uit het verzoek; een mislukte koersopvraag is nergens opgeslagen.
+- `scripts/vergelijk.py` speelt de volgorde van `verzamel` na met een eigen brontabel (sinds 23 december).
+
+**Kan weg.**
+
+- Dode code: `is_kop`, `rolnaam` en `laatste_paddeel` in `lezers/xbrl.py`, `_AS` in `aandeelhouders.py`,
+  `leeg` in `verplichtingen.py`, het veld `schaal=1`, `Verdienkracht.onderneming` en de oude migratie in `opslag.py`.
+- `zet_klaar` is testgereedschap in `app.py`; `ANALYSES` is een register met één regel.
+- Dubbel: `_STANDAARD`, de formuliersets, de afrondingsmarge, de schaalformule in de frontend
+  en de grens van 1 tot en met 15 jaar in `app.py` en `waardering/model.ts`.
+- Tests: `test_indeling`, de woordtelling in `test_gegevensbasis`, de procestest in `test_esef`
+  en de koppentest in `test_verslagtekst` toetsen zichtbaar gedrag of tekst.
+
 ### Wat de normalisatie nog kan verbeteren
 
 De audit van `main` (`75e9086`) laat zien dat de XBRL-lezers en koppeltabellen een
