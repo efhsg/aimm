@@ -4,7 +4,8 @@
 
 Na **Opnieuw ophalen** staat bij het resultaat of er een nieuw of gewijzigd jaarverslag is, of waarom dat niet vaststaat. Zijn alle verslagen,
 cijferberichten en rekenregels gelijk, dan neemt AIMM de uitkomst over. Bij Shell duurt de verwerking na de laatste bronopvraag dan ongeveer
-3 seconden in plaats van 25. Bestanden uit het ESEF-register komen met hoogstens drie tegelijk binnen.
+3 seconden in plaats van 25. Bij een Europese onderneming telt ook wat alleen bij de SEC staat, zoals een
+20-F/A. Bestanden uit het ESEF-register komen met hoogstens drie tegelijk binnen, over de app, de beheeropdracht en de testomgevingen samen.
 
 ## Waar elke beslissing staat
 
@@ -14,17 +15,32 @@ cijferberichten en rekenregels gelijk, dan neemt AIMM de uitkomst over. Bij Shel
 | Of er een nieuw of gewijzigd jaarverslag is | [verslagnieuws.py](../../../backend/aimm/normalisatie/verslagnieuws.py) |
 | Eerdere uitkomsten aanreiken en de zin bewaren | `werk_bij` en `verzamel` in [app.py](../../../backend/aimm/app.py) |
 | Hoogstens drie verzoeken tegelijk | [esef.py](../../../backend/aimm/ophalen/esef.py) |
+| Waarop alle ophaalprocessen samen hun beurt vinden | `verzoeksloten` in [opslag.py](../../../backend/aimm/opslag.py) |
 
 - **Het bewijs is één SHA-256 over alle invoer.** Elk verslag en cijferbericht telt met zijn eigen SHA-256. Van bestanden die ook zonder nieuwe
   cijfers wijzigen, tellen alleen de gegevens die de regels gebruiken: de identiteit, de opgaven in het register, de SEC-kandidaten en de
   indieningen die op vorm of nummer meetellen. Zo houdt een extra formulier 4 of een 6-K zonder XBRL de overname niet tegen.
 - **Bij elk verschil volgt volledige verwerking**, ook bij een onleesbaar bestand of een publicatiedatum van na de ophaaldag.
 - **Altijd nieuw** zijn het aantal aandelen uit EODHD, de ophaaldatums en de zoekdatum bij de SEC.
-- **De rekenregels** zijn gelijk bij hetzelfde versienummer (`PUBLICATIEKEUZE`), zoals bij elke opgeslagen uitkomst. Dat nummer gaat naar 157. AIMM
+- **De rekenregels** zijn gelijk bij hetzelfde versienummer (`PUBLICATIEKEUZE`), zoals bij elke opgeslagen uitkomst. Dat nummer gaat naar 158. AIMM
   rekent daardoor na de eerste start alle leveringen eenmalig op de achtergrond opnieuw uit. Daarna kan een verversing overnemen.
 - **Nog twee zinnen.** Noemt de bron een nieuw verslag zonder de cijfers te leveren, of kan AIMM het niet verwerken, dan zegt het scherm dat.
   “Verwerkt” zou daar onjuist zijn.
 - In Opslag is de vormcontrole van een SHA-256 sneller gemaakt. Zij las elk teken apart, tienduizenden keren per verversing.
+
+## Herstel: twee aannames die niet klopten
+
+| Aanname | Waar zij besliste |
+|---|---|
+| Eén bron noemt alle jaarverslagen van een onderneming: de bron van de jaarcijfers | `verslagnieuws.stukken` koos tussen het ESEF-register en de SEC. Daardoor woog ook `bericht` een nieuw 20-F, een aanvulling of een mislukte zoekopdracht bij de SEC niet mee |
+| Alle ophaalbeurten draaien in één proces | De semafoor in `esef.py`. Zij gold voor het register zelf en voor elk bestand, maar niet voor de beheeropdracht op de host en de testomgevingen naast de app |
+
+**Jaarverslagen.** AIMM vergelijkt nu bron voor bron: het ESEF-register en elke SEC-lijst waarmee zij de onderneming zocht. De jaarcijfers
+blijven uit ESEF komen. Een SEC-lijst telt als bewijs bij een bevestigd SEC-nummer, of als haar jaarverslagen op ESEF aansluiten. Staat er een nieuw
+verslag onder alleen dezelfde naam, mislukte de zoekopdracht of had de vorige levering die lijst niet, dan zegt AIMM dat zij het niet kan vaststellen.
+
+**Grens van drie.** Elk registerverzoek wacht op een van drie sloten op de gedeelde broncache. Een slot vervalt vanzelf met zijn proces en vraagt
+alleen leesrecht. Daarom werkt het ook in een testomgeving en hoeft niemand iets in te richten. Wie klaar is, laat eerst een ander proces voorgaan.
 
 ## Bewijs
 
@@ -49,11 +65,12 @@ leveringen dezelfde jaarcijfers en analyse als de code vóór deze stap.
 
 | Verversing | Na de laatste bronopvraag |
 |---|---|
-| Nieuwe identificatie | 3,4 en 3,7 s |
-| Ook register en SEC-lijsten opnieuw, met één extra 6-K zonder XBRL | 2,8 tot 3,4 s |
-| Dezelfde levering volledig verwerkt | 24,7 en 25,5 s |
+| Ook register en SEC-lijsten opnieuw, ongewijzigd | 3,3 s |
+| Dezelfde met één extra 6-K zonder XBRL | 3,0 s |
+| Dezelfde levering volledig verwerkt | 24,8 s |
 
-Met een browser ernaast, of met tien of meer proefleveringen die een testomgeving niet opruimt, was het 3,9 tot 4,3 s.
+Een eerdere meting met een browser ernaast, of met tien of meer proefleveringen, gaf 3,9 tot 4,3 s. Met zeven zware rekenprocessen ernaast liep het op
+tot 5,1 s.
 
 **Varianten**, telkens gelijk aan volledige verwerking:
 
@@ -62,19 +79,37 @@ Met een browser ernaast, of met tien of meer proefleveringen die een testomgevin
 | Walmart zonder nieuwste 10-Q | Volledig; periode sinds het jaarverslag loopt nu tot 31 oktober in plaats van 31 juli 2026 | Geen nieuw of gewijzigd jaarverslag. |
 | Shell zonder jaarverslag 2025 | Volledig; 2025 verschijnt | Nieuw of gewijzigd jaarverslag verwerkt. |
 | Apple zonder 10-K over 2026 | Volledig; 2026 verschijnt | Nieuw of gewijzigd jaarverslag verwerkt. |
+| Shell, eerdere SEC-lijst zonder de twee 20-F/A van 2 juli 2025 | Volledig | Nieuw of gewijzigd jaarverslag verwerkt. |
+| TotalEnergies met een extra 20-F/A | Volledig | Nieuw of gewijzigd jaarverslag verwerkt. |
+| Shell met een extra 6-K | Overgenomen | Geen nieuw of gewijzigd jaarverslag. |
+| Shell met een 20-F over 2026 vóór het ESEF-verslag | Volledig | Er is een nieuw … jaarverslag, maar de bron levert de cijfers ervan nog niet. |
+| Shell, onderneming bij de SEC niet bewezen, nieuwe 20-F/A | Volledig | AIMM kan niet vaststellen … onder dezelfde naam … |
+| Shell, zoekopdracht bij de SEC mislukt | Volledig | AIMM kan niet vaststellen … |
+| Sligro, alleen in het ESEF-register | Overgenomen | Geen nieuw of gewijzigd jaarverslag. |
 | Shell, jaarverslag 2025 onbereikbaar | Volledig | AIMM kan niet vaststellen … jaarverslag 2025 (GB). |
 
-**Tegelijk ophalen.** Een nagebootst register met dubbele indieningen en onbereikbare bestanden levert bij twee gelijktijdige ophaalbeurten elk
-precies de verwachte bestanden, met hoogstens drie open verzoeken.
+De Shell-proef met de twee 20-F/A-indieningen gaf in de testomgeving, over de hele route van opvraag tot opgeslagen zin, dezelfde uitkomst.
+
+**Tegelijk ophalen**, tegen een nagebootst register:
+
+| Proef | Meeste open verzoeken samen |
+|---|---|
+| Twee processen met elk twee ophaalbeurten, code van vóór dit herstel | 6 |
+| Dezelfde proef met dit herstel | 3 |
+| De testomgeving in haar container, met alleen leesrecht, naast een proces op de host | 3, met elk 125 verzoeken in de gedeelde 9 seconden |
+
+Elke beurt kreeg precies de verwachte bestanden.
 
 **Scherm.** Onder “Opnieuw opgehaald: uitkomsten ongewijzigd” staat “Geen nieuw of gewijzigd jaarverslag.”, met de nieuwe ophaaldatum.
 **Prijs** rekent daarna met het nieuwe aantal: 38,36 GBP × 5.600.424.448 aandelen is 214.832 miljoen GBP.
 
-Twee nieuwe tests bewaken wat ongemerkt fout kan gaan: een verouderde uitkomst overnemen, en bestanden missen bij tegelijk ophalen.
+Drie nieuwe tests bewaken wat ongemerkt fout kan gaan: een verouderde uitkomst overnemen, een aanvulling missen die alleen bij de SEC staat, en bij
+twee processen bestanden missen of het register te zwaar belasten.
 
 ## Wat onzeker blijft
 
 - **Geen proef met het echte ESEF-register.** Het was op 28 december onbereikbaar. Een echte verversing van Shell stopte daarom met die reden, met
   de oude cijfers in beeld. De tijdwinst bij een eerste Europees aandeel is dus niet gemeten.
-- **Bij jaarcijfers uit ESEF gaat de zin over het ESEF-register.** Een nieuwer jaarverslag dat alleen bij de SEC staat, noemt zij niet.
-- **De grens van drie geldt per proces.** De beheeropdracht op de host telt apart van de app.
+- **De eerste verversing na deze stap kan open blijven.** Heeft de vorige levering nog geen SEC-lijst en staat de onderneming wel bij de SEC, dan valt
+  er niets te vergelijken. AIMM zegt dat. De verversing daarna vergelijkt wel.
+- **De grens geldt voor code met dit herstel.** Een omgeving met oudere code telt niet mee tot zij is bijgewerkt.

@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
 
 from ..brondata import Bronbestand
 from .eodhd import Eodhd
@@ -67,13 +68,15 @@ def ongewijzigd(bron: str, identificatie, eerdere: Sequence[dict[str, dict]], be
     return {}
 
 
-def haal_aanvulling(bron: str, identificatie, bewaard: Mapping[str, Bronbestand] = {}) -> Iterable[tuple[str, Bronbestand]]:
+def haal_aanvulling(bron: str, identificatie, bewaard: Mapping[str, Bronbestand] = {},
+                    sloten: Sequence[Path] = ()) -> Iterable[tuple[str, Bronbestand]]:
     """De bestanden van deze bron. Wat zij ongewijzigd noemt, staat gelezen in `bewaard` en wordt niet opgevraagd;
-    een labelbestand daaruit geldt alleen als de taxonomie niet levert."""
+    een labelbestand daaruit geldt alleen als de taxonomie niet levert. Het ESEF-register vraagt `sloten`: paden die elk
+    ophaalproces deelt, zodat alle processen samen de grens van dat register aanhouden."""
     if bron == "ESEF":
-        return esef.levering(*identificatie, bewaard)
+        return esef.levering(*identificatie, bewaard, sloten)
     if bron == "ESEF-register":
-        return esef.register(str(identificatie)).items()
+        return esef.register(str(identificatie), sloten).items()
     if bron == "GLEIF":
         return esef.identificatie(str(identificatie)).items()
     if bron in ("SEC", "SEC-bijlagen", "SEC-namen", "SEC-indieningen", "SEC-lijsten", *_INSTANTIES):

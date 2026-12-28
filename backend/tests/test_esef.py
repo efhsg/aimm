@@ -1,7 +1,6 @@
 import json
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
-from threading import Lock
+from multiprocessing import get_context
 from time import sleep
 
 import pytest
@@ -170,13 +169,13 @@ def test_afleiding_vereist_samenstelling_in_dezelfde_rekenstaat():
     (("NL24.json",), [("jaarverslag", 2024)]),
     (("NL15.json",), []),                   # buiten de getoonde tien boekjaren
 ])
-def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch):
+def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch, tmp_path):
     nu = datetime(2026, 12, 22, tzinfo=UTC)
     register = json.dumps({"data": [{"attributes": {
         "period_end": f"20{naam[2:]}-12-31", "sha256": naam[2:], "date_added": f"20{naam[2:]}-12-31", "country": naam[:2],
         "json_url": f"/LEI/{naam}.json", "package_url": f"/LEI/{naam}.zip"}} for naam in ("NL25", "GB25", "NL24", "NL15")]}).encode()
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, None if pad.endswith(weg) else b"x", "HTTP 502"))
-    bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register, {}))}
+    bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register, {}, Broncache(tmp_path).verzoeksloten()))}
     assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
 
 
@@ -210,44 +209,52 @@ def test_verversen_haalt_alleen_op_wat_ontbreekt_of_gewijzigd_is(nu_gemeld, op_s
         with pytest.raises(Bronfout, match="/LEI/a.json .*Beschadigd bronbestand"):
             bronlevering._bewaard(cache, [verwijzingen], "ESEF", verzoek)
         return
-    geleverd = dict(esef.levering(*verzoek, bronlevering._bewaard(cache, [verwijzingen], "ESEF", verzoek)))
+    geleverd = dict(esef.levering(*verzoek, bronlevering._bewaard(cache, [verwijzingen], "ESEF", verzoek), cache.verzoeksloten()))
     assert gevraagd == opgevraagd and geleverd.keys() == {"/LEI/a.json", "/LEI/a.zip"}
     # Een hergebruikt bestand houdt zijn eigen ophaaltijd.
     assert all((b.opgehaald_op == toen) == (naam not in opgevraagd) for naam, b in geleverd.items())
 
 
-def test_tegelijk_ophalen_levert_hetzelfde_met_hoogstens_drie_open_verzoeken(monkeypatch):
+def test_twee_processen_halen_samen_hetzelfde_op_met_hoogstens_drie_open_verzoeken(monkeypatch, tmp_path):
     def opgave(jaar, land, hash_):
         return {"attributes": {"period_end": f"{jaar}-12-31", "sha256": hash_, "json_url": f"/LEI/{jaar}{land}.json", "package_url": f"/LEI/{jaar}{land}.zip"}}
 
     # 2019 is dubbel ingediend; van de eerste indiening is geen bestand bereikbaar. Van 2020 ontbreekt het enige feitenbestand.
     opgaven = [opgave(2019, "NL", "a"), opgave(2019, "GB", "a"), *(opgave(jaar, "NL", str(jaar)) for jaar in range(2020, 2026))]
     weg = {"/LEI/2019NL.json", "/LEI/2019NL.zip", "/LEI/2020NL.json"}
-    slot, open_, meeste, gevraagd = Lock(), [0], [0], []
+    proces = get_context("fork")
+    open_, meeste, uitkomsten = proces.Value("i", 0), proces.Value("i", 0), proces.SimpleQueue()
 
     def haal(url, *_):
         pad = url.removeprefix("https://filings.xbrl.org")
-        with slot:
-            open_[0] += 1
-            meeste[0] = max(meeste[0], open_[0])
-            gevraagd.append(pad)
+        with open_.get_lock():
+            open_.value += 1
+            meeste.value = max(meeste.value, open_.value)
         sleep(0.01)
-        with slot:
-            open_[0] -= 1
+        with open_.get_lock():
+            open_.value -= 1
+        assert pad != "/LEI/2020NL.zip"  # zonder feitenbestand niet te gebruiken
         return Antwoord(datetime.now(UTC), None if pad in weg else pad.encode())
 
+    def beurt():
+        verzoek = "LEI", json.dumps({"data": opgaven}).encode(), {}, Broncache(tmp_path).verzoeksloten()
+        uitkomsten.put([(pad, b.inhoud.decode()) for pad, b in esef.levering(*verzoek)])
+
     monkeypatch.setattr(esef, "haal", haal)
-    verzoek = "LEI", json.dumps({"data": opgaven}).encode(), {}
-    with ThreadPoolExecutor(2) as beurten:
-        uitkomsten = list(beurten.map(lambda _: list(esef.levering(*verzoek)), range(2)))
+    beurten = [proces.Process(target=beurt) for _ in range(2)]
+    for p in beurten:
+        p.start()
+    for p in beurten:
+        p.join(30)
+        assert p.exitcode == 0
     verwacht = {f"/LEI/{naam}.{soort}" for naam in ("2019GB", *(f"{jaar}NL" for jaar in range(2021, 2026))) for soort in ("json", "zip")}
-    for uit in uitkomsten:
-        assert len(uit) == len(verwacht) and {pad: b.inhoud.decode() for pad, b in uit} == {pad: pad for pad in verwacht}
-    assert meeste[0] == 3 and "/LEI/2020NL.zip" not in gevraagd
+    for _ in beurten:
+        assert sorted(uitkomsten.get()) == sorted((pad, pad) for pad in verwacht)
+    assert meeste.value == 3
 
 
 @pytest.mark.parametrize("geleverd", [None, b"nieuw"])
-def test_een_bewaard_labelbestand_geldt_alleen_als_de_taxonomie_niet_levert(geleverd, monkeypatch):
+def test_een_bewaard_labelbestand_geldt_alleen_als_de_taxonomie_niet_levert(geleverd, monkeypatch, tmp_path):
     toen, nu = datetime(2026, 12, 22, tzinfo=UTC), datetime(2026, 12, 24, tzinfo=UTC)
     naam, bewaard = "IFRS-labels 2024-03-27", Bronbestand(toen, b"bewaard")
     register = json.dumps({"data": [{"attributes": {"period_end": "2025-12-31", "json_url": "/LEI/a.json"}}]}).encode()
@@ -261,7 +268,7 @@ def test_een_bewaard_labelbestand_geldt_alleen_als_de_taxonomie_niet_levert(gele
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, feiten))
     monkeypatch.setattr(esef, "ifrs_labels", lambda versie: Antwoord(nu, geleverd, "HTTP 503"))
     eerdere, verzoek = [{naam: {"bron": naam, "sha256": bewaard.digest}}], ("LEI", register)
-    uit = dict(esef.levering(*verzoek, bronlevering._bewaard(Opslag, eerdere, "ESEF", verzoek)))
+    uit = dict(esef.levering(*verzoek, bronlevering._bewaard(Opslag, eerdere, "ESEF", verzoek), Broncache(tmp_path).verzoeksloten()))
     assert uit[naam] == (Bronbestand(nu, geleverd) if geleverd else bewaard)
 
 

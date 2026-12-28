@@ -29,6 +29,7 @@ from .noteringen import Notering
 # Compose koppelt hier de gedeelde broncache: voor de app op main met schrijfrecht, in de testomgeving van een
 # worktree alleen-lezen. Die testomgeving noemt in AIMM_EIGEN_OPSLAG haar eigen, tijdelijke map om te bewaren.
 BRONCACHE = Path("/broncache")
+_MAPPEN = ("bronnen", "register", "selecties")
 
 
 def broncache(voorlopig=None):
@@ -609,6 +610,16 @@ class Broncache:
         with _open_slot(self._schrijfmap / ".slot") as fd:
             yield fd
 
+    def verzoeksloten(self):
+        """Drie paden die elk ophaalproces deelt: de app, de beheeropdracht op de host en elke testomgeving. Ophalen begrenst er met flock de
+        gelijktijdige verzoeken aan een bron mee. Het zijn de mappen van de gedeelde cache zelf: die zijn er altijd, en een testomgeving
+        die alleen leest, kan er geen slotbestand bij zetten. Opslag vergrendelt deze mappen zelf nooit."""
+        mappen = [self.map / naam for naam in _MAPPEN]
+        if not self.eigen:
+            for map_ in mappen:
+                map_.mkdir(parents=True, exist_ok=True)
+        return mappen
+
     @contextmanager
     def bewaren(self):
         """Omvat het bewaren, van vóór de eerste opvraag tot en met de keuze. Zolang ruimt niemand op.
@@ -696,7 +707,7 @@ class Broncache:
 
     def richt_in(self):
         """Maak de mappen en het slot van een nieuwe of bestaande cache; wat er staat, blijft."""
-        for naam in ("bronnen", "register", "selecties"):
+        for naam in _MAPPEN:
             (self.map / naam).mkdir(parents=True, exist_ok=True)
         with self._slot():
             pass

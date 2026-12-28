@@ -319,7 +319,8 @@ schrijft de cache. De bronsleutels komen uit `.env`; een database is niet nodig 
   uit een eerdere levering van de onderneming. Ontbreekt een bewaard verslag, dan levert de bron het opnieuw. Is het
   beschadigd of niet toegankelijk en is er geen intact exemplaar, dan stopt het verversen met bron, bestand en oorzaak.
   **Opnieuw ophalen** werkt net zo.
-  Bestanden uit het ESEF-register komen met hoogstens drie tegelijk binnen, over alle ophaalbeurten van één proces samen.
+  Bestanden uit het ESEF-register komen met hoogstens drie tegelijk binnen, over alle ophaalprocessen samen: de app, de beheeropdracht
+  op de host en de testomgevingen delen daarvoor drie sloten op de broncache.
 - Is een lijst of een bestand van de gekozen levering onleesbaar of beschadigd, dan stopt de
   opdracht vóór elke opvraag. Dat geldt ook als de lijsten bij het ISIN verschillende bevestigde
   ondernemingen noemen; een `ISIN:`-sleutel wijkt wel voor een bevestigde onderneming. Een

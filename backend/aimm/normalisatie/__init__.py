@@ -197,7 +197,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 157
+PUBLICATIEKEUZE = 158
 
 
 def verouderd(reeks):
@@ -224,7 +224,7 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
                  "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
                  "reden": str(fout) or "De jaarcijfers konden niet worden verwerkt."}
     return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE,
-            "verversing": {"invoer": invoer, **verslagnieuws.stukken(bestanden, publicaties)}}
+            "verversing": {"invoer": invoer, "bronnen": verslagnieuws.stukken(kenmerken, bestanden, publicaties, reeks)}}
 
 
 def heeft_jaarcijfers(reeks):
@@ -359,7 +359,7 @@ def verslagbericht(vorige, nieuw, gekozen):
         return None
     if verouderd(vorige) or verouderd(nieuw):
         return verslagnieuws.onbekend("Een van de leveringen is nu niet te lezen.")
-    return verslagnieuws.bericht(vorige["verversing"], nieuw["verversing"], gekozen, reden(nieuw) if nieuw.get("onbereikbaar") else None)
+    return verslagnieuws.bericht(vorige["verversing"]["bronnen"], nieuw["verversing"]["bronnen"], gekozen, reden(nieuw) if nieuw.get("onbereikbaar") else None)
 
 
 def voorbehoud(reeksen, actueel):
