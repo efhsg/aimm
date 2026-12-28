@@ -82,6 +82,9 @@ De verslaggevingsgrondslag bepaalt de taxonomie,
 ongeacht de notering. Geef bij normalisatie voorrang aan economisch passende, rechtstreeks
 gerapporteerde standaardbegrippen. Gebruik eigen begrippen of afleidingen alleen als zo'n
 standaardbedrag ontbreekt en de publicatie de betekenis en samenhang eenduidig onderbouwt.
+Ontbreekt een gegeven uit de verslaggeving ook dan in XBRL, dan mag een andere bron het leveren
+(akkoord Erwin, 29 december 2026). Normaliseer het naar het XBRL-voorbeeld, met standaardbegrip,
+periode of peildatum, eenheid en bron. De bron blijft herkenbaar.
 Tekst in een XBRL-tekstblok is geen XBRL-bedrag en telt alleen als Erwin dat per stap toestaat.
 Elk bedrag blijft herleidbaar tot de bronposten. Maak geen uitzonderingen per onderneming.
 
