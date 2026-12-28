@@ -83,7 +83,7 @@ function velden({ aandeel: { indeling }, stand, mislukt }: Vlak) {
   };
 }
 
-/** Bij de treffer die Enter opent. Alleen beeld: de naam van de link blijft die van het aandeel. */
+/** Bovenin de treffer die Enter opent, vóór de naam. Alleen beeld: de naam van de link blijft die van het aandeel. */
 const Toets = () => <kbd aria-hidden="true" className={styles.toets}>Enter</kbd>;
 
 const Besluit = ({ s, naam, id, kort }: { s: Kort; naam: string; id: number; kort?: boolean }) =>
@@ -97,7 +97,7 @@ export function Aandeelvlak({ lijst, treffer, ...vlak }: Vlak & { lijst?: boolea
   const besluit = stand?.besluit;
   return <>
     <Link href={adres("verdienkracht", id)} className={styles.open}>
-      <span className={styles.paar}><span className={styles.naam}>{naam}{treffer && <Toets/>}</span>
+      <span className={styles.paar}><span className={styles.naam}>{treffer && <Toets/>}{naam}</span>
         {cijferstand ? <span className={styles.stil}>{groot(cijferstand)}</span> : <strong>{waarde}</strong>}</span>
       <span className={`${styles.paar} ${styles.stil}`}>
         <span>{ticker} · {prijs ?? geenPrijs}</span>
@@ -118,7 +118,7 @@ export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: bo
   const { prijs, geenPrijs, cijferstand, besluitstand, waarde, eronder, bezig, signalen } = velden(vlak);
   return <tr className={`${styles.rij} ${treffer ? styles.treffer : ""}`}>
     <th scope="row">
-      <Link href={adres("verdienkracht", id)} className={styles.open}>{naam}</Link> <span className={styles.stil}>{ticker}</span>{treffer && <Toets/>}
+      {treffer && <Toets/>}<Link href={adres("verdienkracht", id)} className={styles.open}>{naam}</Link> <span className={styles.stil}>{ticker}</span>
       {bezig && <small className={styles.stil}>Bezig met ophalen</small>}
       {signalen.map(s => <small key={s} className={styles.let}>{s}</small>)}
     </th>
