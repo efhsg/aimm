@@ -41,10 +41,6 @@
   font: inherit;
 }
 
-.bovenrand .zoeken input {
-  padding-right: 40px;
-}
-
 /* De browser zet zelf 4 px voor de tekst van een keuzelijst. */
 .bovenrand select, .paneel select {
   padding-left: var(--s2);
@@ -63,7 +59,8 @@
   position: absolute;
   top: 12px;
   right: 10px;
-  width: 20px;
+  min-width: 20px;
+  padding: 0 5px;
   text-align: center;
   pointer-events: none;
 }
@@ -73,24 +70,17 @@
   .zoeken kbd {
     display: none;
   }
-
-  .bovenrand .zoeken input {
-    padding-right: var(--s3);
-  }
 }
 
-/* Hangt aan de bovenrand binnen de treffer, in de witruimte boven de naam. Zo vraagt het etiket bij geen enkele naam ruimte
-   in de tekst en raakt het niets buiten de treffer. Een klik erop gaat naar de link eronder. */
-.toets {
-  position: absolute;
-  top: 0;
-  z-index: 1;
-  padding: 0 6px;
-  background: var(--border);
-  border-radius: 0 0 4px 4px;
-  color: var(--text);
-  font: 500 var(--fs-1)/11px var(--font);
-  pointer-events: none;
+/* Ruimte voor “/” of “Enter”. Met een term blijft zij gelijk, ook zonder treffer, zodat het kruisje niet verspringt. */
+@media not all and (pointer: coarse) {
+  .bovenrand .zoeken input {
+    padding-right: 40px;
+  }
+
+  .bovenrand .zoeken input:not(:placeholder-shown) {
+    padding-right: 64px;
+  }
 }
 
 .teller {
@@ -256,6 +246,11 @@
 
 .blok .treffer {
   border-radius: var(--radius-card);
+}
+
+/* De streep ligt over de rij of het vlak en vraagt dus geen ruimte. Een rand blijft ook zichtbaar bij hoog contrast. */
+.treffer .open::after {
+  border-left: 3px solid var(--brand);
 }
 
 .rij .open {

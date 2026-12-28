@@ -12,6 +12,8 @@ type Veld = RefObject<HTMLInputElement | null>;
     zoals na terugkeer met een zoekterm. */
 function Zoekveld({ o: { term, zetZoek, treffer, smal }, veld }: { o: Overzicht; veld: Veld }) {
   const router = useRouter();
+  const hint = useId();
+  const toetshint = treffer ? "Enter" : !term && "/";
   useEffect(() => {
     const toets = (event: KeyboardEvent) => {
       const { key, target } = event;
@@ -32,8 +34,9 @@ function Zoekveld({ o: { term, zetZoek, treffer, smal }, veld }: { o: Overzicht;
   });
   return <div className={styles.zoeken}>
     <input ref={veld} type="search" value={term} onChange={event => zetZoek({ term: event.target.value })} autoComplete="off"
-      aria-label="Zoek op naam of ticker" aria-keyshortcuts="/" placeholder="Zoek op naam of ticker"/>
-    {!smal && <kbd aria-hidden="true">/</kbd>}
+      aria-label="Zoek op naam of ticker" aria-keyshortcuts="/" aria-describedby={hint} placeholder="Zoek op naam of ticker"/>
+    {!smal && toetshint && <kbd aria-hidden="true">{toetshint}</kbd>}
+    <span id={hint} role="status" className="visually-hidden">{treffer && `Enter opent ${treffer.naam}.`}</span>
   </div>;
 }
 
@@ -119,7 +122,7 @@ function Blokken({ o, standen, mislukt, menu }: Inhoud) {
   return <div className={lijst ? styles.onderelkaar : styles.blokken}>{o.blokken.map(({ kop, rijen }) => <section key={kop ?? rijen[0]!.id} className={styles.blok}>
     {kop && <div className={styles.kop}><h2>{kop}</h2>{!lijst && <span>Gem. rendement</span>}</div>}
     <ul>{rijen.map(a => <li key={a.id} className={a === o.treffer ? styles.treffer : undefined}>
-      <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} lijst={lijst} treffer={a === o.treffer}/></div>
+      <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} lijst={lijst}/></div>
       {menu(a)}
     </li>)}</ul>
   </section>)}</div>;
