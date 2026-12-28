@@ -70,6 +70,8 @@ ongewijzigd noemt, komt uit de cache. Een actuele bron die niet beschikbaar is, 
 van de opgeslagen gegevens niet verstoren. Alleen bij bevestigd ontbreken mag ze zonder
 verversingsverzoek ophalen.
 Bij een leesfout of onzekere koppeling stopt ze de opvraag en meldt ze de oorzaak.
+Prijsbronnen horen bij de notering en vallen hierbuiten (akkoord Erwin, 29 december 2026). De applicatie
+ververst ze volgens één eigen regel, en een mislukte opvraag laat het vorige bestand staan.
 A1 bewaakt de modulegrenzen. Een gedragstest bewaakt de volgorde en de uitzonderingen.
 
 **XBRL is verplicht voor financiële verslaggeving.** Gebruik ESEF/XBRL voor Europese en
