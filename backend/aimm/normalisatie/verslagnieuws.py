@@ -16,6 +16,8 @@ _NIEUW = "Nieuw of gewijzigd jaarverslag verwerkt."
 _ONLEESBAAR = "De lijst met ingediende verslagen ontbreekt in deze levering of is onleesbaar."
 _NIET_GEZOCHT = "De zoekopdracht naar jaarverslagen bij de SEC is niet gelukt."
 _ONVERGELIJKBAAR = "De vorige levering noemde niet elk ingediend verslag."
+_VERVALLEN = ("AIMM vindt een eerder gebruikte bron met jaarverslagen van deze onderneming niet terug, "
+              "bijvoorbeeld door een naamswijziging bij de SEC.")
 _NAAMGENOOT = "Bij de SEC staat een nieuw jaarverslag onder dezelfde naam, maar niet bewezen is dat het van deze onderneming is."
 _VORMEN = _JAARVERSLAG | JAARVERSLAG
 
@@ -28,7 +30,7 @@ def stukken(kenmerken, bestanden, publicaties, reeks):
     """Per bron `stukken`: per jaarverslag een kenmerk van zijn cijfers, of None zolang die ontbreken. `reden`: waarom die opsomming onvolledig
     kan zijn. `bewezen`: of de verslagen zeker van deze onderneming zijn; een SEC-lijst die op naam is gevonden, bewijst dat niet."""
     if "SEC" in bestanden:
-        return {INDIENINGEN: _bron(_sec, bestanden, publicaties)}
+        return {lijst(kenmerken.cik): _bron(_sec, bestanden, publicaties)}
     uit = {"ESEF-register": _bron(_esef, bestanden)}
     if not grondslag.esef(kenmerken, bestanden):
         return uit
@@ -79,8 +81,9 @@ def _gewijzigd(oud, nieuw):
     return nieuw is not None and (oud is None or oud[0] == nieuw[0] and oud != nieuw)
 
 
-def bericht(vorige, nieuw, gekozen, onbereikbaar):
-    """De zin na het verversen. `vorige` en `nieuw`: de uitkomst van `stukken`, `gekozen`: of de belegger de nieuwe levering ziet,
+def bericht(vorige, nieuw, vervallen, gekozen, onbereikbaar):
+    """De zin na het verversen. `vorige` en `nieuw`: de uitkomst van `stukken`, `vervallen`: of een eerder
+    bewezen bron nu ontbreekt, `gekozen`: of de belegger de nieuwe levering ziet,
     `onbereikbaar`: welke bestanden de bron noemt maar niet leverde, of None."""
     if onbereikbaar:
         return onbekend(onbereikbaar)
@@ -97,6 +100,8 @@ def bericht(vorige, nieuw, gekozen, onbereikbaar):
             twijfel.append(_NAAMGENOOT)
         else:
             anders += ander
+    if vervallen:
+        twijfel.append(_VERVALLEN)
     if not anders:
         return onbekend(twijfel[0]) if twijfel else _GEEN
     if not gekozen:

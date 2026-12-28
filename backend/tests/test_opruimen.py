@@ -36,7 +36,7 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
             Aandelen(db).initialiseer()
             opslag = Jaarcijfers(db, cache)
 
-            def levering(sleutel, uur, jaren, isin="US0000000001", cik=None, registreer=True, verslag=(), sec=None):
+            def levering(sleutel, uur, jaren, isin="US0000000001", cik=None, registreer=True, verslag=(), sec=None, noemt=()):
                 opslag.vergrendel(sleutel)
                 bronnen = {"SEC": bestand(uur, sleutel=sleutel, uur=uur), "GEDEELD": bestand(uur, gelijk=sleutel)}
                 if cik:  # de identificatie bevestigt de CIK bij de LEI
@@ -45,6 +45,7 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
                 id_ = opslag.bewaar_levering(sleutel, isin, "A.US", bronnen)
                 opslag.bewaar_reeks(id_, {"model": "onderneming", "jaren": [{"jaar": 2025}] * jaren, "bevestigd": True,
                                           "reden": None if jaren else "Onbruikbaar.", "publicatiekeuze": PUBLICATIEKEUZE,
+                                          "verversing": {"bronnen": {naam: {"stukken": {}, "reden": None, "bewezen": True} for naam in noemt}},
                                           "per_aandeel": {"zonder_winst": verslag, **({"voor_esef": {"bewijs": sec}} if sec else {})},
                                           "opgehaald_op": datetime(2026, 12, 21, uur, tzinfo=UTC).isoformat()})
                 if registreer:
@@ -86,7 +87,7 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
             opslag.verwijder([tussen, nieuwste])
             monkeypatch.setattr(normalisatie, "normaliseer", lambda levering: {
                 "model": "onderneming", "jaren": [{"jaar": 2025}], "bevestigd": True, "reden": None, "publicatiekeuze": PUBLICATIEKEUZE,
-                "opgehaald_op": levering.bestanden["SEC"].opgehaald_op.isoformat()})
+                "verversing": {"bronnen": {}}, "opgehaald_op": levering.bestanden["SEC"].opgehaald_op.isoformat()})
             oordeel = ruim_op(db, opslag)
             assert not oordeel.weg and len(oordeel.uit_register) == 1
             assert keuze in {kenmerk(v.item) for v in cache.register()} and len(cache.register()) == 3
@@ -110,5 +111,12 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
             opslag.kies("CIK:4", mist)
             ruim_op(db, opslag, "CIK:4")
             assert normalisatie.sec_bewijs(opslag.reeksen("CIK:4"), mist) [0][0] == las and opslag.levering(las).bestanden
+
+            # Verdwijnt een bewezen SEC-lijst, dan blijft de laatste levering die haar noemt: anders vergeet een volgende verversing haar.
+            _, laatste, kwijt = (levering("CIK:5", uur, 1, "US0000000005", registreer=False, noemt=b) for uur, b in ((1, ["SEC"]), (2, ["SEC"]), (3, [])))
+            opslag.koppel(Aandelen(db).voeg_toe(Notering("US0000000005", "Proef", "E", "US", "USD"))[0]["id"], "CIK:5", kwijt)
+            opslag.kies("CIK:5", kwijt)
+            ruim_op(db, opslag, "CIK:5")
+            assert list(opslag.reeksen("CIK:5")) == [laatste, kwijt]
         finally:
             db.execute(f"DROP SCHEMA {schema} CASCADE")

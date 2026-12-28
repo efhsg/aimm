@@ -145,22 +145,28 @@ def test_alleen_een_bewezen_gelijke_uitkomst_wordt_overgenomen(monkeypatch):
 def test_een_aanvulling_die_alleen_bij_de_sec_staat_telt_ook_bij_jaarcijfers_uit_esef(monkeypatch):
     lei, dag = "0" * 20, datetime(2026, 12, 27, tzinfo=UTC)
 
-    def verwerk(*indieningen, bewezen=True):
+    def verwerk(*indieningen, bewezen=True, naam="Proef"):
         velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
         rijen = [("20-f", "20-F", "2026-03-01", "2025-12-31", 1, "", 0), *indieningen]
         inhoud = {"EODHD": {"General": {"ISIN": "NL0000000001", "Name": "Proef", "GicGroup": "Energy"}},
                   "GLEIF": {"data": [{"id": lei, "attributes": {"lei": lei}}]},
                   "ESEF-register": {"data": [{"attributes": {"period_end": "2025-12-31", "date_added": "2026-03-01", "json_url": "/a.json"}}]},
-                  "/a.json": {}, "SEC-namen": {"0": {"cik_str": 1, "ticker": "P", "title": "Proef"}},
+                  "/a.json": {}, "SEC-namen": {"0": {"cik_str": 1, "ticker": "P", "title": naam}},
                   "SEC-indieningen 1": {"filings": {"recent": dict(zip(velden, zip(*rijen)))}}}
         aandeel = {"voor_esef": {"verslagen": [], "bekend": [{"referentie": "20-f"}] if bewezen else []}}
-        monkeypatch.setattr(normalisatie, "_normaliseer", lambda *_: {"model": "onderneming", "jaren": [{}], "reden": None, "per_aandeel": aandeel})
+        monkeypatch.setattr(normalisatie, "_normaliseer", lambda *_: {"model": "onderneming", "jaren": [{}], "reden": None, "opgehaald_op": dag.isoformat(), "per_aandeel": aandeel})
         return normalisatie.normaliseer(Levering(f"LEI:{lei}", "NL0000000001", "P.AS", {
             naam: Bronbestand(dag, json.dumps(i).encode()) for naam, i in inhoud.items()}))
 
     aanvulling = ("20-f/a", "20-F/A", "2026-07-02", "2025-12-31", 0, "", 0)
     kwartaal = ("6-k", "6-K", "2026-08-01", "2026-06-30", 1, "", 0)
-    assert normalisatie.verslagbericht(verwerk(), verwerk(kwartaal), True) == "Geen nieuw of gewijzigd jaarverslag."
-    assert normalisatie.verslagbericht(verwerk(), verwerk(aanvulling), True) == "Nieuw of gewijzigd jaarverslag verwerkt."
+    def bericht(*reeksen):
+        return normalisatie.verslagbericht(dict(enumerate(reeksen)), len(reeksen) - 2, len(reeksen) - 1, True)
+
+    assert bericht(verwerk(), verwerk(kwartaal)) == "Geen nieuw of gewijzigd jaarverslag."
+    assert bericht(verwerk(), verwerk(aanvulling)) == "Nieuw of gewijzigd jaarverslag verwerkt."
     # Een naam bewijst de onderneming niet.
-    assert "niet bewezen" in normalisatie.verslagbericht(verwerk(bewezen=False), verwerk(aanvulling, bewezen=False), True)
+    assert "niet bewezen" in bericht(verwerk(bewezen=False), verwerk(aanvulling, bewezen=False))
+    # Een bewezen SEC-bron die door een andere naam verdwijnt, blijft gemist, ook bij elke volgende verversing.
+    kwijt = verwerk(aanvulling, bewezen=False, naam="Anders")
+    assert "niet terug" in bericht(verwerk(), kwijt) and "niet terug" in bericht(verwerk(), kwijt, kwijt)

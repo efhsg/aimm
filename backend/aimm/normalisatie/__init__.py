@@ -197,7 +197,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 158
+PUBLICATIEKEUZE = 159
 
 
 def verouderd(reeks):
@@ -352,14 +352,27 @@ def _opsomming(delen):
     return f"{', '.join(eerste)} en {laatste}" if eerste else laatste
 
 
-def verslagbericht(vorige, nieuw, gekozen):
-    """De zin na het verversen: of de bron een nieuw of gewijzigd jaarverslag noemt ten opzichte van de `vorige` getoonde reeks, of waarom
-    dat niet vaststaat. None als er geen eerdere levering was. `gekozen`: of de belegger de cijfers uit `nieuw` ziet."""
-    if vorige is None:
+def vervallen_bronnen(reeksen: dict, actueel) -> list[tuple]:
+    """(levering, bron) voor elke bron met bewezen jaarverslagen van deze onderneming die in de actuele levering ontbreekt: de nieuwste levering
+    die haar noemt. Zonder haar staat niet vast of er een nieuw jaarverslag is, ook niet bij een volgende verversing. Opruimen bewaart deze leveringen."""
+    if verouderd(reeksen.get(actueel)):
+        return []
+    uit = {}
+    for levering in sorted((k for k, r in reeksen.items() if not verouderd(r) and r["bevestigd"]), key=lambda k: (_tijd(reeksen[k]), k)):
+        uit |= {naam: levering for naam, bron in reeksen[levering]["verversing"]["bronnen"].items() if bron["bewezen"]}
+    return [(levering, naam) for naam, levering in uit.items() if naam not in reeksen[actueel]["verversing"]["bronnen"]]
+
+
+def verslagbericht(reeksen, vorige, nieuw, gekozen):
+    """De zin na het verversen: of de bron in levering `nieuw` een nieuw of gewijzigd jaarverslag noemt ten opzichte van de `vorige` getoonde
+    levering, of waarom dat niet vaststaat. None als er geen eerdere levering was. `gekozen`: of de belegger de cijfers uit `nieuw` ziet."""
+    eerder, reeks = reeksen.get(vorige), reeksen.get(nieuw)
+    if eerder is None:
         return None
-    if verouderd(vorige) or verouderd(nieuw):
+    if verouderd(eerder) or verouderd(reeks):
         return verslagnieuws.onbekend("Een van de leveringen is nu niet te lezen.")
-    return verslagnieuws.bericht(vorige["verversing"]["bronnen"], nieuw["verversing"]["bronnen"], gekozen, reden(nieuw) if nieuw.get("onbereikbaar") else None)
+    return verslagnieuws.bericht(eerder["verversing"]["bronnen"], reeks["verversing"]["bronnen"], bool(vervallen_bronnen(reeksen, nieuw)),
+                                 gekozen, reden(reeks) if reeks.get("onbereikbaar") else None)
 
 
 def voorbehoud(reeksen, actueel):

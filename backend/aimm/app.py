@@ -1222,7 +1222,7 @@ def verzamel(id, code, isin, ververs):
                 reeksen, actueel, _ = werk_bij(db, uitkomst.sleutel)
                 controleer_notering(db, id, code)
                 nieuw = uitkomst.levering
-                rond_af(db, id, code, verslagbericht=normalisatie.verslagbericht(reeksen.get(vorige), reeksen.get(nieuw), actueel == nieuw) if ververs else None)
+                rond_af(db, id, code, verslagbericht=normalisatie.verslagbericht(reeksen, vorige, nieuw, actueel == nieuw) if ververs else None)
     except (ValueError, Ontbreekt) as fout:
         reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."
     except HTTPException as fout:
