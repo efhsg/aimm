@@ -63,3 +63,34 @@ De belegger herkent aan de naam welke pagina de specialist opende.
 Al bewaarde antwoorden houden hun oude titel. Een overgang daarvoor is niet nodig.
 Een nieuwe automatische test is niet nodig volgens [CLAUDE.md](../../../CLAUDE.md#automatische-tests):
 een verkeerde titel is zichtbaar en verandert geen cijfer.
+
+## Reparatie
+
+**Oorzaak.** `Raadpleging.neem_op` hield titels per adres bij, los van de vraag of het resultaat een opening was.
+Het eerste zoekresultaat bepaalde zo de naam van een pagina die pas later openging.
+
+**Herstel.** [raadpleging.py](../../../backend/aimm/duiding/raadpleging.py) slaat resultaten zonder `view` in hun
+kenmerk nu over. De titel staat bij de geopende pagina zelf. De eerste titel die een opening meldt geldt, ook als
+een eerdere opening van dezelfde pagina er geen had. De aparte titellijst is vervallen. Het scherm is niet gewijzigd.
+
+**Bewijs.** De oude en de nieuwe code verwerkten op 28 december 2026 dezelfde 63 bewaarde Codex-sessies uit de live
+omgeving, met 173 geopende pagina's:
+
+| Uitkomst | Aantal |
+|---|---:|
+| Titel gelijk | 168 |
+| Titel gewijzigd, steeds het Ahold-document, nu zonder titel | 5 |
+
+- Acceptatie 1: de twee resultaten uit dit rapport, in die volgorde, geven geen titel. Het scherm toont dan het laatste
+  deel van het adres: `ahold-delhaize-q3-2026-management-prepared-remarks.pdf`.
+- Acceptatie 2: `QR - 2026 Q3 DOC` blijft staan.
+- Acceptatie 3: `quarterlyexhibit992-q32026.htm` heeft nog steeds geen titel en houdt dus haar bestandsnaam.
+- Adressen, volgorde, herkomst zonder benoeming en zoekopdrachten zijn in alle sessies gelijk.
+
+**Routes.** Openen en zoeken in een geopende pagina (`findInPage`) komen beide met een `view`-kenmerk door `neem_op`.
+De stand tijdens de beurt, het bewaarde antwoord en **Kopieer antwoord** gebruiken allemaal die ene titel.
+Weblinks in het antwoord worden op adres herkend en veranderen niet.
+
+**Grenzen.** De schermnaam is afgeleid uit de ongewijzigde code van `titelVan`, niet in een browser bekeken.
+De sessies zijn rechtstreeks aan `neem_op` gegeven; er is geen nieuwe beurt met Codex gestart. Een titel die de pagina
+zelf meldt blijft staan, ook als die weinig zegt, zoals `PRESS RELEASE` bij Shell.

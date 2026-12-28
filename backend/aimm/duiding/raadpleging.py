@@ -15,7 +15,7 @@ _REGEL = re.compile(r"^[-*\s]*<?(https?://[^\s<>]+)>?[\s·:|—–-]+(\S.*)$", r
 
 class Raadpleging:
     def __init__(self):
-        self._zoekopdrachten, self._paginas, self._titels = {}, {}, {}
+        self._zoekopdrachten, self._paginas = {}, {}
 
     def neem_op(self, stap):
         """Een voltooide stap van Codex. Een pagina telt eenmaal, met het moment waarop zij voor het eerst openging."""
@@ -23,16 +23,17 @@ class Raadpleging:
         if actie.get("type") == "search":
             self._zoekopdrachten.update(dict.fromkeys(filter(None, actie.get("queries") or [actie.get("query")])))
         for resultaat in stap.get("results") or []:
+            if not isinstance(resultaat, dict) or not _GEOPEND.fullmatch(str(resultaat.get("ref_id"))):
+                continue
             # Een mislukte opening heeft geen adres.
-            if not isinstance(resultaat, dict) or not str(resultaat.get("url")).startswith(("http://", "https://")):
+            if not str(resultaat.get("url")).startswith(("http://", "https://")):
                 continue
             adres = urldefrag(resultaat["url"]).url
-            pagina = _pagina(adres)
+            pagina = self._paginas.setdefault(_pagina(adres), {"url": adres, "titel": None, "geopend_op": datetime.now(UTC).isoformat(), "herkomst": None})
+            # Alleen het openen noemt de titel van de pagina: een zoekresultaat noemt vaak het gevonden fragment.
             titel = " ".join((resultaat.get("title") or "").split()).lstrip("# ")[:300]
-            if titel and titel != urlsplit(adres).hostname:
-                self._titels.setdefault(pagina, titel)
-            if _GEOPEND.fullmatch(str(resultaat.get("ref_id"))):
-                self._paginas.setdefault(pagina, {"url": adres, "geopend_op": datetime.now(UTC).isoformat(), "herkomst": None})
+            if not pagina["titel"] and titel != urlsplit(adres).hostname:
+                pagina["titel"] = titel or None
 
     def benoem(self, regels):
         """De herkomst zoals de specialist haar per geopende pagina noemt: het adres met daarachter wie het zegt."""
@@ -43,7 +44,7 @@ class Raadpleging:
     def stand(self):
         """Om te bewaren en te tonen. `herkomst` is None als niemand haar noemde."""
         return {"zoekopdrachten": list(self._zoekopdrachten),
-                "paginas": [{**p, "titel": self._titels.get(pagina), "herkomst": _herkomst(p["url"], p["herkomst"])} for pagina, p in self._paginas.items()]}
+                "paginas": [{**p, "herkomst": _herkomst(p["url"], p["herkomst"])} for p in self._paginas.values()]}
 
 
 def _pagina(adres):
