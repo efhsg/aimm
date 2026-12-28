@@ -485,7 +485,7 @@ Op de ontwikkelhost draait `aimm-backup.timer` dagelijks om 00.30 uur lokale tij
 Installeer op main met `systemctl --user link "$PWD/scripts/aimm-backup.service"`
 en `systemctl --user enable --now "$PWD/scripts/aimm-backup.timer"`.
 Gebruik `systemctl --user start aimm-backup.service` voor de eerste of een extra kopie.
-De bestaande uursynchronisatie neemt `/srv/aimm-backups` mee naar Google Drive.
+De bestaande synchronisatie neemt `/srv/aimm-backups` om 01.00 en 13.00 uur mee naar Google Drive.
 De release vermeldt de laatste back-up in het log. In een worktree bewaart
 `sh scripts/backup.sh` de eigen database, het volume `eigen` en de gedeelde bestanden die haar database noemt in
 het volume `backups`.
