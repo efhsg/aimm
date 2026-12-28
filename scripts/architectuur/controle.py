@@ -253,8 +253,9 @@ def _hoort_bij(module, opslag):
 
 
 SQL_AANROEPEN = {"execute", "executemany"}
-TABEL = re.compile(r"\bTABLE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?(\w+)", re.I)
-JSONPAD = re.compile(r"->>?|#>>?|\bjsonb?_(?:extract_path|path_query)\w*", re.I)
+TABEL = re.compile(r"\bTABLE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?(?!IF\b)(\w+)", re.I)
+JSONPAD = re.compile(r"->>?|#>>?|\[\s*'|\bjsonb?_(?:extract_path|path_query)\w*", re.I)
+TEKSTWAARDE = re.compile(r"'[^']*'")
 
 
 def _met_plek(knoop, plek=""):
@@ -270,20 +271,16 @@ def _met_plek(knoop, plek=""):
 def _sql(boom):
     """Elke aanroep van `execute` of `executemany` met haar plek, haar SQL en of die geheel letterlijk is.
 
-    Van een f-string telt de vaste tekst. Andere SQL, zoals een variabele, is niet te lezen: None.
+    Van samengestelde SQL telt alle vaste tekst, met `?` op de plek van wat is ingevuld.
+    SQL zonder vaste tekst, zoals een variabele, is niet te lezen: None.
     """
     for knoop, plek in _met_plek(boom):
         if not (isinstance(knoop, ast.Call) and isinstance(knoop.func, ast.Attribute)
                 and knoop.func.attr in SQL_AANROEPEN):
             continue
         eerste = knoop.args[0] if knoop.args else None
-        if isinstance(eerste, ast.Constant) and isinstance(eerste.value, str):
-            yield knoop, plek, eerste.value, True
-        elif isinstance(eerste, ast.JoinedStr):
-            vast = [d.value for d in eerste.values if isinstance(d, ast.Constant) and isinstance(d.value, str)]
-            yield knoop, plek, " ".join(vast), False
-        else:
-            yield knoop, plek, None, False
+        vast = [d.value for d in ast.walk(eerste) if isinstance(d, ast.Constant) and isinstance(d.value, str)] if eerste else []
+        yield knoop, plek, " ? ".join(vast) if vast else None, isinstance(eerste, ast.Constant)
 
 
 def _sql_buiten_opslag(boom, bron, bestand, module, norm, van_opslag):
@@ -299,7 +296,9 @@ def _sql_buiten_opslag(boom, bron, bestand, module, norm, van_opslag):
             uitleg = "Buiten Opslag staat SQL als letterlijke tekst, zodat de controle haar tabellen kan lezen."
         else:
             vreemd = {t for t in TABEL.findall(tekst) if t not in eigen}
-            vreemd |= {t for t in van_opslag if re.search(rf"\b{re.escape(t)}\b", tekst)}
+            # Een tabelnaam in een tekstwaarde, zoals een melding, is geen tabel.
+            kaal = TEKSTWAARDE.sub("''", tekst)
+            vreemd |= {t for t in van_opslag if re.search(rf"\b{re.escape(t)}\b", kaal)}
             if not vreemd:
                 continue
             uitleg = (f"Deze module beheert alleen {', '.join(eigen)}; {', '.join(sorted(vreemd))} "
