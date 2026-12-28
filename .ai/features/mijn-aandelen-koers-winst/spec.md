@@ -1,6 +1,6 @@
 # Mijn aandelen: koers / winst in de lijst
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen: koersen bijwerken vanuit het overzicht](../.archive/mijn-aandelen-koersen-bijwerken/spec.md)
 
 ## Resultaat
@@ -27,9 +27,10 @@ Er komt geen nieuwe bron of berekening bij. Analyse levert de indicator, Rapport
 haar. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf Mijn
 aandelen bij.
 
-Deze stap bouwt op
-[koersen bijwerken vanuit het overzicht](../.archive/mijn-aandelen-koersen-bijwerken/spec.md). Zonder
-die stap heeft de kolom gaten en koersen van verschillende dagen.
+Bij het automatisch bijwerken volgen de lijst en het venster achter ⋮ zonder herladen
+de opgeslagen uitkomst van Prijs per aandeel. Zolang de uitkomst bij de nieuwe koers
+nog op aanvullende gegevens wacht, lees ik bij Koers / winst “bezig met bijwerken”.
+Zodra de aanvulling klaar is, zie ik het getal of de reden waarom het ontbreekt.
 
 ## Schermontwerp
 
@@ -59,8 +60,8 @@ Het canvas toont ook de variant op de gemiddelde winst. Die is niet gekozen, zie
 - **Zelfde getal als Prijs.** De lijst toont wat het tabblad Prijs voor dat aandeel toont als
   koers / winst op de winst van het laatste boekjaar, met dezelfde koersdag. Rekent Prijs met
   een eerdere koersdag omdat een wisselkoers ontbreekt, dan doet de lijst dat ook.
-- **Zonder getal.** Is koers / winst er niet, dan staat op de plek van getal en boekjaar één
-  korte tekst in de stille stijl: “nog geen koers” zonder opgeslagen koers, “niet zinvol” als
+- **Zonder getal.** Ontbreekt koers / winst en loopt er geen aanvulling meer, dan vervangt één
+  korte tekst in de stille stijl het getal en boekjaar: “nog geen koers” zonder opgeslagen koers, “niet zinvol” als
   de analyse dat zo noemt, zoals bij verlies, en anders “staat niet vast”. De reden voluit
   staat in het venster achter ⋮. Laden en leesfouten houden hun woorden van nu.
 - **Sorteren.** Een klik op de kop Koers / winst sorteert van laag naar hoog; een tweede klik
@@ -71,9 +72,12 @@ Het canvas toont ook de variant op de gemiddelde winst. Die is niet gekozen, zie
   door de winst per aandeel over het genoemde boekjaar.”
 - **Venster achter ⋮.** Onder Koers staat nu ook de koers zelf: “Slotkoers 292,91 USD van
   24 december 2026, bijgewerkt vandaag om 18:04.” Er komt een regel Koers / winst bij: “27,1
-  keer de winst per aandeel over 2025. Op de gemiddelde winst over 2021–2025: 40,5.” De tweede
-  zin ontbreekt als Prijs geen gemiddelde geeft, zoals bij een bank. Zonder getal staat hier
-  de reden uit de analyse.
+  keer de winst per aandeel over 2025. Dat is ≈ 40,5 keer de gemiddelde winst
+  over 2021–2025.” Voor het gemiddelde volg ik de afronding en aanduidingen van Prijs (≈,
+  minstens, hoogstens). De tweede zin ontbreekt als Prijs geen gemiddelde geeft, zoals bij
+  een bank. Wijkt de gebruikte koersdag af van de slotkoersdag onder Koers, dan vermeldt
+  Koers / winst de gebruikte dag en de reden uit Prijs. Zonder getal staat hier de reden
+  uit de analyse.
 - **Niets afkappen.** Op 1280 px passen de langste waarden van nu op één regel, zie de
   bronproef. Een gewone rij blijft 44 px.
 - **Per sector en telefoon.** Het vlak houdt ticker en koers en krijgt geen koers / winst. Alleen
@@ -97,7 +101,11 @@ Het canvas toont ook de variant op de gemiddelde winst. Die is niet gekozen, zie
 Op 28 december 2026 om 18:04, na het bijwerken van alle koersen, in de opgeslagen uitkomst
 van Prijs. Alle getallen rekenen met de slotkoers van 24 december.
 
-| Aandeel | Laatste jaarwinst | Gemiddelde winst |
+De laatste kolom geeft de afgeronde rekenwaarden zonder status ter vergelijking. Voorbeelden van de weergave
+in Prijs en achter ⋮ zijn ≈ 40,5 bij Alphabet, ≈ 12,6 bij Shell en ≈ 111 bij Sligro
+(zie ook de [schermproef van 07i](../.archive/07i-gemiddelde-winst-per-aandeel/implementation/report.md)).
+
+| Aandeel | Laatste jaarwinst | Gemiddelde winst (rekenwaarde) |
 |---|---|---|
 | Alphabet | 27,1 over 2025 | 40,5 over 2021–2025 |
 | ASML | 48,4 over 2025 | 63,1 over 2021–2025 |
@@ -137,22 +145,29 @@ rendement: Genuine Parts, Nike, Shell, TotalEnergies en Walt Disney.
 
 ## Acceptatietest eigenaar
 
-1. Open Mijn aandelen op 1280 × 800 in Lijst. Ik zie alle twaalf aandelen zonder scrollen, op
-   naam. De kolom Koers is weg; naast het gemiddeld rendement staat Koers / winst met een getal
-   en een boekjaar. Bij Sligro is dat boekjaar 2024, bij Micron, Nike en Walt Disney 2026 en bij
-   de andere acht 2025. Bank of America heeft een getal. Elke rij is één regel, behalve een rij
+1. Open Mijn aandelen op 1280 × 800 in Lijst als alle koersen aan de beurt zijn. Ik zie alle
+   twaalf aandelen zonder scrollen, op naam. Wacht koers / winst bij een nieuwe koers nog op
+   de aanvulling, dan zie ik “bezig met bijwerken”. Na de aanvulling verschijnen de uitkomsten
+   vanzelf, zonder herladen of eerst Prijs te openen. De kolom Koers is weg. Naast het gemiddeld
+   rendement staat Koers / winst met een getal en een boekjaar. Bij Sligro is dat boekjaar
+   2024, bij Micron, Nike en Walt Disney 2026 en bij de andere acht 2025.
+   Bank of America heeft een getal. Elke rij is één regel, behalve een rij
    met een signaal. Bij Genuine Parts, Nike, Shell, TotalEnergies en Walt Disney is het
    rendement gekleurd met een sterretje; “met voorbehoud” staat nergens meer naast de
    boekjaren. De cijfers van alle rendementen staan recht onder elkaar.
-2. Open Prijs van Netflix. Koers / winst op de winst over 2025 is daar hetzelfde getal als in
-   de lijst, op dezelfde koersdag. Controleer dit ook bij TotalEnergies.
+2. Vergelijk bij Netflix en TotalEnergies het getal in de lijst en de koersdag achter ⋮ met
+   Prijs voor de winst over 2025. Beide komen overeen. Bij de gegevens van de bronproef zie
+   ik bij TotalEnergies onder Koers de slotkoers van 28 december en onder Koers / winst
+   14,6 op basis van 24 december omdat de wisselkoers van 28 december ontbreekt.
 3. Klik op de kop Koers / winst. De getallen lopen op van boven naar beneden; bij de koersen
    van de bronproef is de volgorde die van de bronproef. Klik nogmaals: de volgorde is
    omgekeerd. Laad de pagina opnieuw: de volgorde staat er nog.
 4. Open ⋮ bij Genuine Parts. Onder Rendement lees ik achter “Let op.” waarom het gemiddelde een
    voorbehoud heeft. Onder Koers lees ik de slotkoers met haar dag. Onder Koers / winst
    lees ik het getal uit de lijst over 2025 en de koers / winst op de gemiddelde winst over
-   2021–2025. Open ⋮ bij Bank of America: de zin over de gemiddelde winst ontbreekt.
+   2021–2025. Bij Sligro zie ik achter ⋮ dezelfde schatting en afronding als op Prijs
+   (≈ 111 bij de koersen van de bronproef). Bij Bank of America ontbreekt de zin over
+   de gemiddelde winst.
 5. De voetregel bevat de zin over het sterretje en de zin over koers / winst. De koersregel
    erboven is ongewijzigd.
 6. Kies Per sector: de vlakken tonen ticker en koers zoals voorheen, en bij Shell het
