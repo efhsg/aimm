@@ -98,6 +98,7 @@ Voor Alibaba ontbreekt een bevestigde identiteit. De [herstelproeven](../.ai/fea
    [Verdienkracht — cijfers eerst](../.ai/features/.archive/verdienkracht-cijfers-eerst/spec.md) staat live. De [schermproef](../.ai/features/.archive/verdienkracht-cijfers-eerst/report.md) en de liveverversing van Shell zijn geslaagd.
    [Waardoor verschilt de groepswinst van het bedrijfsresultaat?](../.ai/features/.archive/van-bedrijfsresultaat-naar-groepswinst/spec.md) staat live sinds AIMM #257. De [bouwproef](../.ai/features/.archive/van-bedrijfsresultaat-naar-groepswinst/report.md) en de liveproef bij Shell en ASML zijn geslaagd.
    [Sneller verversen](../.ai/features/.archive/sneller-verversen/spec.md) is gereviewd. De bouw is de volgende stap.
+   [Mijn aandelen als overzicht](../.ai/features/mijn-aandelen-overzicht/spec.md) heeft een conceptspec met [schermontwerp](ontwerp/mijn-aandelen-overzicht/overzicht.html): alle aandelen per sector in één blik en één klik per aandeel. De specreview is de volgende stap.
 2. [D4.4](../.ai/features/.archive/d4-4-antwoord-meenemen/spec.md), [D4.5](../.ai/features/.archive/d4-5-gesprek-overzien/spec.md) en [D4.6](../.ai/features/.archive/d4-6-twijfel-naast-het-getal/spec.md) staan live. Sinds [#238](../.ai/bugfix/.archive/citaatcontrole-buiten-de-selectie/report.md) controleert AIMM alleen geciteerde antwoorden. [#242](../.ai/bugfix/.archive/citaat-mist-sluitstreep/report.md) houdt de aangehechte strepen van een absolute waarde bij elkaar.
 
 Erwin kiest na elke stap wat volgt.
