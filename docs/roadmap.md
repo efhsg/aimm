@@ -86,7 +86,7 @@ zoals bij ASML in 2012, blijft zij afgekapt.
 [Mijn aandelen per sector](../.ai/features/.archive/mijn-aandelen-per-sector/spec.md) staat live. Op 27 december 2026 staan 12 van de 13 aandelen in zes GICS-sectoren, met industrie en ophaaldatum via EODHD.
 Voor Alibaba ontbreekt een bevestigde identiteit. De [herstelproeven](../.ai/features/.archive/mijn-aandelen-per-sector/report.md) tonen dat de indeling ook bij lege registers beschikbaar blijft als EODHD het ISIN bevestigt. Alle 140 financiële vergelijkingspunten bleven gelijk.
 
-[Mijn aandelen compact](../.ai/features/.archive/mijn-aandelen-compact/spec.md) is vervangen door [Mijn aandelen als overzicht](../.ai/features/.archive/mijn-aandelen-overzicht/spec.md). De tabel van toen: Bij 1351 × 832 zijn negen aandelen volledig zichtbaar met koers, rendementsmaat en eigen beslissing. Details en beheer staan achter ⋮. De [proeven](../.ai/features/.archive/mijn-aandelen-compact/report.md) bevestigen dat waarschuwingen bij ontbrekende cijfers zichtbaar blijven.
+[Mijn aandelen compact](../.ai/features/.archive/mijn-aandelen-compact/spec.md) is vervangen door [Mijn aandelen als overzicht](../.ai/features/.archive/mijn-aandelen-overzicht/spec.md). Die tabel toonde bij 1351 × 832 negen aandelen volledig, met koers, rendementsmaat en eigen beslissing. Details en beheer stonden achter ⋮. De [proeven](../.ai/features/.archive/mijn-aandelen-compact/report.md) bevestigen dat waarschuwingen bij ontbrekende cijfers zichtbaar blijven.
 
 ## Volgorde
 
