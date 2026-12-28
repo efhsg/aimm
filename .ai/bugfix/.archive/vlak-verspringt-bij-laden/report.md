@@ -3,7 +3,7 @@
 ## Symptoom en bronproef
 
 Live app op 28 december 2026, na
-[koers / winst in het vlak](../../features/.archive/mijn-aandelen-koers-winst-in-het-vlak/spec.md)
+[koers / winst in het vlak](../../../features/.archive/mijn-aandelen-koers-winst-in-het-vlak/spec.md)
 (AIMM #279), in de Browser-pane. Ik heb Mijn aandelen opnieuw geladen en elke 100 ms de hoogte
 van elk blok gemeten, tot de standen waren gelezen. Dat lezen duurde 3 tot 5,6 seconden. Al
 die tijd staan de namen er en kan ik een aandeel aantikken.
@@ -74,14 +74,14 @@ blijven meteen zichtbaar en aan te tikken; het vlak wacht niet met tonen tot all
 koers / winst, en “Beslissing laden…” vroeg een plek die later voor de boekjaren is. Ook de naam kreeg tijdens het
 laden een andere breedte dan daarna, waardoor een lange naam elders kon breken.
 
-**Herstel**, alleen in Rapportage ([aandelenstand.tsx](../../../frontend/app/aandelenstand.tsx),
-[aandelen.module.css](../../../frontend/app/aandelen.module.css)):
+**Herstel**, alleen in Rapportage ([aandelenstand.tsx](../../../../frontend/app/aandelenstand.tsx),
+[aandelen.module.css](../../../../frontend/app/aandelen.module.css)):
 
 - Rendement en “Laden…” staan in hetzelfde element, met één regelhoogte en minstens de ruimte van “−123,4%”.
 - “Koers laden…” krijgt de vaste breedte die koers / winst al had.
 - “Beslissing laden…” is vervallen. “Laden…” en “Koers laden…” zeggen dat het vlak nog niet compleet is.
 
-De regel staat in [design.md](../../../docs/ontwerp/design.md). Er is geen test bijgekomen: dit gedrag is op het scherm te zien.
+De regel staat in [design.md](../../../../docs/ontwerp/design.md). Er is geen test bijgekomen: dit gedrag is op het scherm te zien.
 
 **Bewijs.** Eigen testomgeving, Chromium, 28 december 2026. De twaalf aandelen uit het rapport met hun opgeslagen uitkomsten,
 alleen-lezen overgenomen uit de live app. De antwoorden van de server zijn nagebootst, zodat het laden precies zo lang
@@ -106,3 +106,51 @@ Een naam aantikken tijdens het laden opent Verdienkracht. Mislukt het lezen, dan
 
 **Grenzen.** Een gemiddeld rendement dat langer is dan “−123,4%” vraagt meer ruimte dan is vrijgehouden. Een naam die precies past, kan dan nog breken.
 Geen van de twaalf aandelen komt daarbij in de buurt. Op de live app zelf is het herstel niet gemeten.
+
+<!-- promptmanager-loop-run-trace run=876 -->
+### Runspoor AIMM #281
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #281 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #281
+- Keten: `Bugfix`
+- Branch: `delivery/run-876-vlak-verspringt-bij-laden` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `63ff85922840`, spec `944c672aaf29`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-28 22:36:19 na een positieve acceptatieproef (item #14978).
+- Releasecommit: `6a0e390d7a52`
+- Mergecommit: `f6f22dac83f8`
+- Gedeployde commit: `f6f22dac83f8`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `63ff85922840`, spec `944c672aaf29`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `63ff85922840`, spec `944c672aaf29`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `63ff85922840`, spec `944c672aaf29`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `2051b359e547` samengevoegd vóór de review: merge `6a0e390d7a52`
+- Controles op het samengevoegde resultaat (item #14973): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `63ff85922840`, spec `944c672aaf29`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #14973): controles green in 246 s, review in 89 s
+
+#### Acceptatieproeven
+
+- Versie `6a0e390d7a52`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
