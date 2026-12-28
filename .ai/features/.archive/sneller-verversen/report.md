@@ -11,11 +11,11 @@ cijferberichten en rekenregels gelijk, dan neemt AIMM de uitkomst over. Bij Shel
 
 | Beslissing | Plek |
 |---|---|
-| Wat over te nemen is, en wat altijd nieuw is | [overname.py](../../../backend/aimm/normalisatie/overname.py) |
-| Of er een nieuw of gewijzigd jaarverslag is | [verslagnieuws.py](../../../backend/aimm/normalisatie/verslagnieuws.py) |
-| Eerdere uitkomsten aanreiken en de zin bewaren | `werk_bij` en `verzamel` in [app.py](../../../backend/aimm/app.py) |
-| Hoogstens drie verzoeken tegelijk | [esef.py](../../../backend/aimm/ophalen/esef.py) |
-| Waarop alle ophaalprocessen samen hun beurt vinden | `verzoeksloten` in [opslag.py](../../../backend/aimm/opslag.py) |
+| Wat over te nemen is, en wat altijd nieuw is | [overname.py](../../../../backend/aimm/normalisatie/overname.py) |
+| Of er een nieuw of gewijzigd jaarverslag is | [verslagnieuws.py](../../../../backend/aimm/normalisatie/verslagnieuws.py) |
+| Eerdere uitkomsten aanreiken en de zin bewaren | `werk_bij` en `verzamel` in [app.py](../../../../backend/aimm/app.py) |
+| Hoogstens drie verzoeken tegelijk | [esef.py](../../../../backend/aimm/ophalen/esef.py) |
+| Waarop alle ophaalprocessen samen hun beurt vinden | `verzoeksloten` in [opslag.py](../../../../backend/aimm/opslag.py) |
 
 - **Het bewijs is één SHA-256 over alle invoer.** Elk verslag en cijferbericht telt met zijn eigen SHA-256. Van bestanden die ook zonder nieuwe
   cijfers wijzigen, tellen alleen de gegevens die de regels gebruiken: de identiteit, de opgaven in het register, de SEC-kandidaten en de
@@ -41,8 +41,8 @@ blijven uit ESEF komen. Een SEC-lijst telt als bewijs bij een bevestigd SEC-numm
 verslag onder alleen dezelfde naam, mislukte de zoekopdracht of had de vorige levering die lijst niet, dan zegt AIMM dat zij het niet kan vaststellen.
 
 **Verdwenen bron.** Noemde een eerdere levering een bewezen bron die nu ontbreekt, en is er geen ander nieuw jaarverslag bewezen, dan zegt AIMM dat
-zij het niet kan vaststellen en waarom. `vervallen_bronnen` in [Normalisatie](../../../backend/aimm/normalisatie/__init__.py) kijkt daarvoor naar alle
-eerdere leveringen. [Opruimen](../../../backend/aimm/opruimen.py) bewaart de laatste die de bron noemt. De naamherkenning is niet verruimd.
+zij het niet kan vaststellen en waarom. `vervallen_bronnen` in [Normalisatie](../../../../backend/aimm/normalisatie/__init__.py) kijkt daarvoor naar alle
+eerdere leveringen. [Opruimen](../../../../backend/aimm/opruimen.py) bewaart de laatste die de bron noemt. De naamherkenning is niet verruimd.
 
 **Grens van drie.** Elk registerverzoek wacht op een van drie sloten op de gedeelde broncache. Een slot vervalt vanzelf met zijn proces en vraagt
 alleen leesrecht. Daarom werkt het ook in een testomgeving en hoeft niemand iets in te richten. Wie klaar is, laat eerst een ander proces voorgaan.

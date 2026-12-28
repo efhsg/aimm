@@ -1,6 +1,6 @@
 # Sneller verversen
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md#fundament-onder-de-volgende-stappen)
 
 ## Resultaat
 
