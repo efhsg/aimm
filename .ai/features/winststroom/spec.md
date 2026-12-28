@@ -61,6 +61,9 @@ op het canvas, artboard *D · De stroom*, met de cijfers van Shell. Volg de
   bestaande onderbouwing van het bedrijfsresultaat moet blijken dat het hele bedrag
   buiten dat resultaat valt en met welk teken het bijdraagt aan de groepswinst.
   De plaats op de pagina alleen volstaat niet.
+  Zijn er meer geschikte opgaven, gebruik dan voor beide uitsplitsingen de nieuwste
+  publicatie die de drie hoofdbedragen samen bevestigt. Kies daarin de eerste
+  rentesoort waarvan plaats en teken bewezen zijn.
   1. *Deelnemingen* alleen als rechtstreeks gerapporteerde standaardpost: `ifrs-full:ShareOfProfitLossOfAssociatesAndJointVenturesAccountedForUsingEquityMethod`
      onder IFRS, `us-gaap:IncomeLossFromEquityMethodInvestments` onder US GAAP. Beide
      staan al in de [koppeltabellen](../../../backend/aimm/normalisatie/tabellen).
