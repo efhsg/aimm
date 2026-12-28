@@ -232,7 +232,7 @@ belegger raakt of de volgende stap blokkeert.
 | `proef_overgang.py` schrijft rechtstreeks in tabellen van Opslag | `scripts/proef_overgang.py` | 23 dec | open |
 | Aantal aandelen uit EODHD, ook als de publicatie het in XBRL meldt, en zonder standaardbegrip en peildatum | `normalisatie/per_aandeel.py` | 28 dec | open; sinds 29 dec algemene regel in `CLAUDE.md`: XBRL eerst, een andere bron alleen als het gegeven ontbreekt en dan genormaliseerd naar XBRL. Conceptspec [07m](../.ai/features/07m-aantal-aandelen-xbrl-eerst/spec.md) met [bronproef](../.ai/features/07m-aantal-aandelen-xbrl-eerst/bronproef.md) |
 | Onder dezelfde regel nog te toetsen: de dividendreeks van EODHD en de tussentijdse berichten | `normalisatie/` | 29 dec | te toetsen; niet onderzocht of XBRL deze gegevens passend meldt |
-| Tekst telt als bewijs voor één aandelensoort | `normalisatie/per_aandeel.py`, `lezers/toelichting.py` | 28 dec | besluit Erwin |
+| Tekst telt als bewijs voor één aandelensoort | `normalisatie/per_aandeel.py`, `lezers/toelichting.py` | 28 dec | toegestaan op 29 dec en vastgelegd in `CLAUDE.md`: alleen waar XBRL het niet beslist, met citaat en vindplaats |
 | Vallen prijsbronnen onder "Eerst Opslag raadplegen"? | `app._haal_prijsbronnen` | 23 dec | besluit Erwin |
 | Is een vaste lijst als terugval een proefselectie? | `Broncache._van` | 23 dec | besluit Erwin |
 | `≈` bij het kasrendement gelijktrekken met het uitkeringsrendement | `frontend/app/prijs.tsx` | 23 dec | besluit Erwin |

@@ -86,6 +86,8 @@ Ontbreekt een gegeven uit de verslaggeving ook dan in XBRL, dan mag een andere b
 (akkoord Erwin, 29 december 2026). Normaliseer het naar het XBRL-voorbeeld, met standaardbegrip,
 periode of peildatum, eenheid en bron. De bron blijft herkenbaar.
 Tekst in een XBRL-tekstblok is geen XBRL-bedrag en telt alleen als Erwin dat per stap toestaat.
+Toegestaan is tekst uit hetzelfde jaarverslag als bewijs dat één soort aandelen uitstaat, alleen
+waar XBRL dat niet beslist en met citaat en vindplaats (akkoord Erwin, 29 december 2026).
 Elk bedrag blijft herleidbaar tot de bronposten. Maak geen uitzonderingen per onderneming.
 
 **Bewaakte opbouw van de normalisatie.** Lezers halen feiten en relaties uit de opgeslagen bronbestanden.
