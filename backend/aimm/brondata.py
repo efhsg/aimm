@@ -1,5 +1,6 @@
 """De onbewerkte levering per bron."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import cached_property
@@ -20,6 +21,19 @@ class Bronbestand:
     def digest(self) -> str:
         """Eén inhoudscontrole per onveranderlijk bestand, ook bij later hergebruik."""
         return sha256(self.buffer).hexdigest()
+
+
+@dataclass(frozen=True)
+class Bronstand:
+    """Een bewaard bestand zonder zijn inhoud: wanneer het is opgehaald en de kern die Normalisatie eruit bewaarde.
+    `lees` haalt de inhoud alsnog op voor een regel die meer nodig heeft dan de kern."""
+    opgehaald_op: datetime
+    kern: list | None
+    lees: Callable[[], bytes]
+
+    @cached_property
+    def inhoud(self) -> bytes:
+        return self.lees()
 
 
 # De bestanden die een notering aan een onderneming koppelen.

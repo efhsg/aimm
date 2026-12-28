@@ -161,7 +161,7 @@ def test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar(monkeypatc
                 Aandelen(db).initialiseer()
                 id = Aandelen(db).voeg_toe(Notering(ISIN, "Proef", "SHELL", "AS", "EUR"))[0]["id"]
                 for bron, inhoud in {normalisatie.KOERS: koersen()[:2], "splitsingen 1900-01-01": [], "dividend": []}.items():
-                    Prijzen(db).bewaar_bron(id, "SHELL.AS", bron, bestand(inhoud))
+                    Prijzen(db).bewaar_bron(id, "SHELL.AS", bron, bestand(inhoud), normalisatie.bronkern(bron, bestand(inhoud)))
             middag = datetime(2026, 12, 22, 17, tzinfo=UTC)
             ja, nee = [True, True], [False, False]
             assert open_lijst(middag, "koersen") == ja                                        # het vorige koersbestand blijft bevestigd
@@ -718,6 +718,9 @@ def test_een_bekend_nieuw_jaarverslag_beeindigt_de_oude_winst_ook_zonder_oudere_
         storing.bestanden = {"ESEF-register": storing.bestanden["ESEF-register"], normalisatie.SEC_ZOEKFOUT: bestand("storing")}
         reeksen = {1: kort.reeks(1), 2: later.reeks(2), 3: storing.reeks(3)}
         assert not voor_esef.bewezen(reeksen[3]["per_aandeel"]["voor_esef"])
+        # Mijn aandelen leest alleen de kernen. Die moeten dezelfde herkomst geven, anders verdwijnt koers / winst of staat er een oude.
+        kernen = {k: normalisatie.kern({**r, "jaren": []}) for k, r in reeksen.items()}
+        assert _herkomst(normalisatie.prijsreeks(kernen, 3), {"notering": None}, 1) == _herkomst(normalisatie.prijsreeks(reeksen, 3), {"notering": None}, 1)
         over = {3: reeksen[3], **{k: reeksen[k] for k, *_ in normalisatie.sec_bewijs(reeksen, 3)}}
         uit = [{b["bekend_op"] for b in historie.bekende_verslagen(normalisatie.prijsreeks(r, max(r))) if b["boekjaar"] == 2022}
                for r in ({1: reeksen[1], 2: reeksen[2]}, reeksen, over)]

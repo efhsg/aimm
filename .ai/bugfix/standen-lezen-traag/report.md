@@ -64,3 +64,69 @@ zijn, en het lezen van de standen haalt niets op en rekent niets opnieuw. De bou
    achter ⋮ en Prijs werken als voorheen.
 5. Live, na de oplevering, antwoordt `GET /api/v1/aandelen/standen` met twaalf aandelen op een
    rustige machine binnen een halve seconde.
+
+## Reparatie
+
+**Besluit.** Naast elke bewaarde reeks, uitkomst en elk koersbestand staat voortaan een korte `kern`. De lijst leest alleen
+die. Een SQL-selectie van velden viel af: Opslag mag volgens A1 geen velden uit andermans uitkomst lezen, en PostgreSQL
+pakt daarbij toch het hele document uit.
+
+**Oorzaak.** `_stand` gebruikte de leesroutes van de volledige schermen. Per aandeel las de server alle jaarcijferreeksen
+twee keer, plus de uitkomsten van Verdienkracht en Prijs, de prijsgegevens en alle prijsbestanden. Daarna berekende hij een
+versiekenmerk en controleerde hij bronbestanden voor een opmerking. De lijst gebruikt geen van beide.
+
+Dezelfde fout zat in `POST /koers`. Elke opening vraagt die voor elk aandeel. Ook zonder iets op te halen las de server dan
+drie keer alles, samen 8,5 s rekentijd. Wie de lijst kort daarna opnieuw opende, wachtte daar 0,4 tot 0,9 s op. Dat bleek
+pas in de browser, nadat `_stand` zelf al snel was.
+
+**Herstel**
+
+- De eigenaar bepaalt de kern: `normalisatie.kern` en `bronkern` (eerste en laatste koersdag), `analyse.kern`, `prijskern` en
+  `gegevenskern`. Opslag bewaart haar als geheel, in dezelfde opdracht als het origineel. Ze kan dus niet achterlopen.
+- `_stand` gebruikt dezelfde regels als voorheen op die kern: `melding`, `prijsreeks`, `prijs_verouderd`, `jaarverslag` en
+  `_aan_de_beurt`. De ophaalregel van Prijs staat nog op dezelfde plek.
+- Bij elke start maakt de server alle kernen opnieuw uit de originelen (`vul_kernen`). Dat dekt bestaande gegevens, een
+  teruggezette back-up en een eerdere versie die intussen schreef. Ontbreekt een kern, dan meldt de lijst dat veld als
+  niet te lezen.
+- `POST /koers` en het aanvullen daarna stellen eerst op de kernen vast of er iets te doen is (`_bijgewerkte_prijskern`), met
+  dezelfde regels. Zo niet, dan zijn ze klaar. Zo wel, dan volgt de bestaande route ongewijzigd. Vraagt de ophaalregel meer
+  dan een kern bevat, zoals bij een wisselkoers van meer dan een uur oud, dan leest de server alleen dat bestand.
+- `Prijzen.koers` is vervallen, en daarmee een van de bekende afwijkingen van A1 (`regels.toml`, roadmap).
+
+**Routes die een kern schrijven.** `werk_bij` (openen, verversen, start, klaarzetten), `_bereken_prijs` (Prijs openen, koers
+bijwerken, aanvullen, start), het bewaren van prijsbestanden door Prijs en door Verdienkracht, en `beperk_tot_bewijs` bij
+opruimen, dat de kern wist.
+
+**Bewijs**, in de eigen testomgeving met dertien aandelen: twaalf leveringen uit de broncache met koersen van EODHD, en
+Sligro zonder jaarcijfers. BAC en NKE hebben een actieve beslissing, HEIA had geen koers.
+
+| Proef | Uitkomst |
+|---|---|
+| `_stand` voor alle aandelen | 1927 ms vóór, 54 ms na (mediaan van vijf); elk aandeel hoogstens een vijfde |
+| Antwoord vóór en na | veld voor veld gelijk |
+| `GET /standen` bij acht keer direct heropenen in de browser | 124 tot 194 ms; uitkomsten binnen 0,25 s na de namen |
+| Hetzelfde terwijl andere lussen de machine vol belastten (load 16 à 18) | 292 tot 476 ms |
+| `POST /koers` met aanvullen, niets op te halen | 8,5 s rekentijd vóór, 0,7 s na voor alle aandelen |
+| Koershistorie van GPC van 11.791 naar 23.582 dagen | drie metingen, van 7,8 naar 5,5, 10,0 naar 11,3 en 21,1 naar 17,5 ms: verschil binnen de ruis |
+| Standen, oude en nieuwe code op 23 toestanden | alle gelijk |
+| `POST /koers`, oud en nieuw op 7 toestanden, elk 39 stappen | zelfde antwoord, bronvragen en herberekening |
+| Kern van alle 20 leveringen van `loop-65` | zelfde indicator, verwachting en laatste boekjaar als de hele uitkomst |
+| 1280 × 800 en 375 × 812 | rendement, koers / winst en beslissing staan er; koersen bijwerken, sorteren, ⋮ en Prijs werken |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | groen: 485 tests, geen schendingen, 37 van 37 leveringen |
+
+De toestanden: vier andere kloktijden, koers van gisteren, geen koersbestand, prijsgegevens of prijsuitkomst, opvraag bezig of
+mislukt, ontbrekend bronbestand, verouderde reeks met en zonder leesbare bronnen, andere analyseversie, een nieuwere
+levering (niet gekozen, onvolledig, gekozen, zonder jaren, zonder reeks), herberekening via de schrijfroutes en opruimen.
+
+Eén regressiecontrole is toegevoegd aan een bestaande test: de kern geeft dezelfde herkomst van Prijs als de hele reeks.
+Anders verdwijnt koers / winst ongemerkt of blijft een oude staan.
+
+**Grenzen**
+
+- De live meting uit punt 5 kan pas na de oplevering.
+- Zijn er wel koersen op te halen, dan deelt de lijst de server met dat rekenwerk. Bij heropenen tijdens die ronde duurde de
+  lezing op een drukke machine 0,3 tot 1,3 s. De eerste lezing gaat aan die ronde vooraf.
+- De start duurt langer: het vullen kostte hier 2,4 seconde en groeit met het aantal leveringen.
+- Is een reeks na een nieuwe versie nog niet bijgewerkt, dan leest de lijst net als voorheen de bronbestanden om te zien of
+  dat kan. Dat duurt tot het bijwerken na de start klaar is, of zolang een bronbestand onleesbaar blijft.
+- Wie een origineel rechtstreeks in de database wijzigt, ziet dat in de lijst pas na een herstart.

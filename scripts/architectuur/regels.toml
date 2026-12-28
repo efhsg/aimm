@@ -36,8 +36,8 @@ ingangen = ["aimm.ophalen.haal_jaarcijfers", "aimm.ophalen.haal_aanvulling"]
 # Bekende afwijking: de applicatie beheert `opvragen`. Zie docs/roadmap.md, Architectuur: bekende afwijkingen.
 eigen_tabellen = { "aimm.app" = ["opvragen"] }
 # A1: Opslag bewaart de uitkomst van een andere module als geheel en leest er in SQL geen velden uit.
-# Bekende afwijkingen uit dezelfde lijst: alleen in deze functies staat nog een JSON-pad.
-bekende_velden = ["Prijzen.koers", "Waarderingen.lijst"]
+# Bekende afwijking uit dezelfde lijst: alleen in deze functie staat nog een JSON-pad.
+bekende_velden = ["Waarderingen.lijst"]
 
 [rollen]
 # De enige mappen met een eigen rol. Een map die nog niet bestaat, levert niets op.

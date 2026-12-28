@@ -43,6 +43,14 @@ def verouderd(uitkomst, reeks, gegevens, analyseversie):
     return not uitkomst or uitkomst["basis"] != _herkomst(reeks, gegevens, analyseversie)
 
 
+_BRONNEN = ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin", "rente")
+
+
+def gegevenskern(gegevens):
+    """Het korte deel van de gegevens waaraan `verouderd` genoeg heeft."""
+    return {"notering": gegevens["notering"], **{naam: {"opgehaald_op": (gegevens.get(naam) or {}).get("opgehaald_op")} for naam in _BRONNEN}}
+
+
 def _herkomst(reeks, gegevens, analyseversie):
     """De versies en ophaaltijden waarop een uitkomst rust, zoals Opslag ze als JSON teruggeeft."""
     aandeel = (reeks or {}).get("per_aandeel") or {}
@@ -54,7 +62,7 @@ def _herkomst(reeks, gegevens, analyseversie):
             "zonder_winst": [[b["boekjaar"], b["bekend_op"]] for b in aandeel.get("zonder_winst", ())],
             "voor_esef": [w["referentie"] for v in (aandeel.get("voor_esef") or {}).get("verslagen", ()) for w in v["versies"]], "notering": gegevens["notering"],
             "gegevens": {naam: (gegevens.get(naam) or {}).get("opgehaald_op")
-                         for naam in ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin", "rente")}}
+                         for naam in _BRONNEN}}
 
 
 def prijs(reeks: dict | None, gegevens: dict, verdienkracht: dict, analyseversie: int, op_boekwaarde: bool,

@@ -217,7 +217,7 @@ belegger raakt of de volgende stap blokkeert.
 | De regel "prijs past bij deze jaarcijfers" staat op drie plekken naast `prijs_verouderd` | `app.py`, `frontend/app/prijs.tsx` | 28 dec | open |
 | De eerste koersdag van een notering begrenst de levering van de onderneming | `bronlevering.lever`, `Verdienkracht.koersbegin`, `voor_esef.bij_aanvang` | 28 dec | open |
 | Lezers beslissen over teller, leasebetaling en aandelensoort | `lezers/banktoelichting.py`, `lezers/toelichting.py`, `lezers/jaarverslag.py` | 28 dec | open |
-| Opslag leest velden uit uitkomsten van Normalisatie en Analyse | `Jaarcijfers.indelingen`, `Waarderingen.lijst`, `Prijzen.koers` | 28 dec | open, teruggekeerd; A1 meldt een JSON-pad in SQL buiten deze functies |
+| Opslag leest velden uit uitkomsten van Normalisatie en Analyse | `Jaarcijfers.indelingen`, `Waarderingen.lijst` | 28 dec | open, teruggekeerd; A1 meldt een JSON-pad in SQL buiten de laatste functie |
 | De applicatie beheert de tabel `opvragen` met eigen SQL | `app.py` | 28 dec | open; A1 meldt elke andere tabel en SQL in een andere module |
 | De indeling van het cacheregister lekt via `Vermelding.item` | `bronlevering.py`, `app.py`, `opruimen.py`, `scripts/broncache.py` | 28 dec | open |
 | De tabelindeling van `beurten` is de interface: de applicatie noemt de kolommen | `opslag.Gesprekken.voeg_toe`, `dialoog.py` | 28 dec | open |

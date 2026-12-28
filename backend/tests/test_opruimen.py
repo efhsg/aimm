@@ -10,7 +10,7 @@ import pytest
 
 from aimm import normalisatie
 from aimm.brondata import Bronbestand
-from aimm.normalisatie import PUBLICATIEKEUZE
+from aimm.normalisatie import PUBLICATIEKEUZE, kern
 from aimm.noteringen import Notering
 from aimm.opruimen import ruim_op
 from aimm.opslag import Aandelen, Broncache, Bronfout, Jaarcijfers, kenmerk
@@ -41,11 +41,11 @@ def test_alleen_leveringen_zonder_reden_verdwijnen(tmp_path, monkeypatch):
                     bronnen |= {"EODHD": bestand(uur, General={"CIK": cik, "ISIN": isin, "GicGroup": "Energy", "GicSector": "Energy"}),
                                 "GLEIF": bestand(uur, data=[{"attributes": {"lei": sleutel[4:]}}])}
                 id_ = opslag.bewaar_levering(sleutel, isin, "A.US", bronnen)
-                opslag.bewaar_reeks(id_, {"model": "onderneming", "jaren": [{"jaar": 2025}] * jaren, "bevestigd": True,
+                opslag.bewaar_reeks(id_, reeks := {"model": "onderneming", "jaren": [{"jaar": 2025}] * jaren, "bevestigd": True,
                                           "reden": None if jaren else "Onbruikbaar.", "publicatiekeuze": PUBLICATIEKEUZE,
                                           "verversing": {"bronnen": {naam: {"stukken": {}, "reden": None, "bewezen": True} for naam in noemt}},
                                           "per_aandeel": {"zonder_winst": verslag, **({"voor_esef": {"bewijs": sec}} if sec else {})},
-                                          "opgehaald_op": datetime(2026, 12, 21, uur, tzinfo=UTC).isoformat()})
+                                          "opgehaald_op": datetime(2026, 12, 21, uur, tzinfo=UTC).isoformat()}, kern(reeks))
                 if registreer:
                     cache.registreer(opslag.item(id_))
                 return id_

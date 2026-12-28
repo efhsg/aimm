@@ -146,7 +146,8 @@ def nieuwe_versie():
         oud = opslag.actuele_levering(sleutel)
         nieuw = opslag.nieuwe_levering(sleutel, aandeel["isin"], aandeel["code"])
         db.execute("INSERT INTO bestanden SELECT %s, bron, %s, sha256 FROM bestanden WHERE levering = %s", (nieuw, nu, oud))
-        opslag.bewaar_reeks(nieuw, {**vervang(opslag.reeks(oud)), "opgehaald_op": nu.isoformat()})
+        reeks = {**vervang(opslag.reeks(oud)), "opgehaald_op": nu.isoformat()}
+        opslag.bewaar_reeks(nieuw, reeks, app.normalisatie.kern(reeks))
         opslag.koppel(aandeel["id"], sleutel, nieuw)
         opslag.verwijder([oud])
         app.werk_bij(db, sleutel)

@@ -15,10 +15,11 @@ import psycopg
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .brondata import Bronbestand
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, geldig_isin
-from .opslag import Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Ontbreekt, Prijzen, Renten, Waarderingen, broncache as _broncache
+from .opslag import Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Ontbreekt, Prijzen, Renten, Waarderingen, broncache as _broncache, vul_kernen
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
 from .toegang import beveilig
@@ -56,6 +57,8 @@ async def levensduur(app: FastAPI):
                 fout = 'Ophalen onderbroken. Kies Opnieuw ophalen om het nogmaals te proberen.'
             WHERE bezig
         """)
+        for tabel, plek, fout in vul_kernen(db, _KERNEN):
+            print(f"{tabel} {plek}: geen kern voor Mijn aandelen: {fout!r}", flush=True)
         opslag = Jaarcijfers(db)
         for aandeel in Aandelen(db).lijst():
             sleutel = opslag.onderneming(aandeel["id"])
@@ -269,6 +272,11 @@ TIJDZONE = ZoneInfo("Europe/Amsterdam")
 # Elke analyse rekent met één opgeslagen reeks en bewaart haar eigen uitkomst.
 ANALYSES = {"verdienkracht": analyse}
 
+# Per tabel van Opslag wie bij de start de kern van een bewaarde rij bepaalt; elke schrijfactie geeft haar zelf mee.
+_KERNEN = {"leveringen": lambda rij: normalisatie.kern(rij["reeks"]), "uitkomsten": lambda rij: ANALYSES[rij["naam"]].kern(rij["uitkomst"]),
+           "prijsgegevens": lambda rij: analyse.gegevenskern(rij["gegevens"]), "prijzen": lambda rij: analyse.prijskern(rij["uitkomst"]),
+           "prijsbronnen": lambda rij: normalisatie.bronkern(rij["bron"], Bronbestand(rij["opgehaald_op"], rij["inhoud"]))}
+
 
 def werk_bij(db, sleutel):
     """Maak ontbrekend of verouderd werk van één onderneming af, zonder bronvraag.
@@ -289,7 +297,8 @@ def werk_bij(db, sleutel):
             except Bronfout as fout:
                 onleesbaar[levering] = fout
             else:
-                opslag.bewaar_reeks(levering, normalisatie.normaliseer(bron, opslag.reeksen(sleutel).values()))
+                reeks = normalisatie.normaliseer(bron, opslag.reeksen(sleutel).values())
+                opslag.bewaar_reeks(levering, reeks, normalisatie.kern(reeks))
         db.commit()
     # De gegevensbasis wisselt pas samen met haar uitkomsten.
     opslag.vergrendel(sleutel)
@@ -300,7 +309,8 @@ def werk_bij(db, sleutel):
     if actueel and actueel not in onleesbaar:
         for naam, module in ANALYSES.items():
             if module.verouderd(opslag.uitkomst(actueel, naam), reeksen[actueel]):
-                opslag.bewaar_uitkomst(actueel, naam, module.analyseer(reeksen[actueel]))
+                uitkomst = module.analyseer(reeksen[actueel])
+                opslag.bewaar_uitkomst(actueel, naam, uitkomst, module.kern(uitkomst))
     if actueel != vorige:
         opslag.kies(sleutel, actueel)
     volg_besluiten(db, sleutel, opslag.uitkomst(actueel, "verdienkracht") if actueel else None)
@@ -440,9 +450,15 @@ def lees_verdienkracht(id: int, code: str):
 
 
 def _opgeslagen_verdienkracht(db, id, code):
+    opslag, *stand = _opgeslagen_opvraag(db, id, code)
+    return _verdienkracht(opslag, code, *stand)
+
+
+def _opgeslagen_opvraag(db, id, code, kern=False):
+    """Opslag, de reeksen (met `kern` alleen hun kern), de gekozen levering, wat nu niet te lezen is en de stand van de opvraag."""
     opslag = Jaarcijfers(db)
     sleutel = opslag.onderneming(id)
-    reeksen, actueel = (opslag.reeksen(sleutel), opslag.actuele_levering(sleutel)) if sleutel else ({}, None)
+    reeksen, actueel = (opslag.reeksen(sleutel, kern=kern), opslag.actuele_levering(sleutel)) if sleutel else ({}, None)
     onleesbaar = {}
     for levering, reeks in reeksen.items():
         if normalisatie.verouderd(reeks):
@@ -453,7 +469,7 @@ def _opgeslagen_verdienkracht(db, id, code):
     opvraag = db.execute("""
         SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, begonnen_op, verslagbericht FROM opvragen WHERE aandeel = %s AND code = %s
     """, (id, code)).fetchone() or (False, None, None, None, None)
-    return _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, *opvraag)
+    return opslag, reeksen, actueel, onleesbaar, *opvraag
 
 
 def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op, verslagbericht):
@@ -513,11 +529,11 @@ def _met_verwachting(uitkomst):
     return uitkomst and {**uitkomst, "jaarverslag": ANALYSES["verdienkracht"].jaarverslag(uitkomst, datetime.now(TIJDZONE))}
 
 
-def _opgeslagen_prijs(db, id, code):
-    """De uitkomst van Prijs, of None als zij ontbreekt of niet meer bij de opgeslagen gegevens past."""
+def _opgeslagen_prijs(db, id, code, kern=False):
+    """De uitkomst van Prijs, met `kern` alleen haar kern, of None als zij ontbreekt of niet meer bij de opgeslagen gegevens past."""
     prijzen = Prijzen(db)
-    uitkomst, gegevens = prijzen.uitkomst(id, code), prijzen.gegevens(id, code)
-    return uitkomst if gegevens and not analyse.prijs_verouderd(uitkomst, _actuele_reeks(db, id), gegevens) else None
+    uitkomst, gegevens = prijzen.uitkomst(id, code, kern=kern), prijzen.gegevens(id, code, kern=kern)
+    return uitkomst if gegevens and not analyse.prijs_verouderd(uitkomst, _actuele_reeks(db, id, kern), gegevens) else None
 
 
 @app.get("/api/v1/aandelen/{id}/prijs")
@@ -557,12 +573,12 @@ def open_prijs(id: int, code: str):
 def werk_koers_bij(id: int, code: str, daarna: BackgroundTasks):
     """Werk voor Mijn aandelen de koers van de notering bij, met dezelfde ophaalregel en uitkomst als Prijs. De andere bronnen van Prijs
     volgen daarna, zodat de koers niet op hen wacht. Tot zij klaar zijn, noemt `lees_standen` de notering `aanvullen`."""
-    uitkomst, fouten = _werk_prijs_bij(id, code, lambda bron: bron == normalisatie.KOERS)
+    kern, fouten = _werk_prijskern_bij(id, code, lambda bron: bron == normalisatie.KOERS)
     daarna.add_task(_vul_prijs_aan, id, code, lambda bron: bron not in (normalisatie.KOERS, *_FIRDS))
     taak = id, code, object()
     _aanvullend.add(taak)
     daarna.add_task(_vul_firds_aan, taak)
-    return {"koers": _korte_koers(uitkomst["koers"]), "prijs": analyse.prijsindicator(uitkomst), "fout": fouten.get(normalisatie.KOERS)}
+    return {"koers": _korte_koers(kern["koers"]), "prijs": kern["indicator"], "fout": fouten.get(normalisatie.KOERS)}
 
 
 _FIRDS = normalisatie.HANDEL, normalisatie.EENHEID
@@ -588,9 +604,39 @@ def _vul_firds_aan(taak):
 
 def _vul_prijs_aan(id, code, kies):
     try:
-        _werk_prijs_bij(id, code, kies)
+        _werk_prijskern_bij(id, code, kies)
     except Exception as fout:  # noqa: BLE001 - de koers staat al vast; Prijs meldt bij het openen wat er mis is
         print(f"{code}: prijs aanvullen mislukt: {fout!r}", flush=True)
+
+
+def _werk_prijskern_bij(id, code, kies):
+    """Als `_werk_prijs_bij`, met alleen de kern van de uitkomst. Is er niets te doen, dan blijkt dat al uit de kernen. Elke opening van de
+    lijst vraagt dit voor elk aandeel; met de hele bestanden en jaarcijfers zou dat werk het lezen van de lijst zelf ophouden."""
+    with verbinding() as db:
+        if kern := _bijgewerkte_prijskern(db, lees_notering(db, id, code), kies):
+            return kern, {}
+    uitkomst, fouten = _werk_prijs_bij(id, code, kies)
+    return analyse.prijskern(uitkomst), fouten
+
+
+def _bijgewerkte_prijskern(db, aandeel, kies):
+    """De kern van Prijs als `werk_bij` niets te doen heeft, geen gekozen bron aan de beurt is en de uitkomst op het bewaarde koersbestand rust,
+    anders None."""
+    id, isin, code, nu, opslag = aandeel["id"], aandeel["isin"], aandeel["code"], datetime.now(TIJDZONE), Jaarcijfers(db)
+    try:
+        if sleutel := opslag.onderneming(id):
+            reeksen, actueel = opslag.reeksen(sleutel, kern=True), opslag.actuele_levering(sleutel)
+            if any(map(normalisatie.verouderd, reeksen.values())) or normalisatie.gegevensbasis(reeksen, actueel) != actueel or actueel and any(
+                    module.verouderd(opslag.uitkomst(actueel, naam, kern=True), reeksen[actueel]) for naam, module in ANALYSES.items()):
+                return None
+        reeks, bestanden = _actuele_reeks(db, id, kern=True), Prijzen(db).bronstanden(id, code) | Renten(db).bronnen()
+        bronnen = normalisatie.prijsbronnen(reeks, isin, code, aandeel["valuta"]) | normalisatie.rentebron(reeks, nu.date())
+        if any(kies(bron) and _aan_de_beurt(bron, bestanden, nu) for bron in bronnen):
+            return None
+        kern, koers = _opgeslagen_prijs(db, id, code, kern=True), bestanden.get(normalisatie.KOERS)
+    except Leesfout:
+        return None  # een ontbrekende kern: de gewone route leest het origineel
+    return kern if kern and kern["koers"].get("opgehaald_op") == (koers and koers.opgehaald_op.isoformat()) else None
 
 
 def _werk_prijs_bij(id, code, kies=None):
@@ -612,7 +658,7 @@ def _werk_prijs_bij(id, code, kies=None):
             if bron in rente:
                 Renten(db).bewaar(bron, bestand)
             else:
-                prijzen.bewaar_bron(id, code, bron, bestand)
+                prijzen.bewaar_bron(id, code, bron, bestand, normalisatie.bronkern(bron, bestand))
         if kies and not nieuw and (uitkomst := _opgeslagen_prijs(db, id, code)):
             # Verdienkracht bewaart alleen het koersbestand; dan loopt de uitkomst daarop achter.
             koers = prijzen.bronnen(id, code).get(normalisatie.KOERS)
@@ -945,7 +991,8 @@ def _beslissing(db, aandeel):
 @app.get("/api/v1/aandelen/standen")
 def lees_standen():
     """Per aandeel in de lijst zijn notering van nu met de opgeslagen koers en of die aan een opvraag toe is, de indicatoren voor
-    kwaliteit en prijs, of de prijs nog wordt aangevuld en de korte stand van het actieve besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest alleen. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
+    kwaliteit en prijs, of de prijs nog wordt aangevuld en de korte stand van het actieve besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest
+    alleen, en van bestanden en uitkomsten alleen de bewaarde kern, zodat de lijst niet wacht op koershistorie of jaarcijfers die zij niet toont. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
     with verbinding() as db:
         return {a["id"]: _stand(db, a) for a in Aandelen(db).lijst()}
 
@@ -968,9 +1015,12 @@ def _stand(db, aandeel):
             fouten.append(veld)
 
     def kwaliteit():
-        nu = _opgeslagen_verdienkracht(db, id, code)
-        return {"status": nu["status"], "fout": nu["fout"], "jaarverslag": (nu["analyse"] or {}).get("jaarverslag"),
-                "cijfer": analyse.kwaliteit(nu["analyse"])}, nu["analyse"]
+        opslag, reeksen, actueel, onleesbaar, bezig, fout, _, begonnen_op, _ = _opgeslagen_opvraag(db, id, code, kern=True)
+        nu = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht", kern=True) if actueel else None)
+        if not bezig:
+            fout = melding(opslag, reeksen, actueel, fout, begonnen_op, onleesbaar)
+        return {"status": opvraagstatus(bezig, fout)["status"], "fout": fout, "jaarverslag": (nu or {}).get("jaarverslag"),
+                "cijfer": nu and nu["kwaliteit"]}, nu
 
     def besluit():
         if not (rij := Beslissingen(db).actief(isin, code)):
@@ -982,9 +1032,9 @@ def _stand(db, aandeel):
                 "jaarverslag": indicator and indicator["jaarverslag"]}
 
     indicator, uitkomst = lees("kwaliteit", kwaliteit) or (None, None)
-    return {"isin": isin, "code": code, "koers": lees("koers", lambda: _korte_koers(Prijzen(db).koers(id, code))),
-            "koersopvraag": bool(lees("koers", lambda: _aan_de_beurt(normalisatie.KOERS, Prijzen(db).bronnen(id, code), datetime.now(TIJDZONE)))),
-            "prijs": lees("prijs", lambda: analyse.prijsindicator(_opgeslagen_prijs(db, id, code))), "aanvullen": aanvullen,
+    return {"isin": isin, "code": code, "koers": lees("koers", lambda: _korte_koers((Prijzen(db).uitkomst(id, code, kern=True) or {}).get("koers"))),
+            "koersopvraag": bool(lees("koers", lambda: _aan_de_beurt(normalisatie.KOERS, Prijzen(db).bronstanden(id, code), datetime.now(TIJDZONE)))),
+            "prijs": lees("prijs", lambda: (_opgeslagen_prijs(db, id, code, kern=True) or {}).get("indicator")), "aanvullen": aanvullen,
             "kwaliteit": indicator, "besluit": lees("besluit", besluit), "fouten": fouten}
 
 
@@ -1026,17 +1076,18 @@ def bewaar_beslissing(id: int, code: str, besluit: Besluit):
 def _bereken_prijs(db, id, isin, code, valuta):
     """Bereken en bewaar Prijs uit de opgeslagen bestanden en jaarcijfers, zonder bronvraag."""
     prijzen, reeks = Prijzen(db), _actuele_reeks(db, id)
-    prijzen.bewaar_gegevens(id, code, normalisatie.normaliseer_prijs(
-        prijzen.bronnen(id, code) | Renten(db).bronnen(), reeks, isin, code, valuta))
-    prijzen.bewaar_uitkomst(id, code, analyse.prijs(reeks, prijzen.gegevens(id, code)))
+    gegevens = normalisatie.normaliseer_prijs(prijzen.bronnen(id, code) | Renten(db).bronnen(), reeks, isin, code, valuta)
+    prijzen.bewaar_gegevens(id, code, gegevens, analyse.gegevenskern(gegevens))
+    uitkomst = analyse.prijs(reeks, prijzen.gegevens(id, code))
+    prijzen.bewaar_uitkomst(id, code, uitkomst, analyse.prijskern(uitkomst))
     return prijzen.uitkomst(id, code)
 
 
-def _actuele_reeks(db, id):
+def _actuele_reeks(db, id, kern=False):
     opslag = Jaarcijfers(db)
     sleutel = opslag.onderneming(id)
     actueel = opslag.actuele_levering(sleutel)
-    return normalisatie.prijsreeks(opslag.reeksen(sleutel), actueel) if actueel is not None else None
+    return normalisatie.prijsreeks(opslag.reeksen(sleutel, kern=kern), actueel) if actueel is not None else None
 
 
 def _haal_rente(identificaties, vorige):
@@ -1172,7 +1223,7 @@ class Verdienkracht:
             with verbinding() as db:
                 controleer_notering(db, self.id, eigen["code"])
                 for bron, bestand in nieuw.items():
-                    Prijzen(db).bewaar_bron(self.id, eigen["code"], bron, bestand)
+                    Prijzen(db).bewaar_bron(self.id, eigen["code"], bron, bestand, normalisatie.bronkern(bron, bestand))
             bronnen[self.id] |= nieuw
         begin = [normalisatie.koersbegin(b) for b in bronnen.values()]
         return None if None in begin else min(begin)

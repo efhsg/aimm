@@ -13,7 +13,7 @@ import psycopg
 import pytest
 
 from aimm.brondata import Bronbestand
-from aimm.normalisatie import PUBLICATIEKEUZE, bevestigde_koppeling, gegevensbasis, identiteit
+from aimm.normalisatie import PUBLICATIEKEUZE, bevestigde_koppeling, gegevensbasis, identiteit, kern
 from aimm.noteringen import Notering
 from aimm.opslag import Aandelen, Jaarcijfers
 
@@ -58,7 +58,7 @@ def test_eerder_bewijs_beslist_over_elke_nieuwe_koppeling(tmp_path, monkeypatch)
             def levering(sleutel, uur, bruikbaar, bronnen, verzoek, aandeel):
                 opslag.vergrendel(sleutel)
                 id_ = opslag.bewaar_levering(sleutel, *verzoek, bronnen)
-                opslag.bewaar_reeks(id_, reeks(uur, bruikbaar))
+                opslag.bewaar_reeks(id_, r := reeks(uur, bruikbaar), kern(r))
                 opslag.koppel(aandeel, sleutel, id_)
                 return id_
 

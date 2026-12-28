@@ -10,6 +10,7 @@ from . import banken, ondernemingen, verzekeraars
 from . import beslissing as beslissing
 from .kerncijfers import PERIODEN, gemiddelde
 from .positie import positie as positie
+from .prijs import gegevenskern as gegevenskern
 from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
 from .prijsgrenzen import WIJZEN as VERKOOPWIJZEN
@@ -112,6 +113,17 @@ def kwaliteit(analyse: dict | None) -> dict | None:
     return {"naam": naam, "afkorting": afkorting, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
             "jaar": jaar, **{k: laatste[k] for k in ("waarde", "reden") if k in laatste}, **(gemiddelde(bekend) if bekend else {}),
             "voorbehoud": _voorbehouden(analyse.get("waarschuwing"), {jaar: punten[jaar] for jaar in bekend})}
+
+
+def kern(analyse: dict) -> dict:
+    """Wat Mijn aandelen van Verdienkracht toont: de indicator, met genoeg voor `jaarverslag`, `laatste_boekjaar` en `verouderd`."""
+    return {**{k: analyse[k] for k in ("model", "reden", "opgehaald_op", "grondslagbewijs", "analyseversie", "max_boekjaren", "publicatiekeuze") if k in analyse},
+            "jaren": [{k: rij[k] for k in ("jaar", "datum") if k in rij} for rij in analyse["jaren"]], "kwaliteit": kwaliteit(analyse)}
+
+
+def prijskern(uitkomst: dict) -> dict:
+    """Wat Mijn aandelen van Prijs toont: de koers en de indicator, met de basis voor `prijs_verouderd`."""
+    return {"basis": uitkomst["basis"], "koers": uitkomst["koers"], "indicator": prijsindicator(uitkomst)}
 
 
 def prijsindicator(uitkomst: dict | None) -> dict | None:

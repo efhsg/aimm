@@ -8,6 +8,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from errno import EISDIR, ENOTDIR
+from functools import partial
 from hashlib import file_digest, sha256
 from pathlib import Path
 from shutil import copyfile
@@ -22,7 +23,7 @@ except ModuleNotFoundError:
     # De broncache heeft alleen de standaardbibliotheek nodig; de beheeropdracht draait zo op de host.
     Connection = dict_row = Jsonb = None
 
-from .brondata import IDENTIFICATIE, Bronbestand, Levering
+from .brondata import IDENTIFICATIE, Bronbestand, Bronstand, Levering
 from .noteringen import Notering
 
 
@@ -890,6 +891,41 @@ class Broncache:
         return digest
 
 
+# Per tabel haar sleutel en de kolom waarvan `kern` het korte deel is dat de lijst leest. De eigenaar van de gegevens bepaalt de kern;
+# Opslag bewaart haar als geheel, in dezelfde opdracht als het origineel, zodat zij nooit achterloopt.
+_KERNEN = {"leveringen": (("id",), "reeks"), "uitkomsten": (("levering", "naam"), "uitkomst"), "prijsgegevens": (("aandeel", "code"), "gegevens"),
+           "prijzen": (("aandeel", "code"), "uitkomst"), "prijsbronnen": (("aandeel", "code", "bron"), "inhoud")}
+
+
+def vul_kernen(database, maak):
+    """Maak bij de start elke kern opnieuw uit het bewaarde origineel: voor rijen van een eerdere versie en na een andere bepaling van de kern.
+    `maak` geeft per tabel de kern van een rij. Geeft de rijen waarbij dat mislukt; hun kern blijft leeg en lezen meldt dat."""
+    db, mislukt = database.cursor(row_factory=dict_row), []
+    for tabel, (sleutel, kolom) in _KERNEN.items():
+        waar = " AND ".join(f"{k} = %s" for k in sleutel)
+        for rij in db.execute(f"SELECT {', '.join(sleutel)} FROM {tabel} WHERE {kolom} IS NOT NULL").fetchall():
+            plek = tuple(rij.values())
+            try:
+                kern = maak[tabel](db.execute(f"SELECT * FROM {tabel} WHERE {waar}", plek).fetchone())
+            except Exception as fout:  # noqa: BLE001 - één onleesbare rij houdt de start niet tegen
+                kern = None
+                mislukt.append((tabel, plek, fout))
+            nieuw = None if kern is None else Jsonb(kern)
+            db.execute(f"UPDATE {tabel} SET kern = %s WHERE {waar} AND kern IS DISTINCT FROM %s", (nieuw, *plek, nieuw))
+    return mislukt
+
+
+def _deel(rij, kolom, kern):
+    """Het origineel, of met `kern` alleen de kern, van een rij gelezen met `_kolommen`. None zonder rij of origineel."""
+    if rij and kern and rij["deel"] is None and rij["aanwezig"]:
+        raise Leesfout(f"Van {kolom} is geen kern bewaard.")
+    return rij["deel"] if rij else None
+
+
+def _kolommen(kolom, kern):
+    return f"{'kern' if kern else kolom} AS deel, {kolom} IS NOT NULL AS aanwezig"
+
+
 class Aandelen:
     def __init__(self, database: Connection):
         self.db = database.cursor(row_factory=dict_row)
@@ -969,6 +1005,8 @@ class Aandelen:
                 PRIMARY KEY (aandeel, code)
             );
         """)
+        for tabel in _KERNEN:
+            self.db.execute(f"ALTER TABLE {tabel} ADD COLUMN IF NOT EXISTS kern jsonb")
         # De rente hoort bij een valuta: elk aandeel met kas in die valuta gebruikt hetzelfde bestand.
         self.db.execute("""
             CREATE TABLE IF NOT EXISTS rentebronnen (bron text PRIMARY KEY, opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL)
@@ -1006,7 +1044,7 @@ class Aandelen:
 
 class Prijzen:
     """Per notering de laatst geslaagde bestanden van haar prijsbronnen, de genormaliseerde gegevens en de uitkomst
-    van Prijs, elk afzonderlijk bewaard en leesbaar."""
+    van Prijs, elk afzonderlijk bewaard en leesbaar, ook alleen als kern."""
 
     def __init__(self, database: Connection):
         self.db = database.cursor(row_factory=dict_row)
@@ -1017,44 +1055,43 @@ class Prijzen:
         """, (aandeel, code))
         return {r["bron"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in rijen}
 
-    def bewaar_bron(self, aandeel, code, bron, bestand):
+    def bronstanden(self, aandeel, code):
+        """Als `bronnen`, maar de inhoud volgt pas als een regel erom vraagt, zolang de verbinding open is."""
+        def lees(bron):
+            return self.db.execute("SELECT inhoud FROM prijsbronnen WHERE aandeel = %s AND code = %s AND bron = %s", (aandeel, code, bron)).fetchone()["inhoud"]
+
+        rijen = self.db.execute("SELECT bron, opgehaald_op, kern FROM prijsbronnen WHERE aandeel = %s AND code = %s", (aandeel, code)).fetchall()
+        return {r["bron"]: Bronstand(r["opgehaald_op"], r["kern"], partial(lees, r["bron"])) for r in rijen}
+
+    def bewaar_bron(self, aandeel, code, bron, bestand, kern):
         """Vervang het bestand van deze bron, behalve als intussen een nieuwer bestand is bewaard."""
         self.db.execute("""
-            INSERT INTO prijsbronnen VALUES (%s, %s, %s, %s, %s)
-            ON CONFLICT (aandeel, code, bron) DO UPDATE SET opgehaald_op = excluded.opgehaald_op, inhoud = excluded.inhoud
+            INSERT INTO prijsbronnen (aandeel, code, bron, opgehaald_op, inhoud, kern) VALUES (%s, %s, %s, %s, %s, %s)
+            ON CONFLICT (aandeel, code, bron) DO UPDATE SET opgehaald_op = excluded.opgehaald_op, inhoud = excluded.inhoud, kern = excluded.kern
             WHERE prijsbronnen.opgehaald_op <= excluded.opgehaald_op
-        """, (aandeel, code, bron, bestand.opgehaald_op, bestand.inhoud))
+        """, (aandeel, code, bron, bestand.opgehaald_op, bestand.inhoud, None if kern is None else Jsonb(kern)))
 
-    def bewaar_gegevens(self, aandeel, code, gegevens):
+    def bewaar_gegevens(self, aandeel, code, gegevens, kern):
         self.db.execute("""
-            INSERT INTO prijsgegevens VALUES (%s, %s, %s)
-            ON CONFLICT (aandeel, code) DO UPDATE SET gegevens = excluded.gegevens
-        """, (aandeel, code, Jsonb(gegevens)))
+            INSERT INTO prijsgegevens (aandeel, code, gegevens, kern) VALUES (%s, %s, %s, %s)
+            ON CONFLICT (aandeel, code) DO UPDATE SET gegevens = excluded.gegevens, kern = excluded.kern
+        """, (aandeel, code, Jsonb(gegevens), Jsonb(kern)))
 
-    def gegevens(self, aandeel, code):
-        rij = self.db.execute("""
-            SELECT gegevens FROM prijsgegevens WHERE aandeel = %s AND code = %s
-        """, (aandeel, code)).fetchone()
-        return rij["gegevens"] if rij else None
+    def gegevens(self, aandeel, code, *, kern=False):
+        return _deel(self.db.execute(f"""
+            SELECT {_kolommen("gegevens", kern)} FROM prijsgegevens WHERE aandeel = %s AND code = %s
+        """, (aandeel, code)).fetchone(), "gegevens", kern)
 
-    def uitkomst(self, aandeel, code):
-        rij = self.db.execute("""
-            SELECT uitkomst FROM prijzen WHERE aandeel = %s AND code = %s
-        """, (aandeel, code)).fetchone()
-        return rij["uitkomst"] if rij else None
+    def uitkomst(self, aandeel, code, *, kern=False):
+        return _deel(self.db.execute(f"""
+            SELECT {_kolommen("uitkomst", kern)} FROM prijzen WHERE aandeel = %s AND code = %s
+        """, (aandeel, code)).fetchone(), "uitkomst", kern)
 
-    def koers(self, aandeel, code):
-        """Alleen de laatste slotkoers uit de uitkomst van deze notering, of None. Zij hangt niet van de jaarcijfers af."""
-        rij = self.db.execute("""
-            SELECT uitkomst->'koers' AS koers FROM prijzen WHERE aandeel = %s AND code = %s
-        """, (aandeel, code)).fetchone()
-        return rij["koers"] if rij else None
-
-    def bewaar_uitkomst(self, aandeel, code, uitkomst):
+    def bewaar_uitkomst(self, aandeel, code, uitkomst, kern):
         self.db.execute("""
-            INSERT INTO prijzen VALUES (%s, %s, %s)
-            ON CONFLICT (aandeel, code) DO UPDATE SET uitkomst = excluded.uitkomst
-        """, (aandeel, code, Jsonb(uitkomst)))
+            INSERT INTO prijzen (aandeel, code, uitkomst, kern) VALUES (%s, %s, %s, %s)
+            ON CONFLICT (aandeel, code) DO UPDATE SET uitkomst = excluded.uitkomst, kern = excluded.kern
+        """, (aandeel, code, Jsonb(uitkomst), Jsonb(kern)))
 
 
 class Renten:
@@ -1359,30 +1396,29 @@ class Jaarcijfers:
         rijen = self.db.execute("SELECT sleutel FROM ondernemingen WHERE opvolger = %s ORDER BY 1", (sleutel,))
         return [r["sleutel"] for r in rijen]
 
-    def bewaar_reeks(self, id, reeks):
-        self.db.execute("UPDATE leveringen SET reeks = %s WHERE id = %s", (Jsonb(reeks), id))
+    def bewaar_reeks(self, id, reeks, kern):
+        self.db.execute("UPDATE leveringen SET reeks = %s, kern = %s WHERE id = %s", (Jsonb(reeks), Jsonb(kern), id))
 
     def reeks(self, id):
         return self.db.execute("SELECT reeks FROM leveringen WHERE id = %s", (id,)).fetchone()["reeks"]
 
-    def reeksen(self, sleutel):
-        rijen = self.db.execute("""
-            SELECT l.id, l.reeks FROM leveringen l LEFT JOIN ondernemingen o ON o.sleutel = l.onderneming
+    def reeksen(self, sleutel, *, kern=False):
+        rijen = self.db.execute(f"""
+            SELECT l.id, {_kolommen("reeks", kern)} FROM leveringen l LEFT JOIN ondernemingen o ON o.sleutel = l.onderneming
             WHERE (l.onderneming = %s OR o.opvolger = %s) AND l.volledig ORDER BY l.id
         """, (sleutel, sleutel)).fetchall()
-        return {r["id"]: r["reeks"] for r in rijen}
+        return {r["id"]: _deel(r, "reeks", kern) for r in rijen}
 
-    def bewaar_uitkomst(self, levering, analyse, uitkomst):
+    def bewaar_uitkomst(self, levering, analyse, uitkomst, kern):
         self.db.execute("""
-            INSERT INTO uitkomsten VALUES (%s, %s, %s)
-            ON CONFLICT (levering, naam) DO UPDATE SET uitkomst = excluded.uitkomst
-        """, (levering, analyse, Jsonb(uitkomst)))
+            INSERT INTO uitkomsten (levering, naam, uitkomst, kern) VALUES (%s, %s, %s, %s)
+            ON CONFLICT (levering, naam) DO UPDATE SET uitkomst = excluded.uitkomst, kern = excluded.kern
+        """, (levering, analyse, Jsonb(uitkomst), Jsonb(kern)))
 
-    def uitkomst(self, levering, analyse):
-        rij = self.db.execute("""
-            SELECT uitkomst FROM uitkomsten WHERE levering = %s AND naam = %s
-        """, (levering, analyse)).fetchone()
-        return rij["uitkomst"] if rij else None
+    def uitkomst(self, levering, analyse, *, kern=False):
+        return _deel(self.db.execute(f"""
+            SELECT {_kolommen("uitkomst", kern)} FROM uitkomsten WHERE levering = %s AND naam = %s
+        """, (levering, analyse)).fetchone(), "uitkomst", kern)
 
     def kies(self, sleutel, id):
         self.db.execute("UPDATE ondernemingen SET actueel = %s WHERE sleutel = %s", (id, sleutel))
@@ -1419,7 +1455,7 @@ class Jaarcijfers:
         self.db.execute("DELETE FROM uitkomsten WHERE levering = ANY(%s)", (ids,))
         self.db.execute("DELETE FROM bestanden WHERE levering = ANY(%s) AND NOT bron = ANY(%s)",
                         (ids, list(IDENTIFICATIE)))
-        self.db.execute("UPDATE leveringen SET volledig = false, reeks = NULL WHERE id = ANY(%s)", (ids,))
+        self.db.execute("UPDATE leveringen SET volledig = false, reeks = NULL, kern = NULL WHERE id = ANY(%s)", (ids,))
 
     def bronbestanden(self):
         """De SHA-256 van elk bestand waarnaar de database verwijst."""

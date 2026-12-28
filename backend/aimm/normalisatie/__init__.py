@@ -8,7 +8,7 @@ from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.esef import register
 from . import banken, boekwaarde, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
-from .prijs import (EENHEID, HANDEL, KOERS, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
+from .prijs import (EENHEID, HANDEL, KOERS, bronkern, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
 
@@ -225,6 +225,15 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
                  "reden": str(fout) or "De jaarcijfers konden niet worden verwerkt."}
     return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE,
             "verversing": {"invoer": invoer, "bronnen": verslagnieuws.stukken(kenmerken, bestanden, publicaties, reeks)}}
+
+
+def kern(reeks: dict) -> dict:
+    """Het korte deel van een reeks waarop `verouderd`, `heeft_jaarcijfers`, `gegevensbasis`, `voorbehoud`, `prijsreeks`, `prijsbronnen`,
+    `rentebron` en de herkomst van Prijs hetzelfde antwoord geven als op de hele reeks. Leest een van hen een ander veld, dan hoort dat hier ook."""
+    aandeel = reeks.get("per_aandeel")
+    return {**{k: reeks[k] for k in ("model", "publicatiekeuze", "opgehaald_op", "bevestigd", "reden", "onbereikbaar", "boekwaarde") if k in reeks},
+            "jaren": [{**{k: rij[k] for k in ("jaar",) if k in rij}, "kas": {"valuta": (rij.get("kas") or {}).get("valuta")}} for rij in reeks["jaren"]],
+            **({"per_aandeel": {k: aandeel[k] for k in ("winst", "verslagen", "voor_esef", "zonder_winst", "tussentijds") if k in aandeel}} if aandeel else {})}
 
 
 def heeft_jaarcijfers(reeks):
