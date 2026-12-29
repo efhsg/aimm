@@ -69,3 +69,59 @@ jaarcijfers. De sectoren, en de naamswijziging en het verdwijnen bij een ververs
 - Stap 9: het scherm is niet beeld voor beeld met de vorige versie vergeleken. De CSS voor dat scherm is niet gewijzigd.
 - Met een zoekterm keert de belegger terug bij de markering, ook na een klik op een rij verder omlaag.
 - De acht klaargezette aandelen staan nog in de testdatabase; de vier tijdelijke zijn verwijderd.
+
+<!-- promptmanager-loop-run-trace run=902 -->
+## Runspoor AIMM #307
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #307 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #307
+- Keten: `Implementation`
+- Branch: `delivery/run-902-mijn-aandelen-pijltjestoetsen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `102ac146f091`, spec `5e626fd3ac91`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-29 21:06:20 na een positieve acceptatieproef (item #15556) en het oordeel van de Supervisor (item #15557).
+- Releasecommit: `47cc0dae94d0`
+- Mergecommit: `149ac9ab5689`
+- Gedeployde commit: `149ac9ab5689`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `102ac146f091`, spec `5e626fd3ac91`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `102ac146f091`, spec `5e626fd3ac91`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `102ac146f091`, spec `5e626fd3ac91`
+- Eerdere controlerondes: 1
+
+### Hoofdbranch
+
+- Hoofdbranch `1b239284bd91` samengevoegd vóór de review: merge `b2bef51d848f`
+- Controles op het samengevoegde resultaat (item #15530): uitkomst green
+- Hoofdbranch `7139b33fdf27` samengevoegd vóór de review: merge `13b73b9a7001`
+- Controles op het samengevoegde resultaat (item #15549): uitkomst green
+- Hoofdbranch `785a166fed02` samengevoegd na de acceptatie: merge `47cc0dae94d0`
+- Controles op het samengevoegde resultaat (item #15559): overgenomen van item #15549, de hoofdbranch bracht alleen Markdown
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `d2ab80b749b8`, spec `5e626fd3ac91`, bevindingen: 2
+  - middel: Bij 844 × 390, zoeken op ‘a’, vijfmaal ↓, Enter en terug bleef de pagina 393 px verschoven terwijl Alphabet volledig boven het venster gemarkeerd stond (−116,5 tot −33 px), doordat de schuiflogica alleen de pijltjeskeuze volgt en de teruggevallen bovenste treffer overslaat.
+  - laag: Bij 1000 px breed en een leeg zoekveld overlapt de nieuwe Enter-hint na ↓ de placeholder met 16 px, doordat de rechterruimte uitsluitend bij een ingevuld veld wordt vergroot.
+  - Tegelijk met de controles (item #15530): controles green in 464 s, review in 238 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `102ac146f091`, spec `5e626fd3ac91`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15549): controles green in 303 s, review in 75 s
+
+### Acceptatieproeven
+
+- Versie `13b73b9a7001`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
