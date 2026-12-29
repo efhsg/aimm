@@ -29,8 +29,6 @@ type Nagerekend = { waarde?: string; eodhd: { datum: string; waarde: string } | 
 /** Wat elke notering krijgt, ook zonder jaarcijfers. */
 export type Koersdeel = {
   model: string | null; begin: Begin; verloop: Verloop;
-  /** Waarop de uitkomst rust: het ophaalmoment van de gebruikte jaarcijfers. */
-  basis: { jaarcijfers: string | null };
   notering: { isin: string; code: string; valuta: string };
   koers: { waarde?: string; valuta?: string; bronwaarde?: string; bronvaluta?: string; datum?: string; opgehaald_op?: string; reden?: string };
 };

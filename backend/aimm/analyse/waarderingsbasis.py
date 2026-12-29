@@ -38,6 +38,11 @@ def waarderingsbasis(prijs, verdienkracht):
                       "omzet": _miljoen(laatste.get("omzet")), "kas": _miljoen(laatste["weerbaarheid"].get("kas", {}).get("waarde"))}}
 
 
+def grondslagkenmerk(basis):
+    """Het `jaarcijferkenmerk` van de jaarcijfers waarop deze grondslag rust."""
+    return basis["jaarcijfers"]
+
+
 def _koersdag(prijs, valuta):
     """De koers met de wisselkoers van dezelfde dag. Ontbreekt die van de laatste dag, dan geldt de rekendag van het kasrendement."""
     koers, wissel, kas = prijs["koers"], prijs["wisselkoers"] or {}, prijs["kasrendement"]

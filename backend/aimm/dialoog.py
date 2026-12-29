@@ -17,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, BeforeValidator, Field
 
-from . import duiding
+from . import analyse, duiding
 from .opslag import Gesprekken
 
 ACTIEF = ("wacht", "bezig")
@@ -60,7 +60,7 @@ def rapporteer(basis, periode, antwoorden=None):
     `antwoorden` per id ook `gelezen`, hun tekst zoals het scherm die toont of None als die niet te lezen is. Rapportage maakt het met
     dezelfde definitie als op het scherm; de applicatie geeft haar wat is vastgelegd, nooit iets uit het verzoek."""
     antwoorden = json.dumps(antwoorden or {})
-    verzoek = Request("http://web:3000/api/gesprekspakket", f'{{"periode": {periode}, "inhoud": {basis}, "antwoorden": {antwoorden}}}'.encode(), {"Content-Type": "application/json"})
+    verzoek = Request("http://web:3000/api/gesprekspakket", f'{{"periode": {periode}, "inhoud": {_tekst(_inhoud(basis))}, "antwoorden": {antwoorden}}}'.encode(), {"Content-Type": "application/json"})
     try:
         with urlopen(verzoek, timeout=60) as antwoord:
             return json.load(antwoord)
@@ -82,9 +82,16 @@ def versie(uitkomst):
     return uitkomst and sha256(_tekst(uitkomst).encode()).hexdigest()
 
 
+def _inhoud(tekst):
+    """De vastgelegde cijfers, met het antwoord van Analyse of de prijs bij de jaarcijfers past. Dat antwoord ligt niet vast: zo geldt het ook
+    voor eerdere gesprekken en verandert hun kenmerk niet."""
+    inhoud = json.loads(tekst)
+    return {**inhoud, "prijs_past": analyse.prijs_past(inhoud["prijs"], inhoud["verdienkracht"])}
+
+
 def _toon_basis(tekst):
     """`kenmerk` wijst precies deze inhoud aan; `versie` vergelijkt haar cijfers met die op het scherm."""
-    inhoud = json.loads(tekst)
+    inhoud = _inhoud(tekst)
     return {"kenmerk": sha256(tekst.encode()).hexdigest(), "inhoud": inhoud,
             "versie": {deel: versie(inhoud[deel]) for deel in ("verdienkracht", "prijs")}}
 

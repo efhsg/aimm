@@ -44,6 +44,26 @@ def verouderd(uitkomst, reeks, gegevens, analyseversie):
     return not uitkomst or uitkomst["basis"] != _herkomst(reeks, gegevens, analyseversie)
 
 
+def jaarcijferkenmerk(verdienkracht):
+    """Waaraan een prijs de jaarcijfers van deze uitkomst van Verdienkracht herkent, of None zonder jaarcijfers."""
+    return (verdienkracht or {}).get("opgehaald_op")
+
+
+def past_bij(uitkomst):
+    """Het `jaarcijferkenmerk` van de jaarcijfers waar deze prijs bij past, of None als zij er geen gebruikt."""
+    return uitkomst["basis"]["jaarcijfers"] if uitkomst else None
+
+
+def past(uitkomst, verdienkracht):
+    """Of deze prijs op dezelfde jaarcijfers rust als deze uitkomst van Verdienkracht. Zonder jaarcijfers past alleen een prijs die er geen gebruikt."""
+    return bool(uitkomst) and past_bij(uitkomst) == jaarcijferkenmerk(verdienkracht)
+
+
+def op_koersbestand(uitkomst, opgehaald_op):
+    """Of deze prijs rust op het koersbestand van dit ophaalmoment, of op geen als dat None is."""
+    return uitkomst["koers"].get("opgehaald_op") == (opgehaald_op and opgehaald_op.isoformat())
+
+
 _BRONNEN = ("koers", "wisselkoers", "splitsingen", "dividend", "eenheid", "begin", "rente")
 
 
