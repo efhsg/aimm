@@ -6,9 +6,9 @@ Wat open is, krijgt geen status. Leest de vastgelegde keuze van Normalisatie en 
 """
 
 GERAPPORTEERD, BEREKEND, GESCHAT = "gerapporteerd", "berekend", "geschat"
-VOLGENS_AIMM = "afgeleid volgens AIMM"
+AFGELEID, VOLGENS_AIMM = "afgeleid", "afgeleid volgens AIMM"
 UIT_POSTEN, UIT_TABEL = "afgeleid uit meerdere posten", "afgeleid uit tabel"
-OPGETELD = "opgeteld uit gerapporteerde posten"
+OPGETELD, OPTELSOM = "opgeteld uit gerapporteerde posten", "een optelsom van gerapporteerde posten"
 REST = "berekende rest"
 OMGEREKEND = "omgerekend voor een splitsing"
 GRENS, BENADERING = "grens", "benadering"
@@ -88,7 +88,7 @@ def _herkomst(blok):
               else UIT_TABEL if any(f.get("tabel") for f in telt) else uit_posten(len(telt)))
     samengesteld = len(telt) > 1
     return {**({"status": status} if status else {}), **({"rechtstreeks": True} if status == GERAPPORTEERD else {}),
-            **({"opbouw": UIT_POSTEN} if samengesteld else {}), **({"merk": "afgeleid"} if samengesteld or blok.get("formule") else {})}
+            **({"opbouw": UIT_POSTEN} if samengesteld else {}), **({"merk": AFGELEID} if samengesteld or blok.get("formule") else {})}
 
 
 # ---------------------------------------------------------------- de regel per getoond bedrag
@@ -168,14 +168,25 @@ def _herinvestering(rij):
 
 
 def _aantal(deel):
-    """Een aantal zonder methode en zonder feit uit het verslag komt van EODHD en krijgt geen status."""
+    """Een aantal zonder methode en zonder feit uit het verslag komt van EODHD en krijgt geen status. `uitleg` vult het merk of de status
+    aan tot een zin bij de herkomst van een aantal uit een ESEF-jaarverslag."""
     if deel.get("methode") == "afgeleid":
-        return {"status": UIT_POSTEN, "merk": "afgeleid"}
-    return {"status": GERAPPORTEERD} if deel.get("waarde") is not None and deel.get("feit") else {}
+        return {"status": UIT_POSTEN, "merk": AFGELEID, "uitleg": "uit deze posten van het jaarverslag, op het verslageinde:"}
+    if deel.get("waarde") is None or not deel.get("feit"):
+        return {}
+    return {"status": GERAPPORTEERD, **({"uitleg": "in het jaarverslag, op het verslageinde. AIMM trekt er geen eigen aandelen van af."}
+                                        if deel.get("methode") else {})}
+
+
+def _aantallen(periode):
+    """Hoe de aantallen aandelen van deze periode zijn vastgesteld, voluit in `status` en in één woord in `kort`."""
+    return {"gemeld": {"aantal": {"status": "rechtstreeks gemeld", "kort": "gemeld"}},
+            "afgeleid": {"aantal": {"status": AFGELEID, "kort": AFGELEID, "merk": AFGELEID}}}.get(periode.get("methode"), {})
 
 
 def _gemiddeld_aantal(deel):
-    return {**_vast(GERAPPORTEERD if deel.get("methode") == "gemeld" else BEREKEND)(deel),
+    return {**({"merk": AFGELEID} if deel.get("methode") == "afgeleid" else {}),
+            **_vast(GERAPPORTEERD if deel.get("methode") == "gemeld" else BEREKEND)(deel),
             **({"geschat": True} if deel.get("onzeker") or deel.get("ruim") else {})}
 
 
@@ -212,6 +223,7 @@ _VERDIENKRACHT = (
     ("kapitaalallocatie/boekjaren/*/moederwinst", _vast(GERAPPORTEERD)),
     ("kapitaalallocatie/boekjaren/*/teller", _winst_gewoon),
     ("kapitaalallocatie/boekjaren/*/inkoop", _uit_feiten),
+    ("kapitaalallocatie/perioden/*", _aantallen),
     ("kapitaalallocatie/perioden/*/keten/winst", _vast(BEREKEND, "groei")),
     ("kapitaalallocatie/perioden/*/keten/deel", _deel_per_aandeel),
     ("kapitaalallocatie/perioden/*/keten/per_aandeel", _vast(BEREKEND, "groei")),

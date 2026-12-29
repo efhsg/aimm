@@ -381,11 +381,11 @@ function Toelichting({ w: { jaren }, grondslag, resultaatnaam }: { resultaatnaam
   const [lasten, betaald] = [metSoort("financieringslasten"), metSoort("betaald")];
   const onbewezen = jaren.filter(j => j.rente.onbewezen).map(j => j.jaar);
   const onderdeel = jaren.filter(j => j.per_onderdeel);
-  const afgeleid = jaren.filter(j => j.resultaat.opbouw);
-  const leases = jaren.flatMap(j => {
+  const afgeleid = perTekst(jaren.flatMap(j => j.resultaat.opbouw ? [[String(j.jaar), j.resultaat.opbouw] as [string, string]] : []));
+  const leases = perTekst(jaren.flatMap(j => {
     const status = [j.kort, j.totaal].flatMap(v => v.reden === undefined && v.leases_in_leningen || [])[0];
-    return status ? [{ jaar: j.jaar, status }] : [];
-  });
+    return status ? [[String(j.jaar), status] as [string, string]] : [];
+  }));
   const verdeeld = nu.kort.reden === undefined ? nu.kort.zeker.find(p => p.bewerking === "onderdelen") : undefined;
   const regels: ReactNode[] = [
     lasten.length > 0 && `${jarenreeks(lasten)}: ${GRENSREDEN.financieringslasten}. De rente is hoogstens zo hoog, de dekking dus minstens wat er staat.`,
@@ -394,8 +394,8 @@ function Toelichting({ w: { jaren }, grondslag, resultaatnaam }: { resultaatnaam
     onderdeel.length > 0 && `${jarenreeks(onderdeel.map(j => j.jaar))}: ${GRENSREDEN.onderdeel}. Boven 1 is de dekking dus hoogstens wat er staat, onder 1 minstens. Bij een verlies staat niet vast of er vóór die rente ook verlies was.`,
     verdeeld && `Van de ${miljoen(verdeeld.waarde)} aan kortlopende leningen in ${nu.jaar} hoort ${verdeeld.feiten.map(f => `${miljoen(f.waarde)} bij ${f.onderdeel}`).join(" en ")}. Tegenover de schuld van een financieringsbedrijf staan leningen aan klanten.`,
     jaren.some(j => j.kort.reden === undefined && !vast(j.kort)) && `Binnen een jaar en totaal: minstens is wat zeker aan geldgevers, verhuurders en andere financiers betaald moet worden. Hoogstens telt ook posten mee die financiering kunnen bevatten. Handelsschulden en derivaten met een eigen post tellen niet mee.`,
-    afgeleid.length > 0 && `${resultaatnaam} over ${jarenreeks(afgeleid.map(j => j.jaar))}: ${afgeleid[0]!.resultaat.opbouw}.`,
-    leases.length > 0 && `Leases over ${jarenreeks(leases.map(l => l.jaar))}: zitten in de leningen, ${leases[0]!.status}.`,
+    ...afgeleid.map(([welke, opbouw]) => `${resultaatnaam} over ${welke}: ${opbouw}.`),
+    ...leases.map(([welke, status]) => `Leases over ${welke}: zitten in de leningen, ${status}.`),
     grondslag === "US GAAP" && "Onder US GAAP zit de rente in operationele leases in de bedrijfslasten en niet in de rente hier. Onder IFRS telt zij wel mee.",
   ].filter(Boolean);
   return <>

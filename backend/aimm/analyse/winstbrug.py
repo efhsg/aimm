@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from .groei import gemiste_jaren, groepswinstpunt, open_bedrag, resultaatpunt
 from .herkomst import formule
-from .vaststelling import GERAPPORTEERD, OPGETELD, REST, rest as reststatus
+from .vaststelling import GERAPPORTEERD, OPGETELD, OPTELSOM, REST, rest as reststatus
 from .vergelijking import weken
 
 # Per uitsplitsing: de naam in de berekening en waar haar herkomst staat.
@@ -68,7 +68,7 @@ def _uitsplitsing(post, valuta):
     """Een apart bewezen post. `minstens`: ernaast staat een last die ook rente kan zijn."""
     if "reden" in post:
         return {"reden": post["reden"]}
-    return {"bedrag": post["bedrag"], "valuta": valuta, **({"status": OPGETELD, "opbouw": OPGETELD} if len(post["posten"]) > 1 else {"status": GERAPPORTEERD}),
+    return {"bedrag": post["bedrag"], "valuta": valuta, **({"status": OPGETELD, "opbouw": OPTELSOM} if len(post["posten"]) > 1 else {"status": GERAPPORTEERD}),
             **{k: post[k] for k in ("soort", "uitleg") if k in post}, **({"minstens": True} if "onbewezen" in post else {})}
 
 

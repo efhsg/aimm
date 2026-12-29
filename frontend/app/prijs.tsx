@@ -501,7 +501,7 @@ function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel
         ...splitsstappen(t.splitsingen),
         `+ ${perAandeel(t.termen!.lopend!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.lopend.jaar}`,
         `${MIN} ${perAandeel(t.termen!.vorig!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.vorig.jaar}`]}>
-      {t.waarde != null ? <><p>Geschat: elke periode heeft een eigen gemiddeld aantal aandelen.</p>{gezocht}</> : gezocht}</Rij>
+      {t.geschat ? <><p>Geschat: elke periode heeft een eigen gemiddeld aantal aandelen.</p>{gezocht}</> : gezocht}</Rij>
     {kw && <Rij naam="Koers / winst op twaalf maanden" geschat={kw.geschat} reden={kw.reden} bedrag={kw.waarde && `≈ ${percentage(Number(kw.waarde))}`}
       stappen={kw.waarde ? [
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`, ...splitsstappen(kw.splitsingen),
@@ -542,11 +542,12 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
           {winst.voortgezet.feiten.map((f, i) => <Fragment key={i}>{f.teken === -1 && <p>Daarvan afgetrokken:</p>}<Winstbron feit={f}/></Fragment>)}</>}</>}
     </Rij>)}
     {basisjaar && laatste && aantal && <Rij naam={aantalrij} bij="gewogen gemiddelde, verwaterd" status={aantal.status}
-      geschat={aantalstatus.geschat} bedrag={aantaltekst} uit={aantal.methode === "afgeleid" ? [["prijsmaatstaven", winstrij(basisjaar)], ["prijsmaatstaven", `${WINST} ${basisjaar}`]] : undefined}
-      stappen={[aantal.methode === "afgeleid" && `${miljoenbedrag(laatste.winst!.waarde!)} ${valuta} ÷ ${perAandeel(laatste.gemeld!, valuta, 8)}`,
+      geschat={aantalstatus.geschat} bedrag={aantaltekst} uit={aantal.merk ? [["prijsmaatstaven", winstrij(basisjaar)], ["prijsmaatstaven", `${WINST} ${basisjaar}`]] : undefined}
+      stappen={[aantal.merk && `${miljoenbedrag(laatste.winst!.waarde!)} ${valuta} ÷ ${perAandeel(laatste.gemeld!, valuta, 8)}`,
         ...splitsstappen(aantal.splitsingen?.map(s => ({ ...s, terug: !s.terug }))),
         aantal.verlies && "Bij verlies tellen mogelijke aandelen niet mee."]}>
-      {aantal.feit ? <Winstbron feit={aantal.feit}/> : <p>Het verslag meldt geen totaal. Afgeleid: winst voor gewone aandeelhouders ÷ verwaterde winst per aandeel over {basisjaar},
+      {aantal.feit && <Winstbron feit={aantal.feit}/>}
+      {aantal.merk && <p>Het verslag meldt geen totaal. {groot(aantal.merk)}: winst voor gewone aandeelhouders ÷ verwaterde winst per aandeel over {basisjaar},
         met onafgeronde bedragen.</p>}</Rij>}
     {basisjaar && jaren.map(j => <Rij key={j.jaar} status={j.status?.waarde} naam={deelrij(j.jaar, basisjaar)} geschat={j.waarde != null && !!(j.geschat || aantalstatus.geschat)}
       reden={j.waarde == null ? "Telt niet mee in het gemiddelde." : undefined} bedrag={j.waarde != null && metStatus(j, perAandeel(j.waarde, valuta, 4))}

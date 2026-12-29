@@ -109,7 +109,7 @@ function Boekjaar({ rij }: { rij: Brugjaar }) {
     <Sluiting sommen={[jaarsom(rij)]}/>
     <p className={styles.noot}>{!w.per_100.verlies && <>Miljoen {munt}. De breedte volgt het bedrag; gearceerd gaat eraf. Elk jaar heeft
       zijn eigen schaal. {w.resultaat.opbouw && `Het ${klein(rij.namen.resultaat)} en het getal per 100 zijn ${w.resultaat.opbouw}. `}
-      Overig is de {w.overig.opbouw}{w.rente.opbouw && `, ${klein(naamVan("rente", rij))} een optelsom van gerapporteerde posten`}. </>}
+      Overig is de {w.overig.opbouw}{w.rente.opbouw && `, ${klein(naamVan("rente", rij))} ${w.rente.opbouw}`}. </>}
       {UITSPLITSINGEN.map(veld => <span key={veld}>{w[veld].reden
         ? `${naamVan(veld, rij)} staan niet apart: ${w[veld].reden}. `
         : w[veld].uitleg && `${naamVan(veld, rij)}: ${w[veld].uitleg} `}</span>)}</p>

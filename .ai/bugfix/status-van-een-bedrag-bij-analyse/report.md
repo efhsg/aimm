@@ -180,3 +180,57 @@ De kaarten verschillen in de HTML alleen door het nieuwe kenmerk `data-rechtstre
 - Het samenvoegen van status en tekst in het cijferpakket: `dialoog/cijfers.tsx` zoekt nog in de tekst of er al
   een status staat.
 - `kas.na_aankopen.status` zegt hoe volledig een tussenstand is, niet hoe een bedrag is vastgesteld.
+
+### Herstel van R1-F1
+
+**Wat er misging voor de belegger.** Bij het aantal aandelen op Prijs en Boekwaarde stond in de uitgeklapte
+herkomst "Gerapporteerd in het jaarverslag". Het scherm koos dat woord zelf, uit de methodecode en het
+ontbreken van een merk. Vandaag klopt het woord. Verandert Analyse de vaststelling, dan toont het bedrag de
+nieuwe status en blijft de uitleg eronder "Gerapporteerd" zeggen. Dat is onterechte zekerheid.
+
+**Oorzaak.** De vorige ronde verving een deel van de vergelijkingen door een andere afleiding op het scherm.
+De zoekopdracht uit de acceptatie zoekt vaste woorden in kleine letters. Zij ziet "Gerapporteerd" met een
+hoofdletter niet, en ook geen keuze op `methode`. De nieuwe zoekrondes waren daarom ongevoelig voor
+hoofdletters en zochten op `methode ===`, op vaste statuswoorden en op de status van het eerste jaar.
+
+**Herstel per plek.** Analyse beslist in `vaststelling.py`, het scherm drukt af.
+
+| Plek | Nu |
+|---|---|
+| `prijstabel.tsx`, herkomst van het aantal (R1-F1) | drukt `merk` of `status` van het aantal af, met de zin `uitleg` uit de uitkomst |
+| `verdienkracht/kapitaalallocatie.tsx`, bronregel, bedragenlijst, rekenuitleg en herkomst | leest het nieuwe `aantal` van de periode: `status` voluit, `kort` in één woord en `merk` als AIMM het afleidde |
+| `gemiddeldewinst.tsx`, onderbouwing van het gemiddelde | drukt `merk` van het aantal af |
+| `prijs.tsx`, gemiddeld aantal aandelen | verwijzingen, rekenstap en "Afgeleid" volgen `merk` |
+| `dialoog/kaartcijfers.ts`, openingsvraag over mijn deel per aandeel | drukt `merk` van de periode af |
+| `prijs.tsx`, winst over twaalf maanden | "Geschat" volgt `geschat`, niet langer de aanwezigheid van een bedrag |
+| `verdienkracht/winstbrug.tsx`, rente | de woorden "een optelsom van gerapporteerde posten" komen uit `opbouw` |
+| Kasposten, uitkering, kerncijfers en weerbaarheid | noemden voor alle jaren de status van het eerste jaar of de eerste post; nu staat elke status bij haar eigen jaren |
+
+Hiermee vervalt onder "Blijft voor stap 2b of 2c" het punt over teksten op `methode === "afgeleid"`, op het
+woord "afgeleid" bij groei in een openingsvraag na.
+
+**Bewijs.** De startversie `9c15140` en de werkmap kregen dezelfde invoer.
+
+| Route | Uitkomst |
+|---|---|
+| Cijferpakket, kaarten en vergelijking, 12 aandelen, 5 en 10 jaar | 7.455 en 9.716 cijfers, geen verschil |
+| Dezelfde route voor Verdienkracht, 20 leveringen uit de gedeelde broncache | 4.157 en 6.160 cijfers, geen verschil |
+| Openingsvraag bij elke kaart, met ingevulde cijfers, 12 aandelen en 20 leveringen | 1.088 vragen, geen verschil |
+| Herkomst bij `ASML.AS`, status in de uitkomst vervangen door een proefwoord | de uitleg toont het proefwoord en niet meer "Gerapporteerd" |
+| Herkomst bij `TTE.PA`, merk vervangen | de uitleg en de gemiddelde winst tonen het proefwoord |
+| Kaart Aandeelhouder bij `ASML.AS`, `TTE.PA` en `DIS.US`, en de openingsvraag bij `GOOGL.US`, vervangen | tonen het proefwoord |
+| Zoekopdracht uit de acceptatie | nul regels |
+| `methode ===` en `methode !==` in `frontend/app` | alleen `bronverantwoording.tsx:59` en `:64`: de rekenwijze, voor stap 2b |
+
+**Correctie op de vorige ronde.** De vergelijking van de openingsvragen onder "Nagelopen routes" vulde de
+cijfers niet in en bewees dus niets over die tekst. De proef hierboven doet dat wel.
+
+`scripts/check.sh` (498 tests en de typecontrole), `scripts/architectuur.sh` (geen schendingen) en
+`scripts/opslagcontrole.sh` (37 van 37 leveringen) zijn groen. Versies 44 en 39 blijven: `main` kent ze niet en de
+database van deze werkmap bevat geen opgeslagen uitkomsten. De proeven draaiden op de weergavecode, niet in een browser.
+Er is geen test toegevoegd.
+
+**Blijft staan voor stap 2b of 2c.** In `verdienkracht/groei.tsx` en `dialoog/kaartcijfers.ts` maakt het scherm
+van de velden `geschat` en `afgeleid` bij groei nog zelf een woord. De formules die `prijs.tsx` en
+`kapitaalallocatie.tsx` bij een afgeleid aantal tonen, staan nog als tekst op het scherm. Analyse beslist
+wel of zij verschijnen.

@@ -31,7 +31,7 @@ export type Gemiddeldewinst<Feit = unknown> = Status & {
   /** Het boekjaar waarvan het aantal aandelen voor elk jaar geldt. Ontbreekt bij een open aantal en in een gesprek van vóór deze maat. */
   basisjaar?: number;
   /** Het gewogen gemiddelde aantal verwaterde aandelen van dat boekjaar. */
-  aantal?: Status & { waarde?: string; status?: string; methode?: "gemeld" | "afgeleid"; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
+  aantal?: Status & { waarde?: string; status?: string; merk?: string; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
   /** De laatste winst tegenover het gemiddelde, in procenten. */
   verschil?: (Status & { jaar: number; status?: string; waarde?: string; onbeslist?: boolean; zonder_winst?: string;
     /** Wat het verschil bewijst; `grens` geldt voor de afstand en `ook` is de kant die zij openlaat. Ontbreekt in een ouder gesprek. */
@@ -87,7 +87,7 @@ export const verschilgetal = (waarde: string) => percentage(Math.abs(Number(waar
 
 /** Wat het gemiddelde begrenst, voor beide tegels: het afgeleide aantal, een grove afronding en een mogelijke vergoeding. */
 function onderbouwing(g: Gemiddeldewinst, ruim?: boolean) {
-  const feiten = [g.aantal?.methode === "afgeleid" && `aantal aandelen over ${g.basisjaar} afgeleid`,
+  const feiten = [g.aantal?.merk && `aantal aandelen over ${g.basisjaar} ${g.aantal.merk}`,
     !!g.aantal?.splitsingen?.length && `aantal aandelen omgerekend voor ${splitsingnaam(g.aantal.splitsingen)}`,
     g.aantal?.verlies && `in verliesjaar ${g.basisjaar} tellen mogelijke aandelen niet mee`,
     ruim && "afronding van de gemelde bedragen kan dit meer dan 1% veranderen"].filter(Boolean).join(", ");

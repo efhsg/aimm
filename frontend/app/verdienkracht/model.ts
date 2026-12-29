@@ -209,7 +209,9 @@ export type Aandeelhoudersjaar = {
 type Muntbedrag = { waarde?: string; valuta?: string; reden?: string };
 type Inkoopmaat = { waarde?: string; reden?: string; verlies?: boolean; grens?: "minstens" };
 export type Kapitaalallocatie = {
-  reden?: string; van?: number; tot?: number; methode?: "gemeld" | "afgeleid";
+  reden?: string; van?: number; tot?: number;
+  /** Hoe de aantallen zijn vastgesteld, voluit en in één woord. `merk`: AIMM stelde ze zelf samen. */
+  aantal?: { status: string; kort: string; merk?: string };
   keten?: { soort: "moeder" | "gewoon"; winst: Groeiuitkomst & { status?: string }; moederwinst?: Groeiuitkomst; deel: Deelgroei; per_aandeel: Groeiuitkomst & { status?: string };
     /** Waarom de verklaring openblijft, en het verschil in groei in procentpunt. */
     reden?: string; verschil?: string };

@@ -6,7 +6,8 @@ import type { Kasmaat } from "./verdienkracht/model";
 import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
 import { Sluiting, bedragsom, procentsom, sluitzin } from "./verdienkracht/optelsom";
 import { Bespreek } from "./dialoog/kaarten";
-import { AlleenScherm, AlleenTekst } from "./tekstvorm";
+import { AlleenScherm } from "./tekstvorm";
+import { Opbouwzinnen } from "./verdienkracht/herkomst";
 import styles from "./verdienkracht.module.css";
 
 type Grens = "minstens" | "hoogstens";
@@ -149,10 +150,6 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
     return reden !== j?.kas.reden && reden !== j?.som.reden;
   });
   const stil = Object.keys(p.uitgesloten).filter(jaar => !buiten.some(([b]) => b === jaar));
-  const afgeleid = SOORTEN.flatMap(s => {
-    const welke = jaren.filter(j => j[s].opbouw);
-    return welke.length ? [{ opbouw: welke[0]![s].opbouw!, tekst: `${s} (${jarenreeks(welke.map(j => j.jaar))})` }] : [];
-  });
   const kasregels = maat ? [geschat(maat.markeringen) && "≈: de kas is geschat", afleiding(maat.markeringen),
     p.kas ? ontbrekendeBetalingen(maat, p.jaren.length) : ontbrekendeBetalingen(maat, 1), ...voorbehoud({ ...maat, voor: [] }, valuta)].filter(Boolean) : [];
   return <>
@@ -183,7 +180,7 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
       {valuta && stil.length > 0 && p.jaren.length > 0 && <p><strong>{jarenreeks(stil)}</strong> · {stil.length > 1 ? "tellen" : "telt"} niet mee in de som.</p>}
       {perTekst(buiten).map(([welke, reden]) => <p key={reden}><strong>{welke}</strong> · telt niet mee in de som: {klein(reden)}</p>)}
       {regels.map(([welke, reden]) => <p key={reden} className="muted"><strong>{welke}</strong> · {reden}</p>)}
-      {afgeleid.length > 0 && <AlleenTekst><p>{groot(afgeleid[0]!.opbouw)} van het verslag: {afgeleid.map(a => a.tekst).join("; ")}.</p></AlleenTekst>}
+      <Opbouwzinnen reeks={jaren} posten={SOORTEN.map(s => [s, s])} opbouw={(j, s) => j[s as typeof SOORTEN[number]].opbouw}/>
       <p className="muted">{[...kasregels.map(t => groot(t as string)), GROEP, "AIMM meldt het verschil, niet waar het vandaan kwam"].join(". ")}.</p>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van kas en uitkering per jaar</span></summary>

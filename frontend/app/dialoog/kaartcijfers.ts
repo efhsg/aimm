@@ -63,7 +63,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const over = p?.van ? ` van ${p.van} naar ${p.tot}` : "";
     return [
       [`groei${over} van de winst voor ${keten?.soort === "gewoon" ? "gewone " : ""}aandeelhouders`, keten && (groeitekst(keten.winst) ?? keten.winst.woorden)],
-      ["groei van mijn deel per aandeel", met(keten && deeltekst(keten), p?.methode === "afgeleid" && "afgeleid")],
+      ["groei van mijn deel per aandeel", met(keten && deeltekst(keten), p?.aantal?.merk)],
       ["groei van de winst per aandeel", keten && (groeitekst(keten.per_aandeel) ?? keten.per_aandeel.woorden)],
     ];
   },

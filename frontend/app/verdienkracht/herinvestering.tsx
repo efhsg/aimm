@@ -2,7 +2,7 @@ import type { Jaar, Uitkomst } from "./model";
 import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst } from "./notatie";
 import { kasbedrag } from "./kasmaat";
 import { formuleVan, herinvesteringsnamen } from "./namen";
-import { Afgeleid, Herkomst } from "./herkomst";
+import { Opbouwzinnen, kasopbouw, Herkomst } from "./herkomst";
 import { Sluiting, bedragsom } from "./optelsom";
 import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
 import { AlleenScherm } from "../tekstvorm";
@@ -78,7 +78,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       {perTekst(Object.entries(selectie.uitgesloten)).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Telt niet mee in de gemiddelden · {reden}</p>)}
       {statussen.map(([jaar, tekst]) => <p key={tekst} className="muted">{jaar !== metStatus && `${jaar} · `}{tekst}</p>)}
-      <Afgeleid reeks={reeks} posten={regels}/>
+      <Opbouwzinnen reeks={reeks} posten={regels} opbouw={kasopbouw}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
       <div className="card-b">

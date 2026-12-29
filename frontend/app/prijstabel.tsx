@@ -51,8 +51,8 @@ export type Aandeeldeel = Koersdeel & {
   };
   aantal: {
     bron?: "SEC" | "ESEF" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
-    /** `methode` staat er alleen bij een aantal uit een ESEF-jaarverslag. Met een `merk` is het de som van de bijdragen van `posten`. */
-    status?: string; merk?: string; methode?: string; posten?: { rol: string; bijdrage: string; feit: Feit }[];
+    /** Hoe het aantal is vastgesteld. `uitleg` vult het merk of de status aan tot een zin bij de herkomst. `posten`: de bijdragen aan een som. */
+    status?: string; merk?: string; uitleg?: string; posten?: { rol: string; bijdrage: string; feit: Feit }[];
     /** Wat het jaarverslag per soort aandelen meldt. */
     per_soort?: Feit[];
     /** Bij EODHD: het toegewezen begrip en waarom het jaarverslag het aantal niet levert. */
@@ -180,9 +180,8 @@ function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldeel }) {
   const { controle, enige_soort: soort, nagerekend } = aantal;
   const informatief = aantal.controlerol === "informatief";
   return <>
-    {aantal.methode && !aantal.merk && <p><strong>Gerapporteerd</strong> in het jaarverslag, op het verslageinde. AIMM trekt er geen eigen aandelen van af.</p>}
+    {aantal.uitleg && <p><strong>{groot(aantal.merk ?? aantal.status ?? "")}</strong> {aantal.uitleg}</p>}
     {aantal.feit && <Winstbron feit={aantal.feit}/>}
-    {aantal.merk && <p><strong>{groot(aantal.merk)}</strong> uit deze posten van het jaarverslag, op het verslageinde:</p>}
     {aantal.posten?.map(p => <Fragment key={p.rol}><p>{p.bijdrage.startsWith("-") ? "Daarvan afgetrokken, " : ""}{p.rol}:</p><Winstbron feit={p.feit}/></Fragment>)}
     {aantal.per_soort && <p><strong>Per soort aandelen</strong> in het jaarverslag:</p>}
     {aantal.per_soort?.map((f, i) => <Winstbron key={i} feit={f}/>)}

@@ -149,9 +149,9 @@ const winstnaam = ({ soort }: Compleet["keten"]) => `Winst voor ${soort === "gew
 const aantalverandering = (deel: Compleet["keten"]["deel"]) => deel.aantal != null && !deel.onbeslist ? `${circa(deel)}${verandering(deel.aantal)}` : undefined;
 
 /** De bron van het aantal aandelen, in één regel. */
-function herkomstregel(analyse: Uitkomst["analyse"], { methode, jaren, keten }: Compleet) {
+function herkomstregel(analyse: Uitkomst["analyse"], { aantal, jaren, keten }: Compleet) {
   const splitsing = jaren.some(j => analyse.groei?.winst_per_aandeel[j.jaar]?.splitsingen?.length);
-  const status = methode === "gemeld" ? "gemeld" : jaren.some(j => j.aantal.grens) ? "hoogstens (≤), afgeleid" : `${jaren.some(j => j.aantal.onzeker) ? "≈ " : ""}afgeleid`;
+  const status = `${jaren.some(j => j.aantal.grens) ? "hoogstens (≤), " : jaren.some(j => j.aantal.onzeker) ? "≈ " : ""}${aantal.kort}`;
   const afgerond = keten.winst.geschat || keten.per_aandeel.geschat || jaren.some(j => j.aantal.ruim || j.deel.ruim);
   return [`${status}${splitsing ? ", omgerekend voor de splitsing" : ""}, gemiddeld over het jaar`,
     afgerond && `≈ ${jaren.some(j => j.aantal.onzeker) ? "ook " : ""}door afronding in het verslag`].filter(Boolean).join(" · ");
@@ -272,14 +272,14 @@ function Openvlak({ breed, y, hoogte, tekst }: { breed: number; y: number; hoogt
 
 /** Per boekjaar de bronbedragen, de berekening van het aantal en de inkoop. */
 function Bedragen({ analyse, p }: Uitkomst & { p: Compleet }) {
-  const { totaal, methode } = p;
+  const { totaal } = p;
   const som = (u: Compleet["totaal"]["inkoop"]) => u.waarde == null ? `open${u.reden ? ` (${klein(u.reden).replace(/\.$/, "")})` : ""}`
     : `${u.grens ? `${u.grens} ` : ""}${miljoenbedrag(u.waarde)} ${u.valuta}`;
   return <AlleenScherm><details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">
       <p className="muted">Het aantal aandelen is het gewogen gemiddelde over het boekjaar en is verwaterd: ook mogelijke aandelen tellen mee. Het kan daardoor
         afwijken van de stand van vandaag op <strong>Prijs</strong>. Mijn deel per aandeel = aantal in {p.van} / aantal in het jaar − 1.
-        {methode === "afgeleid" && " Aantal = winst voor gewone aandeelhouders / verwaterde winst per aandeel, omdat het begin- of eindjaar geen totaal meldt."}
+        {p.aantal.merk && " Aantal = winst voor gewone aandeelhouders / verwaterde winst per aandeel, omdat het begin- of eindjaar geen totaal meldt."}
         {" "}Inkoop als deel van de winst = betaalde inkoop / winst voor aandeelhouders × 100%.</p>
       <p>{p.van}–{p.tot} · inkoop {som(totaal.inkoop)} · winst voor aandeelhouders {som(totaal.winst)} · {maattekst(totaal.maat, 1)}
         {totaal.maat.reden && ` · ${totaal.maat.reden}`}</p>
@@ -306,7 +306,7 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
             {teller.verloop.kolommen.map((k, i) => <span key={k}>{i > 0 && ", "}<code>{k}</code></span>)} tellen aan het begin en het einde op tot het totaal
             en sluiten op alle gemelde mutaties. Daarom telt de hele winst van de aandeelhouders voor gewone aandeelhouders.</p>
             {teller.verloop.feiten.map(f => <Winstbron key={f.eind} feit={f}/>)}</>}</Bron></li>}
-      <li {...cijfer("Aantal aandelen", j.jaar, { geschat: aantal.geschat, voorbehoud: aantal.waarde != null && "Gewogen gemiddelde over het boekjaar, verwaterd." })}>Aantal aandelen · {aantal.waarde == null ? `open · ${aantal.reden}` : `${aantaltekst(j)} miljoen aandelen · ${p.methode === "gemeld" ? "rechtstreeks gemeld" : "afgeleid"}`}
+      <li {...cijfer("Aantal aandelen", j.jaar, { geschat: aantal.geschat, voorbehoud: aantal.waarde != null && "Gewogen gemiddelde over het boekjaar, verwaterd." })}>Aantal aandelen · {aantal.waarde == null ? `open · ${aantal.reden}` : `${aantaltekst(j)} miljoen aandelen · ${p.aantal.status}`}
         {aantal.verlies && aantal.waarde != null && " · door het verlies tellen mogelijke aandelen niet mee"}
         {aantal.waarde != null && <Aantalbron j={j} p={p} analyse={analyse} bron={bron}/>}</li>
       {j.jaar !== p.van && <li {...cijfer("Groei van mijn deel per aandeel", `${p.van}–${j.jaar}`, { uit: [["aandeelhouder", "Aantal aandelen", p.van], ["aandeelhouder", "Aantal aandelen", j.jaar]], status: deel.status, geschat: deel.geschat,
@@ -331,9 +331,8 @@ function Aantalbron({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Co
   const splitsingen = w?.splitsingen ?? [];
   const { teller, aantal: feit } = bron;
   const factoren = splitsingen.map(s => ` × ${Number(s.nieuw)} / ${Number(s.oud)}`).join("");
-  const afgeleid = p.methode === "afgeleid";
   return <Bron naam={`aantal aandelen ${j.jaar}`}>
-    {afgeleid && teller && w?.gemeld ? <>
+    {p.aantal.merk && teller && w?.gemeld ? <>
       <p>Berekening · {miljoenbedrag(teller.waarde!)} {bron.valuta} / {gemeld(w.gemeld, w.valuta!)}{factoren} = {aantaltekst(j)} miljoen aandelen</p>
       {j.aantal.grens && j.aantal.hoog && <p>De afronding kan de bovengrens zelf verhogen tot {percentage(Number(j.aantal.hoog) / 1e6)} miljoen. Het werkelijke aantal kan lager zijn.</p>}
       {j.aantal.laag && <p>De afronding van de gebruikte bedragen laat {percentage(Number(j.aantal.laag) / 1e6)} tot {j.aantal.hoog ? percentage(Number(j.aantal.hoog) / 1e6) : "onbekend"} miljoen toe.</p>}

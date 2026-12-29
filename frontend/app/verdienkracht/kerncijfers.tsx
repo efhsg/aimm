@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Gemiddelde, Jaar, Periodecijfers, Uitkomst } from "./model";
 import { kasPerWinstnaam, kasnamen, maatnaam, type Kasnamen } from "./namen";
-import { bereik, groot, jarenreeks, klein, lengtetekst, metTeken, miljoen, opsomming, percentage, perTekst, punt } from "./notatie";
+import { bereik, groot, jarenreeks, klein, lengtetekst, metTeken, miljoen, opsomming, percentage, perTekst, punt, samenOfPerJaar } from "./notatie";
 import { afleiding, begrenzing, circa, conclusie, geschat, openReden, perJaar, periodeontvangsten } from "./kasmaat";
 import { Minigrafiek, heeftVerloop, type Minijaar } from "./minigrafiek";
 import { Melding } from "../melding";
@@ -93,8 +93,7 @@ const kengetal = (waarde?: string) => waarde ? <strong>{punt(waarde)}%</strong> 
 /** Rust maar een deel van het verloop op een afgeleid bedrijfsresultaat, dan staan die jaren erbij. */
 function afgeleid(waarden: Record<string, string | null>, reeks: Jaar[]) {
   const bekend = reeks.filter(r => waarden[r.jaar] != null);
-  const rijen = bekend.filter(r => r.onderbouwing?.resultaat?.opbouw), jaren = rijen.map(r => r.jaar);
-  return jaren.length > 0 && `${rijen[0]!.onderbouwing!.resultaat!.opbouw}${jaren.length < bekend.length ? ` (${jarenreeks(jaren)})` : ""}`;
+  return samenOfPerJaar(bekend.map(r => [r.jaar, r.onderbouwing?.resultaat?.opbouw]));
 }
 
 /** Marge of rendement zonder beeld en zonder kaart eronder: het gemiddelde als getal en elke reden voluit.

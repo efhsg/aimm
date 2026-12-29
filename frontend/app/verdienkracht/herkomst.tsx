@@ -1,6 +1,6 @@
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
 import { ONBENOEMD } from "./namen";
-import { MIN, groot, jarenreeks, opsomming } from "./notatie";
+import { MIN, groot, opsomming, perTekst } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
@@ -12,14 +12,19 @@ export function vind(rij: Jaar, pad: string[]): Bron | undefined {
   return (deel as { herkomst?: Record<string, Bron> } | undefined)?.herkomst?.[pad.at(-1)!];
 }
 
-/** Wat het scherm bij de herkomst van kasposten uitklapt: welke bedragen zijn afgeleid en in welke jaren. */
-export function Afgeleid({ reeks, posten }: { reeks: Jaar[]; posten: (readonly [veld: string, naam: string])[] }) {
-  const afgeleid = posten.flatMap(([veld, naam]) => {
-    const rijen = reeks.filter(r => r.kas?.herkomst?.[veld]?.opbouw);
-    return rijen.length ? [{ opbouw: rijen[0]!.kas!.herkomst![veld]!.opbouw!, tekst: `${naam} (${jarenreeks(rijen.map(r => r.jaar))})` }] : [];
-  });
-  return afgeleid.length > 0 && <AlleenTekst><p>{groot(afgeleid[0]!.opbouw)} van het verslag: {afgeleid.map(a => a.tekst).join("; ")}.</p></AlleenTekst>;
+/** Welke bedragen AIMM zelf samenstelde en in welke jaren: per opbouw uit de uitkomst één zin. */
+export function Opbouwzinnen<R extends { jaar: number }>({ reeks, posten, opbouw }: {
+  reeks: R[]; posten: readonly (readonly [veld: string, naam: string])[]; opbouw: (rij: R, veld: string) => string | undefined;
+}) {
+  const zinnen = new Map<string, string[]>();
+  for (const [veld, naam] of posten) for (const [jaren, tekst] of perTekst(reeks.flatMap(r => {
+    const tekst = opbouw(r, veld);
+    return tekst ? [[String(r.jaar), tekst] as [string, string]] : [];
+  }))) zinnen.set(tekst, [...zinnen.get(tekst) ?? [], `${naam} (${jaren})`]);
+  return zinnen.size > 0 && <AlleenTekst>{[...zinnen].map(([tekst, delen]) => <p key={tekst}>{groot(tekst)} van het verslag: {delen.join("; ")}.</p>)}</AlleenTekst>;
 }
+/** Hetzelfde voor de kasposten van Verdienkracht. */
+export const kasopbouw = (rij: Jaar, veld: string) => rij.kas?.herkomst?.[veld]?.opbouw;
 
 /** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */
 export function Status({ tekst }: { tekst?: string }) {
