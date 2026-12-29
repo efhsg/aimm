@@ -7,7 +7,8 @@ import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmel
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
-import { afgerond, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
+import { herinvesteringsnamen, kasnamen, metNamen, postnamen } from "./namen";
+import { afgerond, klein, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
@@ -16,7 +17,7 @@ import { Aandeelhouderstegel, Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
 import { Kasbrug } from "./kasbrug";
-import { Klant, MAAT, per100 } from "./klant";
+import { Klant, kostprijsnamen, per100 } from "./klant";
 import { Herinvestering } from "./herinvestering";
 import { Rentetegel, Weerbaarheidskaart, dekkingtekst, kasdekkingtekst } from "./weerbaarheid";
 import styles from "../verdienkracht.module.css";
@@ -84,29 +85,23 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
 }
 
 /** De analyse over de laatste boekjaren van de gekozen periode. */
-export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => ({ ...analyse, jaren: analyse.jaren.slice(-periode) });
+export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => metNamen({ ...analyse, jaren: analyse.jaren.slice(-periode) });
 
 /** Het voorbehoud bij het rendement over de gekozen periode. Een oudere uitkomst, zoals in een eerder gesprek, kent er één over alle
-    boekjaren. Dat geldt alleen letterlijk als de periode ze allemaal omvat; anders zijn de betrokken `jaren` niet bekend. */
+    boekjaren, dat zijn eigen jaren noemt. Zonder `jaren` is niet bekend of het voor een jaar van de periode geldt. */
 export function rendementsvoorbehoud({ kapitaal, kerncijfers }: Uitkomst["analyse"], periode: number): { tekst: string; jaren?: number[] } | undefined {
-  const eigen = kerncijfers?.perioden[periode];
-  if (eigen?.rendement.voorbehoud || !kapitaal?.voorbehoud) return eigen?.rendement.voorbehoud;
-  const alles = eigen && Object.values(kerncijfers!.perioden).every(p => p.jaren[0] >= eigen.jaren[0]);
-  return { tekst: alles ? kapitaal.voorbehoud : JAREN_ONBEKEND };
+  return kerncijfers?.perioden[periode]?.rendement.voorbehoud ?? (kapitaal?.voorbehoud ? { tekst: kapitaal.voorbehoud } : undefined);
 }
-const JAREN_ONBEKEND = "Het afgeleide bedrijfsresultaat kan het resultaat uit deelnemingen weglaten. Voor welke jaren van deze periode dat geldt, "
-  + "is in deze eerder opgeslagen uitkomst niet bekend. Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is dan "
-  + "beperkt vergelijkbaar met die van een bedrijf dat dezelfde activiteiten zelf uitvoert.";
 
 /** De kaarten over de gekozen periode in hun vaste volgorde. Een kaart zonder uitkomst toont niets. */
 export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode: number }): [Kaart, ReactNode][] {
   const nieuwste = analyse.jaren.findLast(r => r.ratio != null) ?? analyse.jaren.at(-1);
   const voorbehoud = rendementsvoorbehoud(analyse, periode);
   return [
-    ["kerncijfers", analyse.kerncijfers?.perioden[periode] && <Kerncijfers cijfers={analyse.kerncijfers.perioden[periode]}
-      reeks={analyse.jaren} voorbehoud={!!voorbehoud}>
+    ["kerncijfers", analyse.kerncijfers?.perioden[periode] && <Kerncijfers analyse={analyse} cijfers={analyse.kerncijfers.perioden[periode]}
+      voorbehoud={!!voorbehoud}>
       {/* Deze twee vatten hun kaart samen in haar eigen woorden; als tekst volstaat die kaart. */}
-      <AlleenScherm><Aandeelhouderstegel analyse={analyse} periode={periode}/>{analyse.weerbaarheid && <Rentetegel w={analyse.weerbaarheid}/>}</AlleenScherm>
+      <AlleenScherm><Aandeelhouderstegel analyse={analyse} periode={periode}/>{analyse.weerbaarheid && <Rentetegel w={analyse.weerbaarheid} resultaatnaam={postnamen(analyse).resultaat}/>}</AlleenScherm>
     </Kerncijfers>],
     ["groei", <Groei analyse={analyse} periode={periode}/>],
     ["winstbrug", <Winstbrug analyse={analyse} periode={periode}/>],
@@ -126,7 +121,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
     ["kas", analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>],
     ["kasbrug", <Kasbrug analyse={analyse} periode={periode}/>],
     ["herinvestering", analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>],
-    ["weerbaarheid", analyse.weerbaarheid && <Weerbaarheidskaart w={analyse.weerbaarheid} grondslag={analyse.grondslag}/>],
+    ["weerbaarheid", analyse.weerbaarheid && <Weerbaarheidskaart w={analyse.weerbaarheid} grondslag={analyse.grondslag} resultaatnaam={postnamen(analyse).resultaat}/>],
   ];
 }
 
@@ -195,10 +190,10 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     })));
   }
   if (analyse.model === "onderneming") {
-    maten.set("Omzet in miljoenen", new Map(analyse.jaren.map(r =>
+    maten.set(`${postnamen(analyse).inkomsten} in miljoenen`, new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
-    for (const [naam, perJaar] of bijdragen(analyse.jaren)) maten.set(naam, perJaar);
-    maten.set(MAAT, new Map(analyse.jaren.map(r => [r.jaar, per100(r)])));
+    for (const [naam, perJaar] of bijdragen(analyse)) maten.set(naam, perJaar);
+    maten.set(kostprijsnamen(analyse).maat, new Map(analyse.jaren.map(r => [r.jaar, per100(r)])));
     maten.set("Winst per aandeel", new Map(analyse.jaren.map(({ jaar }) => {
       const winst = analyse.groei?.winst_per_aandeel[jaar];
       return [jaar, winst?.bedrag == null ? undefined : perAandeel(winst.bedrag, winst.valuta!, 3)];
@@ -223,10 +218,10 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         return [jaar, waarde == null ? undefined : `${grens ? `${grens} ` : ""}${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
       })));
     }
-    if (analyse.herinvestering) maten.set("Geschatte vervangingsbehoefte in miljoenen", new Map(analyse.jaren.map(
+    if (analyse.herinvestering) maten.set(`${herinvesteringsnamen(analyse).vervanging} in miljoenen`, new Map(analyse.jaren.map(
       ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
         : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
-    maten.set("Vergelijking winst en kas na leases en rente", new Map(analyse.jaren.map(({ jaar }) =>
+    maten.set(`Vergelijking winst en ${klein(kasnamen(analyse).vrij)}`, new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? selectie?.grensjaren?.[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }
   return maten;

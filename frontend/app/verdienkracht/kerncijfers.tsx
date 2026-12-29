@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Gemiddelde, Jaar, Periodecijfers } from "./model";
+import type { Gemiddelde, Jaar, Periodecijfers, Uitkomst } from "./model";
+import { kasPerWinstnaam, kasnamen, maatnaam, type Kasnamen } from "./namen";
 import { bereik, groot, jarenreeks, klein, lengtetekst, metTeken, miljoen, opsomming, percentage, perTekst, punt } from "./notatie";
 import { afleiding, begrenzing, circa, conclusie, geschat, openReden, perJaar, periodeontvangsten } from "./kasmaat";
 import { Minigrafiek, heeftVerloop, type Minijaar } from "./minigrafiek";
@@ -21,22 +22,24 @@ export type Tegelinhoud = {
 
 /** Bovenaan: per kerncijfer het getal, zijn verloop, één vergelijking, één statusregel en de kaart met het verloop.
     `children`: de tegels die een andere kaart samenvatten. */
-export function Kerncijfers({ cijfers, reeks, voorbehoud, children }: { children?: ReactNode; cijfers: Periodecijfers; reeks: Jaar[];
+export function Kerncijfers({ analyse, cijfers, voorbehoud, children }: Uitkomst & { children?: ReactNode; cijfers: Periodecijfers;
   /** Of de kaart van het rendement een voorbehoud toont. */
   voorbehoud: boolean;
 }) {
   const { marge, rendement } = cijfers;
+  const { jaren: reeks } = analyse;
+  const namen = kasnamen(analyse);
   const alsTekst = useTekstvorm();
   const [eerste, laatste] = cijfers.jaren;
   return <>{cijfers.ontbrekend.map(m => <Melding key={m.invoer} soort="info" kop="Ontbreekt.">{m.tekst}</Melding>)}
   <div className={styles.tegelvak}><ul className={`${styles.kerncijfers} ${styles.brede}`} id="kerncijfers" aria-label={`Kerncijfers ${eerste}–${laatste}`}>
-    <Kengetal naam="Operationele marge" cijfer={marge} waarden={cijfers.ontleding.maten.marge.waarden} reeks={reeks}
+    <Kengetal naam={maatnaam(analyse, "marge")} cijfer={marge} waarden={cijfers.ontleding.maten.marge.waarden} reeks={reeks}
       link={["#marge", "Marge per jaar"]}
       bij={marge.voorbehoud && `voorbehoud ${jarenreeks(marge.voorbehoud.jaren)}: ${marge.voorbehoud.tekst}`}/>
-    <Kengetal naam="Rendement op aangewend kapitaal" cijfer={rendement} waarden={cijfers.ontleding.maten.rendement.waarden} reeks={reeks}
+    <Kengetal naam={maatnaam(analyse, "rendement")} cijfer={rendement} waarden={cijfers.ontleding.maten.rendement.waarden} reeks={reeks}
       link={["#rendement", "Rendement per jaar"]} bij={voorbehoud && `voorbehoud, zie ${alsTekst ? "‘Let op’ hieronder" : "de kaart"}`}/>
-    <KasPerWinst kas={cijfers.kas_per_winst} reeks={reeks}/>
-    <KasNaLeases vrij={cijfers.kas_na_leases} reeks={reeks}/>
+    <KasPerWinst kas={cijfers.kas_per_winst} reeks={reeks} namen={namen}/>
+    <KasNaLeases vrij={cijfers.kas_na_leases} reeks={reeks} naam={namen.vrij}/>
     {children}
   </ul></div></>;
 }
@@ -117,12 +120,14 @@ export function kengetalVoluit(cijfers: Periodecijfers, maat: "marge" | "rendeme
 }
 
 /** De kas tegenover de groepswinst over de vergelijkbare jaren, met per jaar beide bedragen. */
-function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; reeks: Jaar[] }) {
+function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst"]; reeks: Jaar[]; namen: Kasnamen }) {
+  const naam = kasPerWinstnaam(namen);
   // Als tekst staan de jaren bij ‘Kas en groepswinst per jaar’ en is er geen punt om te duiden.
-  const { mee, jaren, verloop, perJaarTekst, inhoud } = kasPerWinst(kas, reeks, useTekstvorm() ? "tekst" : "tegel");
-  return <Tegel naam={KAS_PER_WINST} {...inhoud}
-    kenmerk={cijfer(KAS_PER_WINST, bereik(mee), { uit: mee.map(j => ["kas", "Kas na leases en rente", j]), status: kas.verhouding ? "berekend" : "open",
-      voorbehoud: `Som van de kas gedeeld door de som van de groepswinst over de jaren die meetellen${
+  const { mee, jaren, verloop, perJaarTekst, inhoud } = kasPerWinst(kas, reeks, namen, useTekstvorm() ? "tekst" : "tegel");
+  return <Tegel naam={naam} {...inhoud}
+    kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij, j]), status: kas.verhouding ? "berekend" : "open",
+      geschat: geschat(kas.kasmaat?.markeringen),
+      voorbehoud: `Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
         kas.totalen ? `: ${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}. ${
         [periodeontvangsten(kas.kasmaat, kas.valuta, jarenreeks(mee)), perJaarTekst].filter(Boolean).join(" ")}` })}
     beeld={verloop && <AlleenScherm>
@@ -131,10 +136,8 @@ function KasPerWinst({ kas, reeks }: { kas: Periodecijfers["kas_per_winst"]; ree
     </AlleenScherm>}/>;
 }
 
-export const KAS_PER_WINST = "Kas na leases en rente / groepswinst";
-
 /** `voluit` noemt, zonder beeld en zonder kaart eronder, ook de redenen die anders alleen op de kaart staan. */
-export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[], vorm: "tegel" | "tekst" | "voluit") {
+export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[], namen: Kasnamen, vorm: "tegel" | "tekst" | "voluit") {
   const { jaren: mee = [], kasmaat } = kas;
   const voluit = vorm === "voluit";
   const markeringen = kasmaat?.markeringen;
@@ -150,7 +153,7 @@ export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[],
   const verloop = heeftVerloop(jaren);
   const oordeel = [kas.reden, conclusie(kasmaat)].filter(Boolean).join(" ");
   const grensreden = kasmaat?.reden === "grens";
-  const perJaarTekst = `Kas na leases en rente tegenover groepswinst per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
+  const perJaarTekst = `${namen.vrij} tegenover ${klein(namen.groepswinst)} per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
     `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `kas ${miljoen(j.waarde)}${j.bij ? " (geschat)" : ""}, winst ${miljoen(j.winst)}${
       j.open ? ", conclusie open" : ""}`}`).join(". ")}.`;
   // Per reden de jaren waarvan het oordeel open is; de reden voor de hele periode staat er al.
@@ -183,7 +186,7 @@ export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[],
 }
 
 /** Het nieuwste jaar tegenover het jaar ervoor, met elk jaar in dezelfde valuta. */
-function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; reeks: Jaar[] }) {
+function KasNaLeases({ vrij, reeks, naam }: { vrij: Periodecijfers["kas_na_leases"]; reeks: Jaar[]; naam: string }) {
   const alsTekst = useTekstvorm();
   const metBedrag = reeks.filter(r => r.kas?.bedragen?.vrij != null);
   const lijn = vrij.verloop;
@@ -194,7 +197,7 @@ function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; r
   const verloop = heeftVerloop(jaren);
   const getoond = reeks.filter(r => inBeeld.includes(r) || (vrij.bedrag != null && r.jaar === vrij.jaar));
   const perBetaling: Record<string, number[]> = {};
-  for (const r of getoond) for (const naam of r.kas?.kasmaat?.voor ?? []) (perBetaling[naam] ??= []).push(r.jaar);
+  for (const r of getoond) for (const betaling of r.kas?.kasmaat?.voor ?? []) (perBetaling[betaling] ??= []).push(r.jaar);
   const markeringen = [...new Set([...vrij.kasmaat?.markeringen ?? [], ...vrij.verschil_markeringen ?? [], ...verloop ? inBeeld.flatMap(r => bij(r) ?? []) : []])];
   const elders = (rijen: Jaar[]) => rijen.filter(r => r.jaar !== vrij.jaar).map(r => r.jaar);
   const grens = elders(reeks.filter(r => !metBedrag.includes(r) && r.kas?.grenzen?.vrij));
@@ -206,10 +209,10 @@ function KasNaLeases({ vrij, reeks }: { vrij: Periodecijfers["kas_na_leases"]; r
     : vrij.verschil_reden && `Verandering ten opzichte van ${vrij.vorig_jaar} niet vast te stellen: ${vrij.verschil_reden}`;
   // Het oordeel over dit jaar; blijft het open, dan staat de reden in de statusregel.
   const oordeel = conclusie(vrij.kasmaat);
-  return <Tegel naam="Kas na leases en rente" periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
+  return <Tegel naam={naam} periode={vrij.jaar} link={["#kasjaren", "Kas per jaar"]}
     getal={vrij.bedrag != null ? <strong>{vrij.grens && <small>{vrij.grens} </small>}{circa(vrij.kasmaat?.markeringen)}{miljoen(vrij.bedrag)}
       {" "}<small>miljoen {vrij.valuta}</small></strong> : ontbreekt}
-    beeld={verloop && <AlleenScherm><Minigrafiek allePunten jaren={jaren} label={`Kas na leases en rente per jaar in miljoenen ${lijn?.valuta}. ${jaren.map(j =>
+    beeld={verloop && <AlleenScherm><Minigrafiek allePunten jaren={jaren} label={`${naam} per jaar in miljoenen ${lijn?.valuta}. ${jaren.map(j =>
       `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `${miljoen(j.waarde)}${j.open ? " (geschat)" : ""}${
         j.voor.length ? `, vóór ${opsomming.format(j.voor)}` : ""}`}`).join(". ")}.`}/></AlleenScherm>}
     vergelijking={oordeel ? <>{verandering}{verandering && " · "}{oordeel}</> : verandering}

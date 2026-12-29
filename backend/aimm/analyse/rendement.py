@@ -108,9 +108,9 @@ def _bereken(rij, kaart, stand, bestaande_marge):
     return uitkomst
 
 
-def met_rendement(analyse, stand, *, bestaande_marge=False, **kaart):
+def met_rendement(analyse, stand, naam, *, bestaande_marge=False, **kaart):
     kaart["maten"] = [
-        ("rendement", "Rendement op " + kaart["basis"], "%"),
+        ("rendement", naam, "%"),
         ("marge", kaart["marge"], kaart["marge_eenheid"]),
         ("omloop", kaart["inkomsten"] + " per 100 " + kaart["basis"], ""),
     ]

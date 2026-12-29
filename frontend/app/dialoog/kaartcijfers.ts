@@ -6,15 +6,16 @@ import type { Prijsuitkomst } from "../prijs";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
-import { ONZEKER, basisverschillen, beperkt, groeitekst } from "../verdienkracht/groei";
+import { ONZEKER, basisverschillen, beperkt, groeitekst, reeksnamen } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, rendementteken, voorbehoud } from "../verdienkracht/kasmaat";
-import { MAAT, per100 } from "../verdienkracht/klant";
+import { kostprijsnamen, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
+import { herinvesteringsnamen, kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
-import type { Gekozen, Kaart } from "./kaarten";
+import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 
 type Bron = { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number; keuze?: string | null };
 /** Een cijfer van de kaart met zijn status. Zonder tekst is het open. */
@@ -37,19 +38,21 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const { analyse, periode } = bron;
     const k = analyse?.kerncijfers?.perioden[periode];
     return [
-      [`operationele marge ${k?.marge.jaar ?? ""}`, met(k?.marge.waarde && `${punt(k.marge.waarde)}%`, resultaatstatus(analyse, k?.marge.jaar),
+      [`${klein(maatnaam(analyse, "marge"))} ${k?.marge.jaar ?? ""}`, met(k?.marge.waarde && `${punt(k.marge.waarde)}%`, resultaatstatus(analyse, k?.marge.jaar),
         k?.marge.voorbehoud?.jaren.includes(k.marge.jaar) && "met voorbehoud")],
-      [`rendement op aangewend kapitaal ${k?.rendement.jaar ?? ""}`, met(k?.rendement.waarde && `${punt(k.rendement.waarde)}%`,
+      [`${klein(maatnaam(analyse, "rendement"))} ${k?.rendement.jaar ?? ""}`, met(k?.rendement.waarde && `${punt(k.rendement.waarde)}%`,
         resultaatstatus(analyse, k?.rendement.jaar), rendementstatus(bron, k?.rendement.jaar))],
     ];
   },
   groei({ analyse, periode }) {
     const g = analyse?.groei?.perioden[periode];
-    return ([["per_aandeel", "winst per aandeel"], ["groepswinst", "groepswinst"]] as const).map(([veld, naam], i) => {
+    const namen = reeksnamen(analyse);
+    return (["per_aandeel", "groepswinst"] as const).map((veld, i) => {
+      const naam = klein(namen.find(([v]) => v === veld)![1]);
       const reeks = g?.reeksen?.[veld];
       const punten = reeks ? [reeks.punten[0]!, reeks.punten.at(-1)!] : [];
       return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${naam}`, met(reeks && (groeitekst(reeks.groei) ?? reeks.groei.woorden),
-        punten.some(p => p.status === "afgeleid") && "afgeleid", reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
+        !!reeks?.groei.afgeleid && "afgeleid", reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
         punten.some(p => p.basis_onzeker) && ONZEKER)];
     });
   },
@@ -71,7 +74,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   },
   klant({ analyse }) {
     const r = analyse?.jaren.findLast(j => per100(j)) ?? analyse?.jaren.at(-1);
-    return [[`${klein(MAAT)} ${r?.jaar ?? ""}`, met(r && per100(r), r?.kostprijs_per_100?.voorbehoud && "met voorbehoud")]];
+    return [[`${klein(kostprijsnamen(analyse).maat)} ${r?.jaar ?? ""}`, met(r && per100(r), r?.kostprijs_per_100?.voorbehoud && "met voorbehoud")]];
   },
   rendement(bron) {
     const { analyse } = bron;
@@ -86,22 +89,23 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const k = analyse?.kerncijfers?.perioden[periode]?.kas_per_winst;
     const maat = k?.kasmaat;
     const reden = openReden(maat, k?.valuta);
-    return [[`kas na leases en rente / groepswinst ${bereik(k?.jaren)}`, met(k?.verhouding
+    return [[`${klein(kasPerWinstnaam(kasnamen(analyse)))} ${bereik(k?.jaren)}`, met(k?.verhouding
       && begrensd({ grens: k.grens?.soort }, `${circa(maat?.markeringen)}${punt(k.verhouding)}%`), afleiding(maat?.markeringen),
       ontbrekendeBetalingen(maat, k?.jaren?.length ?? 0), conclusie(maat) ? klein(conclusie(maat)!) : reden && `conclusie open: ${reden}`)]];
   },
   kasbrug({ analyse, periode }) {
     const b = analyse?.kasbrug?.perioden[periode];
     const bedrag = (w?: string) => b && `${miljoen(w)} miljoen ${b.valuta}`;
-    return [[`groepswinst ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], ["operationele kasstroom", bedrag(b?.totalen.operationeel)]];
+    const namen = kasnamen(analyse);
+    return [[`${klein(namen.groepswinst)} ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], [klein(namen.operationeel), bedrag(b?.totalen.operationeel)]];
   },
   herinvestering({ analyse, periode }) {
     const h = analyse?.herinvestering;
     const p = h?.perioden[periode];
     const w = p?.gemiddelden?.verschil;
-    const status = [...new Set(analyse?.jaren.flatMap(r => p?.jaren.includes(r.jaar) ? r.herinvestering?.status?.verschil ?? [] : []))];
-    return [[`gemiddeld verschil tussen investeringen en geschatte vervangingsbehoefte ${p ? jarenreeks(p.jaren) : ""}`,
-      met(w && `≈ ${metTeken(Number(w), miljoen(w).replace(/^\u2212/, ""))} miljoen ${p!.valuta} per jaar`, ...status)]];
+    const namen = herinvesteringsnamen(analyse);
+    return [[`gemiddeld ${klein(namen.verschil)} tussen ${klein(namen.investeringen)} en ${klein(namen.vervanging)} ${p ? jarenreeks(p.jaren) : ""}`,
+      met(w && `≈ ${metTeken(Number(w), miljoen(w).replace(/^\u2212/, ""))} miljoen ${p!.valuta} per jaar`, p?.status?.verschil)]];
   },
   weerbaarheid({ analyse }) {
     const w = analyse?.weerbaarheid;
@@ -109,7 +113,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     return [
       [`resultaat gedeeld door rente ${nu?.jaar ?? ""}`, nu && dekkingtekst(nu.dekking, nu.per_onderdeel)],
       [`kas gedeeld door wat binnen een jaar vervalt ${nu?.jaar ?? ""}`, nu && kasdekkingtekst(nu.kasdekking)],
-      ...w ? [["stel", steltekst(w)] satisfies Cijfer] : [],
+      ...w ? [["stel", steltekst(w, postnamen(analyse).resultaat)] satisfies Cijfer] : [],
     ];
   },
   koers({ a, keuze }) {
@@ -153,7 +157,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
 const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
   groei({ analyse, periode }) {
     const g = analyse?.groei?.perioden[periode];
-    return g ? basisverschillen(g) : [];
+    return g ? basisverschillen(g, reeksnamen(analyse)) : [];
   },
   winstbrug: ({ analyse, periode }) => analyse ? brugvoorbehoud(analyse, periode) : [],
   aandeelhouder: ({ analyse, periode }) => analyse?.kapitaalallocatie?.perioden[periode]?.voorbehoud ?? [],
@@ -179,7 +183,8 @@ export function kaartvraag(duiding: Duiding, rol: Rol, kaart: Gekozen, inhoud: B
   if (kaart.id === "kwaliteit") return duiding.kaartvraag.oordeel;
   const { cijfers, prijs, periode } = uitBasis(inhoud, gespreksperiode);
   const bron = { analyse: cijfers.volledig && overPeriode(cijfers.volledig, periode), a: prijs.passend?.analyse, periode, keuze: kaart.keuze };
-  const lijst = CIJFERS[kaart.id](bron);
+  // Zonder jaarcijfers levert de uitkomst ook geen namen.
+  const lijst: Cijfer[] = KAARTEN[kaart.id][0] === "verdienkracht" && !bron.analyse?.jaren.length ? [["de jaarcijfers"]] : CIJFERS[kaart.id](bron);
   const letOp = VOORBEHOUD[kaart.id]?.(bron).filter(Boolean).join(" ").replace(/\.$/, "");
   return stelKaartvraag(duiding, rol, { kaart: kaart.naam, open: lijst.some(([, tekst]) => !tekst),
     cijfers: lijst.map(([naam, tekst]) => `${naam.trim()}: ${tekst ?? "open"}`).join("; ") + (letOp ? `. Let op: ${letOp}` : "") });

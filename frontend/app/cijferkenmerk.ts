@@ -8,9 +8,10 @@ export type Uit = (readonly [kaart: Kaart, begrip: string, jaar?: number | strin
 export const cijfer = (begrip: string, jaar: number | string = "", bij: {
   /** De waarde met haar status, als de tekst van het element zelf daar niet voor volstaat. */ tekst?: string;
   /** Hoe het bedrag is vastgesteld, als dat niet bij het bedrag staat. */ status?: string | false;
+  /** Of het cijfer volgens de uitkomst is geschat. */ geschat?: boolean;
   /** De cijfers waaruit dit cijfer volgt. Hun herkomst en voorbehoud gelden dan ook hier. */ uit?: Uit;
   /** Wat het cijfer begrenst en alleen elders op de kaart staat. */ voorbehoud?: string | false;
-} = {}) => ({ "data-cijfer": begrip, "data-jaar": String(jaar), "data-tekst": bij.tekst, "data-status": bij.status || undefined,
+} = {}) => ({ "data-cijfer": begrip, "data-jaar": String(jaar), "data-tekst": bij.tekst, "data-status": bij.status || undefined, "data-geschat": bij.geschat ? "" : undefined,
   "data-voorbehoud": bij.voorbehoud || undefined, "data-uit": bij.uit && JSON.stringify(bij.uit) });
 /** Een balk of waarde in een grafiek die dit cijfer toont; zijn herkomst staat elders op dezelfde kaart. */
 export const beeld = (begrip: string, jaar: number | string) => ({ "data-beeld": `${begrip}|${jaar}` });

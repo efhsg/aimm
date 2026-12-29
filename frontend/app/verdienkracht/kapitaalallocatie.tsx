@@ -5,6 +5,7 @@ import { groeitekst } from "./groei";
 import { ontbreekt, Tegel } from "./kerncijfers";
 import { Groeistaven } from "./minigrafiek";
 import { dagen, gemeld, klein, lengtetekst, metTeken, miljoen, percentage, perTekst } from "./notatie";
+import { postnamen } from "./namen";
 import { verhouding } from "../prijshistorie";
 import { miljoenbedrag, WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
@@ -36,7 +37,9 @@ export function Kapitaalallocatie({ analyse, periode }: Uitkomst & { periode: nu
   </div>;
 }
 
-const circa = (u: { onzeker?: boolean; ruim?: boolean }) => u.onzeker || u.ruim ? "≈ " : "";
+type Onzeker = { onzeker?: boolean; ruim?: boolean };
+const geschat = (u: Onzeker) => !!(u.onzeker || u.ruim);
+const circa = (u: Onzeker) => geschat(u) ? "≈ " : "";
 /** Een verandering met teken; wat op nul afrondt, krijgt geen teken. */
 function verandering(waarde: string, decimalen = 1) {
   const getal = Number(waarde), tekst = percentage(Math.abs(getal), decimalen);
@@ -83,20 +86,20 @@ function Keten({ p: { keten, jaren, voorbehoud } }: { p: Compleet }) {
     { naam: "Winst van het bedrijf", begrip: `Groei van de winst voor ${keten.soort === "gewoon" ? "gewone " : ""}aandeelhouders`,
       uit: [begin.jaar, eind.jaar].map(jaar => ["aandeelhouder", winstnaam(keten), jaar] as const), daling: (w ?? 0) < 0, bij: [`voor ${keten.soort === "gewoon" ? "gewone " : ""}aandeelhouders`,
       moederwinst && `voor alle aandeelhouders van de moeder: ${groeitekst(moederwinst) ?? moederwinst.woorden ?? "open"}`],
-      van: 0, tot: w, tekst: groeitekst(winst) ?? winst.woorden ?? "open", soort: "" },
+      van: 0, tot: w, tekst: groeitekst(winst) ?? winst.woorden ?? "open", geschat: winst.geschat, soort: "" },
     // Het eigen teken: door afronding kan een kleine stijging op de schaal net omlaag wijzen.
     { naam: "Mijn deel per aandeel", daling: Number(deel.groei) < 0, bij: [`aantal aandelen ${aantaltekst(begin)} → ${aantaltekst(eind)} miljoen${
       aantalverandering(deel) ? `, ${aantalverandering(deel)}` : ""}`],
       van: w ?? 0, tot: reden || deel.onbeslist ? undefined : e, soort: styles.ketendeel,
       tekst: deeltekst(keten) ?? "open" },
-    { naam: "Winst per aandeel", begrip: "Groei van de winst per aandeel", uit: [["groei", "Winst per aandeel", begin.jaar], ["groei", "Winst per aandeel", eind.jaar]] as const, daling: (e ?? 0) < 0, bij: ["de uitkomst"], van: 0, tot: e, tekst: groeitekst(per_aandeel) ?? per_aandeel.woorden ?? "open", soort: "" },
+    { naam: "Winst per aandeel", begrip: "Groei van de winst per aandeel", uit: [["groei", "Winst per aandeel", begin.jaar], ["groei", "Winst per aandeel", eind.jaar]] as const, daling: (e ?? 0) < 0, bij: ["de uitkomst"], van: 0, tot: e, tekst: groeitekst(per_aandeel) ?? per_aandeel.woorden ?? "open", geschat: per_aandeel.geschat, soort: "" },
   ];
   if (alsTekst) return <ul>{rijen.map(r => <li key={r.naam}>{r.naam} ({r.bij.filter(Boolean).join("; ")}): {r.tekst}</li>)}</ul>;
-  return <ul className={`${styles.groeirijen} ${styles.keten}`}>{rijen.map(({ naam, begrip, uit, daling, bij, van, tot, tekst, soort }, i) => {
+  return <ul className={`${styles.groeirijen} ${styles.keten}`}>{rijen.map(({ naam, begrip, uit, daling, bij, van, tot, tekst, geschat, soort }, i) => {
     const [links, rechts] = [Math.min(van, tot ?? van), Math.max(van, tot ?? van)];
     const uitkomst = i === 2;
     // Mijn deel per aandeel staat per jaar bij de bedragen.
-    return <li key={naam} {...begrip && cijfer(begrip, `${begin.jaar}–${eind.jaar}`, { uit: uit && [...uit], tekst, status: tot != null && "berekend",
+    return <li key={naam} {...begrip && cijfer(begrip, `${begin.jaar}–${eind.jaar}`, { uit: uit && [...uit], tekst, geschat, status: tot != null && "berekend",
       voorbehoud: voorbehoud.join(" ") })}>
       <div>{uitkomst ? <strong>{naam}</strong> : naam}{bij.map(b => b && <small key={b} className="muted">{b}</small>)}</div>
       <div className={styles.groeispoor}><div>
@@ -297,7 +300,7 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
     <ul>
       <li {...cijfer("Winst voor aandeelhouders", j.jaar, { status: moederwinst.waarde != null && "gerapporteerd" })}>Winst voor aandeelhouders · {moederwinst.waarde == null ? `open · ${moederwinst.reden}` : bedrag(moederwinst.waarde)}
         {moederwinst.feiten && <Bron naam={`winst voor aandeelhouders ${j.jaar}`}>
-          {moederwinst.groepswinst && <p>Het verslag meldt geen winst voor minderheden. De groepswinst is dan volledig voor de aandeelhouders.</p>}
+          {moederwinst.groepswinst && <p>Het verslag meldt geen winst voor minderheden. De {klein(postnamen(analyse).groepswinst)} is dan volledig voor de aandeelhouders.</p>}
           {moederwinst.feiten.map(f => <Winstbron key={f.begrip} feit={f}/>)}</Bron>}</li>
       {eigen && <li {...cijfer("Winst voor gewone aandeelhouders", j.jaar, { status: (teller.feiten?.length ?? 0) > 1 ? "afgeleid uit meerdere posten" : "gerapporteerd" })}>Winst voor gewone aandeelhouders · {bedrag(teller.waarde)}
         <Bron naam={`winst voor gewone aandeelhouders ${j.jaar}`}>{teller.feiten?.map(f => <div key={f.begrip}>{f.teken === -1 && <p><strong>Afgetrokken</strong></p>}<Winstbron feit={f}/></div>)}
@@ -305,10 +308,10 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
             {teller.verloop.kolommen.map((k, i) => <span key={k}>{i > 0 && ", "}<code>{k}</code></span>)} tellen aan het begin en het einde op tot het totaal
             en sluiten op alle gemelde mutaties. Daarom telt de hele winst van de aandeelhouders voor gewone aandeelhouders.</p>
             {teller.verloop.feiten.map(f => <Winstbron key={f.eind} feit={f}/>)}</>}</Bron></li>}
-      <li {...cijfer("Aantal aandelen", j.jaar, { voorbehoud: aantal.waarde != null && "Gewogen gemiddelde over het boekjaar, verwaterd." })}>Aantal aandelen · {aantal.waarde == null ? `open · ${aantal.reden}` : `${aantaltekst(j)} miljoen aandelen · ${p.methode === "gemeld" ? "rechtstreeks gemeld" : "afgeleid"}`}
+      <li {...cijfer("Aantal aandelen", j.jaar, { geschat: aantal.waarde != null && !aantal.grens && geschat(aantal), voorbehoud: aantal.waarde != null && "Gewogen gemiddelde over het boekjaar, verwaterd." })}>Aantal aandelen · {aantal.waarde == null ? `open · ${aantal.reden}` : `${aantaltekst(j)} miljoen aandelen · ${p.methode === "gemeld" ? "rechtstreeks gemeld" : "afgeleid"}`}
         {aantal.verlies && aantal.waarde != null && " · door het verlies tellen mogelijke aandelen niet mee"}
         {aantal.waarde != null && <Aantalbron j={j} p={p} analyse={analyse} bron={bron}/>}</li>
-      {j.jaar !== p.van && <li {...cijfer("Groei van mijn deel per aandeel", `${p.van}–${j.jaar}`, { uit: [["aandeelhouder", "Aantal aandelen", p.van], ["aandeelhouder", "Aantal aandelen", j.jaar]], status: deel.groei != null && "berekend uit de aantallen aandelen",
+      {j.jaar !== p.van && <li {...cijfer("Groei van mijn deel per aandeel", `${p.van}–${j.jaar}`, { uit: [["aandeelhouder", "Aantal aandelen", p.van], ["aandeelhouder", "Aantal aandelen", j.jaar]], status: deel.groei != null && "berekend uit de aantallen aandelen", geschat: deel.groei != null && geschat(deel),
         voorbehoud: [`Berekend als aantal in ${p.van} / aantal in ${j.jaar} − 1.`, ...p.voorbehoud].join(" ") })}><span data-naam="">Mijn deel per aandeel sinds {p.van} · </span>{deel.groei == null ? `open · ${deel.reden}`
         : `${circa(deel)}${verandering(deel.groei, 2)} · aantal aandelen ${verandering(deel.aantal!, 2)}`}
         {deel.grenzen && ` · door afronding tussen ${deel.grenzen[0] == null ? "onbekend" : verandering(deel.grenzen[0], 2)} en ${deel.grenzen[1] == null ? "onbekend" : verandering(deel.grenzen[1], 2)}`}</li>}

@@ -1,7 +1,8 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
 import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
-import { Herkomst, Status } from "./herkomst";
+import { Herkomst, Status, vind } from "./herkomst";
+import { invoernaam, maatnaam, maatregel, postnamen } from "./namen";
 import { Sluiting, procentsom } from "./optelsom";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
@@ -14,8 +15,8 @@ import styles from "../verdienkracht.module.css";
 export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"]; voorbehoud?: string }) {
   const reeks = analyse.jaren;
   const basisnaam = kaart.basis;
-  const posten: [Post, string][] = "posten" in kaart ? kaart.posten :
-    [[kaart.resultaat, kaart.teller], [kaart.baten, kaart.inkomsten]];
+  const { resultaat, inkomsten } = postnamen(analyse);
+  const posten: [Post, string][] = "posten" in kaart ? kaart.posten : [[kaart.resultaat, resultaat], [kaart.baten, inkomsten]];
   const bedrag = bedragNotatie(reeks.flatMap(r => [
     ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
     ...Object.values(r.begin?.kwartaal?.bronposten ?? {}),
@@ -23,12 +24,17 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
     ...[r.begin, r.eind, r.omloopbasis?.begin, r.omloopbasis?.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
       Object.values(bron?.bronposten ?? {}).filter(v => Number.isFinite(Number(v))))),
   ]));
+  // Hoe de uitkomst de standen en hun posten noemt in haar eigen berekening.
+  const standnaam = { begin: invoernaam(reeks, ["kapitaal", "gemiddeld"], "begin", "Beginstand"), eind: invoernaam(reeks, ["kapitaal", "gemiddeld"], "eind", "Eindstand") };
+  const gemiddeldnaam = invoernaam(reeks, ["kapitaal", "rendement"], "gemiddeld", `Gemiddeld ${basisnaam}`);
+  const [activa, kortlopend, vermogen] = ([["activa", "Totale activa"], ["kortlopend", "Kortlopende verplichtingen"], ["vermogen", "Eigen vermogen"]] as const)
+    .map(([veld, anders]) => invoernaam(reeks, ["kapitaal", "eind"], veld, anders)) as [string, string, string];
   function balans(r: Jaar, kant: "begin" | "eind", omloop = false) {
     const stand = omloop ? r.omloopbasis?.[kant] : r[kant];
     const cijfers = omloop ? r.kapitaal?.omloopbasis : r.kapitaal;
     // Ook een volledig ontbrekende stand toont de reden uit de analyse.
     if (!stand) return <>—<Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
-      naam={`${kant === "begin" ? "Beginstand" : "Eindstand"} ${basisnaam}`}/></>;
+      naam={`${standnaam[kant]} ${basisnaam}`}/></>;
     const deel = stand.voortgezet;
     const segment = stand.segmentactiva;
     const toelichting = cijfers?.toelichting?.[kant];
@@ -39,31 +45,31 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
     return <>
       <strong>{omloop && "Omloop · "}{bedrag(cijfers?.[kant])} {stand.valuta}</strong>
       <Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
-        naam={`${kant === "begin" ? "Beginstand" : "Eindstand"} ${basisnaam}`} eenheid={eenheid}/>
+        naam={`${standnaam[kant]} ${basisnaam}`} eenheid={eenheid}/>
       <small className={styles.herkomst}>{stand.datum}</small>
-      {stand.vermogen != null && <><small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>
-        {post("vermogen", "Eigen vermogen")}</>}
+      {stand.vermogen != null && <><small className={styles.herkomst}>{vermogen} {bedrag(stand.vermogen)}</small>
+        {post("vermogen", vermogen)}</>}
       {deel ? <small className={styles.herkomst}>
         Voortgezette activiteiten · groep min afgestoten activiteiten
         <br/>Activa {bedrag(stand.activa)} − {bedrag(deel.afgestoten.activa)} = {bedrag(deel.activa)}
         {post("voortgezet.activa", "Activa voortgezette activiteiten")}
-        Kortlopende verplichtingen {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
-        {post("voortgezet.kortlopend", "Kortlopende verplichtingen voortgezette activiteiten")}
+        {kortlopend} {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
+        {post("voortgezet.kortlopend", `${kortlopend} voortgezette activiteiten`)}
         {toelichting?.uitsplitsing} · {deel.referentie}
       </small> : segment ? <small className={styles.herkomst}>
         Activa voortgezette activiteiten · {segment.valuta}
         <br/>Groep − afgestoten activiteiten
         <br/>{bedrag(segment.groep)} − {bedrag(segment.afgestoten)} = {bedrag(segment.voortgezet)}
         {post("segmentactiva.voortgezet", "Activa voortgezette activiteiten")}
-        Kortlopende verplichtingen onbekend
+        {kortlopend} onbekend
         <br/>{toelichting?.uitsplitsing}
         <br/>{segment.referentie}
       </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
-        {stand.activa != null && <><small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>
-          {post("activa", "Totale activa")}</>}
-        {stand.kortlopend != null && <><small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}
+        {stand.activa != null && <><small className={styles.herkomst}>{activa} {bedrag(stand.activa)}</small>
+          {post("activa", activa)}</>}
+        {stand.kortlopend != null && <><small className={styles.herkomst}>{kortlopend} {bedrag(stand.kortlopend)}
           {toelichting?.kortlopend && ` · ${toelichting.kortlopend}`}
-        </small>{post("kortlopend", "Kortlopende verplichtingen")}</>}
+        </small>{post("kortlopend", kortlopend)}</>}
       </>}
       {stand.leaseverschil && <small className={styles.herkomst}>Leasegrondslag wijkt af · buiten het gemiddelde</small>}
       {stand.kwartaal && <small className={styles.herkomst}>
@@ -84,16 +90,16 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   }
   // Met een ontleding staan deze bedragen al per jaar bij de marge.
   const kolommen: Kolom[] = posten.map(([veld, naam]) => {
-    const [kop, cel, tekst] = postkolom(veld, naam, bedrag);
+    const [kop, cel, tekst] = postkolom(veld, naam, bedrag, inkomsten);
     return ontleding ? [kop, cel] : [kop, cel, tekst];
   });
   kolommen.push(
-    ["Beginstand", r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
-    ["Eindstand", r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
-    ["Gemiddelde", r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
-      <Herkomst rij={r} pad={["kapitaal", "gemiddeld"]} naam={`Gemiddeld ${basisnaam}`} eenheid={`miljoenen ${r.valuta ?? ""}`}/>
+    [standnaam.begin, r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
+    [standnaam.eind, r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
+    [gemiddeldnaam, r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
+      <Herkomst rij={r} pad={["kapitaal", "gemiddeld"]} naam={gemiddeldnaam} eenheid={`miljoenen ${r.valuta ?? ""}`}/>
       {r.omloopbasis && <div>Omloop · {bedrag(r.kapitaal?.omloopbasis?.gemiddeld)} {r.omloopbasis.valuta}
-        <Herkomst rij={r} pad={["kapitaal", "omloopbasis", "gemiddeld"]} naam={`Gemiddeld ${basisnaam} voor de omloop`}
+        <Herkomst rij={r} pad={["kapitaal", "omloopbasis", "gemiddeld"]} naam={`${gemiddeldnaam} voor de omloop`}
           eenheid={`miljoenen ${r.omloopbasis.valuta}`}/></div>}</>],
   );
   for (const [veld, naam, eenheid] of kaart.maten) {
@@ -109,7 +115,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   const valuta = reeks.findLast(r => r.valuta)?.valuta;
   return <div className="card" id="rendement">
     <div className="card-h"><h2>{ontleding ? `Wat verdient het bedrijf op elke 100 ${valuta ?? ""} kapitaal?`.replace("  ", " ")
-      : "titel" in kaart ? kaart.titel : `Rendement op ${kaart.basis} vóór belasting`}</h2><Bespreek kaart="rendement"/></div>
+      : "titel" in kaart ? kaart.titel : maatnaam(analyse, "rendement")}</h2><Bespreek kaart="rendement"/></div>
     <div className="card-b">
       {ontleding ? <Verloop reeks={reeks} ontleding={ontleding} kaart={kaart} valuta={valuta} voorbehoud={voorbehoud}/> : <>
       <p>{kaart.toelichting} {!("posten" in kaart) && "Rendement op kapitaal en rendement op eigen vermogen van banken zijn niet onderling vergelijkbaar."}</p>
@@ -131,15 +137,15 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
       })}</>}
     </div>
     <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
-      uitleg={"posten" in kaart ? kaart.uitleg : `Gemiddeld ${kaart.basis} = (beginstand + eindstand) / 2. Rendement = 100 × ${kaart.teller.toLowerCase()} / gemiddeld ${kaart.basis}. Beide factoren geven het bedrag per 100.`}/>
+      uitleg={"posten" in kaart ? kaart.uitleg : [...([[gemiddeldnaam, "gemiddeld"], [maatnaam(analyse, "rendement"), "rendement"]] as const).flatMap(([naam, veld]) => {
+        const berekening = reeks.map(r => vind(r, ["kapitaal", veld])?.formule).findLast(f => f);
+        return berekening ? `${naam} = ${berekening}.` : [];
+      }), "Beide factoren geven het bedrag per 100."].join(" ")}/>
   </div>;
 }
 
-const LIJNEN = {
-  rendement: { naam: "Rendement", eenheid: "%" },
-  marge: { naam: "Marge", eenheid: "%" },
-  omloop: { naam: "Omloop", eenheid: "" },
-} as const;
+/** De korte aanduiding in de grafiek; de volledige naam en de eenheid komen uit de uitkomst. */
+const KORT = { rendement: "Rendement", marge: "Marge", omloop: "Omloop" } as const;
 
 /** Rendement en marge in procenten op één as, de omloop eronder op dezelfde jaren, en wat elk aan de verandering bijdroeg. */
 function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
@@ -168,8 +174,8 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
   const [oHoog, oLaag] = [Math.max(100, ...omlopen), Math.min(100, ...omlopen)];
   const oRand = (oHoog - oLaag) * 0.15 || 10;
   const omloop = (w: number) => (oHoog + oRand - w) / (oHoog - oLaag + 2 * oRand) * oPlot;
-  const naam = (m: Maat) => kaart.maten.find(([v]) => v === m)?.[1] ?? LIJNEN[m].naam;
-  const waarde = (m: Maat, w: number) => punt(w) + LIJNEN[m].eenheid;
+  const naam = (m: Maat) => maatregel(kaart, m)[1];
+  const waarde = (m: Maat, w: number) => punt(w) + maatregel(kaart, m)[2];
   const waarschuwingen = (["rendement", "marge", "omloop"] as const).flatMap(m => maten[m].waarschuwingen.map(w => ({ ...w, maat: m })));
   // Een beperking die voor meer maten in dezelfde jaren geldt, staat één keer.
   const beperkingen = new Map<string, Maat[]>();
@@ -250,7 +256,7 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
   eindlabels.forEach((l, i) => { if (i > 0) l.ly = Math.max(l.ly, eindlabels[i - 1]!.ly + 15); });
   const vlaknaam = opsomming.format((["rendement", "omloop"] as const)
     .filter(m => vlakken.length && open(m).length && vlakken.every(([van, tot]) => open(m).includes(van) && open(m).includes(tot)))
-    .map(m => LIJNEN[m].naam.toLowerCase()));
+    .map(m => KORT[m].toLowerCase()));
 
   return <>
     {/* De marge staat per jaar al bij de omzet. Een open jaar noemt de reden van dat jaar zelf. */}
@@ -264,7 +270,7 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
     </ul>
     <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={`${styles.index}${klein ? ` ${styles.klein}` : ""}`} role="img"
       aria-label={`Rendement en marge per jaar in procenten, omloop per 100 ${valuta ?? ""} kapitaal. ${jaren.map(j =>
-        `${j}: ${(["rendement", "marge", "omloop"] as const).map(m => `${LIJNEN[m].naam.toLowerCase()} ${getal(m, j) == null ? "ontbreekt" : waarde(m, getal(m, j)!)}`).join(", ")}`).join(". ")}.`}>
+        `${j}: ${(["rendement", "marge", "omloop"] as const).map(m => `${KORT[m].toLowerCase()} ${getal(m, j) == null ? "ontbreekt" : waarde(m, getal(m, j)!)}`).join(", ")}`).join(". ")}.`}>
       {vlakken.map(([van, tot], i) => <g key={van}>
         <rect x={x(van) - kolom / 2} width={(tot - van + 1) * kolom} y={0} height={hoogte} className={styles.ontbreekvlak}/>
         <text x={x(van) - kolom / 2 + 6} y={13} className={styles.ontbreektekst}>
@@ -281,7 +287,7 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
       <g className={styles.lijn_rendement}>{lijn("rendement", y)}{punten("rendement", y)}</g>
       {teksten(hoofdlabels, boven)}
       {!smal && eindlabels.map(({ m, w, ly }) => <text key={m} x={breed - rechts + 14} y={ly + 4}
-        className={styles.vet}>{LIJNEN[m].naam} {waarde(m, w)}</text>)}
+        className={styles.vet}>{KORT[m]} {waarde(m, w)}</text>)}
       {jaren.map(j => <text key={j} x={x(j)} y={jaarregel} textAnchor="middle"
         className={j === eindjaar ? styles.vet : undefined}>{klein && j !== eindjaar && j !== beginjaar ? String(j).slice(2) : j}</text>)}
       <text x={links} y={omloopkop} className={styles.vet}>Omloop <tspan className={styles.dun}>· {naam("omloop").toLowerCase()}{valuta && ` · ${valuta}`}</tspan></text>
@@ -293,7 +299,7 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
         className={styles.vet}>Omloop {waarde("omloop", getal("omloop", eindjaar)!)}</text>}
     </svg></AlleenScherm>
     {smal && <p className="muted">Nieuwste jaar {eindjaar}: {(["rendement", "marge", "omloop"] as const).map(m =>
-      `${LIJNEN[m].naam.toLowerCase()} ${getal(m, eindjaar) == null ? "ontbreekt" : waarde(m, getal(m, eindjaar)!)}`).join(" · ")}. {klein && "Rendement en marge in procenten. "}Gestippelde lijn bij de omloop: 100.</p>}
+      `${KORT[m].toLowerCase()} ${getal(m, eindjaar) == null ? "ontbreekt" : waarde(m, getal(m, eindjaar)!)}`).join(" · ")}. {klein && "Rendement en marge in procenten. "}Gestippelde lijn bij de omloop: 100.</p>}
     <p>Rendement = marge × omloop / 100.</p>
     {[...beperkingen].map(([regel, ms]) => <p key={regel}>{namen(ms)} · {regel}</p>)}
     {waarschuwingen.map(({ maat, van, tot, uitleg }) =>
