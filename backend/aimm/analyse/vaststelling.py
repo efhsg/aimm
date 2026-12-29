@@ -276,10 +276,6 @@ def _per_bedrag(**statussen):
     return lambda deel: {"status": bekend} if (bekend := {v: s for v, s in statussen.items() if deel.get(v) is not None}) else {}
 
 
-def _winst_op_dag(deel):
-    return _per_bedrag(waarde=BEREKEND if deel.get("berekend") else GERAPPORTEERD, in_koersvaluta=BEREKEND, koers_winst=BEREKEND)(deel)
-
-
 def _eigen_vermogen(deel):
     return {"status": uit_posten(2 if deel.get("minderheid") else 1)}
 
@@ -325,16 +321,6 @@ _PRIJS = (
     ("aantal/nagerekend/boekjaar", _gemiddeld_aantal),
     ("beurswaarde", _vast(BEREKEND)),
     ("", _beurswaarden),
-    ("verloop/perioden/*", _vast(BEREKEND, "verandering")),
-    ("verloop/perioden/*/dividend", _vast(BEREKEND, "verandering")),
-    ("verloop/perioden/*/winst/begin", _winst_op_dag),
-    ("verloop/perioden/*/winst/eind", _winst_op_dag),
-    ("verloop/perioden/*/winst/winst", _vast(BEREKEND, "waarde", "woorden")),
-    ("verloop/perioden/*/winst/winst_in_koersvaluta", _vast(BEREKEND)),
-    ("verloop/perioden/*/winst/koers_winst", _vast(BEREKEND)),
-    ("verloop/perioden/*/winst/factoren", _vast(BEREKEND, "koers")),
-    ("verloop/winst/vakken/*", _vast(GERAPPORTEERD, "gemeld")),
-    ("verloop/winst/strook/jaareinden/*", _vast(BEREKEND, "zelf", "ervoor")),
     ("twaalf_maanden", _schatting),
     ("twaalf_maanden/termen/*", _vast(GERAPPORTEERD)),
     ("twaalf_maanden/koers_winst", _schatting),

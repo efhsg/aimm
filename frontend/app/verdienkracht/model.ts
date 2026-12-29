@@ -25,7 +25,12 @@ export type Herkomst = {
   /** Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de gemelde posten die niet meetellen. */
   voorbehoud?: { tekst: string; posten: string[] }; onderdelen?: Feit[]; niet_gebruikt?: Feit[];
   formule?: string; /** `jaar`: de jaarrij van het pad, als dat niet dezelfde is. `teken`: 1 of -1 als de invoer optelt tot de uitkomst. */ invoer?: { naam: string; pad: string[]; jaar?: number; teken?: number }[];
+  /** De berekening uitgeschreven met haar bedragen, en wie een gegeven leverde. */
+  stappen?: string[]; bronnen?: Bron[];
+  /** Wat het verslag meldt, als dat bedrag niet telt. */ gemeld?: Punt;
 };
+/** Een bron: `naam` en `opgehaald_op` om op te zoeken, `regels` om te lezen. Tussen accenten graves staat een technische naam. */
+export type Bron = { naam: string; kop?: string; opgehaald_op?: string; regels: (string | { tekst: string; link?: string; linktekst?: string })[] };
 /** Een grens telt nooit als volledig bedrag: `minstens` of `hoogstens`, met de reden. */
 export type Grens = { soort: "minstens" | "hoogstens"; bedrag: string; reden: string };
 type Grenssoorten = Record<string, Grens["soort"]>;

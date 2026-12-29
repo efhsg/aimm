@@ -4,6 +4,8 @@ De technische reden per bedrag blijft in de herkomst. Elders verwijst een open m
 de open invoer; de melding zegt het één keer in beleggerstaal.
 """
 
+from .notatie import jarenreeks, opsomming
+
 
 def _gemiddeld_open(rij, maat):
     """Geen gemiddeld kapitaal: de begin- of eindbalans staat niet vast. De omloop kan een eigen basis hebben."""
@@ -60,22 +62,6 @@ def reden(rij, maat=None):
     return ". ".join(verwijzing(INVOER[veld][0]) for veld in open_invoer(rij, maat)) or None
 
 
-def _jaren(jaren):
-    """Opeenvolgende boekjaren als bereik: 2017–2019 en 2021."""
-    delen, reeks = [], sorted(jaren)
-    for jaar in reeks:
-        if delen and delen[-1][1] == jaar - 1:
-            delen[-1][1] = jaar
-        else:
-            delen.append([jaar, jaar])
-    teksten = [str(a) if a == b else f"{a}–{b}" for a, b in delen]
-    return _opsomming(teksten)
-
-
-def _opsomming(delen):
-    return delen[0] if len(delen) == 1 else ", ".join(delen[:-1]) + " en " + delen[-1]
-
-
 def _vast(rijen, veld, maten):
     """Wat in alle getroffen jaren wel vaststaat."""
     kandidaten = [
@@ -97,9 +83,9 @@ def meldingen(reeks):
             continue
         jaren = [r["jaar"] for r in rijen]
         maten = [m for m in alle if any(_open(r, veld, m) for r in rijen)]
-        tekst = (f"Voor {_jaren(jaren)} {enkel if len(jaren) == 1 else meer}. Daardoor ontbreken "
-                 f"{_opsomming([NAMEN[m] for m in maten])} voor {'dat jaar' if len(jaren) == 1 else 'die jaren'}.")
+        tekst = (f"Voor {jarenreeks(jaren)} {enkel if len(jaren) == 1 else meer}. Daardoor ontbreken "
+                 f"{opsomming([NAMEN[m] for m in maten])} voor {'dat jaar' if len(jaren) == 1 else 'die jaren'}.")
         if vast := _vast(rijen, veld, maten):
-            tekst += f" {_opsomming(vast).capitalize()} {'staat' if len(vast) == 1 else 'staan'} vast."
+            tekst += f" {opsomming(vast).capitalize()} {'staat' if len(vast) == 1 else 'staan'} vast."
         uitkomst.append({"invoer": veld, "jaren": jaren, "maten": maten, "tekst": tekst})
     return uitkomst

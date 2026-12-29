@@ -1,7 +1,8 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { uitBasis } from "../cijferpakket";
-import { KOERSBEGIN, koersperiode } from "../koersgrafiek";
+import { koersperiode } from "../koerscijfers";
+import { KOERSBEGIN } from "../koersgrafiek";
 import { Melding } from "../melding";
 import { Koersverloop, type Prijsuitkomst } from "../prijs";
 import paginastijl from "../verdienkracht.module.css";

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { uitBasis } from "../cijferpakket";
 import { Melding } from "../melding";
-import { koersperiode } from "../koersgrafiek";
+import { koersperiode } from "../koerscijfers";
 import { Mislukt } from "../prijs";
 import { Uitkomstnoot, overPeriode } from "../verdienkracht";
 import { Ophaalmelding, Verslagmelding } from "../verslagmelding";

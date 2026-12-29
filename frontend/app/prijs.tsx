@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { haal } from "./toegang";
 import { Boekbedragen, Boektegels, type Boekanalyse } from "./boekwaarde";
-import { Beginbron, Koersgrafiek, type Koerskeuze } from "./koersgrafiek";
+import { Koersgrafiek, type Koerskeuze } from "./koersgrafiek";
 import { Bespreek, Kaartvak, type Kaart } from "./dialoog/kaarten";
 import { Melding } from "./melding";
 import { Historiegrafiek, berekend, historiebanden, historiezin, oud, splitsstappen, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Spreiding,
@@ -153,10 +153,9 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fou
 }
 
 export function Koersverloop({ a, periode }: { a: NonNullable<Antwoord["analyse"]>; periode?: Koerskeuze }) {
-  return a.verloop.punten.length > 0
-    ? <Koersgrafiek periode={periode} verloop={a.verloop} begin={a.begin} valuta={a.koers.valuta!} bronvaluta={a.koers.bronvaluta!}
-        twaalf={"twaalf_maanden" in a && a.twaalf_maanden?.koers_winst?.waarde != null} vereist={"vereiste_groei" in a && !!a.vereiste_groei}
-        herkomst={<><Slotkoersbron a={a}/><Beginbron begin={a.begin} isin={a.notering.isin}/></>}/>
+  return a.verloop.perioden.alles
+    ? <Koersgrafiek periode={periode} verloop={a.verloop}
+        twaalf={"twaalf_maanden" in a && a.twaalf_maanden?.koers_winst?.waarde != null} vereist={"vereiste_groei" in a && !!a.vereiste_groei}/>
     : <Melding soort="info" kop="Geen koersgrafiek.">{a.koers.reden}</Melding>;
 }
 
@@ -227,8 +226,8 @@ function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
       : `Zonder splitsingshistorie blijven k${uitkomsten} open en kan de koerslijn korter zijn.`;
   }
   if (bron === "dividend") {
-    const reeks = a.verloop.dividend;
-    return reeks?.opgehaald_op ? reeks.reden ? `${reeks.reden} De verandering met dividend blijft open.` : `De verandering met dividend gebruikt de dividendreeks ${van(reeks.opgehaald_op)}.`
+    const reeks = a.verloop.dividend, opgehaald = reeks?.herkomst?.bronnen?.[0]?.opgehaald_op;
+    return opgehaald ? reeks.reden ? `${reeks.reden} De verandering met dividend blijft open.` : `De verandering met dividend gebruikt de dividendreeks ${van(opgehaald)}.`
       : "Zonder dividendreeks blijft de verandering met dividend open.";
   }
   if (bron === "eenheid") return a.eenheid.opgehaald_op

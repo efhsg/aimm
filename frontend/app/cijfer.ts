@@ -7,10 +7,10 @@ export type Periode = { jaar?: number; start?: string; eind?: string; jaren?: nu
 export type Uitkomstcijfer = {
   begrip: string; voluit?: string; periode: Periode; peildatum?: string; basis?: string;
   waarde?: string; eenheid?: string; per?: string; woorden?: string; grens?: string; reden?: string;
-  status?: string; geschat?: string; opbouw?: string | true; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string;
+  status?: string; geschat?: string; opbouw?: string | true; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string[];
 };
-/** Wat voor elk punt van een reeks geldt. `status` gaat over de reeks als geheel. */
-export type Reeks = { begrip: string; eenheid?: string; status?: string; formule?: string; voorbehoud?: string };
+/** Wat voor elk punt van een reeks geldt. `status` gaat over de reeks als geheel en `reden` zegt waarom zij geen punten heeft. */
+export type Reeks = { begrip: string; voluit?: string; eenheid?: string; per?: string; status?: string; formule?: string; reden?: string; voorbehoud?: string[]; herkomst?: Herkomst };
 /** Een punt van een reeks: het cijfer zonder wat de reeks deelt. */
 export type Punt = Omit<Uitkomstcijfer, "begrip">;
 

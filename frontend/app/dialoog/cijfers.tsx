@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { pakkettekst, uitBasis, type Basisinhoud } from "../cijferpakket";
+import { koerscijfers } from "../koerscijfers";
 import { Koersverloop, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
 import { Slotkoersbron } from "../prijstabel";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
@@ -48,18 +49,23 @@ export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspa
 export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[] };
 
 /** De kaarten waarvan elke lezer de cijfers uit de uitkomst haalt. De andere worden nog uit hun weergave gelezen. */
-const UIT_UITKOMST: Partial<Record<Kaart, (analyse: Uitkomst["analyse"], periode: number) => Cijfer[]>> = { herinvestering: herinvesteringscijfers };
+const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number }) => Cijfer[]>> = {
+  herinvestering: ({ analyse, periode }) => analyse ? herinvesteringscijfers(analyse, periode) : [],
+  koers: ({ a }) => a ? koerscijfers(a.verloop) : [],
+};
 
 /** Alle cijfers bij vastgelegde uitkomsten, per id, over alle perioden van de koersgrafiek. */
 export function vasteGegevens(inhoud: Basisinhoud, periode: number) {
   const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
-  const { cijfers: { volledig }, periode: jaren } = uitBasis(inhoud, periode);
+  const { cijfers: { volledig }, prijs, periode: jaren } = uitBasis(inhoud, periode);
+  const bron = { analyse: volledig && overPeriode(volledig, jaren), a: prijs.passend?.analyse, periode: jaren };
   const gegevens = new Map(vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) => {
     const delen = [leesHtml(renderToStaticMarkup(deel))];
     const lees = UIT_UITKOMST[kaart];
     if (!lees) return leesCijfers(delen, kaart).map(([cijfer, element]): [string, Gegeven] => [cijfer.id, { cijfer, kaart, element, uit: [] }]);
-    const plekken = new Map(vindCijfers(delen, kaart).map(p => [p.id, p.element]));
-    return (volledig ? lees(overPeriode(volledig, jaren), jaren) : []).map((cijfer): [string, Gegeven] =>
+    // Twee perioden met dezelfde dagen tonen hetzelfde cijfer; de eerste plek telt.
+    const plekken = new Map(vindCijfers(delen, kaart).toReversed().map(p => [p.id, p.element]));
+    return lees(bron).map((cijfer): [string, Gegeven] =>
       [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id)!, uit: [] }]);
   }));
   for (const gegeven of gegevens.values()) gegeven.uit = (JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
