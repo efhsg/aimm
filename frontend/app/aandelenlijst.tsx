@@ -8,9 +8,12 @@ import { KOLOMMEN, type Aandeel, type Kolom, type Overzicht } from "./overzicht"
 const aandelen = (n: number) => `${n} ${n === 1 ? "aandeel" : "aandelen"}`;
 type Veld = RefObject<HTMLInputElement | null>;
 
-/** Filtert bij elke toets. “/” zet de cursor hier. Enter en Escape werken in het veld, en ook zolang niets anders de focus heeft,
-    zoals na terugkeer met een zoekterm. */
-function Zoekveld({ o: { term, zetZoek, treffer, smal }, veld }: { o: Overzicht; veld: Veld }) {
+/** De rij of het vlak van een aandeel, waar de pagina heen schuift. */
+const rijId = (a: Aandeel) => `aandeel-${a.id}`;
+
+/** Filtert bij elke toets. “/” zet de cursor hier. Enter, Escape en de pijltjes omhoog en omlaag werken in het veld, en ook zolang
+    niets anders de focus heeft, zoals na terugkeer met een zoekterm. */
+function Zoekveld({ o: { term, zetZoek, treffer, verplaats, wis, smal }, veld }: { o: Overzicht; veld: Veld }) {
   const router = useRouter();
   const hint = useId();
   const toetshint = treffer ? "Enter" : !term && "/";
@@ -24,16 +27,19 @@ function Zoekveld({ o: { term, zetZoek, treffer, smal }, veld }: { o: Overzicht;
         veld.current?.focus();
         veld.current?.select();
       } else if (target !== veld.current && target !== document.body) return;
-      else if (key === "Escape" && term) zetZoek({ term: "" });
+      else if (key === "Escape" && (term || treffer)) wis();
       else if (key === "Enter" && treffer) router.push(adres("verdienkracht", treffer.id));
-      else return;
+      // Zonder markering schuift een pijltje buiten het veld de pagina. Met Shift selecteert het tekst.
+      else if ((key === "ArrowDown" || key === "ArrowUp") && !event.shiftKey && (treffer || target === veld.current)) {
+        verplaats(key === "ArrowDown" ? 1 : -1);
+      } else return;
       event.preventDefault();
     };
     document.addEventListener("keydown", toets);
     return () => document.removeEventListener("keydown", toets);
   });
   return <div className={styles.zoeken}>
-    <input ref={veld} type="search" value={term} onChange={event => zetZoek({ term: event.target.value })} autoComplete="off"
+    <input ref={veld} type="search" className={treffer && styles.metEnter} value={term} onChange={event => zetZoek({ term: event.target.value })} autoComplete="off"
       aria-label="Zoek op naam of ticker" aria-keyshortcuts="/" aria-describedby={hint} placeholder="Zoek op naam of ticker"/>
     {!smal && toetshint && <kbd aria-hidden="true">{toetshint}</kbd>}
     <span id={hint} role="status" className="visually-hidden">{treffer && `Enter opent ${treffer.naam}.`}</span>
@@ -121,7 +127,7 @@ function Blokken({ o, standen, mislukt, menu }: Inhoud) {
   const lijst = o.weergave === "lijst";
   return <div className={lijst ? styles.onderelkaar : styles.blokken}>{o.blokken.map(({ kop, rijen }) => <section key={kop ?? ""} className={styles.blok}>
     {kop && <div className={styles.kop}><h2>{kop}</h2>{!lijst && <span>Gem. rendement</span>}</div>}
-    <ul>{rijen.map(a => <li key={a.id} className={a === o.treffer ? styles.treffer : undefined}>
+    <ul>{rijen.map(a => <li key={a.id} id={rijId(a)} className={a === o.treffer ? styles.treffer : undefined}>
       <div className={styles.vlak}><Aandeelvlak aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} lijst={lijst}/></div>
       {menu(a)}
     </li>)}</ul>
@@ -146,7 +152,7 @@ function Tabel({ o, standen, mislukt, menu }: Inhoud) {
     </tr></thead>
     {o.blokken.map(({ kop, rijen }) => <tbody key={kop ?? ""}>
       {kop && <tr className={styles.tussenkop}><th scope="rowgroup" colSpan={8}>{kop}</th></tr>}
-      {rijen.map(a => <Aandeelrij key={a.id} aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} treffer={a === o.treffer}>{menu(a)}</Aandeelrij>)}
+      {rijen.map(a => <Aandeelrij key={a.id} rijId={rijId(a)} aandeel={a} stand={standVan(standen, a)} mislukt={mislukt} treffer={a === o.treffer}>{menu(a)}</Aandeelrij>)}
     </tbody>)}
   </table></div>;
 }
@@ -154,6 +160,18 @@ function Tabel({ o, standen, mislukt, menu }: Inhoud) {
 /** De aandelen in de gekozen weergave en volgorde. */
 export function Aandelenlijst({ veld, voegToe, ...inhoud }: Inhoud & { veld: Veld; voegToe: (tekst: string) => void }) {
   const { o } = inhoud;
+  const { treffer, plek } = o, id = treffer && rijId(treffer);
+  // Elke markering komt in beeld zodra zij verschijnt of verplaatst, ook na terugkeer. Zelf wegschuiven mag.
+  useEffect(() => {
+    if (id) document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [id, plek]);
+  // Met een term is er na terugkeer weer een markering. De browser zou daarna de oude schuifstand terugzetten, met de markering buiten beeld.
+  const zelf = !!o.term && !!id;
+  useEffect(() => {
+    if (!zelf) return;
+    history.scrollRestoration = "manual";
+    return () => { history.scrollRestoration = "auto"; };
+  }, [zelf]);
   if (!o.aantal) return <GeenTreffer o={o} veld={veld} voegToe={voegToe}/>;
   return o.tabel ? <Tabel {...inhoud}/> : <Blokken {...inhoud}/>;
 }

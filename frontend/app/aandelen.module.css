@@ -78,7 +78,7 @@
     padding-right: 40px;
   }
 
-  .bovenrand .zoeken input:not(:placeholder-shown) {
+  .bovenrand .zoeken input:is(.metEnter, :not(:placeholder-shown)) {
     padding-right: 64px;
   }
 }
