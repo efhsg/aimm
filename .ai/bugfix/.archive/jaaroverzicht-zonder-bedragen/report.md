@@ -24,7 +24,7 @@ Er is geen bedrag fout. De tekst staat niet op de kaart, niet in het cijferpakke
 
 ## Oorzaak
 
-[`kasPerWinst`](../../../frontend/app/verdienkracht/kerncijfers.tsx) maakt één tekst per jaar, `perJaarTekst`, die
+[`kasPerWinst`](../../../../frontend/app/verdienkracht/kerncijfers.tsx) maakt één tekst per jaar, `perJaarTekst`, die
 het kleine verloop in de tegel beschrijft. De tegel tekent dat verloop alleen als er punten zijn. De toelichting
 neemt de tekst altijd over, ook als geen enkel jaar een bedrag heeft. Zij beschrijft dan een beeld dat er niet is.
 
@@ -68,7 +68,7 @@ dialoog, bij het cijfer onder *Gebruikte cijfers* of in de lijst met alle vastge
 **Oorzaak.** `kasPerWinst` maakte de jaarzin ook als geen enkel jaar een punt heeft. De tegel tekent dan geen
 verloop, maar de toelichting nam de zin toch over.
 
-**Herstel.** In [kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx) blijft `perJaarTekst` leeg als
+**Herstel.** In [kerncijfers.tsx](../../../../frontend/app/verdienkracht/kerncijfers.tsx) blijft `perJaarTekst` leeg als
 geen enkel jaar een bedrag heeft. De beslissing staat op één plek, waar de zin ontstaat. De toelichting voegt alleen
 de zinnen samen die er zijn. Analyse, valuta en de inhoud van de tegel zijn niet gewijzigd.
 
@@ -100,3 +100,53 @@ Tryg heeft geen bruikbare cijfers, dus zijn 62 pakketten vergeleken.
 **Grenzen.** De toelichting is gelezen uit het antwoord waaruit de dialoog haar toont, niet uit een echt gesprek met
 een model. De proefgegevens bevatten geen prijs. Er is geen blijvende test toegevoegd: de fout raakt geen bedrag en
 is op het scherm te zien.
+
+<!-- promptmanager-loop-run-trace run=903 -->
+### Runspoor AIMM #308
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #308 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #308
+- Keten: `Bugfix`
+- Branch: `delivery/run-903-jaaroverzicht-zonder-bedragen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `2880be9b4d25`, spec `87d76e8f65e7`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-29 21:07:51 na een positieve acceptatieproef (item #15546).
+- Releasecommit: `ae1a8d2c65df`
+- Mergecommit: `eb0d10d43811`
+- Gedeployde commit: `eb0d10d43811`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2880be9b4d25`, spec `87d76e8f65e7`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2880be9b4d25`, spec `87d76e8f65e7`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `2880be9b4d25`, spec `87d76e8f65e7`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `ef007a4cfb49` samengevoegd na de acceptatie: merge `52e43ef9877e`
+- Controles op het samengevoegde resultaat (item #15563): uitkomst green; deze controles gaven de geaccepteerde release vrij
+- Hoofdbranch `d3a8eba8d1e0` samengevoegd na de acceptatie: merge `ae1a8d2c65df`
+- Controles op het samengevoegde resultaat (item #15565): overgenomen van item #15563, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `2880be9b4d25`, spec `87d76e8f65e7`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15537): controles green in 350 s, review in 102 s
+
+#### Acceptatieproeven
+
+- Versie `33115fefc4df`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
