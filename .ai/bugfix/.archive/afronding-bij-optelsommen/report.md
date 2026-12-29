@@ -8,7 +8,7 @@ uit dan de som die ernaast staat. De opgeslagen bedragen sluiten wel; de tabelle
 bedragen* tonen ze volledig.
 
 Twee kaarten melden het verschil al, elk met eigen code: de rendementskaart en, sinds AIMM #282, de
-[winststroom](../.archive/winststroom-afronding-en-nulpost/report.md). Dat zijn herstellingen per
+[winststroom](../winststroom-afronding-en-nulpost/report.md). Dat zijn herstellingen per
 kaart. De oorzaak zit op één plek: elke kaart rondt zelf af en telt zelf op.
 
 **Gemeten op 28 december 2026** in de live app, op de twaalf aandelen, met dezelfde afronding als
@@ -41,11 +41,11 @@ scherm; Disney en Alphabet komen in die telling op 99 en zijn niet op het scherm
 afgeronde getallen samen met hun som of verschil, naast de twee die het al melden. Negentien staan op
 **Verdienkracht**, vijf op **Prijs** en acht in de waardering. Geen daarvan meldt een
 afrondingsverschil. De functie `afrondingsverschil` in
-[notatie.ts](../../../frontend/app/verdienkracht/notatie.ts) rekent alleen in tienden en past dus
+[notatie.ts](../../../../frontend/app/verdienkracht/notatie.ts) rekent alleen in tienden en past dus
 niet bij getallen met twee of meer decimalen.
 
 Een tweede oorzaak is mogelijk bij de kasbrug. De bronstaat mag daar zelf binnen de afrondmarge van
-het verslag afwijken ([kasbrug.py](../../../backend/aimm/normalisatie/ondernemingen/kasbrug.py)).
+het verslag afwijken ([kasbrug.py](../../../../backend/aimm/normalisatie/ondernemingen/kasbrug.py)).
 Dan sluiten ook de onafgeronde bedragen niet precies. Dat is geen afronding van AIMM en is niet
 gemeten.
 
@@ -55,7 +55,7 @@ Eén regel en één gedeelde oplossing, in plaats van een herstel per kaart.
 
 - **De regel.** Staan apart afgeronde getallen samen met hun som of verschil in één beeld, lijst of
   zin, en tellen de getoonde getallen niet op tot het getoonde totaal, dan zegt de kaart dat en
-  noemt zij het verschil. De regel staat één keer in [design.md](../../../docs/ontwerp/design.md),
+  noemt zij het verschil. De regel staat één keer in [design.md](../../../../docs/ontwerp/design.md),
   bij *Afronding*, en niet meer per vorm.
 - **Eén plek die het bepaalt.** Eén gedeelde functie vergelijkt de getoonde getallen met het
   getoonde totaal, in de precisie waarin zij op het scherm staan. Zij werkt voor bedragen,
@@ -112,11 +112,11 @@ gedeelde functie moeten het doen. Dat is een bekende grens.
 **Oorzaak.** Elke kaart rondde zelf af en telde zelf op, of telde niet. Alleen de rendementskaart en de
 winststroom vergeleken de getoonde getallen met hun som, elk met een eigen zin.
 
-**Herstel.** [optelsom.tsx](../../../frontend/app/verdienkracht/optelsom.tsx) is de enige plek die
+**Herstel.** [optelsom.tsx](../../../../frontend/app/verdienkracht/optelsom.tsx) is de enige plek die
 vergelijkt en de zin schrijft. Een kaart geeft haar sommen onafgerond op; de functie rondt af zoals het
 scherm en meldt één keer het grootste verschil per eenheid. Sluiten de onafgeronde getallen zelf niet,
 dan heet het een verschil in de bron. `afrondingsverschil` en beide eigen zinnen zijn weg. De regel
-staat één keer in [design.md](../../../docs/ontwerp/design.md), bij *Afronding*. Scherm en tekstvorm
+staat één keer in [design.md](../../../../docs/ontwerp/design.md), bij *Afronding*. Scherm en tekstvorm
 gebruiken dezelfde componenten, dus het cijferpakket volgt vanzelf. Geen bedrag is gewijzigd.
 
 **Telling.** Op 29 december 2026, op de opgeslagen uitkomsten van de twaalf aandelen in de live app, over
@@ -210,9 +210,66 @@ cijferpakket.
 ### Samenvoegen met `main` (77293ce)
 
 `main` bracht het herstel van het kasrendement zonder schattingsteken. Het enige conflict stond in de meldingen van de tegel
-*Uitkeringsrendement* in [uitkering.tsx](../../../frontend/app/uitkering.tsx). Beide kanten zijn behouden: de reden bij `≈` staat er
+*Uitkeringsrendement* in [uitkering.tsx](../../../../frontend/app/uitkering.tsx). Beide kanten zijn behouden: de reden bij `≈` staat er
 alleen als het rendement een waarde heeft, zoals op `main`, en daarna volgt de melding van dit herstel.
 
 De typecontrole is groen. De samengevoegde tegel is weergegeven met vier bedachte gevallen: geschat en niet sluitend geeft beide
 meldingen, alleen geschat of alleen niet sluitend geeft die ene, en een open rendement geeft geen van beide. De tellingen hierboven zijn
 na de merge niet opnieuw gedaan, en de backendtests zijn in deze stap niet gedraaid.
+
+<!-- promptmanager-loop-run-trace run=881 -->
+### Runspoor AIMM #286
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #286 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #286
+- Keten: `Bugfix`
+- Branch: `delivery/run-881-afronding-bij-optelsommen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `476279260921`, spec `1996ca0b28dc`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-29 01:09:59 na een positieve acceptatieproef (item #15058).
+- Releasecommit: `4f5754a9b5a7`
+- Mergecommit: `4ae2b98d47e9`
+- Gedeployde commit: `4ae2b98d47e9`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `476279260921`, spec `1996ca0b28dc`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `476279260921`, spec `1996ca0b28dc`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `476279260921`, spec `1996ca0b28dc`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `dd7a550da112` samengevoegd vóór de review: merge `ca1cbffe459e`
+- Controles op het samengevoegde resultaat (item #15035): uitkomst green
+- Conflict met hoofdbranch `77293ce1112a` vóór de review in `frontend/app/uitkering.tsx`
+- Hoofdbranch `4432e0172902` samengevoegd vóór de review: merge `eb6be6e30b9a`
+- Controles op het samengevoegde resultaat (item #15053): uitkomst green
+- Hoofdbranch `87bb0d885b39` samengevoegd na de acceptatie: merge `4f5754a9b5a7`
+- Controles op het samengevoegde resultaat (item #15062): overgenomen van item #15053, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `acfc88d88d92`, spec `1996ca0b28dc`, bevindingen: 2
+  - hoog: Met de opgeslagen cijfers van ASML 2025 en Genuine Parts 2025 bevestigde ik dat alleen de schermweergave de afrondingsmelding geeft, waardoor de specialist in de tekstvorm en het cijferpakket de verklaring voor het verschil van respectievelijk 1 miljoen EUR en 0,1 miljoen USD mist.
+  - middel: Het cijferpakket toont de afgeronde posten van alle jaren maar de vergelijking met hun saldo en subtotalen gebeurt alleen voor het nieuwste jaar, waardoor onder meer het verschil van 1 miljoen EUR bij ASML 2023 buiten de berekening blijft, al dekt een andere som in de onderzochte gegevens hetzelfde…
+  - Tegelijk met de controles (item #15035): controles green in 479 s, review in 121 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `476279260921`, spec `1996ca0b28dc`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15053): controles green in 231 s, review in 69 s
+
+#### Acceptatieproeven
+
+- Versie `eb6be6e30b9a`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
