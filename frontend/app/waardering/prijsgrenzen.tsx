@@ -1,5 +1,6 @@
 import { Bewaarknop, berekeningstand } from ".";
 import { dag, groot, klein, opsomming, perAandeel, punt } from "../verdienkracht/notatie";
+import { Soort } from "./bewaard";
 import type { Waarderingsstand } from "./gegevens";
 import { Keuzeformulier } from "./keuzes";
 import { PADEN, PADNAMEN, VERKOOP, naarVeld, peilUit, type Basis, type Grens, type Invoer, type Persoonlijk, type Prijsgrenzen, type Reden, type Sleutel, type Uitkomst, type Weging, type Zone } from "./model";
@@ -20,7 +21,7 @@ export function Prijsgrenzenkaart({ w }: { w: Waarderingsstand }) {
   return <div className="card" id="prijsgrenzen">
     <div className="card-h"><h2>Welk rendement geeft deze koers mij?</h2><div className={styles.knoppen}><Bewaarknop w={w}/></div></div>
     <div className={`card-b ${styles.kaart}`}>
-      <p><strong>Jouw koop- en houdgrens</strong> · {i.soort === "rekenproef" ? <mark>Rekenproef met aannames, geen verwachting over dit aandeel</mark> : "eigen verwachting"}
+      <p><strong>Jouw koop- en houdgrens</strong> · <Soort soort={i.soort} rekenproef="Rekenproef met aannames, geen verwachting over dit aandeel"/>
         <br/><span role="status" className="muted">{berekeningstand(w)} · hoort bij <a href="#waardering">de vier paden hierboven</a> en verandert de economische waarde niet</span></p>
       <div className={w.bijgewerkt ? undefined : styles.oud} aria-busy={w.rekent}>
         <Antwoord {...deel}/>

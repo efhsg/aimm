@@ -4,7 +4,7 @@
 
 ## De drie plekken
 
-**1. De tabel `opvragen` in de applicatie.** [app.py](../../../backend/aimm/app.py) maakt de tabel aan, voegt
+**1. De tabel `opvragen` in de applicatie.** [app.py](../../../../backend/aimm/app.py) maakt de tabel aan, voegt
 kolommen toe en leest en schrijft haar zelf, op 13 regels:
 
 | Wat de applicatie doet | Waar |
@@ -18,7 +18,7 @@ kolommen toe en leest en schrijft haar zelf, op 13 regels:
 
 De live app heeft 12 standen, geen enkele met een fout.
 
-**2. `Waarderingen.lijst` in Opslag.** [opslag.py](../../../backend/aimm/opslag.py) leest voor de lijst zes
+**2. `Waarderingen.lijst` in Opslag.** [opslag.py](../../../../backend/aimm/opslag.py) leest voor de lijst zes
 velden met een pad in SQL: `naam`, `soort`, `start.koers` en `start.koersdatum` uit de invoer, `koersvaluta` uit de
 grondslag en `persoonlijk.horizon` uit de uitkomst of anders de invoer. Hernoemt Analyse een van die velden, dan
 toont de lijst een leeg vak zonder fout. De live app heeft nu geen bewaarde berekeningen en geen besluiten.
@@ -31,8 +31,8 @@ hogere versie de rij al opnieuw laat berekenen. Dat is hier niet nagemeten; de b
 
 ## Wat de architectuurcontrole nu ziet
 
-[controle.py](../../../scripts/architectuur/controle.py) leest met `ast` wie SQL uitvoert en of Opslag in SQL een
-veld uit een uitkomst leest. [regels.toml](../../../scripts/architectuur/regels.toml) staat twee uitzonderingen toe:
+[controle.py](../../../../scripts/architectuur/controle.py) leest met `ast` wie SQL uitvoert en of Opslag in SQL een
+veld uit een uitkomst leest. [regels.toml](../../../../scripts/architectuur/regels.toml) staat twee uitzonderingen toe:
 
 ```toml
 eigen_tabellen = { "aimm.app" = ["opvragen"] }

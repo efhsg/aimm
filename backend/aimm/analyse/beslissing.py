@@ -6,6 +6,8 @@ Verdienkracht, ook als die open is. AIMM vergelijkt alleen het cijfer met de gre
 
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 
+from .prijsgrenzen import van_berekening
+
 KEUZES = ("kopen", "houden", "verkopen", "afwachten")
 RICHTINGEN = ("minstens", "hoogstens")
 # In volgorde van aandacht: bij twee toetsen geldt de eerste die voorkomt.
@@ -47,10 +49,17 @@ def beoordeel(besluit, verloop, nieuwste=None):
             "laatste": laatste, "bijgewerkt_met": (verloop or besluit)["opgehaald_op"], "achter": _loopt_achter(besluit, verloop, nieuwste)}
 
 
-def tegenover_model(keuze, uitkomst):
-    """De modelzone van een gekoppelde berekening, en of het eigen besluit daarvan afwijkt. Zonder handelingslabel valt er niets af te wijken."""
-    zone = (uitkomst.get("persoonlijk") or {}).get("zone")
-    return {"zone": zone, "wijkt_af": zone in ("KOPEN", "HOUDEN", "VERKOPEN") and zone != keuze.upper()}
+def tegenover_model(keuze, basis, invoer, uitkomst):
+    """(de modelzone van een gekoppelde berekening en of het eigen besluit daarvan afwijkt, per niet te lezen gegeven de fout). Zonder
+    handelingslabel valt er niets af te wijken. De bewaarde uitkomst volstaat; alleen een berekening van vóór de prijsgrenzen heeft daarvoor ook
+    haar invoer en `basis`, de letterlijke tekst van de grondslag, nodig. Is de zone niet te lezen, dan blijft ook de afwijking open (None)."""
+    try:
+        grenzen = van_berekening(basis, invoer, uitkomst)
+        # Past de horizon niet binnen de prognose, dan heeft de uitkomst geen horizon en geen zone.
+        zone = grenzen["zone"] if {"zone", "horizon"} & grenzen.keys() else None
+    except Exception as fout:  # noqa: BLE001 - elk gebrek geldt hier hetzelfde
+        return {"zone": None, "wijkt_af": None}, {"modelzone": fout}
+    return {"zone": zone, "wijkt_af": zone in ("KOPEN", "HOUDEN", "VERKOPEN") and zone != keuze.upper()}, {}
 
 
 def _laatste(besluit, verloop):

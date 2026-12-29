@@ -15,11 +15,11 @@ import psycopg
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .brondata import Bronbestand
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, geldig_isin
-from .opslag import Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Ontbreekt, Prijzen, Renten, Waarderingen, broncache as _broncache, vul_kernen
+from .opslag import (Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
+                     bereikbaar, broncache as _broncache, vul_kernen)
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
 from .toegang import beveilig
@@ -41,24 +41,13 @@ async def levensduur(app: FastAPI):
         Gesprekken(db).initialiseer()
         Waarderingen(db).initialiseer()
         Beslissingen(db).initialiseer()
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS opvragen (
-                aandeel bigint, code text, bezig boolean NOT NULL, fout text,
-                klikken uuid[] NOT NULL DEFAULT '{}',
-                begonnen_op timestamptz,
-                PRIMARY KEY (aandeel, code)
-            )
-        """)
-        db.execute("ALTER TABLE opvragen ADD COLUMN IF NOT EXISTS begonnen_op timestamptz")
-        db.execute("ALTER TABLE opvragen ADD COLUMN IF NOT EXISTS verslagbericht text")
+        Ophaalacties(db).initialiseer()
         # De enige API-worker is vervangen. Zijn onafgeronde taken bestaan niet meer.
-        db.execute("""
-            UPDATE opvragen SET bezig = false,
-                fout = 'Ophalen onderbroken. Kies Opnieuw ophalen om het nogmaals te proberen.'
-            WHERE bezig
-        """)
-        for tabel, plek, fout in vul_kernen(db, _KERNEN):
-            print(f"{tabel} {plek}: geen kern voor Mijn aandelen: {fout!r}", flush=True)
+        Ophaalacties(db).onderbreek("Ophalen onderbroken. Kies Opnieuw ophalen om het nogmaals te proberen.")
+        # Elke schrijfactie geeft de kern zelf mee; dit herstelt wat een eerdere versie of een teruggezette back-up achterliet.
+        for wat, fout in vul_kernen(db, reeks=normalisatie.kern, uitkomst=lambda naam, uitkomst: ANALYSES[naam].kern(uitkomst),
+                                    gegevens=analyse.gegevenskern, prijs=analyse.prijskern, bron=normalisatie.bronkern):
+            print(f"{wat}: geen kern voor Mijn aandelen: {fout!r}", flush=True)
         opslag = Jaarcijfers(db)
         for aandeel in Aandelen(db).lijst():
             sleutel = opslag.onderneming(aandeel["id"])
@@ -77,7 +66,7 @@ beveilig(app)
 @app.get("/api/gezond")
 def gezond() -> dict[str, str]:
     with verbinding() as database:
-        database.execute("SELECT 1")
+        bereikbaar(database)
     return {"status": "in orde"}
 
 
@@ -118,21 +107,21 @@ def met_indeling(db, *aandelen):
     Zonder sector zegt `stand` waarom: `nieuw` (nog niet opgevraagd), `bezig`, `mislukt` of `onbekend`, met de reden."""
     nu, onleesbaar, registerfout = werk_indelingen_bij(db)
     leveringen, uit = Jaarcijfers(db).indelingen(nu), []
-    opvragen = {(id, code): rest for id, code, *rest in db.execute("SELECT aandeel, code, bezig, fout, begonnen_op FROM opvragen")}
+    ophaalstanden = Ophaalacties(db).standen()
     for a in aandelen:
         van = leveringen.get(a["id"], ())
         keuze = normalisatie.kies_indeling(van) or {"id": None, "bevestigd": False, "sector": None, "industrie": None, "reden": None}
         opgehaald_op = keuze["opgehaald_op"] if keuze["bevestigd"] else None
-        bezig, fout, begonnen_op = opvragen.get((a["id"], a["code"]), (False, None, None))
+        opvraag = ophaalstanden.get((a["id"], a["code"]), Ophaalstand())
         stand, reden = "bekend", None
         if not keuze["sector"]:
             # Een bevestigd of nu onleesbaar bestand van na het begin van de opvraag zegt meer over de sector dan haar latere fout.
             leesfout = None if keuze["bevestigd"] else onleesbaar.get(keuze["id"])
             moment = keuze["opgehaald_op"] if keuze["bevestigd"] or leesfout else None
-            if bezig:
+            if opvraag.bezig:
                 stand = "bezig"
-            elif fout and not (moment and begonnen_op and moment >= begonnen_op):
-                stand, reden = "mislukt", fout
+            elif opvraag.fout and not (moment and opvraag.begonnen_op and moment >= opvraag.begonnen_op):
+                stand, reden = "mislukt", opvraag.fout
             elif van or registerfout:
                 stand, reden = "onbekend", leesfout or keuze["reden"] or registerfout
             else:
@@ -263,7 +252,7 @@ def verwijderen(id: int) -> None:
     with verbinding() as db:
         if not Aandelen(db).verwijder(id):
             raise HTTPException(404, "Aandeel niet gevonden.")
-        db.execute("DELETE FROM opvragen WHERE aandeel = %s", (id,))
+        Ophaalacties(db).vergeet(id)
 
 
 # Vandaag en de ophaaldatum gelden in Nederlandse tijd; het scherm toont dezelfde (ophaaldatum in notatie.ts).
@@ -271,11 +260,6 @@ TIJDZONE = ZoneInfo("Europe/Amsterdam")
 
 # Elke analyse rekent met één opgeslagen reeks en bewaart haar eigen uitkomst.
 ANALYSES = {"verdienkracht": analyse}
-
-# Per tabel van Opslag wie bij de start de kern van een bewaarde rij bepaalt; elke schrijfactie geeft haar zelf mee.
-_KERNEN = {"leveringen": lambda rij: normalisatie.kern(rij["reeks"]), "uitkomsten": lambda rij: ANALYSES[rij["naam"]].kern(rij["uitkomst"]),
-           "prijsgegevens": lambda rij: analyse.gegevenskern(rij["gegevens"]), "prijzen": lambda rij: analyse.prijskern(rij["uitkomst"]),
-           "prijsbronnen": lambda rij: normalisatie.bronkern(rij["bron"], Bronbestand(rij["opgehaald_op"], rij["inhoud"]))}
 
 
 def _openstaand(opslag, sleutel, onleesbaar=(), kern=False):
@@ -432,25 +416,22 @@ def controleer_notering(db, id, code):
     return lees_notering(db, id, code)["isin"]
 
 
-def opvraagstatus(bezig, fout, seconden=None):
-    if bezig:
+def opvraagstatus(stand):
+    if stand.bezig:
         # Verstreken tijd in plaats van een starttijd: de klok van de browser kan afwijken.
-        return {"status": "bezig", "seconden": seconden}
-    if fout:
-        return {"status": "mislukt", "fout": fout}
+        return {"status": "bezig", "seconden": stand.seconden}
+    if stand.fout:
+        return {"status": "mislukt", "fout": stand.fout}
     return {"status": "gereed"}
 
 
 @app.get("/api/v1/aandelen/{id}/verdienkracht/status")
 def status_verdienkracht(id: int, code: str):
     with verbinding() as db:
-        opvraag = db.execute("""
-            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float
-            FROM opvragen WHERE aandeel = %s AND code = %s
-        """, (id, code)).fetchone()
+        opvraag = Ophaalacties(db).lees(id, code)
     if not opvraag:
         raise HTTPException(409, "De opvraag is niet meer beschikbaar.")
-    return opvraagstatus(*opvraag)
+    return opvraagstatus(opvraag)
 
 
 @app.get("/api/v1/aandelen/{id}/verdienkracht")
@@ -463,8 +444,8 @@ def lees_verdienkracht(id: int, code: str):
 
 
 def _opgeslagen_verdienkracht(db, id, code):
-    opslag, *stand = _opgeslagen_opvraag(db, id, code)
-    return _verdienkracht(opslag, code, *stand)
+    opslag, *rest = _opgeslagen_opvraag(db, id, code)
+    return _verdienkracht(opslag, code, *rest)
 
 
 def _opgeslagen_opvraag(db, id, code, kern=False):
@@ -479,20 +460,22 @@ def _opgeslagen_opvraag(db, id, code, kern=False):
                 opslag.levering(levering)
             except Bronfout as fout:
                 onleesbaar[levering] = fout
-    opvraag = db.execute("""
-        SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, begonnen_op, verslagbericht FROM opvragen WHERE aandeel = %s AND code = %s
-    """, (id, code)).fetchone() or (False, None, None, None, None)
-    return opslag, reeksen, actueel, onleesbaar, *opvraag
+    return opslag, reeksen, actueel, onleesbaar, Ophaalacties(db).lees(id, code) or Ophaalstand()
 
 
-def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op, verslagbericht):
+def _met_melding(opslag, reeksen, actueel, onleesbaar, stand):
+    """De stand met als fout wat er nu mis is met de getoonde jaarcijfers of hun verversing (`melding`)."""
+    return stand if stand.bezig else stand._replace(fout=melding(opslag, reeksen, actueel, stand.fout, stand.begonnen_op, onleesbaar))
+
+
+def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, stand):
     """De opgeslagen uitkomst voor het scherm, met de stand van de opvraag en wat er aan de cijfers mankeert."""
     uitkomst, naast = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht") if actueel else None), None
-    if not bezig:
-        fout = melding(opslag, reeksen, actueel, fout, begonnen_op, onleesbaar)
-        naast = None if fout else opmerking(opslag, actueel, onleesbaar)
-    return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "kenmerk": analyse.jaarcijferkenmerk(uitkomst), "fout": fout, "opmerking": naast,
-            "verslagbericht": None if bezig else verslagbericht, **opvraagstatus(bezig, fout, seconden)}
+    stand = _met_melding(opslag, reeksen, actueel, onleesbaar, stand)
+    if not (stand.bezig or stand.fout):
+        naast = opmerking(opslag, actueel, onleesbaar)
+    return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "kenmerk": analyse.jaarcijferkenmerk(uitkomst), "fout": stand.fout, "opmerking": naast,
+            "verslagbericht": None if stand.bezig else stand.verslagbericht, **opvraagstatus(stand)}
 
 
 @app.post("/api/v1/aandelen/{id}/verdienkracht")
@@ -507,29 +490,20 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
             analyse = opslag.uitkomst(actueel, "verdienkracht")
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
-        opvraag = db.execute("""
-            SELECT bezig, fout, extract(epoch FROM now() - begonnen_op)::float, %s::uuid = ANY(klikken), begonnen_op, verslagbericht
-            FROM opvragen WHERE aandeel = %s AND code = %s
-        """, (klik, id, code)).fetchone()
-        bezig, fout, seconden, bekend, begonnen_op, bericht = opvraag or (False, None, None, False, None, None)
-        nieuw = ververs and not bekend
+        ophaalacties = Ophaalacties(db)
+        opvraag = ophaalacties.lees(id, code)
+        stand = opvraag or Ophaalstand()
+        nieuw = ververs and klik not in stand.klikken
         # Een levering die nu niet te lezen is, is er wel: openen vraagt haar niet opnieuw op.
-        starten = not bezig and (nieuw or (bron and opvraag is None and analyse is None and not onleesbaar))
+        starten = not stand.bezig and (nieuw or (bron and opvraag is None and analyse is None and not onleesbaar))
         if starten:
             eerdere = ververs and opslag.actuele_levering(opslag.onderneming(id)) is not None
-            db.execute("""
-                INSERT INTO opvragen (aandeel, code, bezig, begonnen_op) VALUES (%s, %s, true, now())
-                ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL, verslagbericht = NULL, begonnen_op = now()
-            """, (id, code))
-            bezig, fout, seconden = True, None, 0
+            ophaalacties.begin(id, code)
+            stand = Ophaalstand(bezig=True, seconden=0)
         # Ook een klik die aansluit bij een lopende taak kan opnieuw binnenkomen.
         if nieuw and klik is not None:
-            db.execute("""
-                UPDATE opvragen SET klikken = array_append(klikken, %s)
-                WHERE aandeel = %s AND code = %s
-            """, (klik, id, code))
-        antwoord = (opvraagstatus(bezig, fout, seconden) if ververs
-                    else _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op, bericht))
+            ophaalacties.voeg_klik_toe(id, code, klik)
+        antwoord = opvraagstatus(stand) if ververs else _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, stand)
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
@@ -843,7 +817,7 @@ class Persoonlijk(Invoerdeel):
 
 class Waarderingsinvoer(Invoerdeel):
     naam: Annotated[str, Field(max_length=100)]
-    soort: Literal["rekenproef", "eigen"]
+    soort: Literal[*analyse.SOORTEN]
     jaren: int = Field(ge=1, le=15)
     aanspraken: Literal["geen", "wel"] | None
     vergelijkingsgroep: Tekst
@@ -880,13 +854,7 @@ class Waardering(BaseModel):
         if (basis.get("notering") or {}).get("code") != aandeel["code"] or basis["notering"]["isin"] != aandeel["isin"]:
             raise HTTPException(409, "Deze grondslag hoort niet bij deze notering. Er is niets bewaard.")
         invoer = self.invoer.model_dump(mode="json")
-        return self.basis.tekst, invoer, _met_keuzes(invoer, basis, analyse.waardeer(invoer, basis))
-
-
-def _met_keuzes(invoer, basis, uitkomst):
-    """Vult aan wat de uitkomst nog niet heeft; wat eerder is bewaard, blijft staan."""
-    persoonlijk = uitkomst.get("persoonlijk") or analyse.prijsgrenzen(invoer, basis, uitkomst)
-    return {**uitkomst, "persoonlijk": persoonlijk, "positie": uitkomst.get("positie") or analyse.positie(invoer, basis, uitkomst, persoonlijk)}
+        return self.basis.tekst, invoer, analyse.met_keuzes(self.basis.tekst, invoer, analyse.waardeer(invoer, basis))
 
 
 def _grondslagbewijs(tekst):
@@ -904,7 +872,7 @@ def lees_waardering(id: int, code: str):
         uitkomsten = lees_gespreksbasis(db, id, code)[0]
         aandeel, verdienkracht, prijs = (uitkomsten[k] for k in ("aandeel", "verdienkracht", "prijs"))
         basis = analyse.waarderingsbasis(prijs if analyse.prijs_past(prijs, verdienkracht) else None, verdienkracht)
-        return {"kenmerk": analyse.jaarcijferkenmerk(verdienkracht), "reden": basis.get("reden"), "bewaard": Waarderingen(db).lijst(aandeel["isin"], code),
+        return {"kenmerk": analyse.jaarcijferkenmerk(verdienkracht), "reden": basis.get("reden"), "bewaard": _bewaarde_berekeningen(db, aandeel["isin"], code),
                 "basis": None if "reden" in basis else _grondslag(json.dumps(basis, ensure_ascii=False, sort_keys=True))}
 
 
@@ -916,13 +884,27 @@ def heropen_waardering(id: int, nummer: int, code: str):
         rij = Waarderingen(db).lees(nummer, controleer_notering(db, id, code), code)
     if not rij:
         raise HTTPException(404, "Deze berekening bestaat niet bij deze notering.")
-    rij = _heropen(rij)
-    return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"]),
-            "kenmerk": analyse.grondslagkenmerk(json.loads(rij["basis"]))}
+    try:
+        return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer")}, "uitkomst": analyse.met_keuzes(rij["basis"], rij["invoer"], rij["uitkomst"]),
+                "basis": _grondslag(rij["basis"]), "kenmerk": analyse.grondslagkenmerk(json.loads(rij["basis"]))}
+    except Exception as fout:  # noqa: BLE001 - elk gebrek in een bewaarde rij geldt hier hetzelfde
+        print(f"Berekening {rij['id']}: niet te openen: {fout!r}", flush=True)
+        raise HTTPException(500, "Deze bewaarde berekening is niet te lezen. Zij is niet gewijzigd.") from None
 
 
-def _heropen(rij):
-    return {**rij, "uitkomst": _met_keuzes(rij["invoer"], json.loads(rij["basis"]), rij["uitkomst"])}
+def _bewaarde_berekeningen(db, isin, code):
+    """De nieuwste eerst, met alleen waaraan de belegger haar herkent. `ontbreekt` noemt wat daarvan niet te lezen is."""
+    uit = []
+    for nummer, bewaard_op, (velden, gebreken) in Waarderingen(db).lijst(isin, code, analyse.samenvatting):
+        uit.append({"id": nummer, "bewaard_op": bewaard_op, **velden, "ontbreekt": _meld_gebreken(nummer, gebreken)})
+    return uit
+
+
+def _meld_gebreken(nummer, gebreken):
+    """Zet in het log waarom iets van deze berekening niet te lezen is, en geef de namen voor het scherm."""
+    for wat, fout in gebreken.items():
+        print(f"Berekening {nummer}: {wat} niet te lezen: {fout!r}", flush=True)
+    return list(gebreken)
 
 
 @app.post("/api/v1/aandelen/{id}/waardering/reken")
@@ -937,9 +919,8 @@ def bewaar_waardering(id: int, code: str, waardering: Waardering):
     with verbinding() as db:
         aandeel = lees_notering(db, id, code)
         basis, invoer, uitkomst = waardering.reken(aandeel)
-        opslag = Waarderingen(db)
-        nummer = opslag.bewaar(aandeel["isin"], code, basis, invoer, uitkomst)
-        return {"id": nummer, "uitkomst": uitkomst, "bewaard": opslag.lijst(aandeel["isin"], code)}
+        nummer = Waarderingen(db).bewaar(aandeel["isin"], code, basis, invoer, uitkomst)
+        return {"id": nummer, "uitkomst": uitkomst, "bewaard": _bewaarde_berekeningen(db, aandeel["isin"], code)}
 
 
 # ------------------------------------------------------------ het besluit van de belegger en de jaarcijfers die het kunnen tegenspreken
@@ -988,14 +969,15 @@ def _toon_besluit(db, rij, bewaard, cijfers=None):
     besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers and cijfers["vertrekjaar"])
     gekoppeld = None
     if rij["waardering"] is not None:
-        berekening = _heropen(Waarderingen(db).lees(rij["waardering"], rij["isin"], rij["code"]))
-        gekoppeld = {**bewaard[rij["waardering"]], **analyse.beslissing.tegenover_model(besluit["keuze"], berekening["uitkomst"])}
+        berekening, samenvatting = Waarderingen(db).lees(rij["waardering"], rij["isin"], rij["code"]), bewaard[rij["waardering"]]
+        model, gebreken = analyse.beslissing.tegenover_model(besluit["keuze"], *(berekening[k] for k in ("basis", "invoer", "uitkomst")))
+        gekoppeld = {**samenvatting, **model, "ontbreekt": samenvatting["ontbreekt"] + _meld_gebreken(rij["waardering"], gebreken)}
     return {"id": rij["id"], "bewaard_op": rij["bewaard_op"], **besluit, "waardering": gekoppeld}
 
 
 def _beslissing(db, aandeel):
     uitkomst = _opgeslagen_uitkomst(db, aandeel["id"])
-    cijfers, berekeningen = analyse.toetscijfers(uitkomst), Waarderingen(db).lijst(aandeel["isin"], aandeel["code"])
+    cijfers, berekeningen = analyse.toetscijfers(uitkomst), _bewaarde_berekeningen(db, aandeel["isin"], aandeel["code"])
     bewaard = {b["id"]: b for b in berekeningen}
     rijen = [_toon_besluit(db, rij, bewaard, cijfers) for rij in Beslissingen(db).lijst(aandeel["isin"], aandeel["code"])]
     return {"versie": dialoog.versie(uitkomst) if cijfers else None, "vertrekjaar": cijfers and cijfers["vertrekjaar"], "berekeningen": berekeningen,
@@ -1034,11 +1016,12 @@ def _stand(db, aandeel):
             fouten.append(veld)
 
     def kwaliteit():
-        opslag, reeksen, actueel, onleesbaar, bezig, fout, _, begonnen_op, _ = _opgeslagen_opvraag(db, id, code, kern=True)
+        opslag, reeksen, actueel, onleesbaar, opvraag = _opgeslagen_opvraag(db, id, code, kern=True)
         nu = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht", kern=True) if actueel else None)
-        if not bezig:
-            fout = melding(opslag, reeksen, actueel, fout, begonnen_op, onleesbaar)
-        return {"status": opvraagstatus(bezig, fout)["status"], "fout": fout, "jaarverslag": (nu or {}).get("jaarverslag"),
+        if nu and "kwaliteitsfout" in nu:
+            raise Leesfout(nu["kwaliteitsfout"])
+        opvraag = _met_melding(opslag, reeksen, actueel, onleesbaar, opvraag)
+        return {"status": opvraagstatus(opvraag)["status"], "fout": opvraag.fout, "jaarverslag": (nu or {}).get("jaarverslag"),
                 "cijfer": nu and nu["kwaliteit"]}, nu
 
     def besluit():
@@ -1155,12 +1138,6 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
         uitkomsten += uitvoerder.map(haal, [b for b in bronnen if b != normalisatie.KOERS and _aan_de_beurt(b, bestanden, nu)])
     return ({bron: bestand for bron, bestand, _ in uitkomsten if bestand},
             {bron: fout for bron, _, fout in uitkomsten if fout})
-
-
-def rond_af(db, id, code, fout=None, verslagbericht=None):
-    db.execute("""
-        UPDATE opvragen SET bezig = false, fout = %s, verslagbericht = %s WHERE aandeel = %s AND code = %s
-    """, (fout, verslagbericht, id, code))
 
 
 class Verdienkracht:
@@ -1351,7 +1328,7 @@ def verzamel(id, code, isin, ververs):
                 reeksen, actueel, _ = werk_bij(db, uitkomst.sleutel)
                 controleer_notering(db, id, code)
                 nieuw = uitkomst.levering
-                rond_af(db, id, code, verslagbericht=normalisatie.verslagbericht(reeksen, vorige, nieuw, actueel == nieuw) if ververs else None)
+                Ophaalacties(db).rond_af(id, code, verslagbericht=normalisatie.verslagbericht(reeksen, vorige, nieuw, actueel == nieuw) if ververs else None)
     except (ValueError, Ontbreekt) as fout:
         reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."
     except HTTPException as fout:
@@ -1363,7 +1340,7 @@ def verzamel(id, code, isin, ververs):
             _ruim_onderneming_op(uitkomst.sleutel)
         return
     with verbinding() as db:
-        rond_af(db, id, code, reden)
+        Ophaalacties(db).rond_af(id, code, fout=reden)
 
 
 def _ruim_onderneming_op(sleutel):

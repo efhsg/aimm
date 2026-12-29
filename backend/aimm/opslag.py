@@ -14,6 +14,7 @@ from pathlib import Path
 from shutil import copyfile
 from stat import S_ISDIR
 from tempfile import NamedTemporaryFile
+from typing import NamedTuple
 
 try:
     from psycopg import Connection
@@ -25,6 +26,11 @@ except ModuleNotFoundError:
 
 from .brondata import IDENTIFICATIE, Bronbestand, Bronstand, Levering
 from .noteringen import Notering
+
+
+def bereikbaar(database):
+    """Fout als de database niet antwoordt."""
+    database.execute("SELECT 1")
 
 
 # Compose koppelt hier de gedeelde broncache: voor de app op main met schrijfrecht, in de testomgeving van een
@@ -897,9 +903,13 @@ _KERNEN = {"leveringen": (("id",), "reeks"), "uitkomsten": (("levering", "naam")
            "prijzen": (("aandeel", "code"), "uitkomst"), "prijsbronnen": (("aandeel", "code", "bron"), "inhoud")}
 
 
-def vul_kernen(database, maak):
+def vul_kernen(database, *, reeks, uitkomst, gegevens, prijs, bron):
     """Maak bij de start elke kern opnieuw uit het bewaarde origineel: voor rijen van een eerdere versie en na een andere bepaling van de kern.
-    `maak` geeft per tabel de kern van een rij. Geeft de rijen waarbij dat mislukt; hun kern blijft leeg en lezen meldt dat."""
+    Elk argument is de functie waarmee de eigenaar van die gegevens de kern bepaalt: `uitkomst` krijgt ook de naam van de analyse, `bron` die van
+    de prijsbron. Geeft per mislukte kern waarvan zij is en de fout; zij blijft leeg en lezen meldt dat."""
+    maak = {"leveringen": lambda r: reeks(r["reeks"]), "uitkomsten": lambda r: uitkomst(r["naam"], r["uitkomst"]),
+            "prijsgegevens": lambda r: gegevens(r["gegevens"]), "prijzen": lambda r: prijs(r["uitkomst"]),
+            "prijsbronnen": lambda r: bron(r["bron"], Bronbestand(r["opgehaald_op"], r["inhoud"]))}
     db, mislukt = database.cursor(row_factory=dict_row), []
     for tabel, (sleutel, kolom) in _KERNEN.items():
         waar = " AND ".join(f"{k} = %s" for k in sleutel)
@@ -909,7 +919,7 @@ def vul_kernen(database, maak):
                 kern = maak[tabel](db.execute(f"SELECT * FROM {tabel} WHERE {waar}", plek).fetchone())
             except Exception as fout:  # noqa: BLE001 - één onleesbare rij houdt de start niet tegen
                 kern = None
-                mislukt.append((tabel, plek, fout))
+                mislukt.append((f"{tabel} {plek}", fout))
             nieuw = None if kern is None else Jsonb(kern)
             db.execute(f"UPDATE {tabel} SET kern = %s WHERE {waar} AND kern IS DISTINCT FROM %s", (nieuw, *plek, nieuw))
     return mislukt
@@ -1113,6 +1123,70 @@ class Renten:
         """, (bron, bestand.opgehaald_op, bestand.inhoud))
 
 
+class Ophaalstand(NamedTuple):
+    """De stand van de laatste ophaalactie van één notering. Zonder ophaalactie gelden deze waarden ook."""
+    bezig: bool = False
+    fout: str | None = None
+    begonnen_op: datetime | None = None
+    seconden: float | None = None  # hoelang geleden zij begon, volgens de klok van de database
+    verslagbericht: str | None = None
+    klikken: tuple | list = ()     # de verzoeken om te verversen die al zijn verwerkt
+
+
+class Ophaalacties:
+    """Per notering de stand van de laatste ophaalactie, los van de opgeslagen gegevens. De applicatie bepaalt de meldingen."""
+
+    _STAND = "bezig, fout, begonnen_op, extract(epoch FROM now() - begonnen_op)::float AS seconden, verslagbericht, klikken"
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def initialiseer(self):
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS opvragen (
+                aandeel bigint, code text, bezig boolean NOT NULL, fout text,
+                klikken uuid[] NOT NULL DEFAULT '{}',
+                begonnen_op timestamptz,
+                PRIMARY KEY (aandeel, code)
+            )
+        """)
+        self.db.execute("ALTER TABLE opvragen ADD COLUMN IF NOT EXISTS begonnen_op timestamptz")
+        self.db.execute("ALTER TABLE opvragen ADD COLUMN IF NOT EXISTS verslagbericht text")
+
+    def onderbreek(self, fout):
+        """Sluit elke lopende ophaalactie af met deze fout."""
+        self.db.execute("UPDATE opvragen SET bezig = false, fout = %s WHERE bezig", (fout,))
+
+    def lees(self, aandeel, code):
+        """De stand, of None als er voor deze notering geen ophaalactie is geweest."""
+        rij = self.db.execute(f"SELECT {self._STAND} FROM opvragen WHERE aandeel = %s AND code = %s", (aandeel, code)).fetchone()
+        return rij and Ophaalstand(**rij)
+
+    def standen(self):
+        """Elke stand, op aandeel en code."""
+        rijen = self.db.execute(f"SELECT aandeel, code, {self._STAND} FROM opvragen").fetchall()
+        return {(r.pop("aandeel"), r.pop("code")): Ophaalstand(**r) for r in rijen}
+
+    def begin(self, aandeel, code):
+        """Begin een ophaalactie. Fout en bericht van de vorige vervallen; de verwerkte klikken blijven."""
+        self.db.execute("""
+            INSERT INTO opvragen (aandeel, code, bezig, begonnen_op) VALUES (%s, %s, true, now())
+            ON CONFLICT (aandeel, code) DO UPDATE SET bezig = true, fout = NULL, verslagbericht = NULL, begonnen_op = now()
+        """, (aandeel, code))
+
+    def voeg_klik_toe(self, aandeel, code, klik):
+        self.db.execute("UPDATE opvragen SET klikken = array_append(klikken, %s) WHERE aandeel = %s AND code = %s", (klik, aandeel, code))
+
+    def rond_af(self, aandeel, code, *, fout=None, verslagbericht=None):
+        self.db.execute("""
+            UPDATE opvragen SET bezig = false, fout = %s, verslagbericht = %s WHERE aandeel = %s AND code = %s
+        """, (fout, verslagbericht, aandeel, code))
+
+    def vergeet(self, aandeel):
+        """Verwijder de stand van elke notering van dit aandeel."""
+        self.db.execute("DELETE FROM opvragen WHERE aandeel = %s", (aandeel,))
+
+
 class Waarderingen:
     """De bewaarde berekeningen van de belegger per beursnotering. Elke keer bewaren is een nieuwe rij met de grondslag van dat
     moment, de invoer en de uitkomst; een bestaande rij wijzigt nooit. Verversen, opruimen of verwijderen raakt haar niet."""
@@ -1128,14 +1202,10 @@ class Waarderingen:
             )
         """)
 
-    def lijst(self, isin, code):
-        """De nieuwste eerst, met alleen waaraan de belegger haar herkent."""
-        return self.db.execute("""
-            SELECT id, bewaard_op, invoer->>'naam' AS naam, invoer->>'soort' AS soort, invoer->'start'->>'koers' AS koers,
-                   invoer->'start'->>'koersdatum' AS koersdatum, basis::jsonb->>'koersvaluta' AS koersvaluta,
-                   coalesce(uitkomst->'persoonlijk'->>'horizon', invoer->'persoonlijk'->>'horizon')::int AS horizon
-            FROM waarderingen WHERE isin = %s AND code = %s ORDER BY id DESC
-        """, (isin, code)).fetchall()
+    def lijst(self, isin, code, vat_samen):
+        """De nieuwste eerst: het nummer, het moment van bewaren en wat `vat_samen` van de eigenaar uit grondslag, invoer en uitkomst maakt."""
+        rijen = self.db.execute("SELECT * FROM waarderingen WHERE isin = %s AND code = %s ORDER BY id DESC", (isin, code)).fetchall()
+        return [(r["id"], r["bewaard_op"], vat_samen(r["basis"], r["invoer"], r["uitkomst"])) for r in rijen]
 
     def lees(self, id, isin, code):
         """Alleen bij de eigen notering: een berekening komt nooit bij een ander aandeel terecht."""

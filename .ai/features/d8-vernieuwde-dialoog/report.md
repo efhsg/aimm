@@ -47,3 +47,13 @@ de types zijn daarna opnieuw gecontroleerd.
 - Claude Code geeft een venster dat al voorbij is niet door. Het verlopen percentage van Claude is daarom getoetst door het opgeslagen herstartmoment te verzetten.
 - Het open jaar is getoetst met een tijdelijke tabel in de testdienst; die staat niet in de code.
 - Aanraakbediening is alleen op schermbreedte getoetst, niet op een echte telefoon.
+
+## Samenvoeging met `main`
+
+`main` (`730b973`) is in deze branch samengevoegd. Het enige conflict stond in de imports van [onderbouwing.tsx](../../../frontend/app/dialoog/onderbouwing.tsx):
+
+- `main` verving de eigen foutopvang door het gedeelde `Vang` uit `melding.tsx`; `Component` is daardoor niet meer nodig.
+- D8 toont de onderbouwing in het gesprek in plaats van op de kaart; `createPortal` is daardoor niet meer nodig.
+
+Beide imports zijn weg en beide wijzigingen staan erin. `opslag.py` en de roadmap voegde Git zelf samen; de wijzigingen raken verschillende delen.
+Na de samenvoeging slaagden de typecontrole van de frontend en `scripts/architectuur.sh`. De backendtests en de browserproef zijn in deze stap niet herhaald.

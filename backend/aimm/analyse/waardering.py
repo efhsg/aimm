@@ -36,6 +36,8 @@ KAPITAAL = {"rente": ("risicovrije rente", None), "premie": ("marktpremie", 0), 
 START = {"omzet": "omzet", "kas": "kas", "schuld": "schuld"}
 ONDERBOUWING = {"waarneming": "waarneming", "mechanisme": "mechanisme", "bereik": "bereik", "timing": "timing",
                 "tegenbewijs": "tegenbewijs", "toetsmoment": "toetsmoment"}
+# Een rekenproef draagt geen prijsoordeel, een eigen verwachting wel.
+SOORTEN = ("rekenproef", "eigen")
 OORDELEN = ("goedkoop", "fair", "duur", "onzeker")
 STAPPEN = 100       # het zoekinterval wordt eerst in zoveel stukken bekeken
 HALVERINGEN = 60
@@ -45,6 +47,26 @@ def kenmerk(invoer, basis):
     """Waarop een oordeel rust: elke aanname met haar onderbouwing en de grondslag, niet het oordeel zelf of een persoonlijke keuze."""
     tekst = json.dumps([{k: v for k, v in invoer.items() if k not in ("oordeel", "naam", "persoonlijk")}, basis], ensure_ascii=False, sort_keys=True)
     return sha256(tekst.encode()).hexdigest()
+
+
+def samenvatting(basis, invoer, uitkomst):
+    """(waaraan de belegger een bewaarde berekening herkent, per niet te lezen gegeven de fout). Zo'n gegeven is None; de andere blijven staan.
+    `basis` is de letterlijke tekst van de grondslag. Een berekening van vóór de prijsgrenzen heeft geen horizon."""
+    velden, gebreken = {}, {}
+
+    def lees(veld, wat):
+        try:
+            velden[veld] = wat()
+        except Exception as fout:  # noqa: BLE001 - elk gebrek geldt hier hetzelfde
+            velden[veld], gebreken[veld] = None, fout
+
+    lees("naam", lambda: invoer["naam"])
+    lees("soort", lambda: SOORTEN[SOORTEN.index(invoer["soort"])])
+    lees("koers", lambda: invoer["start"]["koers"])
+    lees("koersdatum", lambda: invoer["start"]["koersdatum"])
+    lees("koersvaluta", lambda: json.loads(basis)["koersvaluta"])
+    lees("horizon", lambda: next((h for deel in (uitkomst, invoer) if (h := (deel.get("persoonlijk") or {}).get("horizon")) is not None), None))
+    return velden, gebreken
 
 
 def waardeer(invoer, basis):

@@ -1,7 +1,7 @@
-import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { uitBasis } from "../cijferpakket";
 import { KOERSBEGIN, koersperiode } from "../koersgrafiek";
-import { Melding } from "../melding";
+import { Melding, Vang } from "../melding";
 import { Koersverloop, type Prijsuitkomst } from "../prijs";
 import paginastijl from "../verdienkracht.module.css";
 import { Jaarreeks, jaarreeks } from "./jaarreeks";
@@ -126,14 +126,8 @@ export function Koersbewijs({ a, begin }: { a: Prijsuitkomst; begin?: string | n
 }
 
 /** Cijfers die dit scherm niet meer kan lezen, geven een reden in plaats van een leeg venster. */
-export class Vangnet extends Component<{ children: ReactNode }, { stuk: boolean }> {
-  state = { stuk: false };
-  static getDerivedStateFromError() { return { stuk: true }; }
-  render() {
-    return this.state.stuk ? <Melding soort="fout" kop="De gebruikte cijfers zijn niet te tonen.">Deze versie van AIMM kan de
-      vastgelegde vorm niet lezen. De modelinvoer onder Gebruikte cijfers bevat dezelfde cijfers als tekst.</Melding> : this.props.children;
-  }
-}
+export const Vangnet = ({ children }: { children: ReactNode }) => <Vang terugval={<Melding soort="fout" kop="De gebruikte cijfers zijn niet te tonen.">Deze versie van AIMM kan de
+  vastgelegde vorm niet lezen. De modelinvoer onder Gebruikte cijfers bevat dezelfde cijfers als tekst.</Melding>}>{children}</Vang>;
 
 /** Wijst het gekozen cijfer aan op de kaart binnen `wortel`; de onderbouwing staat in het gesprek. Ook de andere cijfers uit het
     antwoord zijn hier te kiezen. De kaart zelf weet hier niets van. */
