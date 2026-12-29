@@ -26,6 +26,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   ]));
   // Hoe de uitkomst de standen en hun posten noemt in haar eigen berekening.
   const standnaam = { begin: invoernaam(reeks, ["kapitaal", "gemiddeld"], "begin", "Beginstand"), eind: invoernaam(reeks, ["kapitaal", "gemiddeld"], "eind", "Eindstand") };
+  const gemiddeldnaam = invoernaam(reeks, ["kapitaal", "rendement"], "gemiddeld", `Gemiddeld ${basisnaam}`);
   const [activa, kortlopend, vermogen] = ([["activa", "Totale activa"], ["kortlopend", "Kortlopende verplichtingen"], ["vermogen", "Eigen vermogen"]] as const)
     .map(([veld, anders]) => invoernaam(reeks, ["kapitaal", "eind"], veld, anders)) as [string, string, string];
   function balans(r: Jaar, kant: "begin" | "eind", omloop = false) {
@@ -95,10 +96,10 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   kolommen.push(
     [standnaam.begin, r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
     [standnaam.eind, r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
-    ["Gemiddelde", r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
-      <Herkomst rij={r} pad={["kapitaal", "gemiddeld"]} naam={`Gemiddeld ${basisnaam}`} eenheid={`miljoenen ${r.valuta ?? ""}`}/>
+    [gemiddeldnaam, r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
+      <Herkomst rij={r} pad={["kapitaal", "gemiddeld"]} naam={gemiddeldnaam} eenheid={`miljoenen ${r.valuta ?? ""}`}/>
       {r.omloopbasis && <div>Omloop · {bedrag(r.kapitaal?.omloopbasis?.gemiddeld)} {r.omloopbasis.valuta}
-        <Herkomst rij={r} pad={["kapitaal", "omloopbasis", "gemiddeld"]} naam={`Gemiddeld ${basisnaam} voor de omloop`}
+        <Herkomst rij={r} pad={["kapitaal", "omloopbasis", "gemiddeld"]} naam={`${gemiddeldnaam} voor de omloop`}
           eenheid={`miljoenen ${r.omloopbasis.valuta}`}/></div>}</>],
   );
   for (const [veld, naam, eenheid] of kaart.maten) {
@@ -136,7 +137,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
       })}</>}
     </div>
     <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
-      uitleg={"posten" in kaart ? kaart.uitleg : [...([[`Gemiddeld ${kaart.basis}`, "gemiddeld"], [maatnaam(analyse, "rendement"), "rendement"]] as const).flatMap(([naam, veld]) => {
+      uitleg={"posten" in kaart ? kaart.uitleg : [...([[gemiddeldnaam, "gemiddeld"], [maatnaam(analyse, "rendement"), "rendement"]] as const).flatMap(([naam, veld]) => {
         const berekening = reeks.map(r => vind(r, ["kapitaal", veld])?.formule).findLast(f => f);
         return berekening ? `${naam} = ${berekening}.` : [];
       }), "Beide factoren geven het bedrag per 100."].join(" ")}/>

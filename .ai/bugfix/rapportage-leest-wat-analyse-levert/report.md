@@ -341,3 +341,57 @@ map na een puntkomma staat in dezelfde map als het vorige, behalve de prijsbesta
 | 41 | verdienkracht/groei.tsx:202,245; kapitaalallocatie.tsx:234 | wat tussen omzet en winst ligt, de uitleg van groei en van de streeplijn | Vaste uitleg |
 | 42 | verdienkracht/winstkwaliteit.tsx:58-62; weerbaarheid.tsx:400-402; klant.tsx, "Let op" | leesuitleg en "Let op"; de namen erin komen uit de uitkomst | Vaste uitleg |
 | 43 | verdienkracht/kasbrug.tsx:52,78 | "Dit verklaart de cijfers, niet de oorzaken" en "vóór investeringen, leases en rente" | Vaste uitleg |
+
+### Vijfde herstelronde: R4-F1
+
+**Oorzaak.** De vierde ronde zocht namen, en formules met `−`, `/` of `×`. Een bewerking die in woorden een naam vormt, "X min Y", viel daarbuiten.
+Zij stond op zes plekken in de kasbrug en ontbrak daardoor ook in de lijst. De namen kwamen al uit de uitkomst, de bewerking niet.
+
+**Herstel.** [kasbrug.tsx](../../../frontend/app/verdienkracht/kasbrug.tsx) leest nu `kas.herkomst.verschil.formule`. Legenda, slotregel, jaarbeeld,
+schermlezertekst en cijferpakket tonen die. De eigen samenstelling is weg. De uitkomst noemt dit bedrag ook "Verschil vóór investeringen".
+De kaart toont de formule, omdat die zegt welke twee bedragen worden vergeleken.
+
+**De klasse, nu vanuit de uitkomst.** Alle berekeningen in de opgeslagen uitkomsten van de twaalf aandelen zijn opgesomd: zeventien velden met een
+formule en elke naam in hun invoer. Per veld is nagegaan wat het scherm bij dezelfde maat schrijft.
+
+| Formule in de uitkomst | Op het scherm |
+|---|---|
+| kas: verschil | hersteld in deze ronde |
+| kapitaal: gemiddeld | formule kwam al uit de uitkomst; de naam "Gemiddeld aangewend kapitaal" was samengesteld en "Gemiddelde" een verkorting. Hersteld in deze ronde |
+| kas: vrij, na investeringen, saldo van rente en dividend | uit de uitkomst |
+| kostprijs per 100, herinvestering: verschil | uit de uitkomst |
+| kapitaal: begin, eind, rendement, marge, omloop | uit de uitkomst, in uitleg of herkomst |
+| marge, kostenratio | uit de uitkomst |
+| winstbrug: overig, per 100 | formule alleen in de herkomst, uit de uitkomst. De naam levert zij niet, zie regel 4 en 6 van de lijst |
+| kasbrug: afgeleide post | uit de uitkomst |
+
+**Bewijs van deze ronde**, tegen het scherm van `main` (`e94f1da`):
+
+- **Pakket en scherm.** Twaalf aandelen en vijftien gespreksbases, over 5 en 10 jaar: 216 bestanden met 17.629 cijfers, waarvan 558 geschat. Alle
+  getallen en schattingsstatussen zijn gelijk. De enige twee afwijkingen zijn die uit de vierde ronde: een oud gesprek over Shell en een open vraag bij Bank of America.
+  Tegenover de versie vóór deze ronde wijzigen in dezelfde uitvoer alleen de twee namen hieronder.
+- **Merkproef.** In een gemerkte uitkomst van Ahold Delhaize volgen alle plekken in de kasbrug de formule. "Kasstroom min groepswinst" komt niet meer voor.
+- **Browser, 375 px.** Ahold Delhaize, Shell en Bank of America blijven 375 px breed. In de kasbrug van Ahold Delhaize past "Operationele kasstroom − groepswinst" op één regel.
+- De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er zijn geen tests toegevoegd.
+
+**Zichtbaar anders door deze ronde:**
+
+| Was | Is |
+|---|---|
+| "Operationele kasstroom min groepswinst" (op `main` "Operationele kas min winst") | "Operationele kasstroom − groepswinst" |
+| kolom "Gemiddelde" op de rendementskaart | "Gemiddeld aangewend kapitaal", bij een bank "Gemiddeld eigen vermogen" |
+
+**Aanvulling op de lijst van de vierde ronde.** Met deze vier regels telt de lijst er 47. Regel 7 krijgt een andere reden. In regel 8 vervalt "Gemiddelde".
+Regel 23 krijgt er de terugvalnaam "Gemiddeld …" bij (`rendement.tsx:29`). Door deze wijziging staan de genoemde plekken in `rendement.tsx` vanaf regel 29 één regel lager. De plekken
+in regel 43 staan nu op `kasbrug.tsx:54,78`.
+
+| # | Bestand | Wat er staat | Waarom het blijft |
+|---|---|---|---|
+| 7 | verdienkracht/rendement.tsx:53-67 | "groep min afgestoten activiteiten" en "Groep − afgestoten activiteiten" | Deel 2: uitkomst levert een code, geen tekst (`groep_min_afgestoten`) |
+| 44 | verdienkracht/kasbrug.tsx:84,134,135,248 | "Meer", "Minder" of "Evenveel" operationele kasstroom dan groepswinst, uit het teken van het bedrag; de namen komen uit de uitkomst | Deel 2: uitkomst levert het niet |
+| 45 | verdienkracht/namen.ts:16; kerncijfers.tsx:130-131,156; winstkwaliteit.tsx:135 | "Kas na leases en rente / groepswinst" en "Som van de kas gedeeld door de som van …"; de uitkomst geeft hier alleen het getal | Deel 2: uitkomst levert het niet |
+| 46 | verdienkracht/kerncijfers.tsx:135,157; kasbrug.tsx:42 | "kas" en "winst" als korte woorden in een bijschrift, schermlezertekst en kaartvraag | Deel 2: uitkomst levert het niet (geen korte naam) |
+| 47 | verdienkracht/herinvestering.tsx:58,67-68 | zin dat het bedrijf meer of minder investeerde dan het afschreef, uit het teken van het bedrag | Deel 2: uitkomst levert het niet |
+
+**Eerder al aanwezig, niet hersteld.** Bij Sligro en bij Micron over 5 jaar bevat het voorbehoud van de tegel met kas en winst "miljoenen undefined", omdat er geen vergelijkbare jaren zijn.
+Dat staat ook op `main` en valt buiten dit rapport.
