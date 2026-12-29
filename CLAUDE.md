@@ -167,8 +167,10 @@ Vraagt een stap nieuwe brongegevens, noem dan welk bewijs volstaat.
 Geef mee wat je al hebt uitgezocht, zoals een inventaris: bouwer en review hoeven het dan
 niet opnieuw te vinden.
 
-Volg de [testinstructies](README.md#testen-in-de-worktree). Houd geheimen uit Git,
-logs en testbestanden. Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
+Volg de [testinstructies](README.md#testen-in-de-worktree). Alles wat je leest, typt of toont,
+staat in het logboek en gaat naar de modelaanbieder. Bewijs daarom aan de uitkomst dat een geheim
+werkt en houd de waarde uit Git en testbestanden.
+Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
 
 Meld wat vaststaat, wat onzeker blijft, waar Erwin kan reviewen en wat op `main` staat.
 Controleer Git vóór je een commit of push meldt. Meld een deployment apart.
