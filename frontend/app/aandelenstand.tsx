@@ -213,11 +213,11 @@ function Staafjes({ reeks, id }: { reeks: Winstreeks; id: number }) {
 }
 
 /** Eén aandeel als regel van de lijst, met dezelfde velden als het vlak. De link vult de hele rij. */
-export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: boolean; children: ReactNode }) {
+export function Aandeelrij({ rijId, treffer, children, ...vlak }: Vlak & { rijId: string; treffer?: boolean; children: ReactNode }) {
   const { aandeel: { id, naam, ticker, indeling }, stand } = vlak;
   const { prijsstand, cijferstand, besluitstand, waarde, eronder, regel, bezig, signalen } = velden(vlak);
   const prijs = stand?.prijs;
-  return <tr className={`${styles.rij} ${treffer ? styles.treffer : ""}`}>
+  return <tr id={rijId} className={`${styles.rij} ${treffer ? styles.treffer : ""}`}>
     <th scope="row">
       <Link href={adres("verdienkracht", id)} className={styles.open}>{naam}</Link> <span className={styles.stil}>{ticker}</span>
       {bezig && <small className={styles.stil}>Bezig met ophalen</small>}
