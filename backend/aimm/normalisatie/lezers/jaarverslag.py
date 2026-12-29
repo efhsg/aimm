@@ -49,7 +49,7 @@ _OUDE = _ELK_OUD + r"(?:(?:\s*,\s*|\s*,?\s+and\s+)" + _ELK_OUD + r")*"
 _EEN_OP_EEN = re.compile(r"\s*,?\s+(?:(?P<passief>" + _OUDE + r")\s+(?:was|were)\s+(?:assimilated|converted|exchanged|reclassified|redesignated)|"
                          r"(?:one\s+line\s+of\s+shares\s+was\s+established\s+through|the\s+Company\s+completed)\s+(?:the\s+)?"
                          r"(?:assimilation|conversion|exchange|reclassification|redesignation)\s+of\s+(?P<van>" + _OUDE + r"))"
-                         r"\s+(?:into|for|as)\s+one\s+(?:new\s+)?(?:(?:ordinary|common)\s+)?share(?:\s+(?:of|in)\s+the\s+Company)?\s*\.(?!\d)", re.I)
+                         r"\s+(?:into|for|as)\s+one\s+(?:new\s+)?(?:(?P<gewoon>ordinary|common)\s+)?share(?:\s+(?:of|in)\s+the\s+Company)?\s*\.(?!\d)", re.I)
 _OUDE_SOORT = re.compile(r"each\s+(.*?)\s*share\b", re.I | re.S)
 _GOEDGEKEURD = re.compile(r"\bFinancial\s+Statements\s+(?:were|have\s+been)\s+(?:approved\s+and\s+)?authori[sz]ed\s+for\s+(?:issue|issuance|publication)\b"
                           r"[^.]{0,120}?\bon\s+(?=[A-Z0-9])", re.I)
@@ -131,12 +131,13 @@ def _vervanging(tekst):
 
 
 def _een_op_een(tekst):
-    """Elke uitgevoerde omruil van één oud in één nieuw aandeel als datum, oude soorten (de letter, anders de omschrijving) en citaat."""
+    """Elke uitgevoerde omruil van één oud in één nieuw aandeel als datum, oude soorten (de letter, anders de omschrijving),
+    de nieuwe soort (`gewoon`, of None als de zin haar niet noemt) en citaat."""
     uit = []
     for op in _OP.finditer(tekst):
         if (d := _MOMENT.match(tekst, op.end())) and (dag := _dag(d)) and (m := _EEN_OP_EEN.match(tekst, d.end())):
             soorten = [letter[0] if (letter := re.search(r"\b[A-Z]\b", s)) else _schoon(s) or "share" for s in _OUDE_SOORT.findall(m["passief"] or m["van"])]
-            uit.append({"datum": dag, "soorten": soorten, "citaat": _schoon(tekst[op.start():m.end()])})
+            uit.append({"datum": dag, "soorten": soorten, "nieuwe_soort": "gewoon" if m["gewoon"] else None, "citaat": _schoon(tekst[op.start():m.end()])})
     return uit
 
 
