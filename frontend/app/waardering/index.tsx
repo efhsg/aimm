@@ -13,7 +13,8 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   const { concept: c, uitkomst: u, bewaard } = w;
   // Bij een bank of verzekeraar past deze berekening niet; dan is er geen kaart.
   if (w.reden && !c && !bewaard.length) return null;
-  if (!c) return w.fout ? <div className="card" id="waardering"><div className="card-b"><Melding soort="fout" kop="Economische waarde laden mislukt.">{w.fout}</Melding></div></div> : null;
+  const opnieuw = w.laadfout && <button type="button" onClick={w.opnieuw}>Opnieuw proberen</button>;
+  if (!c) return w.laadfout || w.fout ? <div className="card" id="waardering"><div className="card-b"><Melding soort="fout" kop="Economische waarde laden mislukt." knop={opnieuw}>{w.laadfout || w.fout}</Melding></div></div> : null;
   const { invoer: i, basis } = c;
   const anders = w.nu ? verschillen(basis, w.nu.basis) : [];
   const leeg = c.van === undefined && !PADNAMEN.some(([pad]) => u?.paden[pad].waarde) && !u?.vereist.pad;
@@ -29,6 +30,8 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
       <p><strong>Economische waarde en prijsoordeel</strong> · {i.soort === "rekenproef" ? <mark>Rekenproef, geen taxatie</mark> : "eigen verwachting"}{i.naam && ` · ${i.naam}`}
         <br/><span role="status" className="muted">{berekeningstand(w)}
           {" · koers van "}{i.start.koersdatum ? dag(i.start.koersdatum) : "onbekende datum"}</span></p>
+      {w.laadfout && <Melding soort="fout" kop={w.achter ? "Deze berekening rust op eerdere jaarcijfers." : "Niet vergeleken met de cijfers van nu."} knop={opnieuw}>{w.laadfout} De
+        berekening gebruikt de jaarcijfers opgehaald op {ophaaldatum(basis.jaarcijfers, "short")}{basis.koers.datum && ` en de koers van ${dag(basis.koers.datum)}`}. Wat je zelf invulde, blijft staan.</Melding>}
       {w.fout && <Melding soort="fout" kop="Dat lukte niet.">{w.fout}</Melding>}
       {w.onleesbaar.length > 0 && <Melding soort="fout" kop="Deze invoer is niet te lezen.">{opsomming.format(w.onleesbaar)}. De uitkomst hieronder hoort bij je vorige invoer.</Melding>}
       {anders.length > 0 && <Melding soort="info" kop="De opgeslagen cijfers zijn sindsdien veranderd." knop={<button type="button" onClick={w.neemNieuweBasis}>Reken met de nieuwe cijfers</button>}>
@@ -53,9 +56,11 @@ export const Bewaarknop = ({ w }: { w: Waarderingsstand }) => <button type="butt
   onClick={w.bewaar}>{w.bezig === "bewaren" ? "Bewaren…" : "Bewaar"}</button>;
 
 /** Waar de berekening staat: leesbaar, berekend en bewaard. */
-export function berekeningstand({ concept: c, onleesbaar, rekent, bewaard }: Waarderingsstand) {
+export function berekeningstand({ concept: c, achter, onleesbaar, rekent, bewaard }: Waarderingsstand) {
   const moment = bewaard.find(b => b.id === c?.van);
-  return onleesbaar.length ? "Wacht op leesbare invoer" : rekent ? "Rekent…" : c?.gewijzigd ? "Berekend, nog niet bewaard" : moment ? `Bewaard op ${ophaaldatum(moment.bewaard_op, "short")}` : "Vul je aannames in om te rekenen";
+  const stand = onleesbaar.length ? "Wacht op leesbare invoer" : rekent ? "Rekent…" : c?.gewijzigd ? "Berekend, nog niet bewaard" : moment ? `Bewaard op ${ophaaldatum(moment.bewaard_op, "short")}` : "Vul je aannames in om te rekenen";
+  // Ook de kaarten met de prijsgrenzen en de positie tonen dit.
+  return achter ? `${stand} · rust op eerdere jaarcijfers, opgehaald op ${ophaaldatum(c!.basis.jaarcijfers, "short")}` : stand;
 }
 
 const weggooien = (gewijzigd: boolean) => !gewijzigd || confirm("Je wijzigingen zijn niet bewaard. Toch doorgaan?");

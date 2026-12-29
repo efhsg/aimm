@@ -43,7 +43,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   // Bijwerken hoort bij het tabblad Prijs. Het pakket en een gesprek lezen alleen de opgeslagen prijs, ook als het gesprek
   // mij naar dat tabblad brengt.
   const prijs = usePrijs(aandeel, cijfers, tabblad === "prijs" && !alleenLezen ? "bijwerken" : tabblad === "prijs" || pakket || inGesprek ? "lezen" : undefined);
-  const waardering = useWaardering(aandeel, prijs.passend?.versie, tabblad === "prijs");
+  const waardering = useWaardering(aandeel, prijs.passend && { versie: prijs.passend.versie, kenmerk: cijfers.kenmerk }, tabblad === "prijs");
   const beslissing = useBeslissing(aandeel, cijfers, tabblad === "beslissing");
   useEffect(() => { if (tabblad !== "prijs") zetAlleenLezen(false); }, [tabblad]);
   const afsluitmaand = cijfers.volledig?.kerncijfers?.afsluitmaand;

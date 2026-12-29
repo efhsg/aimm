@@ -25,6 +25,7 @@ from .waardering import OORDELEN as OORDELEN
 from .waardering import PADEN as PADEN
 from .waardering import VELDEN as WAARDERINGSVELDEN
 from .waardering import waardeer as waardeer
+from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 
 

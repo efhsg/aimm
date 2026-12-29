@@ -199,3 +199,58 @@ geldt het eerdere bewijs. Er is geen test toegevoegd.
 
 **Wijziging op het scherm.** De startversie toonde in deze toestand de oude uitkomsten. Nu staat daar alleen de koers met een korte uitleg. Dat volgt uit
 acceptatiepunt 3 en gaat voor op "geen schermbeeld wijzigt". Dit vervangt beide eerdere grenzen over een prijs op oude jaarcijfers.
+
+### Herstel van R3-F1: de rekenproef zei niet op welke jaarcijfers zij rust
+
+**Wat er misging.** Je ververst op Verdienkracht, opent het cijferpakket en gaat terug naar Prijs. Mislukt dan het lezen van de waardering, dan bleef de
+rekenproef op de eerdere jaarcijfers staan. Prijs en het pakket gebruikten de nieuwe. Er stond alleen "Dat lukte niet. Geen verbinding met AIMM."
+
+**Startversie.** `6200977` toont in dezelfde volgorde hetzelfde: de rekenproef, de prijsgrenzen en de positie bleven staan met die ene zin, zonder ophaalmoment
+en zonder knop. Dat gold ook voor een gewijzigde en een bewaarde berekening. De fout is dus geen gevolg van deze wijziging. De tabel bij R2-F1 noemde
+de waardering in deze toestand "weg"; dat is gemeten terwijl Prijs al open stond.
+
+**Oorzaak.** Het scherm bewaarde de grondslag zonder te weten bij welke jaarcijfers zij hoort. Het herstel van R2-F1 wiste haar bij een overgang, maar zag
+geen overgang die op een ander tabblad gebeurde.
+
+**Herstel.** Dit vervangt het vervallen van de grondslag uit R2-F1.
+
+- **Server.** `GET /waardering` en het heropenen van een berekening geven het `kenmerk` van de jaarcijfers mee. Analyse bepaalt het
+  (`jaarcijferkenmerk`, `grondslagkenmerk`).
+- **Scherm.** Het legt dat kenmerk naast dat van de getoonde jaarcijfers, op elk moment en niet bij een overgang. Verschillen zij en is de nieuwe grondslag
+  niet gelezen, dan staat er: "Deze berekening rust op eerdere jaarcijfers", met hun ophaalmoment, de koersdatum en **Opnieuw proberen**.
+- De kaarten met de prijsgrenzen en de positie noemen hetzelfde ophaalmoment. De berekening en alles wat de belegger invulde of bewaarde, blijft staan.
+- Een uitkomst op een andere grondslag blijft niet meer in beeld terwijl de nieuwe wordt berekend.
+
+**Wat elk deel toont als de volgende opvraag mislukt**, na verversen van Netflix, waargenomen in de browser
+
+| Deel | Wat mislukt | Wat er staat |
+|---|---|---|
+| Verdienkracht | jaarcijfers lezen | de vorige jaarcijfers met "Geen verbinding. We proberen het opnieuw." |
+| Prijs | jaarcijfers lezen | slotkoers en uitleg dat koers / winst ontbreekt; geen melding over de verbinding, die staat op Verdienkracht |
+| Prijs | prijs lezen | slotkoers, dezelfde uitleg en "Prijs laden mislukt."; geen 25,5 |
+| Waardering, prijsgrenzen en positie | jaarcijfers of prijs lezen | niet in beeld tot er een passende prijs is |
+| Waardering | grondslag lezen | de berekening met "Deze berekening rust op eerdere jaarcijfers", ophaalmoment en knop |
+| Prijsgrenzen en positie | grondslag lezen | de berekening met "rust op eerdere jaarcijfers, opgehaald op …" in de standregel |
+| Waardering | rekenen op de nieuwe grondslag | "Geen verbinding met AIMM." zonder uitkomst; de standregel blijft "Rekent…" zeggen |
+| Cijferpakket | jaarcijfers lezen | de vorige jaarcijfers met hun ophaalmoment, zonder koers / winst |
+| Cijferpakket | prijs lezen | de nieuwe jaarcijfers met hun ophaalmoment, zonder koers / winst |
+| Gespreksbasis | vastleggen | "Laden mislukt." met knop en "Cijfers laden…"; er zijn geen cijfers vastgelegd |
+| Gespreksbasis | jaarcijfers of prijs lezen | de server weigert: "Versturen kan nog niet." met **Scherm bijwerken** |
+| Vergelijking | prijs lezen | "Prijs laden mislukt." in die kolom; de prijsmaten ontbreken |
+| Beslissing | besluiten lezen | het besluit met "Met de jaarcijfers t/m 2025, opgehaald op 29 december 2026 om 04:08" en "Je besluiten laden mislukt." met knop |
+| Mijn aandelen | standen lezen bij terugkeer | "Koersen, rendementen en beslissingen zijn niet geladen." met knop; geen oude cijfers |
+
+Alleen bij de waardering, de prijsgrenzen en de positie stonden cijfers op eerdere jaarcijfers zonder dat het scherm dat zei. De andere delen zijn niet gewijzigd.
+Bij de gespreksbasis weigert de server in deze proef altijd, omdat het nieuwere moment daar niet echt is opgeslagen.
+
+**Bewijs.** Dezelfde browserproef op de startversie en op het herstel. De echte stand van 29 december was bij Netflix de eerdere; een nagebootst moment op
+30 december de nieuwere. Ook het verversen en de mislukte opvraag zijn nagebootst; de bedragen komen van de server.
+
+| Berekening | Startversie | Na herstel | Na **Opnieuw proberen** |
+|---|---|---|---|
+| Netflix, onaangeroerd | blijft staan zonder vermelding | in alle drie de kaarten "opgehaald op 29 december 2026 om 04:08" | melding weg |
+| Netflix, naam gewijzigd | idem | idem; de naam staat er nog | melding weg; de naam staat er nog |
+| Ahold Delhaize, bewaard | idem | "opgehaald op 20 december 2026 om 21:51"; de naam staat er nog | melding weg; de bewaarde berekening staat er nog |
+
+Op 375 px past de melding in de breedte. `check.sh` (497 tests en types), `architectuur.sh` (geen schendingen) en `opslagcontrole.sh` (37 van 37 leveringen)
+zijn groen. Er is geen test toegevoegd. In de eigen testdatabase staan nu proefberekeningen bij Ahold Delhaize en een proefbesluit bij Netflix.

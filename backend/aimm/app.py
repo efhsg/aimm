@@ -899,12 +899,12 @@ def _grondslag(tekst):
 
 @app.get("/api/v1/aandelen/{id}/waardering")
 def lees_waardering(id: int, code: str):
-    """De grondslag van nu en de bewaarde berekeningen. Leest alleen."""
+    """De grondslag van nu, met het `kenmerk` van de jaarcijfers waarop zij rust, en de bewaarde berekeningen. Leest alleen."""
     with verbinding() as db:
         uitkomsten = lees_gespreksbasis(db, id, code)[0]
         aandeel, verdienkracht, prijs = (uitkomsten[k] for k in ("aandeel", "verdienkracht", "prijs"))
         basis = analyse.waarderingsbasis(prijs if analyse.prijs_past(prijs, verdienkracht) else None, verdienkracht)
-        return {"reden": basis.get("reden"), "bewaard": Waarderingen(db).lijst(aandeel["isin"], code),
+        return {"kenmerk": analyse.jaarcijferkenmerk(verdienkracht), "reden": basis.get("reden"), "bewaard": Waarderingen(db).lijst(aandeel["isin"], code),
                 "basis": None if "reden" in basis else _grondslag(json.dumps(basis, ensure_ascii=False, sort_keys=True))}
 
 
@@ -917,7 +917,8 @@ def heropen_waardering(id: int, nummer: int, code: str):
     if not rij:
         raise HTTPException(404, "Deze berekening bestaat niet bij deze notering.")
     rij = _heropen(rij)
-    return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"])}
+    return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"]),
+            "kenmerk": analyse.grondslagkenmerk(json.loads(rij["basis"]))}
 
 
 def _heropen(rij):
