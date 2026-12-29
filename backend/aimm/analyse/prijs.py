@@ -582,7 +582,7 @@ def _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, geg
 
 def _op_rekendag(valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, punten):
     """De beurswaarde waartegen een jaarbedrag in `valuta` is te zetten, met haar rekendag en koersen, of de reden.
-    `geschat`: waarom zij, en dus elk rendement erop, een schatting is."""
+    `beurs_geschat`: waarom zij, en dus elk rendement erop, een schatting is."""
     if "reden" in beurswaarde:
         return {"reden": beurswaarde["reden"]}
     dag = _rekendag(koers, valuta, winst.get("bekend_op", "9999"), gegevens["wisselkoers"], punten)
@@ -593,7 +593,7 @@ def _op_rekendag(valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, p
     if "reden" in op_dag:
         return {"reden": op_dag["reden"]}
     return {**dag, "beurswaarde": op_dag["waarde"], "koersvaluta": koers["valuta"],
-            **({} if "peildatum" in aantal else {"geschat": "het aantal aandelen heeft geen peildatum"})}
+            **({} if "peildatum" in aantal else {"beurs_geschat": "het aantal aandelen heeft geen peildatum"})}
 
 
 def _boekwaarde(cijfers, aantal, koers, eenheid, gegevens, punten):

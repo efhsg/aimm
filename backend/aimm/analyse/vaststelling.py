@@ -103,6 +103,15 @@ def _schatting(deel):
     return {"geschat": True} if deel.get("waarde") is not None else {}
 
 
+def rust_op_schatting(kas):
+    """Of deze kas zelf een schatting is, en daarmee elke uitkomst die erop rust."""
+    return GESCHAT in ((kas or {}).get("kasmaat") or {}).get("markeringen", ())
+
+
+def _op_schatting(deel, geschat, veld="waarde"):
+    return {**deel, "geschat": True} if geschat and deel.get(veld) is not None else deel
+
+
 def _uit_feiten(deel):
     """Een bedrag met de feiten die erin tellen. De opbouw staat er ook bij als het bedrag zelf openblijft."""
     status = uit_posten(len(deel.get("feiten") or ()))
@@ -179,9 +188,50 @@ def _aantal(deel):
 
 
 def _aantallen(periode):
-    """Hoe de aantallen aandelen van deze periode zijn vastgesteld, voluit in `status` en in één woord in `kort`."""
-    return {"gemeld": {"aantal": {"status": "rechtstreeks gemeld", "kort": "gemeld"}},
-            "afgeleid": {"aantal": {"status": AFGELEID, "kort": AFGELEID, "merk": AFGELEID}}}.get(periode.get("methode"), {})
+    """Hoe de aantallen aandelen van deze periode zijn vastgesteld, voluit in `status` en in één woord in `kort`. `geschat`: een aantal rust op
+    een aanname. `afgerond`: de afronding in het verslag maakt een getal van deze periode een schatting."""
+    vast = {"gemeld": {"status": "rechtstreeks gemeld", "kort": "gemeld"},
+            "afgeleid": {"status": AFGELEID, "kort": AFGELEID, "merk": AFGELEID}}.get(periode.get("methode"))
+    if not vast:
+        return {}
+    keten, rijen = periode["keten"], periode["jaren"]
+    afgerond = any(keten[k].get("geschat") for k in ("winst", "per_aandeel")) or any(r[k].get("ruim") for r in rijen for k in ("aantal", "deel"))
+    return {"aantal": {**vast, **({"geschat": True} if any(r["aantal"].get("onzeker") for r in rijen) else {}), **({"afgerond": True} if afgerond else {})}}
+
+
+def _kas_per_winst(deel):
+    """`verdeling_geschat`: welke delen van de kasstroom een schatting zijn. Een geschatte lease raakt ook wat na leases overblijft."""
+    return {**_vast(BEREKEND, "verhouding")(deel),
+            **({"verdeling_geschat": {"leases": True, "vrij": True}} if "totalen" in deel and rust_op_schatting(deel) else {})}
+
+
+def _gemiddelde_vervanging(periode):
+    """De gemiddelde vervanging komt uit de afschrijvingen, en het verschil rust daarop."""
+    return {"geschat": {"vervanging": True, "verschil": True}} if periode.get("gemiddelden") else {}
+
+
+def _kasrendement(deel):
+    """Het rendement is een schatting als de beurswaarde (`beurs_geschat` noemt waarom) of de kas dat is."""
+    beurs = "beurs_geschat" in deel
+    uit = _op_schatting({**deel, **_vast(BEREKEND, "bedrag", "waarde")(deel)}, beurs or rust_op_schatting(deel))
+    if gemiddeld := deel.get("gemiddeld"):
+        uit["gemiddeld"] = _op_schatting({**gemiddeld, **_vast(BEREKEND, "bedrag")(gemiddeld)}, beurs or rust_op_schatting(gemiddeld))
+    return uit
+
+
+def _uitkering(deel):
+    return {**_vast(BEREKEND, "waarde", "beurswaarde")(deel), **({"geschat": True} if deel.get("waarde") is not None and "beurs_geschat" in deel else {})}
+
+
+def _uitkeringsjaar(jaar):
+    """Het verschil met de kas en het deel ervan zijn een schatting als de kas dat is."""
+    return {veld: _op_schatting(jaar[veld], rust_op_schatting(jaar.get("kas"))) for veld in ("verschil", "van_de_kas") if veld in jaar}
+
+
+def _gemiddelde_jaren(deel):
+    """`op_schatting`: het bedrag van een jaar is zelf een schatting of rust op een geschat aantal aandelen."""
+    aantal = (deel.get("aantal") or {}).get("geschat")
+    return {"jaren": [{**j, "op_schatting": True} if j.get("waarde") is not None and (j.get("geschat") or aantal) else j for j in deel.get("jaren", ())]}
 
 
 def _gemiddeld_aantal(deel):
@@ -217,7 +267,8 @@ def _eigen_groei(deel):
 _VERDIENKRACHT = (
     ("jaren/*", _herinvestering),
     ("herinvestering", lambda _: {"basis": {"investeringen": GERAPPORTEERD, "vervanging": "geschat uit afschrijvingen"}}),
-    ("kerncijfers/perioden/*/kas_per_winst", _vast(BEREKEND, "verhouding")),
+    ("herinvestering/perioden/*", _gemiddelde_vervanging),
+    ("kerncijfers/perioden/*/kas_per_winst", _kas_per_winst),
     ("kasbrug/perioden/*/regels/*", _brugregel),
     ("kasbrug/perioden/*/posten/*", _brugregel),
     ("kapitaalallocatie/boekjaren/*/moederwinst", _vast(GERAPPORTEERD)),
@@ -258,16 +309,18 @@ _PRIJS = (
     ("gemiddelde_winst/jaren/*", _per_bedrag(gemeld=GERAPPORTEERD, waarde=BEREKEND)),
     ("gemiddelde_winst/jaren/*/winst", _winst_gewoon),
     ("gemiddelde_winst/aantal", _gemiddeld_aantal),
+    ("gemiddelde_winst", _gemiddelde_jaren),
     ("gemiddelde_winst/verschil", _vast(BEREKEND)),
     ("gemiddelde_winst/koers_winst", _vast(BEREKEND)),
     ("historie/jaren/*", _vast(BEREKEND)),
     ("historie/jaren/*/voor", _vast(BEREKEND)),
-    ("kasrendement", _vast(BEREKEND, "bedrag", "waarde")),
-    ("kasrendement/gemiddeld", _vast(BEREKEND, "bedrag")),
+    ("kasrendement", _kasrendement),
     ("uitkering/jaren/*/dividend", _uit_feiten),
     ("uitkering/jaren/*/inkoop", _uit_feiten),
     *((f"uitkering/jaren/*/{deel}", _vast(BEREKEND)) for deel in ("som", "kas", "verschil", "van_de_kas")),
-    ("uitkering/rendement", _vast(BEREKEND, "waarde", "beurswaarde")),
+    ("uitkering/jaren/*", _uitkeringsjaar),
+    ("uitkering/periode", lambda deel: _op_schatting(deel, rust_op_schatting(deel.get("kas")))),
+    ("uitkering/rendement", _uitkering),
     ("vereiste_groei/regels/*/cellen/*", _vast(BEREKEND)),
     ("vereiste_groei/zonder_groei", _vast(BEREKEND, geschat=True)),
     ("vereiste_groei/eigen/groepswinst", _eigen_groei),

@@ -8,7 +8,7 @@ import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
 import { herinvesteringsnamen, kasnamen, metNamen, postnamen } from "./namen";
-import { afgerond, klein, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
+import { afgerond, klein, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
@@ -199,7 +199,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
       return [jaar, winst?.bedrag == null ? undefined : perAandeel(winst.bedrag, winst.valuta!, 3)];
     })));
     maten.set("Aantal aandelen in miljoenen", new Map(analyse.kapitaalallocatie?.perioden[periode]?.jaren?.map(({ jaar, aantal }) =>
-      [jaar, aantal.waarde == null ? undefined : `${aantal.grens ? `${aantal.grens} ` : aantal.onzeker || aantal.ruim ? "≈ " : ""}${percentage(Number(aantal.waarde) / 1e6)}`])));
+      [jaar, aantal.waarde == null ? undefined : `${aantal.grens ? `${aantal.grens} ` : ongeveer(aantal)}${percentage(Number(aantal.waarde) / 1e6)}`])));
   }
   if (analyse.weerbaarheid) {
     const jaren = analyse.weerbaarheid.jaren;

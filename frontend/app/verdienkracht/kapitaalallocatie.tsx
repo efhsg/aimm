@@ -4,7 +4,7 @@ import { useBreedte } from "./grafieken";
 import { groeitekst } from "./groei";
 import { ontbreekt, Tegel } from "./kerncijfers";
 import { Groeistaven } from "./minigrafiek";
-import { dagen, gemeld, klein, lengtetekst, metTeken, miljoen, percentage, perTekst } from "./notatie";
+import { dagen, gemeld, klein, lengtetekst, metTeken, miljoen, ongeveer, percentage, perTekst } from "./notatie";
 import { postnamen } from "./namen";
 import { verhouding } from "../prijshistorie";
 import { miljoenbedrag, WINST, Winstbron } from "../prijstabel";
@@ -37,7 +37,6 @@ export function Kapitaalallocatie({ analyse, periode }: Uitkomst & { periode: nu
   </div>;
 }
 
-const circa = (u: { geschat?: true }) => u.geschat ? "≈ " : "";
 /** Een verandering met teken; wat op nul afrondt, krijgt geen teken. */
 function verandering(waarde: string, decimalen = 1) {
   const getal = Number(waarde), tekst = percentage(Math.abs(getal), decimalen);
@@ -45,7 +44,7 @@ function verandering(waarde: string, decimalen = 1) {
 }
 /** Het aantal in miljoenen met één decimaal en zijn status. */
 const aantaltekst = ({ aantal: a }: Jaarbedragen) => a.waarde == null ? "open"
-  : `${a.grens ? `${a.grens} ` : circa(a)}${percentage(Number(a.waarde) / 1e6)}`;
+  : `${a.grens ? `${a.grens} ` : ongeveer(a)}${percentage(Number(a.waarde) / 1e6)}`;
 const grenstekst = (grens: string | null | undefined, open: string) => grens == null ? open : verandering(grens, 0);
 const maattekst = (m: Jaarbedragen["maat"], decimalen = 0) => m.verlies ? "verlies" : m.waarde == null ? "open"
   : `${m.grens ? "≥ " : ""}${percentage(Number(m.waarde), decimalen)}%`;
@@ -53,7 +52,7 @@ const maattekst = (m: Jaarbedragen["maat"], decimalen = 0) => m.verlies ? "verli
 /** De verandering van het deel per aandeel, of niets als zij open is. */
 export const deeltekst = ({ deel, reden }: NonNullable<Allocatie["keten"]>) => reden ? undefined
   : deel.onbeslist ? `niet vast te stellen · tussen ${grenstekst(deel.grenzen?.[0], "onbekend")} en ${grenstekst(deel.grenzen?.[1], "onbekend")}`
-    : `${circa(deel)}${verandering(deel.groei!)}`;
+    : `${ongeveer(deel)}${verandering(deel.groei!)}`;
 
 /** Waarom een getal openblijft: per reden de boekjaren, en wat alleen voor de hele periode geldt. */
 function openredenen({ jaren, totaal }: Compleet) {
@@ -146,15 +145,14 @@ export function Aandeelhouderstegel({ analyse, periode }: Uitkomst & { periode: 
 const AANTAL = "Aantal aandelen";
 const winstnaam = ({ soort }: Compleet["keten"]) => `Winst voor ${soort === "gewoon" ? "gewone " : ""}aandeelhouders`;
 /** De verandering van het aantal aandelen, of niets als zij niet vaststaat. */
-const aantalverandering = (deel: Compleet["keten"]["deel"]) => deel.aantal != null && !deel.onbeslist ? `${circa(deel)}${verandering(deel.aantal)}` : undefined;
+const aantalverandering = (deel: Compleet["keten"]["deel"]) => deel.aantal != null && !deel.onbeslist ? `${ongeveer(deel)}${verandering(deel.aantal)}` : undefined;
 
 /** De bron van het aantal aandelen, in één regel. */
-function herkomstregel(analyse: Uitkomst["analyse"], { aantal, jaren, keten }: Compleet) {
+function herkomstregel(analyse: Uitkomst["analyse"], { aantal, jaren }: Compleet) {
   const splitsing = jaren.some(j => analyse.groei?.winst_per_aandeel[j.jaar]?.splitsingen?.length);
-  const status = `${jaren.some(j => j.aantal.grens) ? "hoogstens (≤), " : jaren.some(j => j.aantal.onzeker) ? "≈ " : ""}${aantal.kort}`;
-  const afgerond = keten.winst.geschat || keten.per_aandeel.geschat || jaren.some(j => j.aantal.ruim || j.deel.ruim);
+  const status = `${jaren.some(j => j.aantal.grens) ? "hoogstens (≤), " : ongeveer(aantal)}${aantal.kort}`;
   return [`${status}${splitsing ? ", omgerekend voor de splitsing" : ""}, gemiddeld over het jaar`,
-    afgerond && `≈ ${jaren.some(j => j.aantal.onzeker) ? "ook " : ""}door afronding in het verslag`].filter(Boolean).join(" · ");
+    aantal.afgerond && `≈ ${aantal.geschat ? "ook " : ""}door afronding in het verslag`].filter(Boolean).join(" · ");
 }
 
 const LINKS = 158, RECHTS = 76;
@@ -170,8 +168,8 @@ function Verloop({ p }: { p: Compleet }) {
   const kolom = (breed - LINKS - RECHTS) / jaren.length;
   // In een smalle kolom valt de decimaal weg.
   const decimalen = kolom < 70 ? 0 : 1;
-  const deeltekst = (j: Jaarbedragen, n = decimalen) => j.jaar === van ? "begin" : j.deel.groei == null ? "open" : `${j.deel.ruim ? "≈ " : ""}${verandering(j.deel.groei, n)}`;
-  const aantal = (j: Jaarbedragen) => j.aantal.waarde == null ? "open" : `${j.aantal.grens ? "≤ " : circa(j.aantal)}${miljoen(j.aantal.waarde)}`;
+  const deeltekst = (j: Jaarbedragen, n = decimalen) => j.jaar === van ? "begin" : j.deel.groei == null ? "open" : `${j.deel.ruim ? ongeveer(j.deel) : ""}${verandering(j.deel.groei, n)}`;
+  const aantal = (j: Jaarbedragen) => j.aantal.waarde == null ? "open" : `${j.aantal.grens ? "≤ " : ongeveer(j.aantal)}${miljoen(j.aantal.waarde)}`;
   const eigenmunt = (u: Compleet["totaal"]["inkoop"]) => munten.length > 1 && u.waarde != null ? u.valuta : undefined;
   const kaal = (u: Compleet["totaal"]["inkoop"]) => u.waarde == null ? "open" : `${u.grens ? "≥ " : ""}${miljoen(u.waarde)}`;
   const betaald = (u: Compleet["totaal"]["inkoop"]) => [kaal(u), eigenmunt(u)].filter(Boolean).join(" ");
@@ -311,7 +309,7 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
         {aantal.waarde != null && <Aantalbron j={j} p={p} analyse={analyse} bron={bron}/>}</li>
       {j.jaar !== p.van && <li {...cijfer("Groei van mijn deel per aandeel", `${p.van}–${j.jaar}`, { uit: [["aandeelhouder", "Aantal aandelen", p.van], ["aandeelhouder", "Aantal aandelen", j.jaar]], status: deel.status, geschat: deel.geschat,
         voorbehoud: [`Berekend als aantal in ${p.van} / aantal in ${j.jaar} − 1.`, ...p.voorbehoud].join(" ") })}><span data-naam="">Mijn deel per aandeel sinds {p.van} · </span>{deel.groei == null ? `open · ${deel.reden}`
-        : `${circa(deel)}${verandering(deel.groei, 2)} · aantal aandelen ${verandering(deel.aantal!, 2)}`}
+        : `${ongeveer(deel)}${verandering(deel.groei, 2)} · aantal aandelen ${verandering(deel.aantal!, 2)}`}
         {deel.grenzen && ` · door afronding tussen ${deel.grenzen[0] == null ? "onbekend" : verandering(deel.grenzen[0], 2)} en ${deel.grenzen[1] == null ? "onbekend" : verandering(deel.grenzen[1], 2)}`}</li>}
       <li {...cijfer("Betaald voor inkoop", j.jaar, { status: j.inkoop.waarde != null && inkoop.status })}>Betaald voor inkoop · {j.inkoop.waarde == null ? `open · ${j.inkoop.reden}` : `${miljoenbedrag(j.inkoop.waarde)} ${j.inkoop.valuta} · vóór verrekening van uitgifte`}
         {j.maat.reden && ` · deel van de winst open · ${j.maat.reden}`}

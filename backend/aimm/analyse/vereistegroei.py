@@ -7,6 +7,8 @@ Rekent met onafgeronde bedragen en kiest geen rendementseis.
 
 from decimal import Decimal
 
+from .vaststelling import rust_op_schatting
+
 EISEN = (7, 8, 9, 10)
 # De eis in het rekenvoorbeeld van het deel zonder groei.
 VOORBEELD = 8
@@ -49,7 +51,7 @@ def _regel(kas, beurswaarde, rente):
         toets = _toets(groei, laagst, rente, grens, bool(maat["voor"]))
         cellen.append({"eis": eis, "waarde": str(groei * 100), **({"met_ontvangsten": str(laagst * 100)} if extra else {}),
                        **({"toets": toets} if toets else {})})
-    return {**uit, **({"grens": grens} if grens else {}), **({"ontvangsten_per_jaar": str(extra)} if extra else {}), "cellen": cellen}
+    return {**uit, **({"grens": grens} if grens else {}), **({"geschat": True} if rust_op_schatting(kas) else {}), **({"ontvangsten_per_jaar": str(extra)} if extra else {}), "cellen": cellen}
 
 
 def _toets(groei, laagst, rente, grens, voor_betaling):

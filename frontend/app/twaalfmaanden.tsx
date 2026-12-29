@@ -1,6 +1,6 @@
 import { type Splitsing } from "./prijshistorie";
 import { Winststaven, eps } from "./winststaven";
-import { dag, groot, klein, MIN, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
+import { dag, groot, klein, MIN, ongeveer, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -46,8 +46,8 @@ export function twaalfregels(t?: Twaalfmaanden | null, bekend?: string) {
   if (!t) return [];
   const { koers_winst: kw } = t;
   return [
-    kw?.waarde ? `≈ ${percentage(Number(kw.waarde))}: geschat, som van drie gemelde perioden`
-      : t.waarde != null ? `${twaalfTot(t.eind!)}: ≈ ${perAandeel(t.waarde, t.valuta!)} per aandeel${
+    kw?.waarde ? `${ongeveer(kw)}${percentage(Number(kw.waarde))}: ${kw.geschat ? "geschat, " : ""}som van drie gemelde perioden`
+      : t.waarde != null ? `${twaalfTot(t.eind!)}: ${ongeveer(t)}${perAandeel(t.waarde, t.valuta!)} per aandeel${
         kw?.niet_zinvol ? ", koers / winst is dan niet zinvol" : kw?.reden && kw.reden !== bekend ? `; ${klein(kw.reden).replace(/\.$/, "")}` : ""}`
         : `${t.eind ? `${twaalfTot(t.eind)} open: ` : ""}${t.reden!.replace(/\.$/, "")}`,
     t.gezocht_op && zoekdatum(t.gezocht_op),

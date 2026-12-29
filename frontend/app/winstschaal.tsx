@@ -5,7 +5,7 @@ import styles from "./verdienkracht.module.css";
 /** Koers / winst aan het eind van eerdere boekjaren op één soort winst; `naam` zegt welke. */
 export type Band = { naam: string; laagste: string; mediaan: string; hoogste: string; jaren: number[] };
 export type Schaalpunt = { waarde: string; naam: string; leeftijd?: string;
-  /** `twaalf`: een som van gemelde perioden, open en gestreept; `gemiddeld`: licht gevuld; anders dicht. */
+  /** `twaalf`: een som van gemelde perioden, open en gestreept als zij geschat is; `gemiddeld`: licht gevuld; anders dicht. */
   soort: "jaar" | "twaalf" | "gemiddeld";
   /** Met een ongeveerteken. */
   geschat?: boolean;
@@ -15,7 +15,7 @@ export type Schaalpunt = { waarde: string; naam: string; leeftijd?: string;
 
 const getal = (w: string | number) => percentage(Number(w));
 const metCirca = (p: Schaalpunt) => `${p.grens ? `${p.grens} ` : ""}${p.geschat ? "≈ " : ""}${p.getal ?? getal(p.waarde)}`;
-const soort = (p: Schaalpunt) => ({ jaar: styles.dichtpunt, twaalf: styles.geschatpunt, gemiddeld: styles.gemiddeldpunt })[p.soort];
+const soort = (p: Schaalpunt) => ({ jaar: styles.dichtpunt, twaalf: p.geschat ? styles.geschatpunt : styles.dichtpunt, gemiddeld: styles.gemiddeldpunt })[p.soort];
 const [RAND, STRAAL, RIJ] = [12, 8, 66];
 
 /** De laatste koers / winst op een schaal vanaf nul, met een punt per winst, naast de banden van de eigen historie. Elke band heeft een

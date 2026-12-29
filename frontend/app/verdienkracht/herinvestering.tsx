@@ -1,5 +1,5 @@
 import type { Jaar, Uitkomst } from "./model";
-import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst } from "./notatie";
+import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, ongeveer, opsomming, perTekst } from "./notatie";
 import { kasbedrag } from "./kasmaat";
 import { formuleVan, herinvesteringsnamen } from "./namen";
 import { Opbouwzinnen, kasopbouw, Herkomst } from "./herkomst";
@@ -54,8 +54,8 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       <div className={styles.kerncijfer}>
         <div className="muted">Gemiddeld {namen.verschil.toLowerCase()}{gemiddelden && ` · ${jarenreeks(jaren)}`}</div>
         {gemiddelden ? <>
-          <div><strong>≈ {metTeken(gemiddeld, afgerond(gemiddelden.verschil))}</strong> miljoen {valuta} per jaar</div>
-          <div className="muted">{miljoen(gemiddelden.investeringen)} geïnvesteerd tegenover ≈ {miljoen(gemiddelden.vervanging)} {namen.vervanging.toLowerCase()}</div>
+          <div><strong>{ongeveer({ geschat: selectie.geschat?.verschil })}{metTeken(gemiddeld, afgerond(gemiddelden.verschil))}</strong> miljoen {valuta} per jaar</div>
+          <div className="muted">{miljoen(gemiddelden.investeringen)} geïnvesteerd tegenover {ongeveer({ geschat: selectie.geschat?.vervanging })}{miljoen(gemiddelden.vervanging)} {namen.vervanging.toLowerCase()}</div>
         </> : <><div className={styles.ontbreekt}>Ontbreekt</div><div>{selectie.reden}</div></>}
       </div>
       {grafiek ? <>
@@ -66,7 +66,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       <Sluiting sommen={sommen}/>
       {gemiddelden && <p><strong>Wat vaststaat:</strong> over {jarenreeks(jaren)} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
         : `${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
-      {gemiddelden && <p>≈ staat bij de {klein(namen.vervanging)}, die uit de afschrijvingen komt, en bij het {klein(namen.verschil)}.</p>}
+      {selectie.geschat && <p>≈ staat bij de {klein(namen.vervanging)}, die uit de afschrijvingen komt, en bij het {klein(namen.verschil)}.</p>}
       {(selectie.voorbehoud || kolommen.some(k => k.verschil != null)) && <p><strong>Let op:</strong> het {klein(namen.verschil)} bewijst geen
         groei of onderinvestering. Een positief verschil kan ook duurdere vervanging zijn en een tekort kan tijdelijk
         zijn.{selectie.voorbehoud && ` ${selectie.voorbehoud}`}</p>}

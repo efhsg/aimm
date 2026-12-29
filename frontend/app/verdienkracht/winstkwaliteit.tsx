@@ -1,5 +1,5 @@
 import type { Jaar, Kasvergelijking, Periodecijfers, Uitkomst } from "./model";
-import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, opsomming, perTekst, punt } from "./notatie";
+import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, ongeveer, opsomming, perTekst, punt } from "./notatie";
 import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, ontbrekendeBetalingen, ontvangsten, openReden,
   perJaar as jarenPerOordeel, periodeontvangsten, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
@@ -399,7 +399,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
   type Deel = keyof NonNullable<typeof verdeling>;
   // Tellen jaren met een bovengrens mee, dan zijn ook de totalen en hun aandelen een grens.
   const grens = (veld: string) => dekking.grens?.velden[veld] ? `${dekking.grens.velden[veld]} ` : "";
-  const teken = (veld: string) => veld === "vrij" || veld === "leases" ? circa(kasmaat?.markeringen) : "";
+  const teken = (veld: string) => ongeveer({ geschat: dekking.verdeling_geschat?.[veld] });
   const winst = verdeling && Number(verdeling.groepswinst);
   const binnen = winst != null && winst >= 0 && winst <= 100;
   const deel = (k: Deel) => Number(verdeling?.[k] ?? 0);

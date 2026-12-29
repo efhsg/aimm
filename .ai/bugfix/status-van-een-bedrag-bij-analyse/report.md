@@ -234,3 +234,62 @@ Er is geen test toegevoegd.
 van de velden `geschat` en `afgeleid` bij groei nog zelf een woord. De formules die `prijs.tsx` en
 `kapitaalallocatie.tsx` bij een afgeleid aantal tonen, staan nog als tekst op het scherm. Analyse beslist
 wel of zij verschijnen.
+
+### Herstel van R2-F1
+
+**Wat er misging voor de belegger.** Bij Netflix staat op Prijs "≈ 18,3: geschat" bij koers / winst over twaalf
+maanden. Het scherm zette dat teken en dat woord altijd neer, ook als de uitkomst het merk niet gaf. De
+grafiek met de historie en de bedragenlijst deden dat elk apart. Verandert Analyse de vaststelling, dan
+zegt het ene deel van het scherm iets anders dan het andere.
+
+**Oorzaak.** De vorige rondes zochten naar statuswoorden en methodecodes. Het merk "geschat" heeft ook een teken
+(`≈`), een puntvorm en een gestreepte pijl. Die golden als opmaak en waren voor een latere stap bewaard.
+Dat klopte niet: ook zij zeggen hoe een bedrag is vastgesteld.
+
+**De regel nu.** Elke plek die het merk toont, leest een veld van de uitkomst dat zegt dat dit bedrag geschat
+is. `vaststelling.py` beslist ook voor een uitkomst die op een geschat bedrag rust. Het scherm heeft er één
+functie voor, `ongeveer` in `notatie.ts`.
+
+| Plek | Wat het scherm deed | Nu |
+|---|---|---|
+| `twaalfmaanden.tsx`, `prijs.tsx` (tegel, legenda, bedragenlijst), `prijshistorie.tsx`, `winstschaal.tsx` | merk, stippelpunt en gestreepte pijl stonden vast | `geschat` van de som en van de verhouding, elk apart |
+| `herinvestering.tsx`, `kaartcijfers.ts`: gemiddelde vervanging en verschil | `≈` stond vast | nieuw veld `geschat` van de periode |
+| `vereistegroei.tsx`: deel van de koers zonder groei | `≈` stond vast | `geschat` van dat deel |
+| `vereistegroei.tsx`: vereiste groei per eis | afgeleid uit de kas | nieuw veld `geschat` van de regel |
+| `prijs.tsx`, `uitkering.tsx`, `kaartcijfers.ts`: kasrendement | afgeleid uit beurswaarde en kas | nieuw veld `geschat`; de reden heet nu `beurs_geschat` |
+| `uitkering.tsx`: verschil met de kas, deel van de kas, uitkeringsrendement | afgeleid uit de kas of de reden | nieuw veld `geschat` per bedrag |
+| `prijs.tsx`: winst per jaar op het aantal van het basisjaar | combineerde twee merken | nieuw veld `op_schatting` |
+| `weerbaarheid.tsx`: rente en dekking | `≈` volgde uit de soort rente en de grens | `geschat` van rente en dekking; de legenda volgt de getoonde tekens |
+| `kapitaalallocatie.tsx`, `index.tsx`: aantal aandelen en mijn deel | afgeleid uit `onzeker` en `ruim` | `geschat` van het bedrag, en `geschat` en `afgerond` van de periode |
+| `winstkwaliteit.tsx`: verdeling van de kasstroom | het scherm koos welke delen het merk kregen | nieuw veld `verdeling_geschat` |
+| `kerncijfers.tsx`, overige kasbedragen | lazen het merk "geschat" al uit de `markeringen` van dat bedrag | ongewijzigd |
+| `groei.tsx`, `gemiddeldewinst.tsx`, `winststaven.tsx` | lazen `geschat` van het bedrag al | ongewijzigd |
+| `cijferpakket.tsx`, `waardering/uitkomst.tsx`, `winstkwaliteit.tsx` onder de beelden | vaste uitleg van het teken | ongewijzigd |
+| `dialoog/uitspraak.ts`, `dialoog/antwoord.tsx` | lezen het antwoord van het model | ongewijzigd |
+
+Hiermee vervalt onder "Blijft voor stap 2b of 2c" het teken `≈`. "Minstens" en "hoogstens" blijven daar staan.
+
+**Bewijs.** Dezelfde invoer ging door de startversie `9c15140` en de werkmap.
+
+| Proef | Uitkomst |
+|---|---|
+| Cijferpakket, kaarten en vergelijking, 12 aandelen, 5 en 10 jaar | 7.455 en 9.716 cijfers; tekst, merk en kaart gelijk |
+| Verdienkracht, 20 leveringen uit de gedeelde broncache, 5 en 10 jaar | 4.157 en 6.160 cijfers, geen verschil |
+| Openingsvraag bij elke kaart, met ingevulde cijfers | 1.088 vragen, geen verschil |
+| Tegenproef: elk merk voor een schatting uit de uitkomst gehaald, daarna alle schermen opnieuw | nergens nog `≈`, een stippelpunt of een cijfer met het kenmerk `geschat`, bij de 12 aandelen, de 20 leveringen en de 1.088 vragen; alleen de vaste regel "≈ is geschat" bovenaan het cijferpakket blijft |
+| Netflix in die tegenproef | "18,7: som van drie gemelde perioden", zonder "geschat", ook in de historie (18,7 op de koers in de app tijdens deze proef; de bevinding noemt 18,3) |
+
+In de tegenproef blijft het woord "geschat" alleen staan in de naam "Geschatte vervangingsbehoefte" en in "geschat
+uit afschrijvingen". Beide komen uit Analyse. "Ongeveer" staat er nog als gewone taal, zoals "ongeveer
+twaalf maanden oud".
+
+`scripts/check.sh` (498 tests en de typecontrole), `scripts/architectuur.sh` (geen schendingen) en
+`scripts/opslagcontrole.sh` (37 van 37 leveringen) zijn groen. De zoekopdracht uit de acceptatie geeft nul regels. Versies 44 en
+39 blijven: `main` heeft 43 en 38, en de database van deze werkmap bevat geen opgeslagen uitkomsten. Een bewaarde
+waardering leest de merken uit haar eigen grondslag; de app bevat er nu geen. De proeven draaiden op de
+weergavecode, niet in een browser. Er is geen test toegevoegd.
+
+**Open punt, niet gewijzigd.** In het verloop op de kaart Aandeelhouder krijgt mijn deel per aandeel alleen `≈` als
+de afronding het getal onzeker maakt. Rust het op een aanname over de winst, zoals bij Alphabet, Ahold Delhaize en Shell, dan staat `≈`
+wel in de keten en de bedragenlijst, maar niet in dat verloop. Dat was op de startversie ook zo. Herstel
+wijzigt wat het scherm toont, en dat sluit deze stap uit.

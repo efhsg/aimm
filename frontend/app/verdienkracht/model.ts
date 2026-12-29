@@ -211,7 +211,8 @@ type Inkoopmaat = { waarde?: string; reden?: string; verlies?: boolean; grens?: 
 export type Kapitaalallocatie = {
   reden?: string; van?: number; tot?: number;
   /** Hoe de aantallen zijn vastgesteld, voluit en in één woord. `merk`: AIMM stelde ze zelf samen. */
-  aantal?: { status: string; kort: string; merk?: string };
+  aantal?: { status: string; kort: string; merk?: string; /** Een aantal rust op een aanname. */ geschat?: true;
+    /** Door de afronding in het verslag is een getal van deze periode een schatting. */ afgerond?: true };
   keten?: { soort: "moeder" | "gewoon"; winst: Groeiuitkomst & { status?: string }; moederwinst?: Groeiuitkomst; deel: Deelgroei; per_aandeel: Groeiuitkomst & { status?: string };
     /** Waarom de verklaring openblijft, en het verschil in groei in procentpunt. */
     reden?: string; verschil?: string };
@@ -255,6 +256,7 @@ export type Periodecijfers = {
     verdeling?: Record<"vrij" | "investeringen" | "groepswinst", string>
       & Partial<Record<"leases" | "saldo_rente" | "optelling", string>>;
     verdeling_reden?: string;
+    /** Welke delen een schatting zijn. */ verdeling_geschat?: Partial<Record<string, true>>;
   };
   omzet: { jaren: Record<string, string>; redenen: Record<string, string>; voorbehoud?: Voorbehoud;
     /** Per jaar waarvan de lengte afwijkt van zijn voorganger. */
@@ -349,6 +351,7 @@ export type Uitkomst = { analyse: {
       /** Of minstens één jaar zegt of het bedrijf meer investeert dan vervanging vraagt. */
       beantwoord: boolean;
       jaren: number[]; uitgesloten: Record<string, string>; valuta?: string; gemiddelden?: Record<string, string>;
+      /** Welke gemiddelden een schatting zijn. */ geschat?: Partial<Record<string, true>>;
       status?: Record<string, string>; reden?: string; grens_uitleg?: string; voorbehoud?: string;
     }>;
   } | null;

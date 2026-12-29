@@ -59,6 +59,9 @@ export function procent({ marge, ratio }: Jaar, eenheid: string, decimalen?: num
   return waarde == null ? undefined : percentage(Number(waarde), decimalen) + eenheid;
 }
 
+/** Het teken voor een bedrag dat volgens de uitkomst een schatting is. */
+export const ongeveer = (deel?: { geschat?: unknown }) => deel?.geschat ? "≈ " : "";
+
 /** Voegt jaren met dezelfde tekst samen tot één regel. */
 export function perTekst(regels: [string, string][]) {
   const groepen = new Map<string, string[]>();

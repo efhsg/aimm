@@ -17,6 +17,7 @@ export type Jaarwinst<Feit = unknown> = { waarde?: string; valuta?: string; rede
   /** Het verslag dat de winst als vergelijkend cijfer meldt. */
   verslag?: number };
 export type Winstjaar<Feit = unknown> = Status & { jaar: number;
+  /** Of het bedrag van dit jaar een schatting is of op een geschat aantal aandelen rust. */ op_schatting?: true;
   /** Per bedrag hoe het is vastgesteld. */ status?: { gemeld?: string; waarde?: string };
   /** De winst per aandeel zoals gemeld, ook als het jaar niet meetelt, en op de aandelenbasis van de koers. */
   gemeld?: string; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit; omgerekend?: string; splitsingen?: Splitsing[];
