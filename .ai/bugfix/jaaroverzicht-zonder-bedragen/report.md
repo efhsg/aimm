@@ -62,3 +62,41 @@ dialoog, bij het cijfer onder *Gebruikte cijfers* of in de lijst met alle vastge
 - [ ] Ahold Delhaize (`AD.AS`) over 5 en 10 jaar: de toelichting bij dit cijfer is letterlijk gelijk aan die van de
       startversie, met de bedragen per jaar.
 - [ ] De tegels van Sligro en Micron en hun cijferpakket over 5 en 10 jaar zijn gelijk aan die van de startversie.
+
+## Reparatie
+
+**Oorzaak.** `kasPerWinst` maakte de jaarzin ook als geen enkel jaar een punt heeft. De tegel tekent dan geen
+verloop, maar de toelichting nam de zin toch over.
+
+**Herstel.** In [kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx) blijft `perJaarTekst` leeg als
+geen enkel jaar een bedrag heeft. De beslissing staat op één plek, waar de zin ontstaat. De toelichting voegt alleen
+de zinnen samen die er zijn. Analyse, valuta en de inhoud van de tegel zijn niet gewijzigd.
+
+**Routes.** De zin wordt op twee plekken gebruikt, beide in `KasPerWinst`:
+
+- het label van het verloop in de tegel. Dat vraagt minstens twee punten en houdt dus altijd zijn zin.
+- de toelichting bij het cijfer. Die gaat via `gesprekspakket` naar de lijst met cijfers en naar *Gebruikte cijfers*.
+
+De vergelijking van twee aandelen gebruikt alleen `inhoud` van `kasPerWinst`, niet de zin.
+
+**Bewijs.** Startversie `1b23928` en herstelde versie kregen dezelfde vastgelegde cijfers uit de gedeelde broncache,
+via `/api/gesprekspakket`. Dat zijn alle 32 ondernemingen uit het register en lijst `proef-09k`, over 5 en 10 jaar.
+Tryg heeft geen bruikbare cijfers, dus zijn 62 pakketten vergeleken.
+
+| Geval | Startversie | Hersteld |
+|---|---|---|
+| Sligro 5 en 10 jaar, Micron 5 jaar | "miljoenen undefined", elk jaar "niet in beeld" | "Geen vergelijkbare jaren." en "Som van de kas gedeeld door de som van de groepswinst over de jaren die meetellen." |
+| LVMH en NextEra, 5 en 10 jaar (niet in het symptoom) | "undefined" | zonder "undefined" en zonder jaarzin |
+| Micron 10 jaar | tien keer "niet in beeld" | "15.184 tegenover 28.296 miljoen USD" en de zin over 343 miljoen USD blijven, de lijst is weg |
+| Airbus, Ford, Heineken, Alphabet en Iberdrola 5 en 10 jaar, Philip Morris 5 jaar: alleen bovengrenzen | elk jaar "niet in beeld" | jaarzin weg |
+| Ahold Delhaize 5 en 10 jaar | jaarzin met bedragen | letterlijk gelijk |
+
+- In alle 62 gevallen zijn het cijferpakket en alle andere cijfers gelijk. Waarde en status van dit cijfer ook.
+  Geen gewijzigde toelichting had in de startversie een jaar met een bedrag, en geen toelichting bevat nog "undefined".
+- In de browser zijn tekst en grafieklabels van alle kerncijfertegels van Sligro, Micron en Ahold Delhaize over
+  5 en 10 jaar gelijk aan die van de startversie.
+- Typecontrole, architectuurcontrole en de 499 backendtests slagen.
+
+**Grenzen.** De toelichting is gelezen uit het antwoord waaruit de dialoog haar toont, niet uit een echt gesprek met
+een model. De proefgegevens bevatten geen prijs. Er is geen blijvende test toegevoegd: de fout raakt geen bedrag en
+is op het scherm te zien.

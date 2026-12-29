@@ -126,9 +126,9 @@ function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst
   return <Tegel naam={naam} {...inhoud}
     kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij, j]), status: kas.status ?? "open",
       geschat: geschat(kas.kasmaat?.markeringen),
-      voorbehoud: `Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
-        kas.totalen ? `: ${circa(kas.bedragmarkeringen?.vrij)}${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}. ${
-        [periodeontvangsten(kas.kasmaat, kas.valuta, jarenreeks(mee)), perJaarTekst].filter(Boolean).join(" ")}` })}
+      voorbehoud: [`Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
+        kas.totalen ? `: ${circa(kas.bedragmarkeringen?.vrij)}${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}.`,
+        periodeontvangsten(kas.kasmaat, kas.valuta, jarenreeks(mee)), perJaarTekst].filter(Boolean).join(" ") })}
     beeld={verloop && <AlleenScherm>
       <Minigrafiek jaren={jaren} label={perJaarTekst}/>
       <small className="muted" data-naam="">punt is kas, streep is winst</small>
@@ -152,7 +152,8 @@ export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[],
   const verloop = heeftVerloop(jaren);
   const oordeel = [kas.reden, conclusie(kasmaat)].filter(Boolean).join(" ");
   const grensreden = kasmaat?.reden === "grens";
-  const perJaarTekst = `${namen.vrij} tegenover ${klein(namen.groepswinst)} per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
+  // Zonder enig bedrag valt er per jaar niets te beschrijven, ook geen valuta.
+  const perJaarTekst = punten.length === 0 ? "" : `${namen.vrij} tegenover ${klein(namen.groepswinst)} per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
     `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `kas ${miljoen(j.waarde)}${j.bij ? " (geschat)" : ""}, winst ${miljoen(j.winst)}${
       j.open ? ", conclusie open" : ""}`}`).join(". ")}.`;
   // Per reden de jaren waarvan het oordeel open is; de reden voor de hele periode staat er al.
