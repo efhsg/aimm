@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { adres } from "./aandeel";
+import { zetBij } from "./aandeelmenu";
 import styles from "./aandelen.module.css";
 import { KorteStand, type Kort } from "./beslissing/stand";
 import { gemiddeldgetal, kwstatus, metStatus, staafnaam, staventekst, verschilzin, type Gemiddeldekw, type Winstreeks } from "./gemiddeldewinst";
@@ -16,8 +18,9 @@ type Notering = { id: number; isin: string; code: string };
 export type Koers = { waarde?: string; valuta?: string; datum?: string; opgehaald_op?: string; reden?: string };
 /** Waarom het gemiddelde een voorbehoud heeft. Zonder `jaren` geldt het voor alle meegetelde jaren. */
 type Voorbehoud = { tekst: string; jaren?: number[]; /** Tussen twee meegetelde jaren. */ overgang?: true };
-/** Wat de belegger moet weten voor hij het gemiddelde naast een ander legt. Met `let_op` is het niet zonder meer te vergelijken. */
-type Regel = { tekst: string; waarde?: string; let_op?: true };
+/** Wat de belegger moet weten voor hij het gemiddelde naast een ander legt. Met `let_op` is het niet zonder meer te vergelijken.
+    `aanvulling` is wat de uitleg toevoegt aan maat en voorbehoud. */
+type Regel = { tekst: string; waarde?: string; let_op?: true; uitleg: Voorbehoud[]; aanvulling?: Voorbehoud };
 /** Het gemiddelde met het resultaat uit deelnemingen erbij, en per meegeteld boekjaar het rendement zonder en met. */
 type Metdeelnemingen = { gemiddeld: string; tekst: string; jaren: { jaar: number; zonder: string; met: string }[] };
 /** De rendementsmaat voluit en haar plaats in de hele lijst: 0 is de gewone maat. */
@@ -75,9 +78,56 @@ function rendement({ cijfer, fout }: Kwaliteit): [waarde: string, eronder: strin
   return ["–", cijfer?.jaar ? `${cijfer.jaar} · staat niet vast` : cijfer || fout ? "geen jaarcijfers" : "nog geen jaarcijfers"];
 }
 
-/** De regel onder een rendement, zoals Analyse haar kiest. */
-const Reden = ({ regel: { tekst, waarde, let_op } }: { regel: Regel }) =>
-  <small className={`${styles.reden} ${let_op ? styles.let : styles.stil}`}>{tekst}{waarde && <> <strong>{punt(waarde)}%</strong></>}</small>;
+/** Een reden, met haar jaren ervoor als zij niet voor alle meegetelde jaren geldt. */
+const redentekst = ({ tekst, jaren, overgang }: Voorbehoud) => `${jaren ? `${overgang ? "Overgang " : ""}${jarenreeks(jaren)}: ` : ""}${tekst}`;
+
+/** Het gemiddelde rendement: vet, of licht als Analyse er een regel bij geeft. Aanwijzen toont dan de regel met haar uitleg. Het kaartje
+    staat buiten de lijst, die anders zijn rand afsnijdt. Bij aanraken of met het toetsenbord staat de uitleg achter ⋮. */
+function Rendement({ waarde, regel }: { waarde?: string; regel?: Regel | null }) {
+  const [open, zetOpen] = useState(false);
+  const getal = useRef<HTMLSpanElement>(null), kaartje = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const anker = getal.current, kaart = kaartje.current;
+    if (!open || !anker || !kaart) return;
+    // Past het niet in de hoogte, zoals na inzoomen, dan wordt het breder en compacter. Wat dan nog te lang is, schuift met het muiswiel.
+    const plaats = () => {
+      kaart.classList.remove(styles.krap!);
+      kaart.classList.toggle(styles.krap!, kaart.scrollHeight > kaart.clientHeight);
+      zetBij(kaart, anker);
+    };
+    const wiel = (event: WheelEvent) => {
+      const was = kaart.scrollTop;
+      if (!event.ctrlKey) kaart.scrollTop += event.deltaY;
+      if (kaart.scrollTop !== was) event.preventDefault();
+    };
+    // Vóór het zoekveld: Escape sluit eerst het kaartje en wist de zoekterm niet.
+    const toets = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      zetOpen(false);
+    };
+    plaats();
+    window.addEventListener("resize", plaats);
+    anker.addEventListener("wheel", wiel, { passive: false });
+    document.addEventListener("keydown", toets, true);
+    return () => {
+      window.removeEventListener("resize", plaats);
+      anker.removeEventListener("wheel", wiel);
+      document.removeEventListener("keydown", toets, true);
+    };
+  }, [open, regel]);
+  if (!regel) return <strong>{waarde}</strong>;
+  const kop = `${regel.tekst}${regel.waarde ? ` ${punt(regel.waarde)}%` : ""}`;
+  return <>
+    <span ref={getal} className={styles.licht} onPointerEnter={event => { if (event.pointerType !== "touch") zetOpen(true); }}
+      onPointerLeave={() => zetOpen(false)}>{waarde}</span><span className="visually-hidden"> {kop}</span>
+    {open && createPortal(<div ref={kaartje} role="tooltip" className={styles.kaartje}>
+      <strong className={regel.let_op && styles.let}>{kop}</strong>
+      {regel.uitleg.map(redentekst).map(tekst => <p key={tekst}>{tekst}</p>)}
+      <p>Meer achter ⋮.</p>
+    </div>, document.body)}
+  </>;
+}
 
 /** Kort waarom koers / winst er niet staat, in het vlak korter dan in de lijst. De reden voluit staat alleen in Toelichting. */
 function geenKoerswinst({ aanvullen, koers, prijs, fouten }: Stand, vlak?: boolean) {
@@ -130,12 +180,11 @@ export function Aandeelvlak({ lijst, ...vlak }: Vlak & { lijst?: boolean }) {
   return <>
     <Link href={adres("verdienkracht", id)} className={styles.open}>
       <span className={styles.paar}><span className={styles.naam}>{naam}</span>
-        <span className={styles.maat}>{cijferstand ? <small className={styles.stil}>{groot(cijferstand)}</small> : <strong>{waarde}</strong>}</span></span>
+        <span className={styles.maat}>{cijferstand ? <small className={styles.stil}>{groot(cijferstand)}</small> : <Rendement waarde={waarde} regel={regel}/>}</span></span>
       <span className={`${styles.paar} ${styles.stil}`}>
         <span>{ticker} · {prijsstand ? <span className={!stand && !mislukt ? styles.prijs : undefined}>Koers{stand && " / winst"} {prijsstand}</span> : <Vlakprijs stand={stand!}/>}</span>
         {eronder && <span>{eronder}</span>}
       </span>
-      {regel && <Reden regel={regel}/>}
       {lijst && <span className={styles.stil}>{indeling.industrie ?? (indeling.sector ? "Industrie ontbreekt" : "Sector ontbreekt")}</span>}
       {bezig && <span className={styles.stil}>Bezig met ophalen</span>}
       {signalen.map(s => <span key={s} className={styles.let}>{s}</span>)}
@@ -175,8 +224,11 @@ export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: bo
       {signalen.map(s => <small key={s} className={styles.let}>{s}</small>)}
     </th>
     <td>{indeling.industrie ?? <span className={styles.stil}>Ontbreekt</span>}</td>
-    <td className={styles.getal}><strong>{waarde}</strong></td>
-    <td className={styles.stil}>{cijferstand ? groot(cijferstand) : eronder}{regel && <Reden regel={regel}/>}</td>
+    <td className={styles.getal}>{regel
+      // Boven de link van de rij, zodat aanwijzen de uitleg toont; daarom opent het getal zelf dezelfde pagina.
+      ? <Link href={adres("verdienkracht", id)} tabIndex={-1} className={styles.getallink}><Rendement waarde={waarde} regel={regel}/></Link>
+      : <Rendement waarde={waarde}/>}</td>
+    <td className={styles.stil}>{cijferstand ? groot(cijferstand) : eronder}</td>
     {prijs?.waarde != null ? <>
       <td className={styles.getal}><strong>{percentage(Number(prijs.waarde))}</strong></td>
       <td className={`${styles.stil} ${styles.winstjaar}`}>{prijs.jaar}{prijs.reeks && <Staafjes reeks={prijs.reeks} id={id}/>}</td>
@@ -227,7 +279,7 @@ export function Koersregel({ rijen }: { rijen: Rij[] }) {
       : mislukt > 0 && <span className={styles.let}>{mislukt} {mislukt === 1 ? "koers" : "koersen"} niet bijgewerkt.</span>}</p>;
 }
 
-/** Ingeklapt: welke rendementsmaten de lijst toont, en wat koers / winst, in de `tabel` de staafjes en de regel onder een rendement betekenen. */
+/** Ingeklapt: welke rendementsmaten de lijst toont, en wat koers / winst, in de `tabel` de staafjes en een licht rendement betekenen. */
 export function Uitleg({ rijen, tabel }: { rijen: Rij[]; tabel: boolean }) {
   const maten = matenVan(rijen.map(r => r.stand)).map(({ naam, plaats }) => plaats
     ? `Bij ${opsomming.format(rijen.filter(r => r.stand?.kwaliteit?.cijfer?.maat?.plaats === plaats).map(r => r.naam))}: ${klein(naam)}.`
@@ -235,7 +287,7 @@ export function Uitleg({ rijen, tabel }: { rijen: Rij[]; tabel: boolean }) {
   const zinnen = [maten.join(" "),
     "Koers / winst: de slotkoers gedeeld door de winst per aandeel over het genoemde boekjaar.",
     tabel && "Staafjes: de winst per jaar over vijf boekjaren; het donkere staafje is het jaar van koers / winst.",
-    "Regel onder een rendement: wat ik moet weten voor ik het getal naast de andere leg. Oranje: niet zonder meer te vergelijken. Voluit achter ⋮."];
+    "Licht rendement: er hoort een opmerking bij. Wijs het getal aan of open ⋮."];
   return <details className={styles.uitleg}>
     <summary>Uitleg van de kolommen</summary>
     {zinnen.map(z => z && <p key={z}>{z}</p>)}
@@ -299,8 +351,8 @@ export function Toelichting({ stand }: { stand?: Stand }) {
       {cijfer?.naam && <p>{cijfer.naam}{cijfer.afkorting && ` (${cijfer.afkorting})`} = {klein(cijfer.formule!)}. {cijfer.grondslag ?? "Grondslag open"},
         {" "}{isMoment(cijfer.opgehaald_op) ? `opgehaald op ${ophaaldatum(cijfer.opgehaald_op)}` : "ophaaldatum onbekend"}.</p>}
       {cijfer?.reden && <p>{cijfer.jaar && `${cijfer.jaar}: `}{cijfer.reden}</p>}
-      {cijfer?.voorbehoud?.map(({ tekst, jaren, overgang }) => <p key={`${jaren} ${tekst}`}><strong>Let op.</strong>
-        {jaren && ` ${overgang ? "Overgang " : ""}${jarenreeks(jaren)}:`} {tekst}</p>)}
+      {cijfer?.voorbehoud?.map(redentekst).map(tekst => <p key={tekst}><strong>Let op.</strong> {tekst}</p>)}
+      {cijfer?.regel?.aanvulling && <p>{redentekst(cijfer.regel.aanvulling)}</p>}
       {cijfer?.met_deelnemingen && <Zonderenmet zonder={cijfer.gemiddeld!} met={cijfer.met_deelnemingen}/>}
       {fout && <p className={styles.regels}>{fout}</p>}
       {status === "bezig" ? <p>De jaarcijfers worden opgehaald.</p> : status && !cijfer && !fout && <p>Nog niet opgevraagd. Open Verdienkracht om de jaarcijfers op te halen.</p>}

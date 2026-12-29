@@ -1,7 +1,7 @@
 # Mijn aandelen: licht rendement met uitleg bij aanwijzen
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: de reden bij het rendement](../.archive/mijn-aandelen-reden-bij-rendement/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: de reden bij het rendement](../mijn-aandelen-reden-bij-rendement/spec.md)
 
 ## Resultaat
 
@@ -20,7 +20,7 @@ Gem. rendement
                Meer achter ⋮.
 ```
 
-Sinds [AIMM #301](../.archive/mijn-aandelen-reden-bij-rendement/report.md) staat onder zes van de
+Sinds [AIMM #301](../mijn-aandelen-reden-bij-rendement/report.md) staat onder zes van de
 twaalf rendementen een regel. Die rijen zijn 58 px hoog, de andere 44. Vijf grijze regels en één
 oranje trekken het oog door de hele lijst. Erwin vindt dat nog steeds rommelig (29 december
 2026) en koos voor een licht getal met de uitleg bij aanwijzen.
@@ -28,7 +28,7 @@ oranje trekken het oog door de hele lijst. Erwin vindt dat nog steeds rommelig (
 Wat Analyse sinds #301 levert, blijft: welke regel geldt, het rendement met deelnemingen en de
 tabel achter ⋮. Deze stap wijzigt alleen waar en hoe het overzicht dat toont, en vraagt Analyse
 om bij de regel haar uitleg te leveren. Volg het
-[ontwerp](../../../docs/ontwerp/design.md#mijn-aandelen) en werk daarin de paragraaf Mijn
+[ontwerp](../../../../docs/ontwerp/design.md#mijn-aandelen) en werk daarin de paragraaf Mijn
 aandelen bij.
 
 ## Schermontwerp
@@ -36,12 +36,12 @@ aandelen bij.
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-LichtLijst)
 en in de repository. De aandelen en getallen zijn die van de live app op 29 december 2026.
 
-- [Lijst](../../../docs/ontwerp/mijn-aandelen-licht-rendement/lijst.html): alle twaalf op naam.
-- [Shell aangewezen](../../../docs/ontwerp/mijn-aandelen-licht-rendement/aangewezen.html): de
+- [Lijst](../../../../docs/ontwerp/mijn-aandelen-licht-rendement/lijst.html): alle twaalf op naam.
+- [Shell aangewezen](../../../../docs/ontwerp/mijn-aandelen-licht-rendement/aangewezen.html): de
   uitleg onder het getal.
-- [De uitleg per soort](../../../docs/ontwerp/mijn-aandelen-licht-rendement/uitleg.html): Shell,
+- [De uitleg per soort](../../../../docs/ontwerp/mijn-aandelen-licht-rendement/uitleg.html): Shell,
   TotalEnergies, Bank of America en Nike.
-- [Telefoon](../../../docs/ontwerp/mijn-aandelen-licht-rendement/telefoon.html): de laatste vijf
+- [Telefoon](../../../../docs/ontwerp/mijn-aandelen-licht-rendement/telefoon.html): de laatste vijf
   blokken en de voet.
 
 De voorbeelden zijn schetsen in een ander lettertype dan de app. Bij een verschil met de
@@ -109,7 +109,7 @@ afspraken hieronder gelden de afspraken.
 - Vul achter ⋮ alleen aan wat van de uitleg van Analyse nog ontbreekt. Bij een afwijkende maat
   lees ik ook de gewone maat en de waarschuwing over vergelijkbaarheid. Bepaalt een gehele of
   gedeeltelijke afleiding de regel, dan komt de vollere uitleg naast de bestaande toelichting.
-- De pijltjestoetsen uit [Mijn aandelen: pijltjestoetsen](../mijn-aandelen-pijltjestoetsen/spec.md)
+- De pijltjestoetsen uit [Mijn aandelen: pijltjestoetsen](../../mijn-aandelen-pijltjestoetsen/spec.md)
   tonen het kaartje niet.
 - Het overzicht wordt niet trager: de uitleg komt mee in het antwoord dat de standen al geeft.
 
@@ -120,7 +120,7 @@ Op 29 december 2026 in de live app, na AIMM #301.
 **Wat Analyse nu per aandeel levert** in `kwaliteit.cijfer`: `regel` met `tekst`, bij deelnemingen
 een `waarde` en bij een afwijkende maat of een ander voorbehoud `let_op`; `voorbehoud` met per
 reden de `tekst` en de `jaren`; `met_deelnemingen` met het gemiddelde, de zin over de belasting
-en de jaren. Rapportage toont de regel in `Reden` ([aandelenstand.tsx](../../../frontend/app/aandelenstand.tsx)).
+en de jaren. Rapportage toont de regel in `Reden` ([aandelenstand.tsx](../../../../frontend/app/aandelenstand.tsx)).
 De uitleg bij de regel bestaat nog niet als eigen veld.
 
 | Aandeel | Gem. rendement | Regel van Analyse | Uitleg straks |
@@ -146,7 +146,7 @@ De redenen zoals Analyse ze nu achter ⋮ levert:
 - Nike en Genuine Parts: “Het bedrijfsresultaat is afgeleid volgens AIMM.”
 
 Die laatste zin herhaalt de kop. De vollere uitleg berust op de afspraak in
-[09g](../.archive/09g-bedrijfsresultaat/spec.md): een passend gerapporteerd bedrijfsresultaat gaat
+[09g](../09g-bedrijfsresultaat/spec.md): een passend gerapporteerd bedrijfsresultaat gaat
 voor, dus een afgeleid resultaat betekent dat de publicatie er geen noemt.
 
 **Hoogtes nu, gemeten in de live app.** Lijst op 1280 × 800: zes rijen met een regel en de rij
@@ -175,7 +175,7 @@ dat van Sligro 123 px.
    “Rendement op eigen vermogen vóór belasting. De gewone maat in je lijst is rendement op
    aangewend kapitaal (ROCE). De getallen zijn niet zonder meer te vergelijken.” Dit klopt ook
    bij gelijke aantallen, zoals in de lijst met alleen Airbus en Bank of America uit
-   [AIMM #301](../.archive/mijn-aandelen-reden-bij-rendement/report.md).
+   [AIMM #301](../mijn-aandelen-reden-bij-rendement/report.md).
 4. Wijs 18,9% bij Nike aan. De kop is “Afgeleid volgens AIMM”. Eronder: “De publicatie noemt
    geen passend bedrijfsresultaat. AIMM leidt het af uit de winststaat; de herkomst per jaar
    staat op Verdienkracht.”

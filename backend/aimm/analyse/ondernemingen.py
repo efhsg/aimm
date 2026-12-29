@@ -29,6 +29,8 @@ RENDEMENT_KORT = "Rendement op kapitaal (ROCE)"
 _DEELNEMINGEN_GEVOLG = ("Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is daardoor beperkt vergelijkbaar met die "
                         "van een bedrijf dat dezelfde activiteiten zelf uitvoert.")
 MET_DEELNEMINGEN = "Het bedrijfsresultaat is vóór belasting, het resultaat uit deelnemingen doorgaans ná belasting bij die deelnemingen."
+AFGELEID_UITLEG = ("De publicatie noemt geen passend bedrijfsresultaat. AIMM leidt het af uit de winststaat; de herkomst per jaar staat op "
+                   "Verdienkracht.")
 # Het AIMM-begrip voor het resultaat uit deelnemingen, zoals de herkomst van een feit het noemt.
 _DEELNEMINGEN = "ondernemingen.deelnemingen"
 

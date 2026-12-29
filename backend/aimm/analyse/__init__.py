@@ -132,7 +132,7 @@ def kwaliteit(analyse: dict | None) -> dict | None:
     return {"naam": naam, "afkorting": afkorting, "kort": model.RENDEMENT_KORT, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
             "jaar": jaar, **{k: laatste[k] for k in ("waarde", "reden") if k in laatste}, "voorbehoud": voorbehoud,
             # Zonder gemiddelde is er niets om naast een ander te leggen; het voorbehoud blijft dan wel staan.
-            **({**gemiddelde(bekend), "met_deelnemingen": erbij, "regel": _regel(voorbehoud, mee, erbij)} if bekend else {})}
+            **({**gemiddelde(bekend), "met_deelnemingen": erbij, "regel": _regel(model, voorbehoud, mee, erbij)} if bekend else {})}
 
 
 def _met_deelnemingen(model, punten):
@@ -144,32 +144,47 @@ def _met_deelnemingen(model, punten):
             "jaren": [{"jaar": jaar, "zonder": punten[jaar]["waarde"], "met": str(waarde)} for jaar, waarde in met.items()]}
 
 
-def _regel(voorbehoud, punten, erbij):
-    """De ene korte regel onder het gemiddelde: wat het zwaarst weegt voor wie het naast een ander legt. `let_op`: het getal is niet
-    zonder meer te vergelijken. None zonder reden. Een andere maat gaat voor; dat beslist `vergelijk_maten` over de hele lijst."""
+def _regel(model, voorbehoud, punten, erbij):
+    """De ene korte regel bij het gemiddelde: wat het zwaarst weegt voor wie het naast een ander legt. `let_op`: het getal is niet
+    zonder meer te vergelijken. `uitleg`: de voorbehouden die de regel bepalen; `aanvulling`: wat daarvan niet in `voorbehoud` staat.
+    None zonder reden. Een andere maat gaat voor; dat beslist `vergelijk_maten` over de hele lijst."""
     redenen = [p.get("redenen", {}) for p in punten.values()]
     bekend = {tekst for r in redenen for tekst in r.values()}
-    if any(v.get("overgang") or v["tekst"] not in bekend for v in voorbehoud):
-        return {"tekst": "Met voorbehoud", "let_op": True}
+    if zwaar := [v for v in voorbehoud if v.get("overgang") or v["tekst"] not in bekend]:
+        return {"tekst": "Met voorbehoud", "let_op": True, "uitleg": zwaar}
+    per_reden = {reden: [v for v in voorbehoud if v["tekst"] in {r.get(reden) for r in redenen}] for reden in ("deelnemingen", "afgeleid")}
     if erbij:
-        return {"tekst": "Met deelnemingen", "waarde": erbij["gemiddeld"]}
+        return {"tekst": "Met deelnemingen", "waarde": erbij["gemiddeld"], "uitleg": per_reden["deelnemingen"]}
     for reden, geheel, deels in (("deelnemingen", "Zonder deelnemingen", "Deels zonder deelnemingen"),
                                  ("afgeleid", VOLGENS_AIMM[0].upper() + VOLGENS_AIMM[1:], f"Deels {VOLGENS_AIMM}")):
         if aantal := sum(reden in r for r in redenen):
-            return {"tekst": geheel if aantal == len(redenen) else deels}
+            regel = {"tekst": geheel if aantal == len(redenen) else deels, "uitleg": per_reden[reden]}
+            if reden == "afgeleid":  # De reden zelf herhaalt alleen de regel.
+                [afleiding] = regel["uitleg"]
+                regel["aanvulling"] = {**afleiding, "tekst": model.AFGELEID_UITLEG}
+                regel["uitleg"] = [regel["aanvulling"]]
+            return regel
     return None
 
 
 def vergelijk_maten(indicatoren: dict) -> dict:
     """De indicatoren van `kwaliteit` voor een hele lijst, op naam, elk met zijn `maat`: haar naam en haar plaats. Plaats 0 is de maat die
-    het vaakst voorkomt, bij gelijke aantallen die van het eerste aandeel. Een gemiddelde met een andere maat krijgt die als regel."""
+    het vaakst voorkomt, bij gelijke aantallen die van het eerste aandeel. Een gemiddelde met een andere maat krijgt die als regel,
+    met de gewone maat in de uitleg."""
     namen = [i["naam"] for i in indicatoren.values() if "naam" in i]
     plaatsen = {naam: plaats for plaats, naam in enumerate(sorted(dict.fromkeys(namen), key=namen.count, reverse=True))}
 
+    voluit = {i["naam"]: f"{i['naam']} ({i['afkorting']})" if i["afkorting"] else i["naam"] for i in indicatoren.values() if "naam" in i}
+    gewoon = next(iter(plaatsen), None)
+
+    def andere_maat(i):
+        verschil = (f"De gewone maat in je lijst is {voluit[gewoon][0].lower()}{voluit[gewoon][1:]}. "
+                    "De getallen zijn niet zonder meer te vergelijken.")
+        return {"tekst": i["kort"], "let_op": True, "uitleg": [{"tekst": f"{voluit[i['naam']]}. {verschil}"}], "aanvulling": {"tekst": verschil}}
+
     def met_maat(i):
         plaats = plaatsen[i["naam"]]
-        return {**i, "maat": {"naam": f"{i['naam']} ({i['afkorting']})" if i["afkorting"] else i["naam"], "plaats": plaats},
-                **({"regel": {"tekst": i["kort"], "let_op": True}} if plaats and "gemiddeld" in i else {})}
+        return {**i, "maat": {"naam": voluit[i["naam"]], "plaats": plaats}, **({"regel": andere_maat(i)} if plaats and "gemiddeld" in i else {})}
 
     return {sleutel: met_maat(i) if "naam" in i else i for sleutel, i in indicatoren.items()}
 

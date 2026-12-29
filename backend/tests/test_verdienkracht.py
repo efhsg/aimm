@@ -1009,8 +1009,8 @@ def test_rendement_met_deelnemingen_vraagt_voor_elk_jaar_bewijs_en_bedrag():
                   "onderbouwing": {"resultaat": {"status": "afgeleid volgens AIMM", "buiten": bewijs}}, "kapitaal": {"gemiddeld": "100", "rendement": {"waarde": "10"}}}
                  for n, (bewijs, bedrag) in enumerate(jaren)]
         uit = analyse.kwaliteit({"model": "onderneming", "reden": None, "jaren": rijen})
-        return uit["regel"], uit["met_deelnemingen"] and uit["met_deelnemingen"]["gemiddeld"]
+        return uit["regel"]["tekst"], uit["met_deelnemingen"] and uit["met_deelnemingen"]["gemiddeld"]
 
-    assert kwaliteit((["post"], "5"), (["post"], "-1")) == ({"tekst": "Met deelnemingen", "waarde": "12"}, "12")
-    assert kwaliteit((["post"], "5"), (["post"], None)) == ({"tekst": "Zonder deelnemingen"}, None)
-    assert kwaliteit((["post"], "5"), ([], "5")) == ({"tekst": "Deels zonder deelnemingen"}, None)
+    assert kwaliteit((["post"], "5"), (["post"], "-1")) == ("Met deelnemingen", "12")
+    assert kwaliteit((["post"], "5"), (["post"], None)) == ("Zonder deelnemingen", None)
+    assert kwaliteit((["post"], "5"), ([], "5")) == ("Deels zonder deelnemingen", None)
