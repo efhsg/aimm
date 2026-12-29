@@ -1,6 +1,6 @@
 # Mijn aandelen: pijltjestoetsen
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen: zoeken en lijst](../.archive/mijn-aandelen-lijst/spec.md)
 
 ## Resultaat
@@ -61,8 +61,11 @@ De voorbeelden zijn schetsen. Bij een verschil met de live lijst geldt de live l
 - **In beeld.** Valt het gemarkeerde aandeel buiten het venster, dan schuift de pagina tot het
   helemaal zichtbaar is.
 - **Esc** wist de zoekterm en de markering. Zonder zoekterm wist Esc alleen de markering.
-- **De markering vervalt** ook als ik de weergave, de sortering of de keuze wijzig. Met een
-  zoekterm staat zij daarna op de bovenste treffer; zonder zoekterm is zij weg.
+- **Bij automatische verversing** blijft het aandeel dat ik met de pijltjes koos gemarkeerd,
+  ook als het van plaats verandert.
+- **De markering vervalt** als dat aandeel uit de lijst verdwijnt of als ik de weergave,
+  de sortering of de keuze wijzig. Met een zoekterm staat zij daarna op de bovenste treffer,
+  zonder zoekterm is zij weg.
 - **Toetshint.** “Enter” zodra er een markering is, “/” bij een leeg veld zonder markering,
   niets bij een term zonder treffer. Op een aanraakscherm en in de telefoonweergave ontbreekt
   de hint, zoals nu.
@@ -109,7 +112,7 @@ Op de proefpagina's van het ontwerp is elke rij zonder signaal 44 px, zoals nu, 
    gemarkeerd, zoals nu. Druk `/` en drie keer ↓. Bank of America is gemarkeerd en in het veld
    staat “Enter”. Nu verplaatst ↓ hier alleen de tekstcursor. Druk Enter: Verdienkracht van
    Bank of America opent.
-2. Ga terug en typ “al”. Er staan drie aandelen en Alphabet is gemarkeerd, zoals nu. Druk ↓:
+2. Ga terug, druk `/` en typ “al”. Er staan drie aandelen en Alphabet is gemarkeerd, zoals nu. Druk ↓:
    TotalEnergies is gemarkeerd. Druk ↓ drie keer: de markering blijft op Walt Disney. Druk ↑:
    weer TotalEnergies. Druk ← en →: de tekstcursor beweegt en de markering blijft staan.
 3. Typ “p” erbij. Alleen Alphabet staat er en is gemarkeerd. Druk Esc: de zoekterm is weg, er
@@ -123,8 +126,9 @@ Op de proefpagina's van het ontwerp is elke rij zonder signaal 44 px, zoals nu, 
    gemarkeerd.
 7. Maak het venster 1280 × 500 en druk in de Lijst op naam `/` en twaalf keer ↓. Na elke toets
    is het gemarkeerde aandeel helemaal zichtbaar; aan het einde is dat Walt Disney.
-8. Open ⋮ bij een aandeel en druk ↓: de markering in de lijst verandert niet. Zet de focus in
-   de keuzelijst en druk ↓: de keuze wijzigt, niet de markering.
+8. Open ⋮ bij een aandeel en druk ↓: de markering in de lijst verandert niet. Sluit het menu,
+   zet de focus in de keuzelijst en druk ↓. De keuze wijzigt en de markering verdwijnt
+   zonder naar een ander aandeel te springen.
 9. Open het overzicht op 375 × 812. Het scherm is als vóór deze stap.
 10. Voor de schermlezer volstaat een proef van de bouwer: na ↓ in stap 2 meldt het veld dat
     Enter TotalEnergies SE opent.
