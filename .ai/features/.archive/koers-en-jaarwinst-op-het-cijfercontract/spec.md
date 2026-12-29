@@ -1,8 +1,8 @@
 # Koers en jaarwinst op het cijfercontract
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
-tweede kaart op het contract uit [Eén vorm voor een getoond cijfer](../.archive/een-vorm-voor-een-cijfer/spec.md) ·
-schermen volgens [design.md](../../../docs/ontwerp/design.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+tweede kaart op het contract uit [Eén vorm voor een getoond cijfer](../een-vorm-voor-een-cijfer/spec.md) ·
+schermen volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -13,7 +13,7 @@ Zij schrijft de formules, kiest zinnen op een redencode en noemt de bron bij naa
 leest de bedragenlijst van de kaart uit. De tekst die ik kopieer en die de specialist krijgt, vat elke periode
 samen. De openingsvraag stelt de veranderingen nog een keer samen.
 
-Straks levert Analyse elk cijfer van deze kaart in de vorm uit [cijfer.py](../../../backend/aimm/analyse/cijfer.py):
+Straks levert Analyse elk cijfer van deze kaart in de vorm uit [cijfer.py](../../../../backend/aimm/analyse/cijfer.py):
 naam, periode en peildatum, waarde met eenheid of een uitkomst in woorden, grens of reden, status, berekening met
 de cijfers waaruit het volgt, voorbehoud en herkomst met de bron. Kaart, grafiek, cijferpakket, gesprek en
 openingsvraag lezen dat ene cijfer.
