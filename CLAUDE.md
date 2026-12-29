@@ -155,6 +155,8 @@ Buiten een Loop controleer en meld je werkmap en branch vóór bewerking.
 Werk dan aan specs en hun review op `main` en implementeer in de toegewezen worktree.
 Volg voor aanvraag, release en opruimen [Werkmap en release](README.md#werkmap-en-release).
 
+Schrijf een spec met [schrijf-spec](.claude/skills/schrijf-spec.md) en een bugfixrapport met
+[schrijf-bugfixrapport](.claude/skills/schrijf-bugfixrapport.md).
 Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
 kan en waarop dat berust. Een bronproef onderbouwt de uitkomst. De bouwer beslist
 welke bewerking de software daarvoor nodig heeft. Geef onder `## Acceptatietest eigenaar`
