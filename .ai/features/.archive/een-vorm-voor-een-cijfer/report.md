@@ -8,10 +8,10 @@ Sligro stond bij de bruto kasinvesteringen "gerapporteerd". Daar staat nu "afgel
 
 ## Hoe het werkt
 
-- [cijfer.py](../../../backend/aimm/analyse/cijfer.py) beschrijft de vorm en al haar velden. `reeks` bevat wat voor elk punt van een reeks geldt.
-- [herinvestering.py](../../../backend/aimm/analyse/herinvestering.py) vult per jaar drie cijfers en per periode de reeksen en drie gemiddelden.
+- [cijfer.py](../../../../backend/aimm/analyse/cijfer.py) beschrijft de vorm en al haar velden. `reeks` bevat wat voor elk punt van een reeks geldt.
+- [herinvestering.py](../../../../backend/aimm/analyse/herinvestering.py) vult per jaar drie cijfers en per periode de reeksen en drie gemiddelden.
   De status komt nog steeds uit `vaststelling.py`; de aparte regels voor deze kaart zijn daar vervallen.
-- [herinvestering.tsx](../../../frontend/app/verdienkracht/herinvestering.tsx) kiest alleen opmaak, volgorde en afronding. `herinvesteringscijfers`
+- [herinvestering.tsx](../../../../frontend/app/verdienkracht/herinvestering.tsx) kiest alleen opmaak, volgorde en afronding. `herinvesteringscijfers`
   geeft de cijfers aan pakket en gesprek, zonder de weergave terug te lezen. De weergave zegt alleen nog waar een cijfer staat.
 - De andere 15 kaarten lopen via de bestaande weg.
 - De analyseversie gaat van 44 naar 46; 45 was een tussenversie van deze stap. Uitkomsten worden bij gebruik opnieuw berekend.
