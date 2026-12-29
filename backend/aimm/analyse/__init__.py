@@ -24,7 +24,9 @@ from .vaststelling import VOLGENS_AIMM, bij_verdienkracht
 from .verwachting import jaarverslag as jaarverslag
 from .waardering import OORDELEN as OORDELEN
 from .waardering import PADEN as PADEN
+from .waardering import SOORTEN as SOORTEN
 from .waardering import VELDEN as WAARDERINGSVELDEN
+from .waardering import samenvatting as samenvatting
 from .waardering import waardeer as waardeer
 from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
@@ -191,13 +193,13 @@ def vergelijk_maten(indicatoren: dict) -> dict:
 
 def kern(analyse: dict) -> dict:
     """Wat Mijn aandelen van Verdienkracht toont: de indicator, met genoeg voor `jaarverslag`, `laatste_boekjaar` en `verouderd`.
-    Is de indicator niet te bepalen, dan ontbreekt hij: dat houdt het bewaren van de uitkomst niet tegen en blijkt bij het lezen."""
+    Is de indicator niet te bepalen, dan staat de oorzaak in `kwaliteitsfout`: dat houdt het bewaren van de uitkomst niet tegen en blijkt bij het lezen."""
     uit = kies(analyse, {**dict.fromkeys(("model", "reden", "opgehaald_op", "grondslagbewijs", "analyseversie", "max_boekjaren", "publicatiekeuze")),
                          "jaren": {"jaar": None, "datum": None}})
     try:
         return {**uit, "kwaliteit": kwaliteit(analyse)}
-    except Exception:  # noqa: BLE001 - elk gebrek in de jaarcijfers geldt hier hetzelfde
-        return uit
+    except Exception as fout:  # noqa: BLE001 - elk gebrek in de jaarcijfers geldt hier hetzelfde
+        return {**uit, "kwaliteitsfout": repr(fout)}
 
 
 # Wat Mijn aandelen van de winst per jaar toont: per boekjaar het bedrag met zijn status, en het verschil met het gemiddelde.

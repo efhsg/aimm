@@ -81,7 +81,7 @@ type Peilveld = typeof PEIL[number];
 type Bronaanname = Record<"waarde" | "bron" | "datum" | "motivering", string>;
 /** De invoer zoals de belegger haar typt: Nederlandse getallen, en per jaar gescheiden door een puntkomma. */
 export type Invoer = {
-  naam: string; soort: "rekenproef" | "eigen"; jaren: string; aanspraken: "" | "geen" | "wel"; vergelijkingsgroep: string;
+  naam: string; /** Leeg als zij bij een bewaarde berekening niet te lezen is. */ soort: "" | "rekenproef" | "eigen"; jaren: string; aanspraken: "" | "geen" | "wel"; vergelijkingsgroep: string;
   start: Record<keyof typeof START | "toelichting", string>; kapitaal: Record<Kapitaalveld, Bronaanname>;
   zoek: Record<"van" | "tot", string>; variant: Record<"schuld" | "verhouding", string>;
   paden: Record<Pad | "alle", Record<string, string>>; onderbouwing: Record<Pad, Record<keyof typeof ONDERBOUWING, string>>;
@@ -230,6 +230,7 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
   const { koersdatum, wisseldatum, toelichting, ...bedragen } = i.start;
   const jaren = /^\d+$/.test(i.jaren.trim()) ? Number(i.jaren) : 0;
   if (jaren < 1 || jaren > 15) fouten.push("Aantal jaren (1 tot en met 15)");
+  if (!i.soort) fouten.push("Soort");
   const namen = Object.fromEntries([...KERN, ...OVERIG].map(v => [v.veld, v.naam]));
   const { persoonlijk: p } = i;
   const horizon = p.horizon.trim();
@@ -267,7 +268,7 @@ export function vanServer(b: any): Invoer {
   const start = Object.fromEntries(Object.entries(b.start).map(([k, w]) => [k, DAGVELDEN.includes(k) || k === "toelichting" ? w ?? "" : naarVeld(w as string | null)])) as Invoer["start"];
   const p = b.persoonlijk;
   return {
-    ...b, jaren: String(b.jaren), aanspraken: b.aanspraken ?? "", start,
+    ...b, soort: ["rekenproef", "eigen"].includes(b.soort) ? b.soort : "", jaren: String(b.jaren), aanspraken: b.aanspraken ?? "", start,
     // Een berekening van vóór de prijsgrenzen begint zonder eigen keuzes, met haar eigen toetskoers als peilkoers.
     persoonlijk: p ? {
       ...p, horizon: p.horizon === null ? "" : String(p.horizon), koopnorm: naarVeld(p.koopnorm), houdnorm: naarVeld(p.houdnorm), realisatie: naarVeld(p.realisatie),

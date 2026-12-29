@@ -1,6 +1,6 @@
 import { Melding } from "../melding";
 import { dag, klein, opsomming, ophaaldatum, perAandeel } from "../verdienkracht/notatie";
-import { Berekeningkeuze } from "./bewaard";
+import { Berekeningkeuze, Soort } from "./bewaard";
 import type { Waarderingsstand } from "./gegevens";
 import { Formulier, Keuze, Veldje } from "./invoer";
 import { OORDELEN, PADEN, PADNAMEN, verschillen, type Basis, type Invoer, type Pad, type Uitkomst } from "./model";
@@ -14,7 +14,8 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   // Bij een bank of verzekeraar past deze berekening niet; dan is er geen kaart.
   if (w.reden && !c && !bewaard.length) return null;
   const opnieuw = w.laadfout && <button type="button" onClick={w.opnieuw}>Opnieuw proberen</button>;
-  if (!c) return w.laadfout || w.fout ? <div className="card" id="waardering"><div className="card-b"><Melding soort="fout" kop="Economische waarde laden mislukt." knop={opnieuw}>{w.laadfout || w.fout}</Melding></div></div> : null;
+  if (!c) return w.laadfout || w.fout ? <div className="card" id="waardering"><div className="card-b"><Melding soort="fout" kop="Economische waarde laden mislukt." knop={opnieuw}>{w.laadfout || w.fout}</Melding>
+    {bewaard.length > 0 && <Berekeningkeuze titel={`Bewaarde berekeningen (${bewaard.length})`} bewaard={bewaard} bezig={!!w.bezig} kies={id => { if (id !== undefined) w.open(id); }}/>}</div></div> : null;
   const { invoer: i, basis } = c;
   const anders = w.nu ? verschillen(basis, w.nu.basis) : [];
   const leeg = c.van === undefined && !PADNAMEN.some(([pad]) => u?.paden[pad].waarde) && !u?.vereist.pad;
@@ -27,13 +28,13 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
         <Bewaarknop w={w}/>
       </div></div>
     <div className={`card-b ${styles.kaart}`}>
-      <p><strong>Economische waarde en prijsoordeel</strong> · {i.soort === "rekenproef" ? <mark>Rekenproef, geen taxatie</mark> : "eigen verwachting"}{i.naam && ` · ${i.naam}`}
+      <p><strong>Economische waarde en prijsoordeel</strong> · <Soort soort={i.soort} rekenproef="Rekenproef, geen taxatie"/>{i.naam && ` · ${i.naam}`}
         <br/><span role="status" className="muted">{berekeningstand(w)}
           {" · koers van "}{i.start.koersdatum ? dag(i.start.koersdatum) : "onbekende datum"}</span></p>
       {w.laadfout && <Melding soort="fout" kop={w.achter ? "Deze berekening rust op eerdere jaarcijfers." : "Niet vergeleken met de cijfers van nu."} knop={opnieuw}>{w.laadfout} De
         berekening gebruikt de jaarcijfers opgehaald op {ophaaldatum(basis.jaarcijfers, "short")}{basis.koers.datum && ` en de koers van ${dag(basis.koers.datum)}`}. Wat je zelf invulde, blijft staan.</Melding>}
       {w.fout && <Melding soort="fout" kop="Dat lukte niet.">{w.fout}</Melding>}
-      {w.onleesbaar.length > 0 && <Melding soort="fout" kop="Deze invoer is niet te lezen.">{opsomming.format(w.onleesbaar)}. De uitkomst hieronder hoort bij je vorige invoer.</Melding>}
+      {w.onleesbaar.length > 0 && <Melding soort="fout" kop="Deze invoer is niet te lezen.">{opsomming.format(w.onleesbaar)}.{!w.bijgewerkt && " De uitkomst hieronder hoort bij je vorige invoer."}</Melding>}
       {anders.length > 0 && <Melding soort="info" kop="De opgeslagen cijfers zijn sindsdien veranderd." knop={<button type="button" onClick={w.neemNieuweBasis}>Reken met de nieuwe cijfers</button>}>
         Deze berekening staat nog op de oude: {anders.map(([naam, oud, nieuw]) => `${klein(naam)} ${oud} → ${nieuw}`).join("; ")}. Wat je zelf invulde, blijft staan.</Melding>}
       {w.reden && <Melding soort="info" kop="Geen nieuwe berekening mogelijk.">{w.reden}</Melding>}
