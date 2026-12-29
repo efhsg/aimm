@@ -14,6 +14,7 @@ export type Cijferstand = Pick<Jaarcijfers, "volledig" | "status" | "bezig" | "f
 export function useJaarcijfers({ id, code }: { id: number; code: string }, { alleenLezen = false, bron = true } = {}) {
   const [volledig, toon] = useState<Uitkomst["analyse"]>();
   const [versie, zetVersie] = useState<string | null>(null);
+  const [kenmerk, zetKenmerk] = useState<string | null>(null);
   const [vorigeAnalyse, onthoud] = useState<Uitkomst["analyse"]>();
   /** De laatste handeling. `klik` vraagt de bron, `lees` toont alleen wat is opgeslagen; zonder een van beide opent de pagina. */
   const [handeling, begint] = useState<{ klik?: string; lees?: boolean }>({ lees: alleenLezen });
@@ -61,6 +62,7 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
         if (stap === "openen") {
           toon(data.analyse);
           zetVersie(data.versie ?? null);
+          zetKenmerk(data.kenmerk ?? null);
           if (data.status === "gereed") onthoud(vorige);
           else vorige ??= data.analyse ?? undefined;
         } else if (data.status !== "bezig") {
@@ -107,6 +109,8 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
   return { volledig, vorigeAnalyse, status,
     /** Het kenmerk waaraan de server deze cijfers herkent. */
     versie,
+    /** Waaraan de server herkent welke prijs bij deze jaarcijfers past. */
+    kenmerk,
     /** Toon wat nu is opgeslagen, zonder bronopvraag of berekening. */
     herlees: () => begint({ lees: true }),
     /** Er loopt een ophaalbeurt; wat er staat, hoort nog bij `volledig`. */
