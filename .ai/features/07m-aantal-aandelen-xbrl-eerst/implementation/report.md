@@ -21,7 +21,7 @@ reden. Voor Amerikaanse ondernemingen verandert niets.
 - **Analyse** behandelt een aantal uit het jaarverslag als dat van het SEC-voorblad: peildatum, splitsingscontrole en geen `≈`.
   Bij open bewijs over de soorten vergelijkt zij het met het EODHD-jaarcijfer, niet met het latere kwartaalcijfer.
 - **Rapportage** toont één gedeelde rij `Aantalrij`, ook bij banken en verzekeraars.
-- Opgeslagen jaarcijfers en prijzen worden opnieuw berekend: `PUBLICATIEKEUZE` 163 en `PRIJSVERSIE` 36.
+- Opgeslagen jaarcijfers en prijzen worden opnieuw berekend: `PUBLICATIEKEUZE` 163 en `PRIJSVERSIE` 37.
 
 Keuzes waar de spec ruimte liet:
 
@@ -43,8 +43,7 @@ Keuzes waar de spec ruimte liet:
 | `prijs.py`, drie keer bron `ESEF` | welke maat geldt | één keer in `_aantal`; de narekening volgt `controlerol` |
 
 - **R1-F3:** aantallen per soort blijven nu ook staan als het verslag daarnaast een totaal meldt. Het totaal telt.
-- **R1-F4:** een splitsing na de peildatum gaat nu voor op een mislukte narekening. Zij verklaart het verschil, dus de
-  beurswaarde noemt de splitsingsdatum.
+- **R1-F4:** een splitsing na de peildatum gaat voor op een mislukte narekening. De regel is bij R2-F1 verbreed.
 
 **Bewijs bij dit herstel**
 
@@ -57,6 +56,42 @@ Keuzes waar de spec ruimte liet:
 - R1-F4, nagebootst: ASML met een splitsing 2 voor 1 op 1 mei 2026 en verdubbelde EODHD-cijfers meldt die splitsing.
   Daarvoor stond er "Niet na te rekenen".
 - `scripts/check.sh` en `scripts/architectuur.sh` slagen. `scripts/opslagcontrole.sh` is groen: 37 van 37 leveringen.
+
+## Herstel van R2-F1
+
+**Aanname die niet klopte:** een splitsing telt alleen als verklaring wanneer het narekenen mislukt. Zij besliste op één plek,
+`_beurswaarde` in `analyse/prijs.py`, en werkte door in alles wat die reden overneemt: beurswaarde, kasrendement,
+uitkeringsrendement, vereiste groei en bij een bank koers / boekwaarde. Een bank wordt niet nagerekend en kreeg de datum nooit.
+
+De regel kijkt nu niet meer naar de narekening, maar naar het aantal:
+
+| Aantal | Reden bij een open beurswaarde |
+|---|---|
+| Met peildatum, volledigheid niet bewezen | een bekende splitsing na de peildatum, anders de soortreden |
+| Zeker meer dan één soort | altijd de soortreden; het aantal is dan niet bruikbaar |
+| Zonder peildatum, of zonder bruikbare waarde | de soortreden, zoals vóór deze stap |
+
+Alleen een peildatum als voorwaarde volstaat niet. Nike en Ford hebben een oud voorbladtotaal (17 juli 2015 en 28 april 2011).
+De splitsing van Nike in december 2015 zou daar de reden over meer soorten aandelen verdringen.
+
+**Bewijs**
+
+Commit `ffbe567` en deze code zijn vergeleken op 37 leveringen (register en `proef-09k`, proefkoers 100 op 18 december 2026):
+zonder splitsing en met een nagebootste splitsing 2 voor 1 op 24 december 2015, 1 mei 2026 of 10 december 2026.
+
+- **Zonder splitsing:** op alle 37 leveringen is elke uitkomst gelijk.
+- **Nordea**, 3.434.000.000 aandelen: zonder splitsing blijft "Niet bewezen dat er één soort aandelen uitstaat…". Met de splitsing
+  op 1 mei 2026 blijft de beurswaarde open met "Het aandeel is gesplitst op 1 mei 2026 (2 voor 1)."; de verhoudingen met de
+  boekwaarde noemen die reden ook.
+- **ASML** en **TotalEnergies** melden de splitsing op 1 mei 2026 zoals eerder.
+- **Nike**, **Ford** en **Alphabet** houden bij elke splitsing hun reden over meer soorten aandelen.
+- **Bank of America**, **Travelers** en **Progressive** hebben ook een aantal met peildatum en open soortbewijs. Alleen bij een
+  splitsing na die peildatum noemen zij nu de datum. Zonder splitsing verandert er niets.
+- **Iberdrola** heeft een EODHD-aantal zonder peildatum. Bij een splitsing na de controledatum meldt het weer de mislukte
+  narekening, zoals vóór deze stap.
+
+`scripts/check.sh` (495 tests) en `scripts/architectuur.sh` slagen. Er is geen test bijgekomen: de beurswaarde was in elk geval al
+open, alleen de reden verandert. Het scherm is niet opnieuw bekeken.
 
 ## Bewijs
 
@@ -80,12 +115,15 @@ genormaliseerd en geprijsd op dezelfde proefkoers van 100, met de cache alleen-l
 | Breedte 320 px | geen horizontaal schuiven op deze drie pagina's |
 
 De feit-id's in de links staan in de opgeslagen rapportpakketten op de regels "Balance at December 31, 2025" (ASML) en
-"Au 31 décembre 2025" (TotalEnergies). De viewer zelf is niet geopend.
+"Au 31 décembre 2025" (TotalEnergies).
 
 **Regressietests** in `tests/test_prijs.py`: welk aantal als uitstaand telt, en de vergelijking met het jaarcijfer.
 
 ## Wat open blijft
 
+- **Externe verslaglinks:** niet bevestigd is dat de viewer van filings.xbrl.org opent en de regel selecteert. Op 29 december
+  2026 kwam vanuit deze omgeving geen verbinding tot stand. Vast staat alleen dat de feit-id's in de opgeslagen
+  rapportpakketten op de juiste regels staan. Dit raakt stap 2 en 4 van de acceptatietest.
 - LVMH en Walmart zijn niet op het scherm bekeken; zij staan niet in de lijst voor de testomgeving. Hun aantallen komen uit de
   bronproef.
 - Een aantal per soort, twee strijdige indieningen en een verslag met een ander onderdeel komen in de cache niet voor. Zij

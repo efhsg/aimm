@@ -29,7 +29,7 @@ from .vereistegroei import vereiste_groei
 # reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 36
+PRIJSVERSIE = 37
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -209,13 +209,18 @@ def _basis(splitsingen, vanaf, bekend, wat, koersdatum, *, na=False):
     tot = max(koersdatum, bekend)
     if "reden" in splitsingen:
         return None, f"Niet vast te stellen of het aandeel is gesplitst. {splitsingen['reden']}"
-    for s in splitsingen["lijst"]:
-        if (vanaf < s["datum"] if na else vanaf <= s["datum"]) and s["datum"] <= tot:
-            return None, f"Het aandeel is gesplitst op {_dag(s['datum'])} ({_kaal(s['nieuw'])} voor {_kaal(s['oud'])})."
+    if reden := _gesplitst(splitsingen, vanaf, tot, na):
+        return None, reden
     if splitsingen["tot"] < tot:
         return None, (f"De splitsingshistorie loopt tot {_dag(splitsingen['tot'])} en reikt niet tot {_dag(tot)}. "
                       "Een latere splitsing is niet uitgesloten.")
     return {"vanaf": vanaf, "tot": tot}, None
+
+
+def _gesplitst(splitsingen, vanaf, tot, na):
+    """De eerste bekende splitsing in de periode als reden, of None."""
+    return next((f"Het aandeel is gesplitst op {_dag(s['datum'])} ({_kaal(s['nieuw'])} voor {_kaal(s['oud'])})."
+                 for s in splitsingen.get("lijst", ()) if (vanaf < s["datum"] if na else vanaf <= s["datum"]) and s["datum"] <= tot), None)
 
 
 def _winst(winst, eenheid):
@@ -782,19 +787,24 @@ def _soortreden(aantal):
 
 
 def _beurswaarde(koers, eenheid, aantal, splitsingen):
+    """Koers keer aantal, of de reden waarom niet. Is niet bewezen dat het aantal volledig is, dan gaat een bekende
+    splitsing na zijn peildatum voor: het staat dan hoe dan ook op een andere aandelenbasis dan de koers. Staan er zeker meer
+    soorten uit, dan is het aantal niet bruikbaar en blijft dat de reden."""
     soortreden = _soortreden(aantal)
-    # Een splitsing verklaart ook waarom narekenen mislukt en gaat dan voor.
-    narekening = soortreden if "nagerekend" in aantal and "reden" not in aantal else None
-    reden = koers.get("reden") or _eenheid(eenheid) or (None if narekening else soortreden)
-    if not reden and eenheid["soort"] != "gewoon":
-        reden = "Het aantal aandelen betreft gewone aandelen, niet de soort van deze notering."
-    if reden := reden or aantal.get("reden"):
+    if reden := koers.get("reden") or _eenheid(eenheid):
         return {"reden": reden}
+    if "reden" in aantal:
+        return {"reden": soortreden or aantal["reden"]}
+    if eenheid["soort"] != "gewoon":
+        return {"reden": soortreden or "Het aantal aandelen betreft gewone aandelen, niet de soort van deze notering."}
     vanaf, bekend, wat = ((aantal["peildatum"], (aantal.get("feit") or aantal["posten"][0]["feit"])["bekend_op"][:10], "de peildatum van het aantal")
                           if "peildatum" in aantal else
                           (aantal["controle"]["datum"], aantal["opgehaald_op"][:10], "de controledatum van het aantal"))
+    if soortreden:
+        onbewezen = "peildatum" in aantal and aantal["enige_soort"]["stand"] == "open"
+        return {"reden": onbewezen and _gesplitst(splitsingen, vanaf, max(koers["datum"], bekend), True) or soortreden}
     periode, reden = _basis(splitsingen, vanaf, bekend, wat, koers["datum"], na=True)
-    if reden := reden or narekening:
+    if reden:
         return {"reden": reden}
     return {"waarde": str(Decimal(koers["waarde"]) * Decimal(aantal["waarde"])), "valuta": koers["valuta"],
             "controle": periode}
