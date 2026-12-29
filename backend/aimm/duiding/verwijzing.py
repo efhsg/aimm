@@ -16,8 +16,8 @@ def kies(cijfers):
     Het kenmerk vooraan hoort bij precies deze cijfers, zodat een link uit een andere basis hier niets aanwijst."""
     gekozen = {}
     for c in cijfers:
-        if re.search(r"\d", waarde := _waarde(c)):
-            gekozen.setdefault((c["begrip"], c["jaar"], waarde), c)
+        if re.search(r"\d", "".join(waarden := _waarden(c))):
+            gekozen.setdefault((c["begrip"], c["jaar"], *waarden), c)
     kenmerk = sha256(json.dumps([[c["id"], c["tekst"]] for c in gekozen.values()]).encode()).hexdigest()[:4]
     return {f"{kenmerk}-{i}": c for i, c in enumerate(gekozen.values(), 1)}
 
@@ -28,10 +28,10 @@ def lijst(verwijzingen):
     for sleutel, c in verwijzingen.items():
         # Tussen haakjes hoort "berekend" bij een ander getal in dezelfde regel.
         berekend = any(deel.startswith("berekend") for deel in c["tekst"].split(" · "))
-        geschat = "geschat" in c["tekst"] and "≈" not in _waarde(c)
+        geschat = "geschat" in c["tekst"] and "≈" not in "".join(_waarden(c))
         status = ", ".join([*["berekend"] * berekend, *["geschat"] * geschat])
         kaarten.setdefault(c["kaart"], {}).setdefault(c["begrip"], []).append(
-            f"{c['jaar']} [{_waarde(c)}](aimm:{sleutel}){f" ({status})" if status else ""}".strip())
+            f"{c['jaar']} {' en '.join(f'[{w}](aimm:{sleutel})' for w in _waarden(c))}{f" ({status})" if status else ""}".strip())
     return "\n\n".join("\n".join([f"{kaart}:", *(f"- {begrip}: {'; '.join(jaren)}" for begrip, jaren in begrippen.items())])
                        for kaart, begrippen in kaarten.items())
 
@@ -66,5 +66,6 @@ def zonder_links(tekst):
     return re.sub(r"\[([^\[\]]*)\]\(aimm:[^\s()]*\)", r"\1", tekst)
 
 
-def _waarde(cijfer):
-    return cijfer["tekst"].partition(" · ")[0]
+def _waarden(cijfer):
+    """De waarde van een cijfer, of elke waarde als er meer onder één naam staan."""
+    return cijfer.get("waarden") or [cijfer["tekst"].partition(" · ")[0]]

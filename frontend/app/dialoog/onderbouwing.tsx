@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { uitBasis } from "../cijferpakket";
-import { KOERSBEGIN, koersperiode } from "../koersgrafiek";
+import { koersperiode } from "../koerscijfers";
+import { KOERSBEGIN } from "../koersgrafiek";
 import { Melding, Vang } from "../melding";
 import { Koersverloop, type Prijsuitkomst } from "../prijs";
 import paginastijl from "../verdienkracht.module.css";
 import { afwijking, bestek, opScherm, peildatum } from "./basis";
-import { cijfernaam, isGeschat, vasteKaarten, vindCijfers, waardetekst, type Cijfer, type Gegeven } from "./cijfers";
+import { cijfernaam, isGeschat, noemtWaarde, vasteKaarten, vindCijfers, waardetekst, type Cijfer, type Gegeven } from "./cijfers";
 import type { Scherm, Vast } from "./gegevens";
 import type { Kaart } from "./kaarten";
 import styles from "./dialoog.module.css";
@@ -24,7 +25,7 @@ export type Controle = {
     het pakket staat. */
 export type Afwijzing = { nummer: number; periode: number; vast?: Vast; tekst: string; reden: string; cijfer?: Cijfer; sluit: (stil?: boolean) => void };
 
-const status = (cijfer: Cijfer) => cijfer.tekst.split(" · ").slice(1).join(" · ");
+const status = (cijfer: Cijfer) => cijfer.tekst.slice(waardetekst(cijfer).length).replace(/^ · /, "");
 
 /** De bedragen achter één cijfer: eerst wat ik nodig heb om het te toetsen, uitgeklapt de bronposten. */
 export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer, gegeven }, sluit }, kaart, scherm }: { controle: Controle;
@@ -174,7 +175,7 @@ function wijsAan(wortel: HTMLElement, { nummer, doel, doelen, kies }: Controle, 
   const opDeKaart = new Map(vindCijfers(delen, kaart).map(c => [c.id, c]));
   const zoek = ({ cijfer }: Doel): Element | undefined => {
     const gevonden = opDeKaart.get(cijfer.id);
-    if (!gevonden || gevonden.waarde !== waardetekst(cijfer)) return undefined;
+    if (!gevonden || !noemtWaarde(cijfer, gevonden.waarde)) return undefined;
     const naam = CSS.escape(`${cijfer.begrip}|${cijfer.jaar}`);
     return delen.map(d => d.querySelector(`[data-beeld="${naam}"]`)).find(Boolean) ?? gevonden.element;
   };

@@ -1,8 +1,9 @@
 import { inMiljoenen } from "../cijfer";
 import { uitBasis, type Basisinhoud } from "../cijferpakket";
 import { stelKaartvraag, type Duiding, type Rol } from "../duiding";
+import { bijzin, metWinst } from "../koerscijfers";
 import { KOERSBEGIN } from "../koersgrafiek";
-import { SAMEN, geenOordeel, koerswinstTekst, positietekst } from "../koerswinst";
+import { geenOordeel } from "../koerswinst";
 import type { Prijsuitkomst } from "../prijs";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
@@ -115,15 +116,15 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     ];
   },
   koers({ a, keuze }) {
-    const v = a?.verloop.perioden[keuze ?? KOERSBEGIN];
-    const w = v?.winst;
+    const v = a?.verloop.perioden[keuze ?? KOERSBEGIN], w = v && metWinst(v);
+    if (!v) return [["koersverandering zonder dividend"]];
+    const { koersverandering: c } = v.cijfers;
     return [
-      [`koersverandering zonder dividend${v ? ` van ${dag(v.begin[0])} tot ${dag(v.eind[0])}` : ""}`, met(v?.verandering != null ? verschil(v.verandering) : undefined,
-        v?.korter && "kortere reeks", a?.begin.soort === "onbevestigd" && "begin van de notering niet bevestigd")],
-      ...v && w ? [
-        ["verandering van de winst per aandeel", w.winst.reden === undefined ? met(koerswinstTekst.winst(w), koerswinstTekst.omgerekend(w, a!.koers.valuta!)) : undefined],
-        ["verandering van koers / winst", w.koers_winst.reden === undefined ? met(verschil(w.koers_winst.waarde), koerswinstTekst.verhouding(w), positietekst(w, a!.verloop.winst!.strook)) : undefined],
-        [SAMEN, w.leeszin.reden === undefined ? w.leeszin.tekst.replace(/\.$/, "") : undefined]] satisfies Cijfer[] : [],
+      [`${klein(c.voluit!)} van ${dag(v.periode.start)} tot ${dag(v.periode.eind)}`, met(c.waarde != null ? verschil(c.waarde) : undefined, ...v.kort)],
+      ...w ? [
+        [klein(w.winst.begrip), met(bijzin.winst(w), bijzin.in_koersvaluta(w))],
+        [klein(w.koers_winst.begrip), met(w.koers_winst.waarde != null ? verschil(w.koers_winst.waarde) : undefined, bijzin.verhouding(w), w.koers_winst_eind.betekenis)],
+        [klein(w.leeszin.begrip), w.leeszin.woorden?.replace(/\.$/, "")]] satisfies Cijfer[] : [],
     ];
   },
   prijsmaatstaven({ a }) {
@@ -159,10 +160,10 @@ const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
   },
   winstbrug: ({ analyse, periode }) => analyse ? brugvoorbehoud(analyse, periode) : [],
   aandeelhouder: ({ analyse, periode }) => analyse?.kapitaalallocatie?.perioden[periode]?.voorbehoud ?? [],
-  herinvestering: ({ analyse, periode }) => [analyse?.herinvestering?.perioden[periode]?.gemiddelden.verschil.voorbehoud],
+  herinvestering: ({ analyse, periode }) => analyse?.herinvestering?.perioden[periode]?.gemiddelden.verschil.voorbehoud ?? [],
   koers({ a, keuze }) {
-    const w = a?.verloop.perioden[keuze ?? KOERSBEGIN]?.winst;
-    return a?.koers.datum ? [w?.leeszin.reden, w && koerswinstTekst.leeftijd(a.verloop.winst!, a), geenOordeel] : [];
+    const v = a?.verloop.perioden[keuze ?? KOERSBEGIN];
+    return v ? [v.cijfers.leeszin?.reden, v.leeftijd, geenOordeel] : [];
   },
   prijshistorie: ({ a }) => [a?.begin.soort === "onbevestigd" && "Het begin van deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen."],
 };

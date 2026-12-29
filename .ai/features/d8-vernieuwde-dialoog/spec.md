@@ -155,6 +155,6 @@ Na de livegang, in mijn eigen AIMM. Dit kost twee beurten van mijn abonnementen.
 - Vervolgvragen bij oude antwoorden, of vragen die AIMM zelf bedenkt.
 - Een grafiek van cijfers die de specialist van het web haalde.
 - Een jaarreeks voor cijfers met het boekjaar in hun naam, zoals *Koers / winst eind boekjaar 2025*. Dat vraagt een keuze in Analyse, in de vorm van
-  [het cijfercontract](../koers-en-jaarwinst-op-het-cijfercontract/spec.md).
+  [het cijfercontract](../.archive/koers-en-jaarwinst-op-het-cijfercontract/spec.md).
 - Verbruik over tijd, een waarschuwing vooraf of automatisch wisselen van dienst.
 - Gesprekken van andere aandelen in de lijst. De klikproef toont ze als voorbeeld; de lijst blijft bij de gekozen notering.

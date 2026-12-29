@@ -605,7 +605,7 @@ def test_na_een_vervanging_van_aandelen_telt_de_eerdere_winst_alleen_met_bevesti
         bronnen["handel"] = bestand({"response": {"numFound": 1, "docs": [
             {"isin": ISIN, "mic": "XAMS", "gnr_cfi_code": "ESVUFR", "mrkt_trdng_start_date": f"{begin}T00:01:00Z"}]}})
     reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."},
-             "vervanging": {"datum": "2024-06-01", "citaat": "Zin."} if gemeld else None,
+             "vervanging": {"datum": "2024-06-01", "citaat": "Zin.", "referentie": "verslag"} if gemeld else None,
              "verslagen": [verslag(2023, "2024-03-15", ["2.00"]), verslag(2024, "2025-01-26", vergelijkend)]}}
     gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "SHELL.AS", "USD")))
     jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]

@@ -26,24 +26,29 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
     `jaren`: per boekjaar de dag waarop zijn verslag bekend was (`vanaf`) en `waarde`, de winst per aandeel op de aandelenbasis van de
     lijn, of de `reden` waarom die niet telt. `vensters`: per periode begin, einde en verandering van de koers.
     `eerder`: waarom er geen ouder jaarverslag telt; het staat bij een begin zonder bekend verslag.
-    In `verloop` staan de dagen met een uitkomst in `verhoudingen` en die waarop zij niet zinvol is in `niet_zinvol`; elke andere dag is open."""
+    In `verloop` staan de dagen met een uitkomst in `verhoudingen` en alle andere in `zonder`: per reden de dagen, met `niet_zinvol` bij verlies.
+    `wisselkoersen` heeft per winstvaluta de onafgeronde koers van elke dag waarop een winst is omgerekend."""
     vakken = [{**v, **_soort(v)} for v in _vakken(jaren) if v["vanaf"] <= punten[-1][0]] if punten else []
-    dagen, verhoudingen, zinloos, gemist = {}, [], [], []
+    dagen, verhoudingen, zonder_waarde, gemist, omgerekend = {}, [], {}, [], {}
+    # Vóór het eerste bekende verslag noemt de reden dat verslag, ook als het pas na de laatste koers bekend werd.
+    eerste = min(jaren, key=lambda j: (j["vanaf"], -j["jaar"]), default=None)
+    eerste = eerste and {**eerste, "eerder": f" {eerder}" if eerder else ""}
     volgende = 0
     for dag, koers in punten:
         while volgende < len(vakken) and vakken[volgende]["vanaf"] <= dag:
             volgende += 1
         dagen[dag] = punt = _punt(vakken[volgende - 1] if volgende else None, dag, koers, valuta, wisselkoersen)
+        if "wisselkoers" in punt:
+            omgerekend.setdefault(punt["valuta"], []).append([dag, punt["wisselkoers"]])
         if "koers_winst" in punt:
             verhoudingen.append([dag, punt["koers_winst"]])
-        elif punt.get("niet_zinvol"):
-            zinloos.append(dag)
-        elif punt.get("zonder_wisselkoers"):
+            continue
+        if punt.get("zonder_wisselkoers"):
             gemist.append((dag, punt["valuta"]))
+        waarom = (f"De wisselkoers van {valuta} naar {punt['valuta']} op deze dag ontbreekt." if punt.get("zonder_wisselkoers")
+                  else punt.get("zonder") or _open(punt, eerste, reden, "Op deze dag was"))
+        zonder_waarde.setdefault((bool(punt.get("niet_zinvol")), waarom), []).append(dag)
     strook = _strook(historie)
-    # Vóór het eerste bekende verslag noemt de reden dat verslag, ook als het pas na de laatste koers bekend werd.
-    eerste = min(jaren, key=lambda j: (j["vanaf"], -j["jaar"]), default=None)
-    eerste = eerste and {**eerste, "eerder": f" {eerder}" if eerder else ""}
 
     def venster(v):
         begin, eind = v["begin"][0], v["eind"][0]
@@ -52,7 +57,9 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
                 **({"zonder_wisselkoers": {"aantal": len(zonder), "eerste": zonder[0][0], "laatste": zonder[-1][0], "van": valuta,
                                            "naar": sorted({naar for _, naar in zonder})}} if zonder else {})}
 
-    return ({"vakken": vakken, "verhoudingen": verhoudingen, "niet_zinvol": zinloos, "strook": strook, **({} if vakken else {"reden": _onbekend(None, eerste, reden)})},
+    return ({"vakken": vakken, "verhoudingen": verhoudingen, "wisselkoersen": omgerekend, "strook": strook,
+             "zonder": [{"niet_zinvol": zinloos, "reden": waarom, "dagen": data} for (zinloos, waarom), data in zonder_waarde.items()],
+             **({} if vakken else {"reden": _onbekend("Tot en met de laatste koers was", eerste, reden)})},
             {naam: venster(v) for naam, v in vensters.items() if v["verandering"] is not None})
 
 
@@ -126,19 +133,18 @@ def _veranderingen(begin, eind, koers, valuta, strook, eerste, reden):
                                                  uit["winst"].get("waarde"), eind["valuta"])}}
 
 
-def _open(punt, eerste, reden):
+def _open(punt, eerste, reden, begin=None):
     """Waarom de winst op deze dag niet telt, of None."""
     if "jaar" not in punt:
-        return _onbekend(punt["datum"], eerste, reden)
+        return _onbekend(begin or f"Op {dagtekst(punt['datum'])} was", eerste, reden)
     if "waarde" in punt:
         return None
     return punt["reden"] if "gemeld" in punt else f"De winst per aandeel over {punt['jaar']} staat niet vast. {punt['reden']}"
 
 
-def _onbekend(dag, eerste, reden):
+def _onbekend(begin, eerste, reden):
     if eerste is None:
         return reden or "Er is geen jaarverslag met een aantoonbare datum."
-    begin = f"Op {dagtekst(dag)} was" if dag else "Tot en met de laatste koers was"
     if eerste["bekend_soort"] == "onbekend":
         return (f"{begin} nog geen jaarverslag aantoonbaar bekend. In deze levering staat een verslag over {eerste['jaar']}, maar de dag waarop het bekend werd, "
                 f"is niet vastgelegd.{eerste['eerder']}")
@@ -198,16 +204,18 @@ def _leeszin(koers, winst, verhouding, koersvaluta, in_verslagvaluta, verslagval
 
 
 def _strook(historie):
-    """De laagste en hoogste koers / winst aan de laatste boekjaareinden, uit beide reeksen van de historie samen."""
+    """De laagste en hoogste koers / winst aan de laatste boekjaareinden, uit beide reeksen van de historie samen. Elk jaareinde houdt
+    zijn slotkoers met de handelsdag, die vóór het boekjaareinde kan liggen, en per winst alles waar de uitkomst uit volgt."""
     if "reden" in historie:
         return {"jaareinden": [], "reden": historie["reden"]}
-    einden = [{"jaar": j["jaar"], "eind": j["eind"], **{naam: reeks["waarde"] for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {})))
-                                                         if "waarde" in reeks}} for j in historie["jaren"] if "eind" in j]
+    einden = [{"jaar": j["jaar"], "eind": j["eind"], "koers": j.get("koers"),
+               **{naam: {k: reeks[k] for k in ("waarde", "winst", "splitsingen", "wisselkoers") if k in reeks}
+                  for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {}))) if "waarde" in reeks}} for j in historie["jaren"] if "eind" in j]
     einden = [e for e in einden if "zelf" in e or "ervoor" in e]
     if len(einden) < MINIMUM:
         return {"jaareinden": einden, "reden": (f"Koers / winst is aan {len(einden) or 'geen'} van de laatste {len(historie['jaren'])} boekjaareinden te berekenen; "
                                                 "een grijze strook vraagt er minstens drie.")}
-    waarden = [Decimal(e[k]) for e in einden for k in ("zelf", "ervoor") if k in e]
+    waarden = [Decimal(e[k]["waarde"]) for e in einden for k in ("zelf", "ervoor") if k in e]
     return {"jaareinden": einden, "laagste": str(min(waarden)), "hoogste": str(max(waarden))}
 
 

@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { uitBasis } from "../cijferpakket";
 import { Melding } from "../melding";
-import { koersperiode } from "../koersgrafiek";
+import { koersperiode } from "../koerscijfers";
 import { Mislukt } from "../prijs";
 import { Uitkomstnoot, overPeriode } from "../verdienkracht";
 import { Ophaalmelding, Verslagmelding } from "../verslagmelding";
 import paginastijl from "../verdienkracht.module.css";
 import { bestek, noteringstekst } from "./basis";
-import { cijfernaam, vasteKaarten, vindCijfers, waardetekst, type Cijferverwijzing } from "./cijfers";
+import { cijfernaam, vasteKaarten, vindCijfers, noemtWaarde, type Cijferverwijzing } from "./cijfers";
 import { reden, vraag, type Basis, type Beurt, type Meegestuurd } from "./gegevens";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 import { Koersbewijs, Vangnet } from "./onderbouwing";
@@ -60,7 +60,7 @@ export function Bewijs({ gesprek, beurt, concept, kaart, cijfer, sluit }: {
     }
     const vak = [...venster.current!.querySelectorAll<HTMLElement>("[data-bewijs]")].find(v => v.dataset.bewijs === cijfer.id.split("|")[0]);
     // Bij dezelfde vastgelegde cijfers telt de waarde: de woorden eromheen kunnen sindsdien duidelijker zijn geworden.
-    const element = vak && vindCijfers([vak], vak.dataset.bewijs as Kaart).find(c => c.id === cijfer.id && c.waarde === waardetekst(cijfer))?.element;
+    const element = vak && vindCijfers([vak], vak.dataset.bewijs as Kaart).find(c => c.id === cijfer.id && noemtWaarde(cijfer, c.waarde))?.element;
     meldOnvindbaar(!element);
     if (!element) return;
     // Open alles waar het cijfer in zit en daarna zijn eigen herkomst.

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { pakkettekst, uitBasis, type Basisinhoud } from "../cijferpakket";
+import { koerscijfers } from "../koerscijfers";
 import { Koersverloop, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
 import { Slotkoersbron } from "../prijstabel";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
@@ -14,9 +15,10 @@ import { KAARTEN, type Kaart } from "./kaarten";
 /** Eén cijfer zoals zijn kaart het toont: waarde, eenheid en status in de woorden van de kaart. `toelichting` zegt hoe het volgens de
     vastgelegde herkomst tot stand kwam en welk voorbehoud geldt. */
 export type Cijfer = { id: string; kaart: string; begrip: string; jaar: string; tekst: string; toelichting: string[];
-  /** Volgens de uitkomst. Ontbreekt bij een cijfer uit een beurt van vóór dit veld; dan zegt alleen de tekst het. */ geschat?: boolean };
+  /** Volgens de uitkomst. Ontbreekt bij een cijfer uit een beurt van vóór dit veld; dan zegt alleen de tekst het. */ geschat?: boolean;
+  /** Elk bedrag als er meer onder deze naam staan, zoals op twee jaarwinsten. Zonder dit veld begint de tekst met de enige waarde. */ waarden?: string[] };
 /** Wat een bericht van een cijfer bewaart: wat ik koos en bij welke vastgelegde cijfers en periode het hoort. */
-export type Cijferverwijzing = Omit<Cijfer, "toelichting" | "geschat"> & { basis: string; periode: number };
+export type Cijferverwijzing = Omit<Cijfer, "toelichting" | "geschat" | "waarden"> & { basis: string; periode: number };
 
 /** De kaarten bij vastgelegde cijfers. De grafiek van de koers vraagt om een eigen periode. */
 export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers: (a: Prijsuitkomst) => ReactNode): [Kaart, ReactNode][] {
@@ -48,18 +50,23 @@ export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspa
 export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[] };
 
 /** De kaarten waarvan elke lezer de cijfers uit de uitkomst haalt. De andere worden nog uit hun weergave gelezen. */
-const UIT_UITKOMST: Partial<Record<Kaart, (analyse: Uitkomst["analyse"], periode: number) => Cijfer[]>> = { herinvestering: herinvesteringscijfers };
+const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number }) => Cijfer[]>> = {
+  herinvestering: ({ analyse, periode }) => analyse ? herinvesteringscijfers(analyse, periode) : [],
+  koers: ({ a }) => a ? koerscijfers(a.verloop) : [],
+};
 
 /** Alle cijfers bij vastgelegde uitkomsten, per id, over alle perioden van de koersgrafiek. */
 export function vasteGegevens(inhoud: Basisinhoud, periode: number) {
   const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
-  const { cijfers: { volledig }, periode: jaren } = uitBasis(inhoud, periode);
+  const { cijfers: { volledig }, prijs, periode: jaren } = uitBasis(inhoud, periode);
+  const bron = { analyse: volledig && overPeriode(volledig, jaren), a: prijs.passend?.analyse, periode: jaren };
   const gegevens = new Map(vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) => {
     const delen = [leesHtml(renderToStaticMarkup(deel))];
     const lees = UIT_UITKOMST[kaart];
     if (!lees) return leesCijfers(delen, kaart).map(([cijfer, element]): [string, Gegeven] => [cijfer.id, { cijfer, kaart, element, uit: [] }]);
-    const plekken = new Map(vindCijfers(delen, kaart).map(p => [p.id, p.element]));
-    return (volledig ? lees(overPeriode(volledig, jaren), jaren) : []).map((cijfer): [string, Gegeven] =>
+    // Twee perioden met dezelfde dagen tonen hetzelfde cijfer; de eerste plek telt.
+    const plekken = new Map(vindCijfers(delen, kaart).toReversed().map(p => [p.id, p.element]));
+    return lees(bron).map((cijfer): [string, Gegeven] =>
       [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id)!, uit: [] }]);
   }));
   for (const gegeven of gegevens.values()) gegeven.uit = (JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
@@ -154,8 +161,11 @@ function plat(element: Element): string[] {
     .map(r => r.replace(/\s+/g, " ").replace(/( ·)+(?= ·)/g, "").trim()).filter(Boolean);
 }
 
-/** De waarde zelf, met teken, schaal en eenheid; wat er na de punt volgt, is haar status. */
-export const waardetekst = ({ tekst }: Pick<Cijfer, "tekst">) => tekst.split(" · ")[0]!;
+/** Elke waarde zelf, met teken, schaal en eenheid; wat er in de tekst na volgt, is hun status. */
+export const waardenVan = ({ tekst, waarden }: Pick<Cijfer, "tekst" | "waarden">) => waarden ?? [tekst.split(" · ")[0]!];
+export const waardetekst = (cijfer: Pick<Cijfer, "tekst" | "waarden">) => waardenVan(cijfer).join(" · ");
+/** Of een bewaard cijfer deze waarde in haar geheel noemt. Een bericht bewaart alleen de tekst; die begint met de hele waarde. */
+export const noemtWaarde = ({ tekst }: Pick<Cijfer, "tekst">, waarde: string) => tekst === waarde || tekst.startsWith(`${waarde} · `);
 export const isGeschat = ({ geschat, tekst }: Pick<Cijfer, "geschat" | "tekst">) => geschat ?? /≈|geschat/.test(tekst);
 
 export const cijfernaam = ({ begrip, jaar }: Pick<Cijfer, "begrip" | "jaar">) => [begrip, jaar].filter(Boolean).join(" ");

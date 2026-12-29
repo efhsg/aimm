@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
-import type { Begin, Verloop } from "./koersgrafiek";
+import { Bronnen } from "./bronnen";
+import type { Verloop } from "./koerscijfers";
 import { dag, dagen, gemeld, groot, metTeken, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
 import { metStatus, type Status } from "./gemiddeldewinst";
 import { useTekstvorm } from "./tekstvorm";
@@ -18,6 +19,8 @@ type Uitkomst = {
   /** De dagen waarover een splitsing is uitgesloten. */
   controle?: { vanaf: string; tot: string };
 };
+/** Waaruit het begin van de notering blijkt; de koerskaart zegt het in woorden. */
+type Begin = { soort: string; opgehaald_op?: string };
 type Bewijs = {
   naam: string; begrip: string; onder?: string | null; referentie: string; datum?: string; eind?: string; link?: string | null; citaat?: string;
   waarde?: string; eenheid?: string;
@@ -135,9 +138,8 @@ const onderBoven = (verschil: string) => Number(verschil) === 0 ? "gelijk aan"
 
 const effect: Record<string, string> = { gewoon: "gewoon aandeel", preferent: "preferent aandeel", certificaat: "certificaat" };
 
-export function Slotkoersbron({ a: { koers, notering } }: { a: Koersdeel }) {
-  return koers.datum && <p>Slotkoers van <code>{notering.code}</code> bij EODHD, niet gecorrigeerd voor dividend.
-    <br/>Opgehaald op {ophaaldatum(koers.opgehaald_op!, "short")}.</p>;
+export function Slotkoersbron({ a: { verloop } }: { a: Koersdeel }) {
+  return <Bronnen bronnen={verloop.koers?.herkomst?.bronnen?.slice(0, 1)}/>;
 }
 
 export function Koersbron({ a }: { a: Aandeeldeel }) {
