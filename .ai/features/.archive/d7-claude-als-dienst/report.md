@@ -16,12 +16,12 @@ Naast model en denktijd kies je nu ook de dienst: Codex of Claude. Elke dienst b
 
 | Beslissing | Plek |
 |---|---|
-| Wat voor elke dienst geldt: teken van leven, tijdslimiet, stoppen, tegenvraag en herkomst | [programma.py](../../../backend/aimm/duiding/programma.py) |
-| De berichten, fouten en het gereedschap van één dienst | [codex.py](../../../backend/aimm/duiding/codex.py) en [claude.py](../../../backend/aimm/duiding/claude.py) |
-| Welke diensten er zijn | `DIENSTEN` in [de publieke API van Duiding](../../../backend/aimm/duiding/__init__.py) |
-| Wat als geopend, uittreksel of niet gelezen telt | [raadpleging.py](../../../backend/aimm/duiding/raadpleging.py) |
-| Keuze van dienst, model en denktijd | [modelkeuze.tsx](../../../frontend/app/dialoog/modelkeuze.tsx) |
-| Vaste versie (Claude Code 2.1.358) en het lezen van bladzijden (`poppler-utils`) | [Dockerfile](../../../backend/Dockerfile) |
+| Wat voor elke dienst geldt: teken van leven, tijdslimiet, stoppen, tegenvraag en herkomst | [programma.py](../../../../backend/aimm/duiding/programma.py) |
+| De berichten, fouten en het gereedschap van één dienst | [codex.py](../../../../backend/aimm/duiding/codex.py) en [claude.py](../../../../backend/aimm/duiding/claude.py) |
+| Welke diensten er zijn | `DIENSTEN` in [de publieke API van Duiding](../../../../backend/aimm/duiding/__init__.py) |
+| Wat als geopend, uittreksel of niet gelezen telt | [raadpleging.py](../../../../backend/aimm/duiding/raadpleging.py) |
+| Keuze van dienst, model en denktijd | [modelkeuze.tsx](../../../../frontend/app/dialoog/modelkeuze.tsx) |
+| Vaste versie (Claude Code 2.1.358) en het lezen van bladzijden (`poppler-utils`) | [Dockerfile](../../../../backend/Dockerfile) |
 
 Scherm, opslag en opdracht noemen geen dienst bij naam. De README beschrijft de aanmelding en het token.
 
@@ -36,7 +36,7 @@ Scherm, opslag en opdracht noemen geen dienst bij naam. De README beschrijft de 
 
 | Aanname die niet klopte | Waar zij besliste | Nu |
 |---|---|---|
-| R1-F1: als ik kan wisselen, zijn de cijfers van het gesprek er | De knop en de overdracht in [index.tsx](../../../frontend/app/dialoog/index.tsx). Zonder kenmerk legde het nieuwe gesprek het scherm vast. | Beide eisen de geladen basis en het scherm zegt waarom het nog niet kan. Is de basis onleesbaar, dan kan het pas na een eigen overstap op de schermcijfers. |
+| R1-F1: als ik kan wisselen, zijn de cijfers van het gesprek er | De knop en de overdracht in [index.tsx](../../../../frontend/app/dialoog/index.tsx). Zonder kenmerk legde het nieuwe gesprek het scherm vast. | Beide eisen de geladen basis en het scherm zegt waarom het nog niet kan. Is de basis onleesbaar, dan kan het pas na een eigen overstap op de schermcijfers. |
 | R1-F2: Claude leest een pdf in de beurt waarin zij hem ophaalde | De koppeling van kopie naar webadres in `claude.py` | Bij een vervolg bouwt AIMM de koppeling op uit Claudes eigen sessiebestand. Er is geen eigen opslag bij gekomen. |
 | R1-F3: een geopend document heeft geen gemiste delen | `miste` in `raadpleging.py`; een mislukte `Read` werd nergens gemeld | Gelezen en gemiste bladzijden staan los van elkaar, in elke volgorde. |
 | R2-F1: een gemist bereik is als geheel gelezen of ongelezen | `_ongelezen` in `raadpleging.py`, en zo ook scherm en kopie | Duiding rekent met bladzijden: zij voegt gelezen en gemiste bereiken samen en trekt ze van elkaar af. Alleen de rest heet ongelezen. Wat geen bladzijdebereik is, blijft letterlijk staan. |
@@ -44,7 +44,7 @@ Scherm, opslag en opdracht noemen geen dienst bij naam. De README beschrijft de 
 
 ## Bewijs
 
-In deze worktree draaide de echte software van Claude en Codex tegen een [nagebootste modeldienst](../../../scripts/proef_dialoog.py), met de opgeslagen cijfers van Ahold Delhaize.
+In deze worktree draaide de echte software van Claude en Codex tegen een [nagebootste modeldienst](../../../../scripts/proef_dialoog.py), met de opgeslagen cijfers van Ahold Delhaize.
 De webpagina's en pdf's in de proef zijn echt opgehaald. De antwoorden zijn verzonnen en zeggen niets over de kwaliteit van Claude.
 
 | Proef | Uitkomst |
