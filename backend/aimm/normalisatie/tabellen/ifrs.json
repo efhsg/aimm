@@ -555,7 +555,11 @@
       "toelichting_kapitaal": "ifrs-full:DisclosureOfIssuedCapitalExplanatory",
       "soortas": "ifrs-full:ClassesOfShareCapitalAxis",
       "gewoon": "ifrs-full:OrdinarySharesMember",
-      "preferent": "ifrs-full:PreferenceSharesMember"
+      "preferent": "ifrs-full:PreferenceSharesMember",
+      "uitstaand": "ifrs-full:NumberOfSharesOutstanding",
+      "uitgegeven": "ifrs-full:NumberOfSharesIssued",
+      "geplaatst_lid": "ifrs-full:IssuedCapitalMember",
+      "ingekocht_lid": "ifrs-full:TreasurySharesMember"
     },
     "boekwaarde": {
       "as": "ifrs-full:ComponentsOfEquityAxis",
