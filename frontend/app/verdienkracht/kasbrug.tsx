@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import type { Brugregel, Jaar, Kasbrug as Brug, Uitkomst } from "./model";
 import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst } from "./notatie";
 import { Herkomst, postnaam } from "./herkomst";
+import { Sluiting, bedragsom } from "./optelsom";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
 import { Bespreek } from "../dialoog/kaarten";
@@ -42,6 +43,7 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
         <Posten brug={metPosten}/>
         <Jaren brug={metPosten}/>
       </>)}
+      <Sluiting sommen={sommen(brug, metPosten)}/>
       {metPosten ? <>
         {redenen.length > 0 && <p>Alleen {jarenreeks(brug.jaren)} {brug.jaren.length === 1 ? "telt" : "tellen"} mee.
           {redenen.map(([jaren, reden]) => <Fragment key={reden}><br/>{jaren} · Telt niet mee · {reden}</Fragment>)}</p>}
@@ -51,6 +53,21 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
     </div>
     {metPosten && <Bedragen brug={metPosten} reeks={analyse.jaren}/>}
   </div>;
+}
+
+/** De sommen op de kaart: winst en verschil, de posten, en per jaar de plussen, de minnen en de posten. De tekstvorm noemt de posten van elk
+    jaar en het scherm die van een ouder jaar bij aanwijzen; daarom telt elk jaar mee. */
+function sommen({ valuta, totalen: t }: Brug, metPosten?: Metbrug) {
+  const som = (totaal: string, delen: string[]) => bedragsom(valuta, totaal, delen);
+  const alle = [som(t.operationeel, [t.groepswinst, t.verschil])];
+  if (!metPosten) return alle;
+  const { regels, jaren, per_jaar } = metPosten;
+  return [...alle, som(t.verschil, regels.map(r => r.totaal)), ...jaren.flatMap(jaar => {
+    const { verschil, meer, minder } = per_jaar[jaar]!;
+    const posten = regels.flatMap(r => r.bedragen[jaar] ?? []);
+    return [som(verschil, [meer, minder]), som(verschil, posten),
+      som(meer, posten.filter(w => Number(w) > 0)), som(minder, posten.filter(w => Number(w) < 0))];
+  })];
 }
 
 const VOOR = "vóór investeringen, leases en rente, voor zover die niet in de operationele kasstroom zitten";
