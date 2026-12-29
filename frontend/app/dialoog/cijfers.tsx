@@ -4,6 +4,8 @@ import { pakkettekst, uitBasis, type Basisinhoud } from "../cijferpakket";
 import { Koersverloop, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
 import { Slotkoersbron } from "../prijstabel";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
+import { herinvesteringscijfers } from "../verdienkracht/herinvestering";
+import type { Uitkomst } from "../verdienkracht/model";
 import { leesHtml } from "../tekstvorm";
 import { achterstand } from "../verslagmelding";
 import type { Uit } from "../cijferkenmerk";
@@ -45,18 +47,33 @@ export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspa
 /** Een vastgelegd cijfer op zijn kaart: het element waar het met zijn herkomst staat en de gegevens waaruit het volgt. */
 export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[] };
 
+/** De kaarten waarvan elke lezer de cijfers uit de uitkomst haalt. De andere worden nog uit hun weergave gelezen. */
+const UIT_UITKOMST: Partial<Record<Kaart, (analyse: Uitkomst["analyse"], periode: number) => Cijfer[]>> = { herinvestering: herinvesteringscijfers };
+
 /** Alle cijfers bij vastgelegde uitkomsten, per id, over alle perioden van de koersgrafiek. */
 export function vasteGegevens(inhoud: Basisinhoud, periode: number) {
   const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
-  const gegevens = new Map(vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) =>
-    leesCijfers([leesHtml(renderToStaticMarkup(deel))], kaart).map(([cijfer, element]): [string, Gegeven] => [cijfer.id, { cijfer, kaart, element, uit: [] }])));
+  const { cijfers: { volledig }, periode: jaren } = uitBasis(inhoud, periode);
+  const gegevens = new Map(vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) => {
+    const delen = [leesHtml(renderToStaticMarkup(deel))];
+    const lees = UIT_UITKOMST[kaart];
+    if (!lees) return leesCijfers(delen, kaart).map(([cijfer, element]): [string, Gegeven] => [cijfer.id, { cijfer, kaart, element, uit: [] }]);
+    const plekken = new Map(vindCijfers(delen, kaart).map(p => [p.id, p.element]));
+    return (volledig ? lees(overPeriode(volledig, jaren), jaren) : []).map((cijfer): [string, Gegeven] =>
+      [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id)!, uit: [] }]);
+  }));
   for (const gegeven of gegevens.values()) gegeven.uit = (JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
     .flatMap(([kaart, begrip, jaar = ""]) => gegevens.get(sleutel(kaart, begrip, jaar)) ?? []);
   return gegevens;
 }
 
+/** Waar elk cijfer op een getoonde kaart staat, met zijn waarde daar. */
+export const vindCijfers = (delen: Iterable<Element>, kaart: Kaart) => [
+  ...[...delen].flatMap(deel => [...deel.querySelectorAll<HTMLElement>("[data-cijfer-id]")]).map(element => ({ id: element.dataset.cijferId!, waarde: element.dataset.waarde!, element })),
+  ...leesCijfers(delen, kaart).map(([c, element]) => ({ id: c.id, waarde: waardetekst(c), element }))];
+
 /** De cijfers binnen één getoonde kaart, elk met het element waar het staat. Een kaart kan uit meer delen bestaan. */
-export function leesCijfers(delen: Iterable<Element>, kaart: Kaart) {
+function leesCijfers(delen: Iterable<Element>, kaart: Kaart) {
   const gezien = new Map<string, string[]>();
   return [...delen].flatMap(deel => [...deel.querySelectorAll<HTMLElement>("[data-cijfer]")]).flatMap((element): [Cijfer, HTMLElement][] => {
     const cijfer = lees(element, KAARTEN[kaart][1]);

@@ -40,7 +40,7 @@ Beeld gaat voor tekst. Tekst vult aan wat het beeld openlaat.
 |---|---|
 | `--page` | Achtergrond van de pagina. Ook het vlak achter het nieuwste jaar in een grafiek. |
 | `--surface` | Kaart, tegel, venster, veld en gewone knop. Ook het randje rond een lijn die over een staaf loopt. |
-| `--elevated` | Tabelkop en voetnoot (`.card-note`). In Mijn aandelen de rij onder de muis en de treffer die Enter opent. |
+| `--elevated` | Tabelkop en voetnoot (`.card-note`). In Mijn aandelen de rij onder de muis en het gemarkeerde aandeel dat Enter opent. |
 | `--muted` | Knop onder de muis, vlak voor ontbrekende jaren, lichte staaf voor de operationele kasstroom. |
 | `--text` | Tekst en cijfers. Ook vergelijkingslijnen, zoals het gemiddelde en de groepswinst. |
 | `--text-2` | Naam, periode, status, aslabel en definitie. |
@@ -119,8 +119,9 @@ er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenli
 Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart weergave en sortering pas als de belegger er een kiest.
 
 - **Bovenrand.** Titel, zoekveld, in de lijst de keuzelijst, de teller, de schakelaar en “+ Aandeel toevoegen” op één regel. De gekozen weergave is gevuld en vet.
-- **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is, “Enter” zodra er een treffer is en niets zonder treffer. Op een aanraakscherm
-  en in de telefoonweergave ontbreekt de hint. De bovenste treffer heeft een vlak in `--elevated` en links een streep van 3 px in `--brand`, die geen ruimte vraagt. Voor een schermlezer zegt
+- **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is en er niets gemarkeerd is, “Enter” zodra er een markering is en niets zonder treffer. Op een aanraakscherm
+  en in de telefoonweergave ontbreekt de hint. De markering is een vlak in `--elevated` met links een streep van 3 px in `--brand`, die geen ruimte vraagt. Zij staat op de bovenste treffer; ↓ en ↑ verplaatsen haar
+  in de volgorde van het scherm, ook zonder zoekterm, en de pagina schuift mee. Enter opent het gemarkeerde aandeel en Esc wist zoekterm en markering. Een andere term, keuze, weergave of sortering wist de keuze met de pijltjes. Voor een schermlezer zegt
   het veld welk aandeel Enter opent.
 - **Geen treffer** is een kaart met één zin en twee knoppen: de term wissen en hem zoeken om toe te voegen. Past de term alleen buiten de gekozen sector, dan zoekt een knop in alle sectoren.
 - **Lijst.** Eén regel van 44 px per aandeel, en 58 px met een signaal onder de naam. Naam en industrie breken in hun cel. Een lichte pijl ↕ in de kop betekent sorteerbaar, een donkere pijl

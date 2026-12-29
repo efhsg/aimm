@@ -30,10 +30,10 @@ from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 
 
-ANALYSEVERSIE = 44
-# Vanaf deze versie draagt een vastgelegde uitkomst de status van elk getoond bedrag. Een nieuwere versie verhoogt dit alleen als
+ANALYSEVERSIE = 46
+# Vanaf deze versie staat elk cijfer van Herinvestering in de vorm van `cijfer.py`. Een nieuwere versie verhoogt dit alleen als
 # Rapportage oudere uitkomsten niet meer kan tonen zoals zij toen waren.
-_LEESBAAR_VANAF = 44
+_LEESBAAR_VANAF = 46
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 

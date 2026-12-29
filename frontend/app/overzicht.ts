@@ -114,10 +114,12 @@ function useSmal() {
 export type Overzicht = ReturnType<typeof useOverzicht>;
 
 /** Wat Mijn aandelen toont: de gekozen weergave en volgorde, de zoekterm en de keuze, en de aandelen die daarbij horen. */
-export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined, mislukt: boolean) {
+export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined, mislukt: boolean, /** Of de lijst zelf in beeld is. */ opLijst: boolean) {
   // Onder de oude sleutel "aimm-aandelen" staat ook een weergave die niemand koos; die telt niet meer.
   const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-mijn-aandelen", { weergave: "lijst" as "sector" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
   const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "" });
+  /** Het aandeel dat de belegger met de pijltjes koos, en waarbij die keuze hoort. */
+  const [gekozen, kies] = useState<{ id: number; bij: string }>();
   const smal = useSmal();
   const { weergave, kolom, omgekeerd } = beeld;
   const alle = lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam));
@@ -128,9 +130,22 @@ export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined
   const gevonden = alle.filter(a => [a.naam, a.ticker].some(tekst => gelijkvormig(tekst).includes(term)));
   const rijen = gevonden.filter(keuze.past);
   const blokken = weergave === "sector" ? perSector(rijen) : rangschik(rijen, standen, mislukt, kolom, omgekeerd);
+  const volgorde = blokken.flatMap(b => b.rijen);
+  // Een andere term, keuze, weergave of sortering, een geopend aandeel of een verdwenen rij maakt de keuze ongeldig, ook als dat later terugdraait.
+  const bij = JSON.stringify([opLijst, zoek.term, zoek.keuze, weergave, kolom, omgekeerd]);
+  const gemarkeerd = gekozen?.bij === bij ? volgorde.find(a => a.id === gekozen.id) : undefined;
+  if (gekozen && !gemarkeerd) kies(undefined);
+  const treffer = gemarkeerd ?? (term ? volgorde[0] : undefined);
   return {
     weergave, kolom, omgekeerd, zetBeeld, /** Of de lijst in kolommen staat. */ tabel: weergave === "lijst" && !smal, term: zoek.term, zetZoek, smal, alle, keuzes, keuze, blokken,
     aantal: rijen.length, beperkt: !!term || keuze !== ALLE, /** Of de term wel buiten de keuze past. */ elders: gevonden.length > 0,
-    /** Het aandeel dat Enter opent. */ treffer: term ? blokken[0]?.rijen[0] : undefined,
+    /** Het gemarkeerde aandeel, dat Enter opent. */ treffer,
+    /** Wijzigt zodra de markering een andere plaats in beeld kan hebben. */ plek: treffer && JSON.stringify([bij, smal, treffer.id, volgorde.indexOf(treffer)]),
+    /** Verplaatst de markering naar het volgende of vorige aandeel in beeld. */
+    verplaats: (stap: 1 | -1) => {
+      const naar = volgorde[(treffer ? volgorde.indexOf(treffer) : -1) + stap];
+      if (naar) kies({ id: naar.id, bij });
+    },
+    /** Wist de zoekterm en de markering. */ wis: () => { zetZoek({ term: "" }); kies(undefined); },
   };
 }

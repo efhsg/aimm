@@ -114,7 +114,7 @@ function Aandelen() {
   // Alleen als Mijn aandelen zelf in beeld is. Een aandeel of een vergelijking werkt de koersen van de lijst niet bij.
   const opLijst = !gekozen && !vergeleken;
   const standen = useKoersen(lijst, opgeslagen, opLijst);
-  const overzicht = useOverzicht(lijst, standen, mislukt);
+  const overzicht = useOverzicht(lijst, standen, mislukt, opLijst);
 
   // Terug op de lijst kan een opvraag intussen een sector hebben opgeleverd. Tot het antwoord blijft de vorige lijst staan.
   const geladen = !!lijst;

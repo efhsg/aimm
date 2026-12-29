@@ -16,9 +16,9 @@ Twee metingen met dezelfde versie geven per veld dezelfde uitkomst.
 ## Wat het scherm nu teruggeeft
 
 `/api/gesprekspakket` tekent de kaarten en leest de cijfers terug uit die weergave
-([dialoog/cijfers.tsx](../../../frontend/app/dialoog/cijfers.tsx), `vasteGegevens` en `leesCijfers`).
+([dialoog/cijfers.tsx](../../../../frontend/app/dialoog/cijfers.tsx), `vasteGegevens` en `leesCijfers`).
 Elke kaart wijst een cijfer aan met `cijfer(...)` uit
-[cijferkenmerk.ts](../../../frontend/app/cijferkenmerk.ts). Elk cijfer heeft daarna dezelfde vorm:
+[cijferkenmerk.ts](../../../../frontend/app/cijferkenmerk.ts). Elk cijfer heeft daarna dezelfde vorm:
 
 | Gegeven | Voorbeeld, Ahold Delhaize 2025 |
 |---|---|
@@ -30,7 +30,7 @@ Elke kaart wijst een cijfer aan met `cijfer(...)` uit
 | `toelichting` | de bronposten, de strategie met haar berekening (3.586 − 1.400), de toelichting en het voorbehoud |
 
 De openingsvraag bij een kaart stelt haar cijfers apart samen in
-[dialoog/kaartcijfers.ts](../../../frontend/app/dialoog/kaartcijfers.ts). Voor Herinvestering is dat het
+[dialoog/kaartcijfers.ts](../../../../frontend/app/dialoog/kaartcijfers.ts). Voor Herinvestering is dat het
 gemiddelde verschil over de periode.
 
 ## Omvang

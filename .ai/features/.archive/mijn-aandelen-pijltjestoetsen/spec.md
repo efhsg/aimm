@@ -1,7 +1,7 @@
 # Mijn aandelen: pijltjestoetsen
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: zoeken en lijst](../.archive/mijn-aandelen-lijst/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: zoeken en lijst](../mijn-aandelen-lijst/spec.md)
 
 ## Resultaat
 
@@ -23,20 +23,20 @@ zoekveld alleen de tekstcursor.
 Er komt geen nieuwe kleur, vorm of knop bij. De markering is de bestaande: het vlak in
 `--elevated` met links de streep in `--brand`. Dit is een wijziging in Rapportage alleen; geen
 bedrag, berekening of volgorde verandert. Volg het
-[ontwerp](../../../docs/ontwerp/design.md#mijn-aandelen) en werk daarin de regel **Zoeken** bij.
+[ontwerp](../../../../docs/ontwerp/design.md#mijn-aandelen) en werk daarin de regel **Zoeken** bij.
 
 ## Schermontwerp
 
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-PijlZoek)
 en in de repository. De aandelen en getallen zijn die van de live app op 29 december 2026.
 
-- [Gezocht op “al”, één keer ↓](../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/gezocht.html):
+- [Gezocht op “al”, één keer ↓](../../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/gezocht.html):
   drie treffers, de markering op TotalEnergies.
-- [Zonder zoekterm, drie keer ↓](../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/zonder-zoekterm.html):
+- [Zonder zoekterm, drie keer ↓](../../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/zonder-zoekterm.html):
   de volledige lijst, de markering op Bank of America.
-- [Per sector, zes keer ↓](../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/per-sector.html):
+- [Per sector, zes keer ↓](../../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/per-sector.html):
   de markering op Ahold Delhaize, bovenaan de tweede kolom.
-- [De toetsen](../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/toetsen.html).
+- [De toetsen](../../../../docs/ontwerp/mijn-aandelen-pijltjestoetsen/toetsen.html).
 
 De voorbeelden zijn schetsen. Bij een verschil met de live lijst geldt de live lijst.
 

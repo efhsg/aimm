@@ -109,7 +109,7 @@ afspraken hieronder gelden de afspraken.
 - Vul achter ⋮ alleen aan wat van de uitleg van Analyse nog ontbreekt. Bij een afwijkende maat
   lees ik ook de gewone maat en de waarschuwing over vergelijkbaarheid. Bepaalt een gehele of
   gedeeltelijke afleiding de regel, dan komt de vollere uitleg naast de bestaande toelichting.
-- De pijltjestoetsen uit [Mijn aandelen: pijltjestoetsen](../../mijn-aandelen-pijltjestoetsen/spec.md)
+- De pijltjestoetsen uit [Mijn aandelen: pijltjestoetsen](../mijn-aandelen-pijltjestoetsen/spec.md)
   tonen het kaartje niet.
 - Het overzicht wordt niet trager: de uitleg komt mee in het antwoord dat de standen al geeft.
 
