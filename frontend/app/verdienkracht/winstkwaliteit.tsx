@@ -4,7 +4,7 @@ import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, o
   perJaar as jarenPerOordeel, periodeontvangsten, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
-import { ONBENOEMD, formuleVan, kasnamen, kasPerWinstnaam, type Kasnamen } from "./namen";
+import { formuleVan, kasnamen, kasPerWinstnaam, type Kasnamen } from "./namen";
 import { Sluiting, bedragsom, procentsom, type Optelsom } from "./optelsom";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
@@ -217,7 +217,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
     {" "}drukt de winst zonder dezelfde kasuitgave. Dit bedrag is niet opnieuw afgetrokken.</p>;
   if (!stand) return null;
   if (stand.status === "onbekend") return <div>
-    <h3>{stand.titel || ONBENOEMD} {rij.jaar}</h3>
+    <h3>{stand.titel} {rij.jaar}</h3>
     <p>Geen waterval voor {rij.jaar}: {stand.uitleg}.</p>
     {beloning}
   </div>;
@@ -253,7 +253,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const laag = Math.min(0, ...getallen);
   const x = (w: number) => (w - laag) / (hoog - laag || 1) * 100;
   return <div>
-    <h3>{volledig ? `Wat blijft over in ${rij.jaar}?` : `${stand.titel || ONBENOEMD} ${rij.jaar}`} <small className="muted">miljoenen {kas?.valuta}</small></h3>
+    <h3>{volledig ? `Wat blijft over in ${rij.jaar}?` : `${stand.titel} ${rij.jaar}`} <small className="muted">miljoenen {kas?.valuta}</small></h3>
     <ol className={styles.waterval}>
       {staven.map(({ naam, van, tot, soort, tekst, vak, grens }, i) => {
         const eind = volledig && i === staven.length - 1 ? styles.weind : "";

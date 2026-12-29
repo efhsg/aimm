@@ -502,3 +502,33 @@ Twee namen worden ingevuld op de ene plek die ze toont: de posten van een bereke
 **Correctie op de zevende ronde.** De grens dat een detailrij wegvalt, geldt alleen als de hele regel ontbreekt. Is alleen de naam leeg, dan blijft de rij staan.
 
 **Zichtbaar anders door deze ronde:** niets bij de huidige gegevens. De lijst blijft 52 regels tellen. In regel 52 staan de teksten nu op `verdienkracht/namen.ts:8-9`; zij worden ook gebruikt in `herkomst.tsx` en `winstkwaliteit.tsx`.
+
+### Negende herstelronde: R8-F1
+
+**Oorzaak.** De bevinding klopt. De kaswaterval leest per jaar een kop, de naam van de aftrek en de naam van de uitkomst uit `kas.na_aankopen`. `metNamen` kende die plek niet. In de achtste ronde was alleen de kop
+in de kaart zelf opgevangen. De proeven van de zevende en achtste ronde zochten velden die "naam" of "titel" heten en liepen de lijsten met namen langs. Een naam onder een ander veld, zoals `aftrek`, viel daar buiten.
+
+**Herstel.** `metNamen` in `verdienkracht/namen.ts` vult nu ook deze drie namen in, voor elk getoond jaar. De losse opvang van de kop in `winstkwaliteit.tsx` is vervallen. Alle routes van de achtste ronde
+lopen hierlangs, omdat `overPeriode` eerst de jaren kiest en dan de namen aanvult.
+
+**Dezelfde tegenproef**, via dezelfde code als `/api/gesprekspakket`: bij Ahold Delhaize, Shell, Disney, Nike en Sligro over 5 jaar ontbreekt alleen `aftrek`, leeg of helemaal weg. Vóór dit herstel crasht het pakket in
+alle tien gevallen, nu in geen. Dat geldt ook voor de naam en de kop, en bij Bank of America. In de browser op 375 px openen pagina en cijferpakket van Ahold Delhaize zonder `aftrek`, zonder `naam` en met een lege naam voor `groepswinst`.
+Er is geen paginafout, geen "undefined", er ontbreekt geen getal en de pagina blijft 375 px breed.
+
+**Elke tekst in plaats van gekozen namen.** Om niet weer een plek te missen, is elke soort tekst in de opgeslagen uitkomst van Ahold Delhaize, Disney, Sligro en Bank of America over 5 jaar één voor één leeggemaakt, ook codes, valuta's en redenen. Alleen de
+feiten uit het verslag zijn overgeslagen. Dat zijn 1.176 gevallen, op de startversie (`e94f1da`) en op deze versie:
+
+| Startversie | Deze versie | Gevallen |
+|---|---|---|
+| goed | goed | 1.044 |
+| crash of "undefined" | goed | 22 |
+| crash of "undefined" | hetzelfde | 110 |
+| goed | crash of "undefined" | 0 |
+
+- **Wat in die 110 gevallen ontbreekt, is geen naam van een bedrag of maat.** Het zijn valuta's en eenheden, codes die een keuze sturen (zoals een status, een richting of het veld van een maat), redenen, de omschrijving van de grondslag en verwijzingen naar bewijs.
+  Daarvoor is een vervangtekst hier niet de oplossing: een bedrag zonder valuta of een code zonder waarde is een fout in de uitkomst zelf. Het gedrag is gelijk aan de startversie en is niet gewijzigd.
+- **Grens.** Bij de andere acht aandelen is deze volledige proef niet gedaan. Zij kijkt naar crashes en "undefined", niet naar een plek die leeg blijft.
+- **Echte gegevens ongewijzigd.** Twaalf aandelen en vijftien gespreksbases over 5 en 10 jaar: scherm, pakket, cijfers en gespreksvragen zijn letterlijk gelijk aan de versie vóór deze ronde.
+- De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er zijn geen tests toegevoegd.
+
+**Zichtbaar anders door deze ronde:** niets bij de huidige gegevens. De lijst blijft 52 regels tellen. In regel 52 vervalt `winstkwaliteit.tsx`.

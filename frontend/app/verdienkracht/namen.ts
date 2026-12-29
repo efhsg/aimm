@@ -14,7 +14,11 @@ export function metNamen(analyse: Analyse): Analyse {
   const benoem = <R extends [string, string, ...string[]]>(regels: R[], anders = ONBENOEMD) =>
     regels.map(([veld, naam, ...rest]) => [veld, naam || anders, ...rest] as R);
   const { winstkwaliteit: kas, herinvestering, kapitaal } = analyse;
+  // De kop en de staven van de kaswaterval noemt de uitkomst per jaar.
+  const waterval = (stand: NonNullable<Jaar["kas"]>["na_aankopen"]) => ({ ...stand, titel: stand.titel || ONBENOEMD,
+    ...stand.status !== "onbekend" && { aftrek: stand.aftrek || ONBENOEMD, naam: stand.naam || ONBENOEMD } }) as typeof stand;
   return { ...analyse, ..."maat" in analyse && { maat: analyse.maat || ONBENOEMDE_MAAT },
+    jaren: analyse.jaren.map(r => r.kas?.na_aankopen ? { ...r, kas: { ...r.kas, na_aankopen: waterval(r.kas.na_aankopen) } } : r),
     ...kas && { winstkwaliteit: { ...kas, regels: benoem(kas.regels) } },
     ...herinvestering && { herinvestering: { ...herinvestering, regels: benoem(herinvestering.regels) } },
     ...kapitaal && { kapitaal: { ...kapitaal, basis: kapitaal.basis || klein(ONBENOEMD), maten: benoem(kapitaal.maten, ONBENOEMDE_MAAT),
