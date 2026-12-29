@@ -8,7 +8,7 @@ rendement zonder en met deelnemingen. Onder de lijst staat de uitleg ingeklapt.
 
 ## Keuzes
 
-- **Analyse beslist.** `kwaliteit` in [analyse](../../../backend/aimm/analyse/__init__.py) levert de regel, het gewicht en het tweede gemiddelde. `vergelijk_maten` bepaalt
+- **Analyse beslist.** `kwaliteit` in [analyse](../../../../backend/aimm/analyse/__init__.py) levert de regel, het gewicht en het tweede gemiddelde. `vergelijk_maten` bepaalt
   eenmaal over de hele lijst welke maat de gewone is. Regel, sorteergroep en uitleg lezen die indeling; de telling in Rapportage is weg.
 - **Applicatie en Opslag.** `lees_standen` brengt de indicatoren bijeen, op naam met de Nederlandse sortering van PostgreSQL. Alleen deze opvraag gebruikt die volgorde.
 - **Bedrag en bewijs.** Het bedrag is `winstposten.deelnemingen`, dat Verdienkracht al bewaart, met zijn teken in de winst. Het bewijs van uitsluiting is het bestaande `_zonder_deelnemingen`.
