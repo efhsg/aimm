@@ -7,9 +7,9 @@ haar uitleg en “Meer achter ⋮.” De regel onder het rendement is weg en de 
 
 ## Keuzes
 
-- **Analyse levert de uitleg.** `_regel` en `vergelijk_maten` in [analyse](../../../backend/aimm/analyse/__init__.py) geven bij de regel `uitleg`: de voorbehouden die haar bepalen, met hun jaren.
+- **Analyse levert de uitleg.** `_regel` en `vergelijk_maten` in [analyse](../../../../backend/aimm/analyse/__init__.py) geven bij de regel `uitleg`: de voorbehouden die haar bepalen, met hun jaren.
   Bij een afleiding en een andere maat is er ook `aanvulling`: wat achter ⋮ nog ontbrak. Rapportage toont beide en vergelijkt of kiest geen teksten.
-- **Eén plaatsbepaling.** Kaartje en ⋮-venster gebruiken dezelfde functie `zetBij` in [aandeelmenu.tsx](../../../frontend/app/aandeelmenu.tsx). Het kaartje staat buiten de lijst, die het anders afsnijdt.
+- **Eén plaatsbepaling.** Kaartje en ⋮-venster gebruiken dezelfde functie `zetBij` in [aandeelmenu.tsx](../../../../frontend/app/aandeelmenu.tsx). Het kaartje staat buiten de lijst, die het anders afsnijdt.
 - **Muis door het kaartje heen.** Valt het in een laag venster over het getal, dan blijft het getal aangewezen en knippert er niets.
 - **Esc sluit eerst het kaartje.** Een zoekterm blijft dan staan.
 - **Geen nieuwe analyseversie.** De uitkomst van Verdienkracht is ongewijzigd; het korte deel voor de lijst maakt de API bij elke start opnieuw.
