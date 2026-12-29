@@ -87,3 +87,62 @@ Er is geen test toegevoegd.
   Ook de regels hierover in `docs/roadmap.md` zijn niet bijgewerkt.
 - **`scripts/proef_overgang.py`** staat nog als proef in de README en leest en schrijft `opvragen` rechtstreeks. De tabel is
   gelijk gebleven. Het script is hier niet gedraaid.
+
+<!-- promptmanager-loop-run-trace run=907 -->
+## Runspoor AIMM #312
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #312 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #312
+- Keten: `Implementation`
+- Branch: `delivery/run-907-opslag-bewerkingen-in-begrippen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `85d5b8a7fb5b`, spec `8c1e1f10d6e8`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-29 23:06:09 na een positieve acceptatieproef (item #15621) en het oordeel van de Supervisor (item #15630).
+- Releasecommit: `d963201adf73`
+- Mergecommit: `7d4f11f17810`
+- Gedeployde commit: `7d4f11f17810`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `85d5b8a7fb5b`, spec `8c1e1f10d6e8`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `85d5b8a7fb5b`, spec `8c1e1f10d6e8`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `85d5b8a7fb5b`, spec `8c1e1f10d6e8`
+- Eerdere controlerondes: 2
+
+### Hoofdbranch
+
+- Hoofdbranch `64e2accad8ad` samengevoegd vóór de review: merge `1a9d63b367c9`
+- Controles op het samengevoegde resultaat (item #15600): uitkomst green
+- Hoofdbranch `e7f9149815e3` samengevoegd vóór de review: merge `d963201adf73`
+- Controles op het samengevoegde resultaat (item #15614): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `becfb20ced9d`, spec `8c1e1f10d6e8`, bevindingen: 2
+  - hoog: Bij een onleesbare grondslag beslist de applicatie zelf dat de modelzone ontbreekt en wijkt\_af onwaar is, terwijl een bewaarde uitkomst nog KOPEN kan aangeven tegenover een verkoopbesluit, waardoor de waarschuwing verdwijnt in strijd met ‘Eén eigenaar per beslissing’ en ‘Niets gaat stil verloren’ e…
+  - middel: Bij de nieuwste opgeslagen AD.AS-berekening met alleen start verwijderd in het geheugen, zoals na een veldhernoeming, meldt de samenvatting de ontbrekende koersgegevens maar geeft \_heropen de invoer door en faalt vanServer met ‘Cannot convert undefined or null to object’ binnen de React-state-updat…
+  - Tegelijk met de controles (item #15580): controles green in 347 s, review in 83 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `928f15eeb055`, spec `8c1e1f10d6e8`, bevindingen: 2
+  - hoog: De keuze om bewaarde persoonlijke prijsgrenzen te gebruiken of ze opnieuw te berekenen staat nu zowel in de applicatie als in Analyse, waardoor bij een gewijzigde uitkomstvorm de geopende berekening en de waarschuwing bij het besluit uiteen kunnen lopen en volgens ‘Eén eigenaar per beslissing’ beid…
+  - middel: Bij de opgeslagen AD.AS-berekening 1 met alleen basis.start verwijderd in het geheugen, zoals na een veldhernoeming, slagen \_heropen, grondslagkenmerk en vanServer maar faalt verschillen tijdens het tekenen op het lezen van koers, waardoor automatisch openen nog steeds de keuze van een eerdere bere…
+  - Tegelijk met de controles (item #15600): controles green in 264 s, review in 88 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `85d5b8a7fb5b`, spec `8c1e1f10d6e8`, bevindingen: 1
+  - middel: Bij een kopie van de opgeslagen AD.AS-berekening 1 met een extra kapitaalveld, zoals na het vervallen van een eerdere aanname, slaagt heropend maar crasht naarServer op de onbekende veldnaam buiten alle vangnetten, waardoor automatisch openen de keuze voor een andere berekening nog steeds blokkeert…
+  - Tegelijk met de controles (item #15614): controles green in 566 s, review in 76 s
+
+### Acceptatieproeven
+
+- Versie `d963201adf73`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
