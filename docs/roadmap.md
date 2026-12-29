@@ -249,7 +249,13 @@ belegger raakt of de volgende stap blokkeert.
 - Normalisatie heeft meer dan één taak: de applicatie gebruikt 41 publieke namen, waaronder bronplanning
   (36 op 28 december). `app.py` groeide van 1.303 naar 1.413 regels.
   Bewust niet herzien (30 december): een andere indeling van die namen verandert geen uitkomst en raakt elke aanroep.
-- De applicatie en `opruimen.py` bevatten beslisregels: status, meldingen en bewaarregels.
+- De applicatie en `opruimen.py` bevatten beslisregels: status, meldingen en bewaarregels. Nagelezen op 30 december:
+  geen bedrag of prijsregel staat dubbel en de bewaarregels horen volgens README en docstring in `opruimen.py`. Een
+  algemene verhuizing is daarom niet gerechtvaardigd. Eén regel kan onterechte zekerheid geven: `_raakt_cijfers`
+  noemt een oudere onleesbare levering zonder gevolg, terwijl Prijs er bewijs uit kan halen; zie het
+  [bugfixrapport](../.ai/bugfix/onleesbare-levering-met-bewijs/report.md) (concept, nagebootst). Klein en open: de
+  vervalregel van een opvraagfout staat twee keer in `app.py` (`>=` en `>`), "open wedervraag" is in `dialoog.py` en
+  `opslag.py` verschillend bepaald, en een voorbehoud na een geslaagde verversing krijgt de status "mislukt".
 - Analyse verwijdert interne velden van Normalisatie met een uitsluitlijst. In de spec
   [Een vaste vorm tussen Normalisatie en Analyse](../.ai/features/vaste-vorm-tussen-normalisatie-en-analyse/spec.md).
 - Private namen dienen als interface tussen normalisatiemodules en in testbestanden: 12 van de 35 met directe imports en aanroepen
