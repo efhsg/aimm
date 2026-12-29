@@ -6,30 +6,29 @@ juiste ziet.
 
 **Wanneer.** Iets wijkt af van wat een spec, de architectuur of de bron zegt, en het herstel past bij één
 eigenaar. Vraagt het een nieuwe afspraak tussen modules of meer dan één soort beslissing, schrijf dan een
-[spec](schrijf-spec.md). Welke bugs via de lus gaan, staat in [CLAUDE.md](../../CLAUDE.md) onder Werkwijze.
+[spec](schrijf-spec.md).
 
-**Vorm.** `.ai/bugfix/<naam>/report.md` met Symptoom, Oorzaak, Gevolg, `## Gewenst gedrag` en `## Acceptatie`.
-De lus leest precies die twee koppen, zoals ze bij de start zijn. Een latere wijziging bereikt de
-acceptatieproef niet.
+**Vorm.** `.ai/bugfix/<naam>/report.md` met Symptoom, Oorzaak, `## Gewenst gedrag` en `## Acceptatie`.
+De lus leest precies die twee koppen, zoals ze bij de start zijn, en review en acceptatie toetsen de bouw aan
+elke zin eronder. Wijzig het rapport niet terwijl de lus loopt: dat maakt haar controles ongeldig en kost een
+herstelronde. Blijkt een eis onjuist, dan beslist Erwin.
 
 **Eerst lezen.** Reproduceer het symptoom op oorspronkelijke invoer en volg de beslissing van bron tot
 scherm. Schrijf pas als je weet welke keuze de fout mogelijk maakte.
 
-**Wat het rapport beantwoordt.** Dezelfde vijf vragen als een [spec](schrijf-spec.md), zo verdeeld:
+**Wat het rapport beantwoordt.** De vragen van een [spec](schrijf-spec.md), per kop:
 
 - *Symptoom.* Wat de belegger nu ziet, met aandeel, periode en bedrag van de startversie.
 - *Oorzaak.* De keuze die de fout mogelijk maakte en waar zij doorwerkt. Beschrijf de soort; de bouwer zoekt
   de verwante gevallen.
-- *Gewenst gedrag.* De uitkomst voor de belegger en wie erover beslist, niet de bewerking. Staat er
-  "er verandert niets" naast een beginsel, zeg dan welke voorgaat.
-- *Acceptatie.* Een korte proef die kan mislukken, de hele soort dekt en in de testomgeving van de lus te doen
-  is. Neem het geval op dat het eerst misgaat.
-
-**Houd de lus licht.** Geen nieuwe regel, test of controle waar een helder doel volstaat.
+- *Gewenst gedrag.* De uitkomst voor de belegger, wie erover beslist en wat erbuiten valt, niet de bewerking.
+  Staat er "er verandert niets" naast een beginsel, zeg dan welke voorgaat.
+- *Acceptatie.* Een korte proef die mislukt als alleen het geval is hersteld, de hele soort dekt en in de
+  testomgeving van de lus te doen is. Neem het geval op dat het eerst misgaat.
 
 **Laat toetsen.** Eén reproduceerbaar symptoom met een bekende oorzaak kan direct de lus in. Elk ander
-rapport gaat eerst door de specreview: `start-loop spec .ai/bugfix/<naam>` met één vraag over de belofte waar
-je het minst zeker van bent ([start-loop](start-loop.md)).
+rapport gaat eerst door de specreview: `start-loop spec .ai/bugfix/<naam>` ([start-loop](start-loop.md)). Zij
+kost minuten; een tegenstrijdigheid die pas in de lus blijkt, kost een herstelronde of een besluit van Erwin.
 
 **Klaar** als het rapport de vragen met bronbewijs beantwoordt, de roadmap het noemt waar het een bekende
 afwijking herstelt en alles op `main` staat.

@@ -14,6 +14,8 @@ UITKOMSTEN = "kostenratio en rendement op eigen vermogen"
 PRIJS_OP_BOEKWAARDE = True
 # Hoe het rendement heet: naam, formule en de gangbare afkorting, als die er is.
 RENDEMENT = ("Rendement op eigen vermogen vóór belasting", "resultaat vóór belasting / gemiddeld eigen vermogen × 100%", None)
+# De naam op één korte regel, waar deze maat in een lijst de afwijkende is.
+RENDEMENT_KORT = "Rendement op eigen vermogen"
 
 
 def _kostenratio(rij):

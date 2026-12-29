@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from aimm import normalisatie
+from aimm import analyse, normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.lezers.xbrl import beste_feit
 from aimm.analyse import analyseer
@@ -998,3 +998,17 @@ def test_vervanging_blijft_een_schatting_als_het_verschil_openblijft():
     jaar = {"jaar": 2025, "kas": {"bedragen": {"vervanging": "717"}}, "herinvestering": {"reden": "open"}}
     [uit] = bij_verdienkracht({"jaren": [jaar]})["jaren"]
     assert uit["herinvestering"]["geschat"] == {"vervanging": "geschat"}
+
+
+def test_rendement_met_deelnemingen_vraagt_voor_elk_jaar_bewijs_en_bedrag():
+    # Een te vroeg gegeven tweede rendement ziet er even zeker uit als een juist.
+    def kwaliteit(*jaren):
+        rijen = [{"jaar": 2024 + n, "resultaat": "10", "winstposten": {"deelnemingen": {"bedrag": bedrag} if bedrag else {"reden": "open"}},
+                  "onderbouwing": {"resultaat": {"status": "afgeleid volgens AIMM", "buiten": bewijs}}, "kapitaal": {"gemiddeld": "100", "rendement": {"waarde": "10"}}}
+                 for n, (bewijs, bedrag) in enumerate(jaren)]
+        uit = analyse.kwaliteit({"model": "onderneming", "reden": None, "jaren": rijen})
+        return uit["regel"], uit["met_deelnemingen"] and uit["met_deelnemingen"]["gemiddeld"]
+
+    assert kwaliteit((["post"], "5"), (["post"], "-1")) == ({"tekst": "Met deelnemingen", "waarde": "12"}, "12")
+    assert kwaliteit((["post"], "5"), (["post"], None)) == ({"tekst": "Zonder deelnemingen"}, None)
+    assert kwaliteit((["post"], "5"), ([], "5")) == ({"tekst": "Deels zonder deelnemingen"}, None)

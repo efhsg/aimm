@@ -573,3 +573,27 @@ ophaalbeurt veranderde vallen erbuiten; die twee regels zijn alleen nagelezen.
 **Open punt, niet gewijzigd.** De toelichting bij kas / groepswinst laat het woord "hoogstens" weg dat de tegel bij hetzelfde totaal toont:
 Alphabet 338.863 (5 jaar) en 485.241 (10 jaar), Micron 15.184 (10 jaar) miljoen USD. Zo was het op de startversie. Het is een grens en
 geen schatting, dus het besluit van Erwin dekt het niet. Het open punt over de vereiste groei bij Ahold Delhaize blijft staan.
+
+### Samenvoeging met `main` (`fe17907`)
+
+**Conflict.** In `backend/tests/test_verdienkracht.py` voegden beide kanten op dezelfde plaats een test toe. Beide tests staan er nu.
+
+**Aansluiting.** `main` bracht de korte regel onder een rendement in Mijn aandelen mee. Twee plekken gingen nog uit van de oude statuscode:
+
+| Plek | Wijziging |
+|---|---|
+| `analyse/__init__.py`, `_regel` | "Afgeleid volgens AIMM" en "Deels afgeleid volgens AIMM" nemen het woord uit `vaststelling.py` in plaats van het opnieuw te schrijven |
+| de test van `main` over het rendement met deelnemingen | de nagebootste uitkomst draagt nu `afgeleid volgens AIMM`, zoals Analyse die sinds versie 44 opslaat, in plaats van de code `afgeleid` |
+
+**Bewijs op het samengevoegde resultaat.**
+
+| Proef | Uitkomst |
+|---|---|
+| Rendement in Mijn aandelen met regel, voorbehoud, deelnemingen en maat: `main` tegenover de samenvoeging, 20 leveringen uit de broncache | alle 20 volledig gelijk; bij 18 is er een gemiddelde, bij 2 staat "Afgeleid volgens AIMM", bij 3 "Met deelnemingen" |
+| Zoekopdracht uit de acceptatie | nul regels |
+| `scripts/check.sh` | 499 tests en de typecontrole groen |
+| `scripts/architectuur.sh` | geen schendingen |
+| `scripts/opslagcontrole.sh` | 37 van 37 leveringen |
+
+**Grens.** "Deels afgeleid volgens AIMM" komt bij deze 20 leveringen niet voor. De vergelijking van alle cijfers met de startversie is na deze
+samenvoeging niet herhaald. Er is niet in een browser gekeken.
