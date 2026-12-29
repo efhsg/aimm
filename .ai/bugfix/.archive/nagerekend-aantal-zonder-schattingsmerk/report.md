@@ -23,13 +23,13 @@ Review 6 van AIMM #297 vond het als R6-F1.
 
 ## Oorzaak
 
-[`_nagerekend`](../../../backend/aimm/analyse/prijs.py) neemt het aantal uit winst en winst per aandeel over
+[`_nagerekend`](../../../../backend/aimm/analyse/prijs.py) neemt het aantal uit winst en winst per aandeel over
 voor de controle op het jaarcijfer van EODHD. Zij geeft alleen de waarde door. Wat Analyse verder over dat aantal
 weet, dat het een schatting is, gaat daarbij verloren. De herkomst op het scherm en de toelichting in het
 cijferpakket tonen daarna wat zij krijgen: een aantal zonder merk.
 
 Sinds stap 2a kiest één module in Analyse of een bedrag geschat is
-([vaststelling.py](../../../backend/aimm/analyse/vaststelling.py)). Deze controle valt daar nog buiten.
+([vaststelling.py](../../../../backend/aimm/analyse/vaststelling.py)). Deze controle valt daar nog buiten.
 
 ## Gevolg
 
@@ -117,3 +117,51 @@ Waar Verdienkracht het aantal over hetzelfde jaar ook afleidt en toont (Ahold De
 **Grens.** De proeven draaien op de rekencode en de weergavecode, niet in een browser. Een bovengrens komt bij deze controle in de
 broncache niet voor; de weergave "hoogstens" is daarom niet op echte cijfers gezien. De koersgrafiek viel buiten de vergelijking van
 de kaarten; haar cijfers telden wel mee.
+
+<!-- promptmanager-loop-run-trace run=900 -->
+### Runspoor AIMM #305
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #305 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #305
+- Keten: `Bugfix`
+- Branch: `delivery/run-900-nagerekend-aantal-zonder-schattingsmerk` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `a92a353d9b16`, spec `08308f86bcef`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-29 19:22:11 na een positieve acceptatieproef (item #15487).
+- Releasecommit: `15f39f8399aa`
+- Mergecommit: `e87f9f1b015d`
+- Gedeployde commit: `e87f9f1b015d`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a92a353d9b16`, spec `08308f86bcef`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a92a353d9b16`, spec `08308f86bcef`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a92a353d9b16`, spec `08308f86bcef`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `c7aa568164d6` samengevoegd vóór de review: merge `15f39f8399aa`
+- Controles op het samengevoegde resultaat (item #15478): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `a92a353d9b16`, spec `08308f86bcef`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15478): controles green in 235 s, review in 57 s
+
+#### Acceptatieproeven
+
+- Versie `15f39f8399aa`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

@@ -610,7 +610,7 @@ De acceptatieproef van de lus heeft niet gedraaid.
   aandelen op de live versie zonder fout.
 - **Open uit review 6 (R6-F1).** Het nagerekende aantal aandelen staat zonder merk naast hetzelfde aantal met merk.
   Dat bestond al op de startversie. Vervolg:
-  [nagerekend-aantal-zonder-schattingsmerk](../../nagerekend-aantal-zonder-schattingsmerk/report.md).
+  [nagerekend-aantal-zonder-schattingsmerk](../nagerekend-aantal-zonder-schattingsmerk/report.md).
 - **De soort als geheel.** Elke review vond een andere plek waar een gemerkt bedrag nog eens wordt getoond. De spec
   [Eén vorm voor een getoond cijfer](../../../features/een-vorm-voor-een-cijfer/spec.md) lost dat per kaart bij de
   bron op.
