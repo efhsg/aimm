@@ -16,13 +16,13 @@ Opgeslagen uitkomsten van Prijs op `main`, 29 december 2026:
 | TotalEnergies (`TTE.PA`) | EODHD | nee | 8,60%, met reden | 5,64%, zonder reden |
 | Netflix (`NFLX.US`) | SEC | ja | 3,44%, zonder reden | 3,57%, zonder reden |
 
-**Oorzaak.** [prijs.py](../../../backend/aimm/analyse/prijs.py) bepaalt de reden eenmaal en geeft haar
+**Oorzaak.** [prijs.py](../../../../backend/aimm/analyse/prijs.py) bepaalt de reden eenmaal en geeft haar
 alleen door aan de uitkering. Het kasrendement krijgt dezelfde beurswaarde zonder die reden.
 Rapportage toont wat de analyse levert.
 
 **Gevolg.** Twee getallen op dezelfde kaart rusten op dezelfde schatting en maar één zegt dat. Het
 effect op het getal is klein: het aantal van EODHD week in de bronproef van
-[stap 07](../../features/.archive/07-huidige-prijs/spec.md) hoogstens enkele procenten af van het
+[stap 07](../../../features/.archive/07-huidige-prijs/spec.md) hoogstens enkele procenten af van het
 controlecijfer.
 
 ## Gewenst gedrag
@@ -38,7 +38,7 @@ Noem in het verslag welke andere uitkomsten op dezelfde beurswaarde rusten en of
 al laten zien.
 
 **Buiten dit rapport.** Het aantal aandelen uit XBRL met een peildatum is
-[spec 07m](../../features/07m-aantal-aandelen-xbrl-eerst/spec.md).
+[spec 07m](../../../features/07m-aantal-aandelen-xbrl-eerst/spec.md).
 
 ## Acceptatie
 
@@ -98,3 +98,52 @@ rendementen lezen de reden nu uit dezelfde beurswaarde.
 
 De laatste drie rijen berusten op de code. Deze uitkomsten vallen buiten het gewenste gedrag en zijn niet gewijzigd.
 Gesprekken met eerder vastgelegde cijfers houden de weergave zonder markering bij het kasrendement.
+
+<!-- promptmanager-loop-run-trace run=882 -->
+### Runspoor AIMM #287
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #287 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #287
+- Keten: `Bugfix`
+- Branch: `delivery/run-882-kasrendement-zonder-schattingsteken` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `b9c53002b508`, spec `326fd5336e24`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-29 00:58:30 na een positieve acceptatieproef (item #15042).
+- Releasecommit: `cd9ac01761d5`
+- Mergecommit: `77293ce1112a`
+- Gedeployde commit: `77293ce1112a`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b9c53002b508`, spec `326fd5336e24`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b9c53002b508`, spec `326fd5336e24`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b9c53002b508`, spec `326fd5336e24`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `6c8f18a36133` samengevoegd na de acceptatie: merge `cd9ac01761d5`
+- Controles op het samengevoegde resultaat (item #15046): overgenomen van item #15031, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `b9c53002b508`, spec `326fd5336e24`, bevindingen: 1
+  - middel: De gevraagde inventarisatie mist de afzonderlijke rendementen op dividend en inkoop, die bij Ahold Delhaize dezelfde geschatte beurswaarde gebruiken en als 3,36% en 3,16% zonder eigen schattingsteken verschijnen, terwijl de tegel de reden bij het totaal vermeldt.
+  - Tegelijk met de controles (item #15031): controles green in 481 s, review in 100 s
+
+#### Acceptatieproeven
+
+- Versie `76337dd51ac7`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
