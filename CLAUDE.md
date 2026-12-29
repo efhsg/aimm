@@ -163,8 +163,8 @@ welke bewerking de software daarvoor nodig heeft. Geef onder `## Acceptatietest 
 een korte proef met een controleerbare uitkomst, te bewijzen met de leveringen in de
 gedeelde broncache. Een proef laat zien wat de belegger straks anders ziet dan nu, of dat alles
 gelijk blijft. Neem ook het geval op waarin het gewijzigde onderdeel het eerst misgaat.
-Denk aan een onderneming met een andere opbouw of een ontbrekend bedrag, de langste periode
-of de smalste schermbreedte. Kies alleen wat de wijziging raakt.
+Denk aan een onderneming met een andere opbouw, een ontbrekend bedrag of een mislukte lezing,
+de langste periode of de smalste schermbreedte. Kies alleen wat de wijziging raakt.
 Vraagt een stap nieuwe brongegevens, noem dan welk bewijs volstaat.
 Geef mee wat je al hebt uitgezocht, zoals een inventaris: bouwer en review hoeven het dan
 niet opnieuw te vinden.
