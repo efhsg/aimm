@@ -1,0 +1,44 @@
+# Verslag: de winst per jaar naast koers / winst
+
+## Resultaat
+
+In de lijst staan rechts van het boekjaar van koers / winst staafjes met de winst per jaar, het laatste jaar donker. Aanwijzen geeft de bedragen,
+een klik opent Verdienkracht. Achter ⋮ staan in elke weergave de staven van de tegel op Prijs met de valuta en de zin over het verschil met het gemiddelde.
+
+## Keuzes
+
+- **Eén bron.** `prijsindicator` in [analyse](../../../../backend/aimm/analyse/__init__.py) geeft `reeks` door uit de opgeslagen uitkomst van Prijs, als
+  het aantal aandelen vaststaat en minstens één jaar meetelt. `_REEKS` legt de velden één keer vast, voor de kern en voor de lijst. Er is geen nieuwe berekening of analyseversie:
+  de start maakt elke kern al opnieuw uit de bewaarde uitkomst.
+- **Dezelfde staven en woorden.** Het venster gebruikt `Winststaven`, `staafnaam` en `verschilzin` van de tegel. `staventekst` geeft de tegel, het venster en de staafjes dezelfde tekst.
+- **Staafjes in hele pixels.** Zo blijft een klein bedrag scherp zichtbaar. Bij verlies kost de nullijn 1 px en houdt de schaal 1 px vrij voor afronden.
+- **Een eigen link.** De link van de rij ligt over de hele rij, dus een aanwijzing op de staafjes zou daar niet verschijnen. De staafjes liggen erboven
+  en verwijzen naar dezelfde pagina, buiten de tabvolgorde.
+
+## Bewijs
+
+Eigen testomgeving op 29 december 2026: de twaalf aandelen van de bronproef uit de broncache, echte koersen, Chromium.
+
+| Proef | Uitkomst |
+|---|---|
+| Lijst op 1280 × 800 | Elf aandelen met vijf staafjes, Bank of America zonder. Rijen 44 px; Sligro 58 px door haar signaal. Industrie van ASML en Micron op één regel |
+| Bedragen | Gelijk aan de bronproef, behalve Sligro 2020 (zie Grenzen). De tegels van Genuine Parts en Sligro op Prijs noemen dezelfde bedragen |
+| Genuine Parts, Micron, Ahold Delhaize | Hoogtes 10 · 13 · 15 · 10 · 1 px; 1 · 1 onder de lijn · 1 · 1 · 12 px; 13 · 15 · 11 · 10 · 13 px |
+| Aanwijzen en klikken bij Genuine Parts | De tegelnaam met vijf bedragen; de klik opent Verdienkracht |
+| Sorteren, laag naar hoog | Micron bovenaan, Genuine Parts onderaan |
+| Venster | Genuine Parts “≈ 92,5% onder”, Micron 2023 gearceerd onder de nullijn en “≈ 337% boven”, Bank of America zonder staven |
+| 375 × 812 en Per sector | Geen staafjes in het vlak, wel staven achter ⋮. De code van het vlak is niet gewijzigd; de hoogtes zijn niet naast de vorige versie gemeten |
+| Kern tegenover hele uitkomst | `prijsindicator` geeft voor alle twaalf hetzelfde antwoord |
+| Standen van twaalf aandelen | Op de server 105 en 162 ms (mediaan van twee reeksen van twaalf), vorige versie 129 en 100 ms. In de browser 15 lezingen: mediaan 187 ms, één van de eerste duurde 636 ms |
+
+Nagebootst in het antwoord dat de browser leest, met rijen van 44 px: een jaar dat niet meetelt laat zijn plek open en heet “open” achter ⋮; zonder reeks geen
+staafjes en geen staven; bij verlies in het laatste jaar staat er “niet zinvol” zonder staafjes, met achter ⋮ het laatste jaar gearceerd onder de nullijn.
+
+`sh scripts/architectuur.sh` geeft geen schendingen en de webbouw met typecontrole slaagt. De backendtests zijn hier niet gedraaid. Er is geen test bijgekomen.
+
+## Grenzen
+
+- Sligro 2020 is precies −1,575. Tegel en lijst ronden af op −1,58; de bronproef in de spec noemt −1,57.
+- Boven 999,9 steekt koers / winst uit in de witruimte vóór het boekjaar. “1.254,3” raakt het jaar niet en de rij blijft 44 px.
+- De staven achter ⋮ schalen met het venster mee. Op 375 px zijn hun bedragen daardoor ongeveer 10,5 px in plaats van 12 px, en bij bedragen boven duizend nog kleiner.
+- Met vier browsers tegelijk op de testomgeving duurde het lezen van de standen 0,3 tot 1,8 seconde.

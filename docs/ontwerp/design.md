@@ -127,6 +127,10 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
 - **Koers / winst** staat in de lijst naast het rendement, in hetzelfde gewicht, met één decimaal en het boekjaar van de winst ernaast. Het is het getal van Prijs op de laatste jaarwinst.
   Zonder getal staat er één tekst in `--text-2`: “bezig met bijwerken” zolang de uitkomst nog wordt aangevuld, daarna “nog geen koers”, “niet zinvol” of “staat niet vast”, met de reden
   achter ⋮. Sorteren begint laag; wat geen getal heeft, staat altijd onderaan. Kleur of rangorde zegt niets over goedkoop of duur. Het vlak toont hetzelfde getal en dezelfde status.
+- **Staafjes** staan alleen in de lijst op een breed scherm, rechts van het boekjaar van koers / winst: de jaren en bedragen van de tegel
+  [winst per jaar](#de-tegel-winst-per-jaar-per-aandeel-van-het-laatste-boekjaar), oud naar nieuw, het laatste in `--text` en de eerdere in `--border-strong`. Elk aandeel heeft zijn eigen
+  schaal vanaf nul; een nullijn staat er alleen bij verlies. Een bedrag dat niet nul is, blijft minstens 1 px hoog; een jaar dat niet meetelt laat zijn plek open. Zonder reeks of zonder getal
+  van koers / winst zijn er geen staafjes. Aanwijzen geeft de naam van de tegel met de bedragen; een klik opent Verdienkracht, zoals de rest van de rij. Er is geen drempel, kleur of waarschuwing.
 - **Beslissing in de lijst** is de keuze met haar stand in een paar woorden; zonder nieuw jaarverslag alleen de keuze.
 - **Telefoonweergave** geldt onder 1000 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij. Keuzelijst en sortering staan achter
   “Filter en sorteer”; de regel eronder zegt wat geldt.
@@ -152,7 +156,7 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
 - **Derde regel** alleen als iets aandacht vraagt: ophalen, een koers die niet is bijgewerkt, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
 - **Beslissing** staat er alleen als zij er is. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
 - **Details en beheer** staan bij elk aandeel achter de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)), rechts in het vlak en altijd zichtbaar: ISIN, beurs, valuta, industrie,
-  de slotkoers met haar dag, koers / winst op de laatste en de gemiddelde winst,
+  de slotkoers met haar dag, koers / winst op de laatste en de gemiddelde winst, de winst per jaar in de staven van de tegel op Prijs zonder streeplijn, met de zin over het verschil met het gemiddelde,
   het gemiddelde naast het laatste boekjaar, redenen voluit met hun jaren, notering wijzigen en verwijderen. Een verwijzing erheen luidt “zie details”. Het vlak opent boven de knop als het eronder niet past.
 - **Herkomst per aandeel** staat onderaan ingeklapt: sector, industrie, ophaaldatum en koersdatum. Op de telefoon staan die onder elkaar.
 
