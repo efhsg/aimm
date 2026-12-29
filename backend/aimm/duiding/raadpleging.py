@@ -1,39 +1,44 @@
 """Wat de specialist tijdens één beurt op het web raadpleegde: waarop zij zocht en welke pagina's zij opende, met hun herkomst.
 
-Codex meldt elke stap als `webSearch`. Alleen een resultaat met `view` in zijn kenmerk is geopend; al het andere kwam als
-zoekresultaat voorbij. Van wie een pagina is, noemt de specialist: een titel of domein zegt dat niet, zoals bij een jaarverslag dat een
-onderneming bij de SEC indiende. AIMM voegt alleen toe dat sec.gov toezicht is.
+Elke dienst meldt hier zelf wat haar programma deed. Geopend is alleen wat de specialist kon lezen. Van wie een pagina is, noemt de
+specialist: een titel of domein zegt dat niet, zoals bij een jaarverslag dat een onderneming bij de SEC indiende. AIMM voegt alleen toe
+dat sec.gov toezicht is.
 """
 
 import re
 from datetime import UTC, datetime
 from urllib.parse import urldefrag, urlsplit
 
-_GEOPEND = re.compile(r"turn\d+view\d+")
 _REGEL = re.compile(r"^[-*\s]*<?(https?://[^\s<>]+)>?[\s·:|—–-]+(\S.*)$", re.M)
 
 
 class Raadpleging:
     def __init__(self):
-        self._zoekopdrachten, self._paginas = {}, {}
+        self._zoekopdrachten, self._paginas, self._ongelezen = {}, {}, {}
 
-    def neem_op(self, stap):
-        """Een voltooide stap van Codex. Een pagina telt eenmaal, met het moment waarop zij voor het eerst openging."""
-        actie = stap.get("action") or {}
-        if actie.get("type") == "search":
-            self._zoekopdrachten.update(dict.fromkeys(filter(None, actie.get("queries") or [actie.get("query")])))
-        for resultaat in stap.get("results") or []:
-            if not isinstance(resultaat, dict) or not _GEOPEND.fullmatch(str(resultaat.get("ref_id"))):
-                continue
-            # Een mislukte opening heeft geen adres.
-            if not str(resultaat.get("url")).startswith(("http://", "https://")):
-                continue
-            adres = urldefrag(resultaat["url"]).url
-            pagina = self._paginas.setdefault(_pagina(adres), {"url": adres, "titel": None, "geopend_op": datetime.now(UTC).isoformat(), "herkomst": None})
-            # Alleen het openen noemt de titel van de pagina: een zoekresultaat noemt vaak het gevonden fragment.
-            titel = " ".join((resultaat.get("title") or "").split()).lstrip("# ")[:300]
-            if not pagina["titel"] and titel != urlsplit(adres).hostname:
-                pagina["titel"] = titel or None
+    def zocht(self, opdrachten):
+        self._zoekopdrachten.update(dict.fromkeys(filter(None, opdrachten)))
+
+    def opende(self, url, *, titel=None, uittreksel=False, deel=None):
+        """Een gelezen pagina. Zij telt eenmaal, met het moment waarop zij voor het eerst openging. `uittreksel`: de specialist kreeg een
+        samenvatting en niet de tekst zelf. `deel`: de bladzijden die zij las, als dat niet het hele document was."""
+        adres = urldefrag(url).url
+        self._ongelezen.pop(_pagina(adres), None)
+        pagina = self._paginas.setdefault(_pagina(adres), {"url": adres, "titel": None, "geopend_op": datetime.now(UTC).isoformat(), "herkomst": None,
+                                                           "uittreksel": uittreksel, "delen": []})
+        titel = " ".join((titel or "").split()).lstrip("# ")[:300]
+        if not pagina["titel"] and titel != urlsplit(adres).hostname:
+            pagina["titel"] = titel or None
+        if not deel:
+            pagina["delen"] = None
+        elif pagina["delen"] is not None and deel not in pagina["delen"]:
+            pagina["delen"].append(deel)
+
+    def miste(self, url):
+        """Een pagina die de specialist opvroeg en niet kon lezen."""
+        adres = urldefrag(url).url
+        if _pagina(adres) not in self._paginas:
+            self._ongelezen[_pagina(adres)] = adres
 
     def benoem(self, regels):
         """De herkomst zoals de specialist haar per geopende pagina noemt: het adres met daarachter wie het zegt."""
@@ -42,9 +47,9 @@ class Raadpleging:
                 pagina["herkomst"] = herkomst.strip()[:200]
 
     def stand(self):
-        """Om te bewaren en te tonen. `herkomst` is None als niemand haar noemde."""
-        return {"zoekopdrachten": list(self._zoekopdrachten),
-                "paginas": [{**p, "herkomst": _herkomst(p["url"], p["herkomst"])} for p in self._paginas.values()]}
+        """Om te bewaren en te tonen. `herkomst` is None als niemand haar noemde, `delen` als het hele document is gelezen."""
+        return {"zoekopdrachten": list(self._zoekopdrachten), "ongelezen": list(self._ongelezen.values()),
+                "paginas": [{**p, "herkomst": _herkomst(p["url"], p["herkomst"]), "delen": p["delen"] and ", ".join(p["delen"])} for p in self._paginas.values()]}
 
 
 def _pagina(adres):

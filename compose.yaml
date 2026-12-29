@@ -80,7 +80,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # Voert de beurten van de dialoog uit met Codex. Kent alleen de database en de eigen aanmelding, niet de broncache
+  # Voert de beurten van de dialoog uit met Codex of Claude. Kent alleen de database en de eigen aanmeldingen, niet de broncache
   # of de sleutels van de API.
   duiding:
     <<: *veilig
@@ -91,7 +91,9 @@ services:
       DATABASE_URL: postgresql://aimm:${DB_WACHTWOORD}@db:5432/aimm
       # Ook `codex login` via `compose exec` schrijft daardoor naar het volume dat het werkproces leest.
       CODEX_HOME: /data/codex
-    volumes: [codex:/data/codex]
+      # Het token van Claude. Duiding geeft het alleen aan dat programma door.
+      AIMM_CLAUDE_TOKEN: ${AIMM_CLAUDE_TOKEN:-}
+    volumes: [codex:/data/codex, claude:/data/claude]
     depends_on:
       api: { condition: service_healthy }
 
@@ -128,6 +130,8 @@ services:
 volumes:
   db-data:
   backups:
+  # De sessies en opgeslagen pagina's van Claude; de aanmelding staat in .env.
+  claude:
   # De Codex-login van Erwin; bestaat al. Een worktree krijgt een eigen, lege map.
   codex:
     name: ${CODEX_VOLUME:-aimm-codex}

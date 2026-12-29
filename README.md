@@ -109,7 +109,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   de cijfers met hun status; de rol brengt haar focus mee. Een nieuwe rol vraagt zo alleen een tekstbestand.
   `opdrachten.md` bevat de vragen achter `/`: elke kop is de naam, de tekst eronder de vraag die in de editor komt.
   `denktijd.md` is de denktijd zolang de belegger er geen koos; scherm en server lezen haar daar allebei.
-  De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex. Zie [De dialoog](#de-dialoog).
+  De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex of Claude. Zie [De dialoog](#de-dialoog).
 - [Mijn aandelen](frontend/app/page.tsx) toont de aandelen in blokken per GICS-sector of als lijst, met een zoekveld in beide; [overzicht.ts](frontend/app/overzicht.ts) bepaalt filter en volgorde. Weergave en sortering staan in de browser, zoekterm en sectorkeuze per tabblad. [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
   `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
   Opslag bewaart de indeling per levering. De applicatie legt de getoetste identificatie vast vóór de jaarstukken, zodat de sector ook zonder jaarstukken
@@ -410,8 +410,9 @@ en open ze vanuit de aandelenlijst. Zo loopt ook het opslaan mee in de proef.
 ## De dialoog
 
 Een gesprek begint met de cijfers en waarschuwingen op het scherm; die liggen vanaf dan vast. Een verzonden vraag staat in de database. Het [werkproces](backend/aimm/werkproces.py), de dienst `duiding` in Compose, voert
-de beurten één voor één uit met Codex. Het draait op hetzelfde image als de API en kent alleen de database en het volume met
-de Codex-aanmelding. Bekijk zijn log met `sh scripts/compose.sh logs duiding`.
+de beurten één voor één uit met de dienst van het gesprek, Codex of Claude. Het draait op hetzelfde image als de API en kent alleen de database en de
+aanmeldingen bij beide diensten. Wat voor elke dienst geldt, staat in [programma.py](backend/aimm/duiding/programma.py); [codex.py](backend/aimm/duiding/codex.py)
+en [claude.py](backend/aimm/duiding/claude.py) vertalen alleen de berichten van hun eigen programma. Een dienst erbij vraagt zo'n bestand en een naam in `DIENSTEN`. Bekijk zijn log met `sh scripts/compose.sh logs duiding`.
 
 Een bericht kan een eigen aanname, een citaat en een cijfer bevatten. [vraag.py](backend/aimm/duiding/vraag.py) maakt er de vraagtekst van, die
 **Wat stuur ik mee?** letterlijk toont, en weigert een citaat dat niet woordelijk in de genoemde beurt van dit gesprek staat en een cijfer van een
@@ -438,9 +439,11 @@ wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerst
 **Kopieer antwoord** geeft de opgeslagen Markdown van het antwoord met de vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
 alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers, de geopende webpagina's en de herkomst van die beurt omheen, nooit die van het scherm.
 
-De specialist zoekt en leest zelf op het web, met het ingebouwde zoeken van Codex. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke
-pagina's zij opende; Opslag bewaart dat al tijdens de beurt. Alleen een resultaat met `view` in zijn kenmerk is geopend. Van wie een pagina is, noemt de specialist in een blok
-`herkomst` onder haar bericht, dat [codex.py](backend/aimm/duiding/codex.py) uit de tekst haalt; `sec.gov` heet altijd toezicht. [raadpleging.tsx](frontend/app/dialoog/raadpleging.tsx)
+De specialist zoekt en leest zelf op het web, met het gereedschap van haar dienst. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke
+pagina's zij opende; Opslag bewaart dat al tijdens de beurt. Geopend is alleen wat de specialist kon lezen: bij Codex een resultaat met
+`view` in zijn kenmerk, bij Claude een pagina zonder foutcode. Van een webpagina krijgt Claude een uittreksel; dat staat erbij. Een pdf bewaart Claude eerst als kopie
+in haar eigen sessie en telt pas mee als zij die las, met de bladzijden erbij. Een pdf boven 10 MB haalt Claude niet op. Wat zij opvroeg en niet las, staat apart. Van wie een pagina is, noemt de specialist in een blok
+`herkomst` onder haar bericht, dat [programma.py](backend/aimm/duiding/programma.py) uit de tekst haalt; `sec.gov` heet altijd toezicht. [raadpleging.tsx](frontend/app/dialoog/raadpleging.tsx)
 toont dit onder het antwoord. Een weblink in een antwoord werkt alleen naar een pagina die in dit gesprek is geopend, en opent het adres waarop dat lukte.
 Alleen een getal dat AIMM bevestigt is onderstreept; een webpagina heeft ↗, een passage of kaart ›.
 
@@ -451,10 +454,13 @@ De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst
 kaart `kwaliteit` mee. Daaraan ziet de API dat Duiding een eindoordeel geeft, met de onderdelen *Kwaliteitsoordeel* en *Eerste kwaliteitsoordeel* uit
 `dialoog.md`. Zonder die kaart geldt voor een gesprek over de klant *Klantvraag*, zonder eindoordeel. De vraag staat in `kaartvraag.md`.
 
-De belegger kiest per vraag model en denktijd. Het werkproces vraagt de lijst elk uur aan Codex, na een mislukte keer elke minuut, en bewaart haar via Opslag; de API leest haar daar.
+De belegger kiest per gesprek de dienst en per vraag model en denktijd. Een andere dienst kent het lopende gesprek niet; daarmee begint een nieuw gesprek met dezelfde
+vraag, rol, kaarten en cijfers. Het werkproces vraagt de lijst elk uur aan elke dienst, na een mislukte keer elke minuut, en bewaart haar via Opslag; de API leest haar daar.
 [codex.py](backend/aimm/duiding/codex.py) laat denktijden weg die hulpagenten inzetten of na de beurt doorwerken, en voert ze ook niet uit. Codex bevestigt model en denktijd niet.
-Bij een antwoord staan zij daarom als aangevraagd, tenzij Codex een ander model meldt (`model/rerouted`). [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx) toont de keuze en
-de vermelding, ook in de kopie. De laatste keuze staat in de browser en geldt dus per apparaat.
+Bij een antwoord staan zij daarom als aangevraagd, tenzij de dienst een ander model meldt. Ook Claude mag van AIMM niet zelf op een ander model overstappen. [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx) toont de keuze en
+de vermelding, ook in de kopie. De laatste keuze staat per dienst in de browser en geldt dus per apparaat.
+
+### Aanmelden bij Codex
 
 Meld AIMM eenmaal aan met het abonnement:
 
@@ -463,9 +469,27 @@ Meld AIMM eenmaal aan met het abonnement:
 Opgeslagen API-sleutels tellen niet mee. Verwijder je het Codex-volume, dan blijven de gesprekken leesbaar, maar is
 verdergaan alleen mogelijk in een nieuw gesprek.
 
-In een worktree speelt `sh scripts/proef_dialoog.sh` de dialoog na zonder abonnement: de echte Codex-software en de
+### Aanmelden bij Claude
+
+Claude werkt met een token van het abonnement, dat een jaar geldig is. Maak het aan:
+
+    sh scripts/compose.sh exec duiding claude setup-token
+
+Open het adres dat verschijnt, keur goed en plak de code terug. Zet het token daarna zelf in `.env` als `AIMM_CLAUDE_TOKEN=…` en start het werkproces opnieuw:
+
+    sh scripts/compose.sh up -d --no-deps duiding
+
+Deel het token niet en zet het niet in Git. Alleen het werkproces krijgt het, en dat geeft het alleen door aan Claude. Een API-sleutel krijgt Claude niet.
+Meldt Claude toch een sleutel of gebruik buiten het abonnement, dan stopt AIMM de beurt. Zonder of met een verlopen token zegt AIMM dat bij de vraag; Codex werkt dan gewoon.
+Een worktree krijgt dit token niet mee. De sessies en gelezen pdf's staan in het volume `claude`. Verwijder je dat, dan geldt hetzelfde als bij Codex.
+
+### De dialoog naspelen
+
+In een worktree speelt `sh scripts/proef_dialoog.sh` de dialoog na zonder abonnement: de echte software van Codex en Claude en de
 klaargezette cijfers, met een nagebootste modeldienst.
 
+    echo AIMM_CLAUDE_TOKEN=proef >> .env        # alleen in de worktree, zodat ook Claude antwoordt
+    sh scripts/compose.sh up -d --no-deps duiding
     sh scripts/klaarzetten.sh AD.AS
     sh scripts/proef_dialoog.sh aan             # vanaf nu antwoordt de testdienst
     sh scripts/proef_dialoog.sh invoer          # de laatste modelinvoer met model, denktijd en gereedschap
@@ -475,8 +499,9 @@ klaargezette cijfers, met een nagebootste modeldienst.
 
 Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug en bij een vraag met “weiger” bestaat het gekozen model niet.
 Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
-De versie van Codex staat vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
-dat het proefmodel alleen `message_user` en `web_search` krijgt. Het echte model zoekt vanuit een klein programma (`codex-code-mode-host`) en
+Alleen bij Claude opent “bronnen” echte webpagina's en pdf's, waaronder een die niet bestaat, stopt “middenin” met een weigering na de eerste regels, is bij “limiet” de limiet bereikt en is bij “aanmelding” het token ongeldig.
+De versies van Codex en Claude staan vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
+dat het proefmodel bij Codex alleen `message_user` en `web_search` krijgt en bij Claude alleen `Read`, `WebFetch` en `WebSearch`. Het echte model van Codex zoekt vanuit een klein programma (`codex-code-mode-host`) en
 krijgt meer namen te zien dan dat. Laat het in een echte beurt `ALL_TOOLS` opnoemen: naast `web__run` stonden daar bij 0.180.0 alleen `apply_patch`, de klok,
 een vraag aan de gebruiker en de lege lijst met MCP-bronnen, en geen hulpagent.
 

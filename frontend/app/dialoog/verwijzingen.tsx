@@ -115,6 +115,16 @@ export function voegBlokkenIn(editor: Editor, blokken: JSONContent[]) {
   }).run();
 }
 
+/** Haal een citaat overal uit het concept. */
+export function haalCitaatWeg(editor: Editor, { beurt, passage }: Citaat) {
+  editor.chain().focus().command(({ tr }) => {
+    const plekken: number[] = [];
+    tr.doc.descendants((knoop, plek) => { if (knoop.type.name === "citaat" && knoop.attrs.beurt === beurt && knoop.attrs.passage === passage) plekken.push(plek); });
+    for (const plek of plekken.reverse()) tr.delete(plek, plek + 1);
+    return true;
+  }).run();
+}
+
 /** Een opdracht of vraag is mijn eigen vraagtekst en valt dus buiten een aanname. */
 export function voegVraagIn(editor: Editor, tekst: string) {
   const { $to } = editor.state.selection;

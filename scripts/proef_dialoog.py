@@ -1,31 +1,42 @@
-"""De dialoog naspelen: echte Codex-software en echte opgeslagen cijfers, met een nagebootste modeldienst.
+"""De dialoog naspelen: echte software van Codex en Claude en echte opgeslagen cijfers, met een nagebootste modeldienst.
 
-Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan` laat Codex in het werkproces de dienst
+Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan` laat beide programma's in het werkproces de dienst
 op poort 18777 gebruiken in plaats van het abonnement; `uit` haalt dat weg. De dienst bewaart elke modelinvoer; `invoer`
-toont de laatste, met het gevraagde model en de denktijd. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
+toont de laatste, met dienst, model en denktijd. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
 een tegenvraag; een vraag met "weiger" krijgt een fout alsof het model niet bestaat. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
 staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. Gaat er verslagtekst mee, dan verwijst het
-ook naar twee passages en naar een plaats die niet bestaat. `nieuwe-versie` vervangt de levering van
+ook naar twee passages en naar een plaats die niet bestaat. Alleen bij Claude: met "bronnen" zoekt zij en opent zij echte webpagina's, waaronder een
+die niet bestaat, een pdf waarvan zij de eerste bladzijden krijgt en een waarvan zij het gevraagde deel niet kan lezen; met "middenin" weigert zij na de eerste regels; met "limiet" is de
+limiet bereikt en met "aanmelding" is het token ongeldig. `nieuwe-versie` vervangt de levering van
 Ahold Delhaize door een herkenbaar afwijkende en verwijdert de oude met haar uitkomsten uit de proefdatabase. De
 broncache blijft ongemoeid.
 """
 
 import json
+import os
 import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-CODEX = Path("/data/codex")
+CODEX, CLAUDE = Path("/data/codex"), Path("/data/claude/settings.json")
+ADRES = "http://127.0.0.1:18777"
+PAGINA, WEG = "https://example.com/", "https://example.com/bestaat-niet"
+PDF = "https://media.aholddelhaize.com/media/voehurnq/ahold-delhaize-q3-2026-interim-report.pdf"
+LANG = "https://arxiv.org/pdf/2303.18223"
 CONFIG, DIENST, INVOER = CODEX / "config.toml", CODEX / "proefdienst.py", CODEX / "proefinvoer.jsonl"
 MERK = "# Proefdienst van scripts/proef_dialoog.sh\n"
 OUD_NIEUW = {"2264000000.0": "2444000000.0", "2.50": "2.90"}  # groepswinst en winst per aandeel 2025
 
 
+def vraag_in(tekst):
+    return re.search(r"===== VRAAG VAN DE BELEGGER =====\n\n(.*?)\n\n===== EINDE VRAAG", tekst, re.S)[1]
+
+
 def antwoord(beurten):
     tekst = beurten[-1]
-    vraag = re.search(r"===== VRAAG VAN DE BELEGGER =====\n\n(.*?)\n\n===== EINDE VRAAG", tekst, re.S)[1]
+    vraag = vraag_in(tekst)
     rol = re.search(r"===== JE ROL =====\n\n# (.+)", tekst)[1]
     pakket = tekst.partition("===== CIJFERPAKKET =====")[2].partition("===== EINDE CIJFERPAKKET =====")[0]
     regels = [r for r in pakket.splitlines() if re.match(r"- (Groepswinst|Winst per aandeel): ", r)][:2]
@@ -67,33 +78,108 @@ def links(tekst, begrip):
     return dict(re.findall(r"([\d–]+) (\[[^]]+\]\(aimm:[^)]+\))", regel[1])) if regel else {}
 
 
+def teksten(berichten):
+    """De opdrachten van AIMM in deze sessie."""
+    alle = [b["content"] if isinstance(b["content"], str) else "".join(d.get("text", "") for d in b["content"]) for b in berichten if b.get("role") == "user"]
+    return [t for t in alle if "===== VRAAG VAN DE BELEGGER =====" in t]
+
+
 class Dienst(BaseHTTPRequestHandler):
-    """Alleen wat Codex van een modeldienst nodig heeft: één antwoord als stroom van gebeurtenissen."""
+    """Alleen wat de programma's van een modeldienst nodig hebben: één antwoord als stroom van gebeurtenissen."""
 
     def do_POST(self):
         verzoek = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path.startswith("/v1/messages"):
+            self.claude(verzoek)
+        else:
+            self.codex(verzoek)
+
+    def bewaar(self, dienst, verzoek, denktijd, tekst):
         with INVOER.open("a") as bestand:
-            bestand.write(json.dumps(verzoek) + "\n")
-        berichten = ["".join(d.get("text", "") for d in i["content"]) for i in verzoek["input"] if i.get("role") == "user"]
-        tekst, wacht = antwoord([b for b in berichten if "===== VRAAG VAN DE BELEGGER =====" in b])
-        if "weiger" in re.findall(r"VRAAG VAN DE BELEGGER =====\n\n(.*?)\n\n===== EINDE VRAAG", "".join(berichten), re.S)[-1].lower():
-            self.send_response(404)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"error": {"code": "model_not_found", "message": f"The model '{verzoek['model']}' does not exist."}}).encode())
-            return
+            bestand.write(json.dumps({"dienst": dienst, "model": verzoek["model"], "denktijd": denktijd, "tekst": tekst,
+                                      "gereedschap": [t.get("name") or t["type"] for t in verzoek.get("tools", [])]}) + "\n")
+
+    def fout(self, code, soort, tekst, **koppen):
+        self.send_response(code)
+        for naam, waarde in {"Content-Type": "application/json", **koppen}.items():
+            self.send_header(naam, waarde)
+        self.end_headers()
+        self.wfile.write(json.dumps({"type": "error", "error": {"type": soort, "code": soort, "message": tekst}}).encode())
+
+    def begin(self):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
+
+    def claude(self, verzoek):
+        berichten, gereedschap = verzoek["messages"], [t.get("name") for t in verzoek.get("tools", [])]
+        if "web_search" in gereedschap:  # WebSearch laat de dienst zelf zoeken
+            return self.zend(verzoek, [
+                {"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": {"query": "proef"}},
+                {"type": "web_search_tool_result", "tool_use_id": "srvtoolu_1", "content": [
+                    {"type": "web_search_result", "title": "Voorbeeld", "url": PAGINA, "encrypted_content": "x", "page_age": None}]}])
+        if not (opdrachten := teksten(berichten)):  # WebFetch laat een kleiner model de pagina samenvatten
+            return self.zend(verzoek, [{"type": "text", "text": "Uittreksel van de proefdienst."}])
+        begin = max(i for i, b in enumerate(berichten) if teksten([b]))
+        ronde = sum(b["role"] == "assistant" for b in berichten[begin + 1:])
+        vraag = vraag_in(opdrachten[-1]).lower()
+        if not ronde:
+            self.bewaar("Claude", verzoek, (verzoek.get("output_config") or {}).get("effort"), opdrachten[-1])
+        if "weiger" in vraag:
+            return self.fout(404, "not_found_error", f"model: {verzoek['model']}")
+        if "aanmelding" in vraag:
+            return self.fout(401, "authentication_error", "Invalid bearer token")
+        if "limiet" in vraag:
+            return self.fout(429, "rate_limit_error", "Limiet bereikt.", **{"anthropic-ratelimit-unified-status": "rejected",
+                             "anthropic-ratelimit-unified-reset": str(int(time.time()) + 7200), "anthropic-ratelimit-unified-representative-claim": "five_hour"})
+        if "bronnen" in vraag and ronde < 2:
+            uitkomsten = sorted((d["tool_use_id"], json.dumps(d["content"])) for b in berichten[begin + 1:] if b["role"] == "user" for d in b["content"] if d["type"] == "tool_result")
+            kopieen = [k[1] for _, u in uitkomsten if (k := re.search(r"also saved to (/[\w./-]{1,300}\.pdf)", u))]
+            stappen = [("WebSearch", {"query": "marge Ahold Delhaize 2026"}), *(("WebFetch", {"url": u, "prompt": "marge"}) for u in (PAGINA, WEG, PDF, LANG))] if not ronde \
+                else [("Read", {"file_path": pad, **bladen}) for pad, bladen in zip(kopieen, ({}, {"pages": "900-901"}))]
+            return self.zend(verzoek, [{"type": "text", "text": "Ik zoek de verslagen op."},
+                                       *({"type": "tool_use", "id": f"toolu_{begin}_{ronde}_{i}", "name": n, "input": v} for i, (n, v) in enumerate(stappen))], "tool_use")
+        tekst, wacht = antwoord(opdrachten)
+        if "bronnen" in vraag:
+            tekst += (f"\n\nDe marge staat in [het tussentijdse verslag]({PDF}). [Het lange document]({LANG}) kon ik niet lezen."
+                      f"\n\n```herkomst\n{PAGINA} IANA (beheerder)\n{PDF} Ahold Delhaize, tussentijds verslag (onderneming zelf)\n```")
+        self.zend(verzoek, [{"type": "text", "text": tekst}], "refusal" if "middenin" in vraag else "end_turn", wacht, deel=0.4 if "middenin" in vraag else 1)
+
+    def zend(self, verzoek, blokken, einde="end_turn", wacht=False, deel=1):
+        """Eén bericht van Claude. Met `deel` onder 1 valt de rest van de tekst weg."""
+        self.begin()
+        self.meld("message_start", message={"id": f"msg_{time.time_ns()}", "type": "message", "role": "assistant", "model": verzoek["model"], "content": [],
+                                            "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}})
+        for i, blok in enumerate(blokken):
+            leeg = {"text": {"text": ""}, "tool_use": {"input": {}}, "server_tool_use": {"input": {}}}.get(blok["type"], {})
+            self.meld("content_block_start", index=i, content_block={**blok, **leeg})
+            if "input" in leeg:
+                self.meld("content_block_delta", index=i, delta={"type": "input_json_delta", "partial_json": json.dumps(blok["input"])})
+            elif leeg:
+                self.schrijf(blok["text"], wacht, deel, lambda d, i=i: self.meld("content_block_delta", index=i, delta={"type": "text_delta", "text": d}))
+            self.meld("content_block_stop", index=i)
+        self.meld("message_delta", delta={"stop_reason": einde, "stop_sequence": None}, usage={"output_tokens": 1})
+        self.meld("message_stop")
+
+    def schrijf(self, tekst, wacht, deel, meld):
+        delen = re.findall(r"\S+\s*", tekst)
+        for i, stuk in enumerate(delen[:int(len(delen) * deel)]):
+            if wacht and i > len(delen) // 2:
+                time.sleep(900)
+            meld(stuk)
+            time.sleep(0.03)
+
+    def codex(self, verzoek):
+        opdrachten = teksten(verzoek["input"])
+        self.bewaar("Codex", verzoek, (verzoek.get("reasoning") or {}).get("effort"), opdrachten[-1])
+        tekst, wacht = antwoord(opdrachten)
+        if "weiger" in vraag_in(opdrachten[-1]).lower():
+            return self.fout(404, "model_not_found", f"The model '{verzoek['model']}' does not exist.")
+        self.begin()
         bericht = {"type": "message", "role": "assistant", "id": "proef", "content": []}
         self.meld("response.created", response={"id": "proef"})
         self.meld("response.output_item.added", output_index=0, item=bericht)
-        delen = re.findall(r"\S+\s*", tekst)
-        for i, deel in enumerate(delen):
-            if wacht and i > len(delen) // 3:
-                time.sleep(900)
-            self.meld("response.output_text.delta", item_id="proef", output_index=0, content_index=0, delta=deel)
-            time.sleep(0.08)
+        self.schrijf(tekst, wacht, 1, lambda d: self.meld("response.output_text.delta", item_id="proef", output_index=0, content_index=0, delta=d))
         bericht["content"] = [{"type": "output_text", "text": tekst, "annotations": []}]
         self.meld("response.output_item.done", output_index=0, item=bericht)
         self.meld("response.completed", response={"id": "proef", "usage": {
@@ -108,19 +194,24 @@ class Dienst(BaseHTTPRequestHandler):
 
 
 def aan():
-    if CONFIG.exists() and not CONFIG.read_text().startswith(MERK):
-        sys.exit(f"Geweigerd: {CONFIG} bestaat al en is niet van deze proef. Er is niets gewijzigd.")
+    if CONFIG.exists() and not CONFIG.read_text().startswith(MERK) or CLAUDE.exists() and ADRES not in CLAUDE.read_text():
+        sys.exit(f"Geweigerd: {CONFIG} of {CLAUDE} bestaat al en is niet van deze proef. Er is niets gewijzigd.")
     CONFIG.write_text(MERK + 'model = "proefmodel"\nmodel_provider = "proef"\n[model_providers.proef]\nname = "proef"\n'
-                      'base_url = "http://127.0.0.1:18777/v1"\nwire_api = "responses"\n')
-    print("Codex gebruikt nu de proefdienst. Geen vraag gaat naar je abonnement.")
+                      f'base_url = "{ADRES}/v1"\nwire_api = "responses"\n')
+    CLAUDE.write_text(json.dumps({"env": {"ANTHROPIC_BASE_URL": ADRES}}))
+    print("Codex en Claude gebruiken nu de proefdienst. Geen vraag gaat naar je abonnement.")
+    if not os.environ.get("AIMM_CLAUDE_TOKEN"):
+        print("Claude heeft geen token en meldt dat. Zet AIMM_CLAUDE_TOKEN=proef in .env, start opnieuw met sh scripts/compose.sh up -d duiding en herhaal: aan")
 
 
 def uit():
     if CONFIG.exists() and CONFIG.read_text().startswith(MERK):
         CONFIG.unlink()
+    if CLAUDE.exists() and ADRES in CLAUDE.read_text():
+        CLAUDE.unlink()
     for pad in (DIENST, INVOER):
         pad.unlink(missing_ok=True)
-    print("Codex gebruikt weer het abonnement van deze omgeving.")
+    print("Codex en Claude gebruiken weer het abonnement van deze omgeving.")
 
 
 def invoer():
@@ -128,8 +219,7 @@ def invoer():
     if not regels:
         sys.exit("Er is nog geen modelinvoer.")
     verzoek = json.loads(regels[-1])
-    print(f"Beurt {len(regels)} · model {verzoek['model']} · denktijd {(verzoek.get('reasoning') or {}).get('effort')} · gereedschap: {[t.get('name') or t['type'] for t in verzoek.get('tools', [])]}")
-    print("".join(d.get("text", "") for d in verzoek["input"][-1]["content"]))
+    print("Beurt {} · {dienst} · model {model} · denktijd {denktijd} · gereedschap: {gereedschap}\n{tekst}".format(len(regels), **verzoek))
 
 
 def nieuwe_versie():

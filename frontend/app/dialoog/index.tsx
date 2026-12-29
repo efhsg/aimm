@@ -18,7 +18,7 @@ import { Modelkeuze, Modelmelding, modelnaam, useModelkeuze } from "./modelkeuze
 import { useVerrijking } from "./verrijking";
 import { meegaand, metVerslagtekst, VERSLAGPLEK } from "./verslagtekst";
 import { geopendePaginas } from "./raadpleging";
-import { Verwijzingsbron, voegBlokkenIn, voegVraagIn } from "./verwijzingen";
+import { haalCitaatWeg, verwijzingen, Verwijzingsbron, voegBlokkenIn, voegVraagIn, type Citaat } from "./verwijzingen";
 import { OORDEELROL } from "../vasterollen";
 import styles from "./dialoog.module.css";
 
@@ -149,10 +149,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   /** De analyse staat naast het gesprek. */ naast: boolean; meldControle: (getoond?: Controle | Afwijzing) => void; terugstap: RefObject<(() => void) | undefined>;
 }) {
   const schermperiode = scherm.periode;
-  const { gesprek: id, nieuw, concepten, schrijf, wijzig } = paneel;
+  const { gesprek: id, nieuw, concepten, schrijf, wijzig, ga } = paneel;
   const duiding = useDuiding();
-  const modelkeuze = useModelkeuze();
-  const { model, denktijd } = modelkeuze;
   const { gesprek, fout, verbonden, laad, neemOver } = useGesprek(id, !nieuw);
   /** De cijfers die voor dit concept zijn vastgelegd. */
   const [vastgelegd, zetVastgelegd] = useState<Basis>();
@@ -173,6 +171,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const bron = `/api/v1/aandelen/${aandeel.id}`;
 
   const concept = concepten[id]!;
+  const modelkeuze = useModelkeuze(concept.dienst ?? gesprek?.dienst);
+  const { dienst, model, denktijd } = modelkeuze;
+  /** Ik koos een andere dienst dan die van dit gesprek. Die kent dit gesprek niet, dus daarmee begint een nieuw. */
+  const andereDienst = !!gesprek && dienst !== gesprek.dienst;
   const laatste = gesprek?.beurten.at(-1);
   const actief = loopt(laatste?.status);
 
@@ -368,6 +370,19 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     weiger(undefined);
   }
 
+  function kiesDienst(gekozen: string) {
+    pas({ dienst: gekozen === gesprek?.dienst ? undefined : gekozen });
+    if (nieuw) modelkeuze.onthoudDienst(gekozen);
+  }
+  /** Alleen dit gesprek kent de antwoorden waaruit ik citeer. */
+  const citaten = andereDienst ? [...new Map(verwijzingen<Citaat>(concept.inhoud, "citaat").map(c => [`${c.beurt} ${c.passage}`, c])).values()] : [];
+  /** Mijn volgende bericht verhuist met de cijfers en periode die ervoor zijn vastgelegd naar een nieuw gesprek. */
+  function beginBijDienst() {
+    modelkeuze.onthoudDienst(dienst!);
+    schrijf(id, () => ({ id: crypto.randomUUID() }));
+    ga(crypto.randomUUID(), true, { dienst, inhoud: concept.inhoud, nagaan: concept.nagaan, rol, kaarten, periode, basis: basis?.kenmerk });
+  }
+
   // Wat ik koos komt erbij zodra bekend is op welke cijfers het gesprek rust.
   useEffect(() => {
     if (wens?.weg) {
@@ -399,13 +414,13 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     element?.focus({ preventScroll: true });
   };
 
-  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen && !modelkeuze.weg ? {
+  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen && dienst && !andereDienst && !modelkeuze.weg ? {
     id: concept.id, nummer: (gesprek?.beurten.length ?? 0) + 1, rol, inhoud: concept.inhoud,
-    kaarten, basis: basis.kenmerk, periode, model, denktijd,
-  } : undefined, [vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode, model, denktijd, modelkeuze.weg]);
-  const wachtOp = gesprek?.sessie_verloren ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
+    kaarten, basis: basis.kenmerk, periode, dienst, model, denktijd,
+  } : undefined, [dienst, andereDienst, vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode, model, denktijd, modelkeuze.weg]);
+  const wachtOp = gesprek?.sessie_verloren || andereDienst ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
     : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer."
-      : modelkeuze.weg ? "Kies een ander model om te versturen." : "";
+      : !dienst ? "Diensten laden…" : modelkeuze.weg ? "Kies een ander model om te versturen." : "";
   const mag = !!body && !actief && !verstuurt && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
 
   /** Het bericht `verzonden` staat vast. Wat ik sindsdien schreef, blijft als nieuw concept staan. */
@@ -480,7 +495,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
         opnieuw={b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek.sessie_verloren
           ? {
-            met: `${modelnaam(b.gevraagd_model)}, denktijd ${b.gevraagde_denktijd ?? duiding.denktijd}`,
+            met: `${modelnaam(b.gevraagd_model, gesprek.dienst)}, denktijd ${b.gevraagde_denktijd ?? duiding.denktijd}`,
             doe: () => {
               leesplek.current = "einde";
               doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`);
@@ -522,6 +537,17 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
           <Schrijfvlak key={concept.id} begin={concept.inhoud} klaar={zetEditor} typ={verrijking.typ} toets={verrijking.toets} knoppen={verrijking.knoppen}
             label={gesprek?.open_tegenvraag ? "Je antwoord op de tegenvraag" : "Je vraag"} wijzig={inhoud => pas({ inhoud })} verstuur={verstuur}/>
         </Verwijzingsbron>
+        {andereDienst && <div className={styles.dienstwissel} role="status">
+          <p><strong>Met {dienst} begint een nieuw gesprek.</strong> Je bericht, rol en kaarten gaan mee, met dezelfde cijfers over {periode} jaar.
+            Eerdere vragen en antwoorden niet; dit gesprek met {gesprek.dienst} blijft staan.</p>
+          {citaten.length > 0 && <>
+            <p>Een citaat kan niet mee. Verwijder eerst:</p>
+            <ul>{citaten.map(c => <li key={`${c.beurt} ${c.passage}`}><span>Vraag {c.nummer}: “{c.passage}”</span>
+              <button type="button" onClick={() => haalCitaatWeg(editor.current!, c)}>Verwijder citaat</button></li>)}</ul></>}
+          <div className={styles.acties}>
+            <button type="button" className="btn-primary" disabled={citaten.length > 0} onClick={beginBijDienst}>Nieuw gesprek met {dienst}</button>
+            <button type="button" onClick={() => kiesDienst(gesprek.dienst)}>Blijf bij {gesprek.dienst}</button></div>
+        </div>}
         <div className={styles.verstuurrij}>
           <label className={styles.rolkeuze}><span>AI-rol</span>
             <select ref={rolkeuze} value={rol ?? ""} onChange={event => pas({ rol: event.target.value })}>
@@ -530,7 +556,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             </select></label>
           {rolgegevens && <button type="button" aria-label="Uitleg van de rol" title="Uitleg van de rol" aria-expanded={toonRol}
             onClick={() => zetToonRol(!toonRol)}>?</button>}
-          <Modelkeuze keuze={modelkeuze}/>
+          <Modelkeuze keuze={modelkeuze} kiesDienst={kiesDienst}/>
           <button type="button" className="btn-primary" disabled={!mag} title="Ctrl/⌘ + Enter" onClick={verstuur}>Verstuur</button>
         </div>
         <Modelmelding keuze={modelkeuze}/>
@@ -545,11 +571,11 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             ["Cijfers", !pakket ? "nog niet beschikbaar" : `het hele cijferpakket van ${basis!.inhoud.aandeel.naam}${kaarten.length ? ", ook buiten de gekozen kaarten" : ", ook zonder gekozen kaart"}`],
             ...(basis && metVerslagtekst(kaarten) ? [["Verslagtekst", meegaand(verslag)] as [string, ReactNode]] : []),
             ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
-            ["Dienst", "Codex, via je eigen abonnement"],
-            ["Model", modelnaam(model)],
-            ["Denktijd", `${denktijd}; Codex bevestigt model en denktijd niet, dus bij het antwoord staan zij als aangevraagd`],
+            ["Dienst", dienst ? `${dienst}, via je eigen abonnement` : "nog niet geladen"],
+            ["Model", modelnaam(model, dienst)],
+            ["Denktijd", `${denktijd}; de dienst bevestigt model en denktijd niet, dus bij het antwoord staan zij als aangevraagd`],
             ["Web", "de specialist zoekt en leest zelf; een zoekopdracht kan delen van je vraag bevatten"],
-            ["Eerder", `${nieuw ? "niets, dit wordt een nieuwe sessie" : "Codex kent ook de eerdere beurten van dit gesprek"}${
+            ["Eerder", `${nieuw || andereDienst ? "niets, dit wordt een nieuwe sessie" : `${gesprek?.dienst ?? "de dienst"} kent ook de eerdere beurten van dit gesprek`}${
               overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
       </>}
     </div>
