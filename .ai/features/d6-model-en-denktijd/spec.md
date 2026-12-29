@@ -58,6 +58,7 @@ Proef op 28 december 2026 met Codex 0.180.0 in de live omgeving, op het bestaand
 | Wat doen `ultra` en `persistent`? | Codex noemt ze "automatic task delegation" en "long-running tasks". Dat is niet beproefd. |
 | Kan ik binnen een gesprek wisselen? | Ja. `gpt-6.2-sol` met `low` onthield een woord; `gpt-6.3-astra` met `high` noemde het in de volgende beurt van dezelfde sessie. |
 | Wat gebeurt er bij een onbekend model? | Codex weigert met een leesbare fout. |
+| Kan Codex melden dat het een ander model inzet? | Ja, volgens zijn berichtenschema: `model/rerouted` noemt het oude en het nieuwe model. AIMM leest dat bericht nu niet. Een echte omleiding is niet waargenomen. |
 
 In de proef van D5 maakte denktijd verschil: bij Shell gaf alleen `high` een sluitende verklaring
 van de winst over 2025. Daarom blijft `high` het uitgangspunt. Of een ander model betere antwoorden
@@ -67,7 +68,8 @@ geeft, is niet onderzocht; AIMM doet daar geen uitspraak over.
 
 1. Open Shell PLC en begin een gesprek. Zonder eerdere keuze staan het standaardmodel en `high` klaar.
 2. Kies een ander model met `low` en vraag: "Vat de ontwikkeling van de winst in drie zinnen samen."
-   Bij het antwoord staan dat model en `low`, tenzij de dienst andere waarden meldt.
+   Bij het antwoord staan dat model en `low`, tenzij de dienst andere waarden meldt. Per onderdeel zie ik
+   of de dienst het bevestigde of AIMM het vroeg, gelijk aan het bouwverslag voor die beurt.
 3. Kies in hetzelfde gesprek `gpt-6.3-astra` met `high` en vraag: "Welke van je drie zinnen is het
    zwakst onderbouwd?" Het antwoord gaat over de drie zinnen en vermeldt de nieuwe keuze of de
    afwijking die de dienst meldt. Het eerste antwoord houdt zijn eigen vermelding.
