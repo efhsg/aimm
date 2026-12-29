@@ -119,7 +119,7 @@ function Vastgelegd({ basis: { inhoud }, periode: gespreksperiode, kaarten: besp
     <Ophaalmelding cijfers={cijfers} getroffen="Alle uitkomsten hieronder rekenen"/>
     <Verslagmelding cijfers={cijfers}/>
     {prijs.fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}>{prijs.fout}</Melding>}
-    {a && <Mislukt fouten={prijs.passend!.fouten} a={a}/>}
+    <Mislukt fouten={prijs.fouten} a={a}/>
     {gekozen.map(toon)}
     {metVerslagtekst(besproken) && <Verslagpassages verslag={inhoud.verslagtekst}/>}
     {gekozen.length > 0 && <h2>Overige cijfers uit hetzelfde pakket</h2>}

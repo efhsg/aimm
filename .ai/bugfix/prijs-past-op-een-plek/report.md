@@ -254,3 +254,37 @@ Bij de gespreksbasis weigert de server in deze proef altijd, omdat het nieuwere 
 
 Op 375 px past de melding in de breedte. `check.sh` (497 tests en types), `architectuur.sh` (geen schendingen) en `opslagcontrole.sh` (37 van 37 leveringen)
 zijn groen. Er is geen test toegevoegd. In de eigen testdatabase staan nu proefberekeningen bij Ahold Delhaize en een proefbesluit bij Netflix.
+
+### Herstel van R4-F1: een storing bij de koersbron bleef onvermeld
+
+**Wat er misging.** Paste de prijs niet bij de jaarcijfers op het scherm en lukte het ophalen van de koers niet, dan toonde Prijs de bewaarde slotkoers zonder te
+zeggen dat het bijwerken was mislukt. Dit is een gevolg van het herstel van R2-F1: in de code van de startversie staat die melding ook bij een prijs die niet past.
+
+**Oorzaak.** Bij R2-F1 ging alles wat niet bij de jaarcijfers past in één keer uit beeld. Daar zaten ook meldingen bij die niet op een passende prijs rusten. Het ging
+om drie: de storing per prijsbron, de melding over het ophalen of vernieuwen van de jaarcijfers en de waarschuwing dat een jaarverslag ontbreekt.
+
+**Herstel**, alleen in Rapportage
+
+- `usePrijs` geeft de storingen per bron (`fouten`) los van `passend` af. Prijs, het cijferpakket, de gespreksbasis en het bewijs bij een gesprek lezen die ene waarde.
+- Prijs toont de drie meldingen ook zonder passende prijs. Bij een storing van de koers staat erbij van wanneer de getoonde slotkoers is.
+- Zonder passende prijs noemt een andere bron, zoals de rente, alleen de reden. De uitkomsten waarop zij werkt, staan er dan niet.
+
+**Bewijs** in de browser. De koers en de bedragen komen van de server; de storing, het achterlopen en de mislukte prijsvraag zijn nagebootst
+
+| Geval | Prijs | Pakket | Gespreksbasis krijgt |
+|---|---|---|---|
+| Netflix, prijs past niet, EODHD mislukt | 64,60 USD, geen 25,5, "EODHD ophalen mislukt. … Je ziet nog de slotkoers van 28 december 2026, opgehaald op 29 december 2026." | "EODHD ophalen mislukt.", geen koers | de storing |
+| Bank of America, prijs past niet, EODHD en rente mislukt | 47,23 USD, geen 12,4, beide storingen | beide storingen | beide storingen |
+| Netflix, prijs past, EODHD mislukt | 25,5 met de storing | koers met de storing | de storing |
+| Netflix, EODHD mislukt, daarna verversen en een mislukte prijsvraag | "Prijs laden mislukt." en de storing; geen 25,5 | beide meldingen | beide meldingen |
+| Netflix, prijs past niet, vernieuwen van de jaarcijfers mislukt | "Jaarcijfers vernieuwen mislukt." met het ophaalmoment van de jaarcijfers | niet apart bekeken | de fout |
+| Netflix, prijs past niet, geen storing | alleen de slotkoers en de uitleg | geen melding | geen fout |
+
+Alle gevallen passen op 375 px in de breedte. `check.sh` (497 tests en types) en `architectuur.sh` zijn groen. De server is in deze stap niet gewijzigd. Er is geen
+test toegevoegd.
+
+**Routes.** De vergelijking leest alleen wat is opgeslagen, vraagt geen bron en krijgt dus geen storing. Mijn aandelen heeft een eigen melding per koers die niet van `passend`
+afhangt. De waarschuwing over een ontbrekend jaarverslag is niet apart nagespeeld.
+
+**Grens.** Leest het scherm een andere opgeslagen prijs, dan vervalt de storing tot Prijs weer bijwerkt. Buiten het tabblad Prijs kan het pakket haar dan missen. De
+startversie doet dat ook.

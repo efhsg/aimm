@@ -14,7 +14,7 @@ import { Ophaalmelding, Verslagmelding, Verslagverwachting, achterstand } from "
 import styles from "./aandeel.module.css";
 
 type Aandeel = { naam: string; isin: string; ticker: string; beurs: string; beursnaam: string | null; valuta: string };
-type Gegevens = { aandeel: Aandeel; cijfers: Cijferstand; prijs: Pick<Prijsstand, "passend" | "fout" | "werkt">; periode: number };
+type Gegevens = { aandeel: Aandeel; cijfers: Cijferstand; prijs: Pick<Prijsstand, "passend" | "fouten" | "fout" | "werkt">; periode: number };
 /** Waarschuwingen die het scherm bij de uitkomsten toont. */
 export type Meldingen = { status: string; fout: string; opmerking: string; prijsfout: string; fouten: Record<string, string> };
 /** De uitkomsten met hun waarschuwingen, zoals de server ze voor een gesprek vastlegt. */
@@ -23,9 +23,9 @@ export type Basisinhoud = Meldingen & { aandeel: Aandeel; verdienkracht: Uitkoms
   /** Alleen bij vastgelegde cijfers; een basis van vóór dit onderdeel heeft haar niet. */ verslagtekst?: Verslagtekst | null };
 
 /** Vastgelegde uitkomsten in dezelfde vorm als die op het scherm. */
-export function uitBasis({ aandeel, verdienkracht, prijs, prijs_past, status, fout, opmerking, prijsfout, fouten }: Basisinhoud, periode: number): Gegevens {
+export function uitBasis({ aandeel, verdienkracht, prijs, prijs_past, status, fout, opmerking, prijsfout, fouten = {} }: Basisinhoud, periode: number): Gegevens {
   return { aandeel, periode, cijfers: { volledig: verdienkracht ?? undefined, status, bezig: status === "bezig" || status === "onbekend", fout, opmerking },
-    prijs: { passend: prijs_past ? { analyse: prijs, fouten } : undefined, fout: prijsfout, werkt: false } };
+    prijs: { passend: prijs_past ? { analyse: prijs } : undefined, fouten, fout: prijsfout, werkt: false } };
 }
 
 /** De enige definitie van het cijferpakket, voor kopiëren en voor een gesprek. */
@@ -42,7 +42,7 @@ export function Cijferpakket({ sluit, ...gegevens }: Gegevens & { prijs: Prijsst
   const { volledig, status, fout, opmerking } = cijfers;
   // Tot beide opgeslagen uitkomsten bij elkaar horen, is er geen pakket.
   const pakket = useMemo(() => prijs.gelezen ? pakkettekst(gegevens) : undefined,
-    [aandeel, volledig, status, fout, opmerking, prijs.gelezen, prijs.passend, prijs.fout, prijs.werkt, periode]);
+    [aandeel, volledig, status, fout, opmerking, prijs.gelezen, prijs.passend, prijs.fouten, prijs.fout, prijs.werkt, periode]);
   // Zonder pakket is er ook geen opdracht.
   const tekst = pakket != null && rol ? stelSamen(duiding, { bedrijf: aandeel.naam, rol: rol.tekst, cijferpakket: pakket, vraag }) : pakket;
   const { veld, kopieer, uitslag } = useKopie(tekst);
@@ -119,8 +119,8 @@ function Inhoud({ aandeel, cijfers, prijs, periode }: Gegevens) {
     <h1>Prijs{a?.koers.datum && ` · koers van ${dag(a.koers.datum)}`}</h1>
     {prijs.werkt && <p>Koers bijwerken…</p>}
     {prijs.fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}>{prijs.fout}</Melding>}
+    <Mislukt fouten={prijs.fouten} a={a}/>
     {a ? <>
-      <Mislukt fouten={prijs.passend!.fouten} a={a}/>
       <Slotkoersbron a={a}/>
       <Koersverloop a={a}/>
       <Prijsmaten a={a} naam={aandeel.naam} achterstand={achterstand(verslag)} verdienkracht=""/>

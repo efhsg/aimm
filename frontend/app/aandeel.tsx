@@ -64,7 +64,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
     klaar: cijfers.status !== "controleren" && prijs.gelezen && !prijs.werkt, periode,
     versie: { verdienkracht: cijfers.versie, prijs: prijs.passend?.versie ?? null },
     inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.passend?.analyse ?? null, prijs_past: !!prijs.passend, status: cijfers.status,
-      fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.passend?.fouten ?? {} } };
+      fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.fouten } };
 
   /** Het cijfer uit een antwoord dat hier tijdelijk wordt aangewezen, of de vermelding die AIMM niet bevestigt, en waar ik toen was. */
   const [getoond, zetGetoond] = useState<Controle | Afwijzing>();

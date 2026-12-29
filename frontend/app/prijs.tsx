@@ -44,6 +44,7 @@ type Antwoord = { analyse: Prijsuitkomst | null; versie?: string | null; fouten:
 type Gelezen = Antwoord & { past_bij: string | null };
 
 const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
+const GEEN_FOUTEN: Antwoord["fouten"] = {};
 
 export type Prijsstand = ReturnType<typeof usePrijs>;
 
@@ -60,7 +61,7 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
   // Verdienkracht werkt bij het openen de opgeslagen jaarcijfers bij; daarna volgt één berekening.
   const gereed = cijfers.status !== "controleren";
   const stand = cijfers.volledig?.opgehaald_op ?? null;
-  const passend: Antwoord | undefined = antwoord?.analyse && antwoord.past_bij === cijfers.kenmerk ? antwoord : undefined;
+  const passend: Omit<Antwoord, "fouten"> | undefined = antwoord?.analyse && antwoord.past_bij === cijfers.kenmerk ? antwoord : undefined;
 
   // Een net gelezen prijs die niet past, rust op nieuwere jaarcijfers dan het scherm toont, bijvoorbeeld na verversen in een ander venster.
   useEffect(() => { if (antwoord?.analyse && !passend && !cijfers.bezig) cijfers.herlees(); }, [antwoord]);
@@ -111,11 +112,13 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
     /** De prijs die volgens de server bij precies deze jaarcijfers past. Alles wat op jaarcijfers rust, komt hieruit. */
     passend,
     /** De laatst gelezen koers. Die rust niet op jaarcijfers en blijft dus staan als er geen passende prijs is. */
-    koers: antwoord?.analyse as Koersdeel | undefined };
+    koers: antwoord?.analyse as Koersdeel | undefined,
+    /** Welke prijsbronnen niet te lezen waren. Ook dat rust niet op jaarcijfers en geldt dus met en zonder passende prijs. */
+    fouten: antwoord?.fouten ?? GEEN_FOUTEN };
 }
 
 /** De prijs op de laatste slotkoers. */
-export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fout, werkt, gelezen }, waardering, werkBij, alleenLezen, koersperiode, verdienkracht }: {
+export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fouten, fout, werkt, gelezen }, waardering, werkBij, alleenLezen, koersperiode, verdienkracht }: {
   aandeel: { naam: string }; cijfers: Jaarcijfers; prijs: Prijsstand; waardering: Waarderingsstand; werkBij: () => void; koersperiode: Koerskeuze;
   /** Ik kwam hier vanuit een gesprek; dat vraagt niets op bij een bron. */
   alleenLezen: boolean;
@@ -130,20 +133,20 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fou
     {alleenLezen && gelezen && !fout && <Melding soort="info" kop={koers ? "Opgeslagen koers." : "Er is nog geen opgeslagen prijs."}
       knop={<button onClick={werkBij}>Koers bijwerken</button>}>Een gesprek haalt geen nieuwe koers op.</Melding>}
     {!fout && (alleenLezen ? !gelezen : !koers || werkt) && <p role="status">{koers ? "Koers bijwerken…" : "Koers laden…"}</p>}
+    <Mislukt fouten={fouten} a={a} koers={koers?.koers} knop={<button disabled={werkt} onClick={werkBij}>Opnieuw proberen</button>}/>
+    {a && <Kaartvak kaart="koers"><Koersverloop a={a} periode={koersperiode}/></Kaartvak>}
     {!a && koers && <div className="card"><div className="card-b">
       <p>{koers.koers.waarde ? <>Slotkoers <strong>{perAandeel(koers.koers.waarde, koers.koers.valuta!)}</strong> van {dag(koers.koers.datum!)}</> : koers.koers.reden}</p>
       <Slotkoersbron a={koers}/>
       <p>De uitkomsten op de jaarcijfers, zoals koers / winst, ontbreken tot de prijs met de jaarcijfers van nu is berekend.</p>
     </div></div>}
-    {a && <>
-      <Mislukt fouten={passend!.fouten} a={a} knop={<button disabled={werkt} onClick={werkBij}>Opnieuw proberen</button>}/>
-      <Kaartvak kaart="koers"><Koersverloop a={a} periode={koersperiode}/></Kaartvak>
+    {koers && <>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
-      <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
+      <Ophaalmelding cijfers={cijfers} getroffen={!a ? "Verdienkracht rekent" : `${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
       <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
-      <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
-        na={{ vereistegroei: <><Waarderingskaart w={waardering}/><Prijsgrenzenkaart w={waardering}/><Positiekaart w={waardering}/></> }}/>
+      {a && <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
+        na={{ vereistegroei: <><Waarderingskaart w={waardering}/><Prijsgrenzenkaart w={waardering}/><Positiekaart w={waardering}/></> }}/>}
     </>}
   </section>;
 }
@@ -186,20 +189,24 @@ export function Prijsberekening({ a, verdienkracht }: Pick<Maten, "a" | "verdien
   return "boekwaarde" in a ? null : <Bedragen a={a} verdienkracht={verdienkracht}/>;
 }
 
-/** Per storing één melding: welke dienst faalde, wat daardoor open blijft en van wanneer de behouden gegevens zijn. */
-export function Mislukt({ fouten, a, knop }: { fouten: Record<string, string>; a: NonNullable<Antwoord["analyse"]>; knop?: ReactNode }) {
+/** Per storing één melding: welke dienst faalde, wat daardoor open blijft en van wanneer de behouden gegevens zijn. Zonder passende prijs `a`
+    staan er geen uitkomsten; dan telt alleen het gevolg voor de getoonde `koers`. */
+export function Mislukt({ fouten, a, koers = a?.koers, knop }: { fouten: Record<string, string>; a?: Antwoord["analyse"]; koers?: Koersdeel["koers"]; knop?: ReactNode }) {
   const mislukt = Object.entries(fouten).map(([bron, reden]) => ({ bron: bron.startsWith("rente") ? bron : bron.split(" ")[0]!, reden: reden.replace(/\.$/, "") }));
   const diensten = Map.groupBy(mislukt, ({ bron }) => bron === "eenheid" || bron === "handel" ? "ESMA FIRDS"
     : bron.startsWith("rente") ? RENTEDIENST[bron.split(" ")[1]!] ?? "Rente" : "EODHD");
   return [...diensten].map(([dienst, storing]) => <Melding key={dienst} soort="fout" kop={`${dienst} ophalen mislukt.`} knop={knop}>
-    {[...new Set(storing.map(({ reden }) => reden))].join(". ")}. {storing.map(({ bron }) => gevolg(bron, a)).filter(Boolean).join(" ")}
+    {[...new Set(storing.map(({ reden }) => reden))].join(". ")}. {storing.map(({ bron }) => bron === "koers" ? koers && koersgevolg(koers) : a && gevolg(bron, a)).filter(Boolean).join(" ")}
   </Melding>);
 }
 
 /** De dienst achter de rente per valuta. */
 const RENTEDIENST: Record<string, string> = { EUR: "Eurostat", USD: "US Treasury" };
 
-/** Wat een mislukte bron betekent voor de uitkomsten op het scherm. */
+const koersgevolg = (koers: Koersdeel["koers"]) => koers.datum ? `Je ziet nog de slotkoers van ${dag(koers.datum)}, opgehaald op ${ophaaldatum(koers.opgehaald_op!)}.`
+  : "Zonder slotkoers blijven de grafiek en alle uitkomsten hieronder open.";
+
+/** Wat een andere mislukte bron dan de koers betekent voor de uitkomsten op het scherm. */
 function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
   const { koers, begin } = a;
   const van = (moment: string) => `van ${ophaaldatum(moment)}`;
@@ -210,8 +217,6 @@ function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
     const rente = "vereiste_groei" in a ? a.vereiste_groei?.rente : undefined;
     return `${rente?.waarde ? `De grens voor blijvende groei gebruikt de rente van ${dag(rente.datum!)}.` : "Zonder rente kan AIMM niet toetsen of de vereiste groei blijvend kan zijn."} Koers en jaarcijfers veranderen hierdoor niet.`;
   }
-  if (bron === "koers") return koers.datum ? `Je ziet nog de slotkoers van ${dag(koers.datum)}, opgehaald op ${ophaaldatum(koers.opgehaald_op!)}.`
-    : "Zonder slotkoers blijven de grafiek en alle uitkomsten hieronder open.";
   if (bron === "handel") return begin.soort === "onbevestigd" ? "Het begin van de koerslijn is niet bevestigd."
     : begin.opgehaald_op ? `Het begin van de koerslijn volgt uit de gegevens ${van(begin.opgehaald_op)}.`
       : "Het begin van de koerslijn volgt uit het jaarverslag.";
