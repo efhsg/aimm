@@ -76,7 +76,7 @@ zij bladzijde 7 bij een vervolgvraag zonder de pdf opnieuw op te halen; daaruit 
 
 ## Proef 2 en 3 met echte beurten
 
-Uitgevoerd op 29 december 2026 in de live AIMM, met het token van Erwin. Vragen, antwoorden en geopende pagina's staan in [echte-beurten.md](echte-beurten.md).
+Uitgevoerd op 29 december 2026 in de live AIMM, met het token van Erwin. Erwin sloot D7 daarna als geslaagd af. Vragen, antwoorden en geopende pagina's staan in [echte-beurten.md](echte-beurten.md).
 
 | Proef | Uitkomst |
 |---|---|
