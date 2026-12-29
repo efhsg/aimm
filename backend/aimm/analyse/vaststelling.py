@@ -321,6 +321,7 @@ _PRIJS = (
     ("winst/jaar", _vast(GERAPPORTEERD)),
     ("koers_winst", _vast(BEREKEND, "waarde", "winst")),
     ("aantal", _aantal),
+    ("aantal/nagerekend/boekjaar", _gemiddeld_aantal),
     ("beurswaarde", _vast(BEREKEND)),
     ("", _beurswaarden),
     ("verloop/perioden/*", _vast(BEREKEND, "verandering")),

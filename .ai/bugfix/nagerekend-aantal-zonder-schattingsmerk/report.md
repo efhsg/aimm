@@ -61,3 +61,59 @@ Geen getal wijzigt en de uitkomst van de controle blijft gelijk.
       uitkomst en het verdwijnt ook uit de controle; zet het erin en het staat er.
 - [ ] Alle twaalf aandelen over 5 en 10 jaar: geen getal in het cijferpakket wijzigt, en buiten deze controle
       wijzigt geen tekst.
+
+## Reparatie
+
+**Oorzaak.** `_nagerekend` in `prijs.py` nam van het aantal uit winst en winst per aandeel alleen de waarde over. Dat het op een
+aanname rust (`onzeker`), door afronding meer dan 1% kan afwijken (`ruim`) of een bovengrens is (`grens`), viel daar weg.
+De regel in `vaststelling.py` had dus niets om op te beslissen.
+
+**Herstel.**
+
+| Plek | Wijziging |
+|---|---|
+| `analyse/prijs.py`, `_nagerekend` | geeft `onzeker`, `grens` en `ruim` mee met het aantal; de controle zelf rekent als voorheen |
+| `analyse/vaststelling.py`, regels van Prijs | het nagerekende aantal volgt `_gemiddeld_aantal`, dezelfde regel als het gemiddeld aantal aandelen |
+| `prijstabel.tsx`, controle over het boekjaar | toont het aantal met `metStatus`, zoals het gemiddeld aantal aandelen |
+| `analyse/prijs.py`, `PRIJSVERSIE` 40 | opgeslagen prijzen worden opnieuw berekend; een vastgelegd gesprek houdt zijn tekst |
+
+**Disney, ASML en Micron.** Analyse merkt het nagerekende aantal daar als schatting: niet vast staat dat de gebruikte winst geheel
+voor de gewone aandeelhouders is. Het gerapporteerde aantal ernaast blijft zonder merk.
+
+**Routes naar dit aantal.** Alleen `prijs()` roept `_nagerekend` aan. Eén component toont de controle: op Prijs, en via
+dezelfde weergave in de toelichting bij "Aantal aandelen" in het pakket van een gesprek. De gekopieerde tekst van het cijferpakket
+bevat de controle niet. Een bank of verzekeraar heeft haar niet.
+
+**Bewijs, twaalf aandelen in de app, 5 en 10 jaar.** Invoer: de opgeslagen jaarcijfers en prijsgegevens van de live app, alleen
+gelezen. De startversie `12f8b8e` geeft daarop voor alle twaalf exact de opgeslagen prijsuitkomst.
+
+| Aandeel | Aantal in de controle vóór | Na |
+|---|---|---|
+| Ahold Delhaize, 2025 | 905.600.000 | ≈ 905.600.000 |
+| Sligro, 2024 | 44.444.444 | ≈ 44.444.444 |
+| Disney, 2026 | 1.758.259.325 | ≈ 1.758.259.325 |
+| ASML, 2025 | 388.918.507 | ≈ 388.918.507 |
+| Micron, 2026 | 1.143.131.979 | ≈ 1.143.131.979 |
+
+- In de uitkomst van Prijs wijzigen verder alleen de versie en de nieuwe kenmerken bij dit aantal. Geen getal wijzigt en geen controle
+  slaagt of faalt anders.
+- Van de 17.165 cijfers verschilt alleen deze regel, bij deze vijf aandelen. De tekst van het cijferpakket is gelijk en de kaarten zijn op dit teken na gelijk.
+- "1.759.000.000 · gewogen gemiddelde, verwaterd · gerapporteerd" bij Disney en "905.000.000" van EODHD zijn ongewijzigd.
+- `geschat` uit de uitkomst gehaald: het merk verdwijnt uit de controle, bij alle vijf. Erin gezet: het staat er.
+
+**Bewijs, gedeelde broncache.** 42 leveringen uit `loop-65` en het register zijn zonder fout gelezen; 15 hebben deze controle, van 13 aandelen.
+
+| Uitkomst | Aandelen |
+|---|---|
+| Schatting, met merk | Ahold Delhaize, Air Liquide, Airbus, ASML, Disney, Heineken, LVMH, Micron, NextEra, Sligro |
+| Geen schatting, zonder merk | Apple, Philip Morris |
+| Geen aantal, alleen de reden | Iberdrola |
+
+Waar Verdienkracht het aantal over hetzelfde jaar ook afleidt en toont (Ahold Delhaize, Air Liquide, Airbus en Sligro), is het merk gelijk.
+
+**Controles.** `scripts/check.sh`: 499 tests en de typecontrole groen. `scripts/architectuur.sh`: geen schendingen.
+`scripts/opslagcontrole.sh`: 37 van 37 leveringen. Er is geen test toegevoegd: de bestaande regel beslist en het merk is zichtbaar.
+
+**Grens.** De proeven draaien op de rekencode en de weergavecode, niet in een browser. Een bovengrens komt bij deze controle in de
+broncache niet voor; de weergave "hoogstens" is daarom niet op echte cijfers gezien. De koersgrafiek viel buiten de vergelijking van
+de kaarten; haar cijfers telden wel mee.

@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { Begin, Verloop } from "./koersgrafiek";
 import { dag, dagen, gemeld, groot, metTeken, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
+import { metStatus, type Status } from "./gemiddeldewinst";
 import { useTekstvorm } from "./tekstvorm";
 import { BEWIJS, cijfer, type Uit } from "./cijferkenmerk";
 import styles from "./verdienkracht.module.css";
@@ -60,7 +61,7 @@ export type Aandeeldeel = Koersdeel & {
     /** `controlerol`: of het kwartaalcijfer van EODHD in `controle` het aantal toetst of alleen informatie is. */
     verschil?: string; controle?: { datum: string; waarde: string } | null; controlerol?: "toets" | "informatief";
     /** Of het aantal compleet is, als niet bewezen is dat er één soort aandelen uitstaat. */
-    nagerekend?: { boekjaar: Nagerekend & { jaar: number | null }; nu: Nagerekend & {
+    nagerekend?: { boekjaar: Nagerekend & Status & { jaar: number | null }; nu: Nagerekend & {
       /** Ontbreken in een gesprek dat vóór stap 07m is vastgelegd; toen toetste altijd het kwartaalcijfer van nu. */
       naam?: string; maat?: "jaarcijfer" | "kwartaalcijfer"; jaar?: number } };
     /** `alleen_preferent`: naast de gewone aandelen staan alleen preferente aandelen uit. */
@@ -204,7 +205,7 @@ function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldeel }) {
         Een extra soort gewone aandelen binnen die marge kan onopgemerkt blijven. Preferente aandelen ziet de controle niet.
         {aantal.bron === "SEC" && <> EODHD opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.</>}</p>
       <Narekening naam={`Over boekjaar ${nagerekend.boekjaar.jaar ?? "onbekend"}`} c={nagerekend.boekjaar}>
-        Winst voor aandeelhouders ÷ verwaterde winst per aandeel{nagerekend.boekjaar.waarde && ` · ${aandelen(String(Math.round(Number(nagerekend.boekjaar.waarde))))}`}</Narekening>
+        Winst voor aandeelhouders ÷ verwaterde winst per aandeel{nagerekend.boekjaar.waarde && ` · ${metStatus(nagerekend.boekjaar, aandelen(String(Math.round(Number(nagerekend.boekjaar.waarde)))))}`}</Narekening>
       <Narekening naam={nagerekend.nu.naam ?? "Nu"} c={nagerekend.nu}>Het gebruikte aantal{aantal.waarde && ` · ${aandelen(aantal.waarde)}`}
         {nagerekend.nu.jaar && nagerekend.nu.verschil && ` · ${onderBoven(nagerekend.nu.verschil)} het EODHD-${nagerekend.nu.maat} over ${nagerekend.nu.jaar}`}</Narekening>
     </>}
