@@ -260,7 +260,8 @@ belegger raakt of de volgende stap blokkeert.
   en de grens van 1 tot en met 15 jaar in `app.py` en `waardering/model.ts`.
 - Tests: bij herlezing op 28 december bleef weinig over. De woordtelling in `test_gegevensbasis` en de koppentest in
   `test_verslagtekst` bewaken wel iets. `test_indeling` is op 29 december verwijderd: van de sector hangt geen bedrag
-  of oordeel af. De procestest in `test_esef` is twijfel.
+  of oordeel af. De procestest in `test_esef` blijft (besluit Erwin,
+  29 december): alleen zij bewaakt de grens van drie verzoeken over alle ophaalprocessen samen.
 
 ### Wat de normalisatie nog kan verbeteren
 
