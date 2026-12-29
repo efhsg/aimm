@@ -1,7 +1,7 @@
 # 07m · Aantal aandelen: XBRL eerst
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken) ·
-volgt de regel over XBRL in de [architectuur](../../../CLAUDE.md#architectuur) (akkoord Erwin, 29 december 2026)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#eerst-de-winst-toetsen-en-de-prijs-zichtbaar-maken) ·
+volgt de regel over XBRL in de [architectuur](../../../../CLAUDE.md#architectuur) (akkoord Erwin, 29 december 2026)
 
 ## Resultaat
 
@@ -27,7 +27,7 @@ verslag het niet levert.
 
 Voor Amerikaanse ondernemingen verandert niets: het aantal staat al als XBRL-feit op het
 SEC-voorblad, met zijn peildatum. Deze stap vervangt de regel "gebruik anders EODHD" uit
-[stap 07](../.archive/07-huidige-prijs/spec.md) door de volgorde hierboven.
+[stap 07](../07-huidige-prijs/spec.md) door de volgorde hierboven.
 
 Dit berust op de [bronproef](bronproef.md) op de gedeelde broncache. Van de 8 Europese
 ondernemingen in het register krijgen er 2 een aantal uit XBRL met een peildatum:
@@ -78,7 +78,7 @@ ondernemingen in het register krijgen er 2 een aantal uit XBRL met een peildatum
 - Bij een splitsing na de peildatum van het XBRL-aantal blijft de beurswaarde net als bij het
   SEC-voorblad open met vermelding van de splitsingsdatum.
 - Er komt geen regel per onderneming. De bouwer beslist welke bewerking nodig is, binnen de
-  [architectuur](../../../CLAUDE.md#architectuur).
+  [architectuur](../../../../CLAUDE.md#architectuur).
 
 ## Bronproef
 
@@ -132,8 +132,8 @@ verandert pas met een nieuw jaarverslag.
   geplaatste kapitaal bij de toezichthouder. Dat is niet onderzocht.
 - De naam van de controlecijfers van EODHD, nu "kwartaalcijfer" en "jaarcijfer".
 - Het gewogen gemiddelde aantal en de winst per aandeel; die blijven bij
-  [07i](../.archive/07i-gemiddelde-winst-per-aandeel/spec.md) en 11.
+  [07i](../07i-gemiddelde-winst-per-aandeel/spec.md) en 11.
 - Het bewijs voor één soort aandelen uit tekst; dat is een eigen regel op de
-  [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen).
+  [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen).
 - Amerikaanse ondernemingen met meer soorten aandelen.
 - De dividendreeks van EODHD en de tussentijdse berichten onder dezelfde regel.

@@ -38,7 +38,7 @@ Noem in het verslag welke andere uitkomsten op dezelfde beurswaarde rusten en of
 al laten zien.
 
 **Buiten dit rapport.** Het aantal aandelen uit XBRL met een peildatum is
-[spec 07m](../../../features/07m-aantal-aandelen-xbrl-eerst/spec.md).
+[spec 07m](../../../features/.archive/07m-aantal-aandelen-xbrl-eerst/spec.md).
 
 ## Acceptatie
 

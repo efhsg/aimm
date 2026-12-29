@@ -43,7 +43,7 @@ staafjes en geen staven; bij verlies in het laatste jaar staat er “niet zinvol
 Dezelfde functie leidde ook de kant en de grensrichting uit het teken af. Daardoor las “hoogstens 36,4% boven” alsof de winst zeker boven het gemiddelde lag.
 
 **Het herstel:** `verschil` in [gemiddeldewinst.py](../../../../backend/aimm/analyse/gemiddeldewinst.py) bewaart nu een `conclusie`: boven, onder of gelijk, de grens van
-de afstand, en de kant die de grens openlaat. `verschilzin` zet die alleen in woorden. Bedragen en berekeningen zijn gelijk gebleven. `PRIJSVERSIE` is 35, zodat de
+de afstand, en de kant die de grens openlaat. `verschilzin` zet die alleen in woorden. Bedragen en berekeningen zijn gelijk gebleven. `PRIJSVERSIE` ging omhoog, zodat de
 opgeslagen uitkomsten zonder bronvraag opnieuw worden gemaakt; dat gebeurde in de testomgeving bij alle twaalf.
 
 Browserproef met uitkomsten die Analyse zelf berekende, in het antwoord van de server gezet. Vier jaren van 100 en een laatste jaar zoals genoemd, in miljoenen.
@@ -60,6 +60,13 @@ De zin was op Prijs en achter ⋮ telkens dezelfde.
 
 Van de twaalf echte aandelen heeft geen enkel verschil een grens; hun waarden en zinnen zijn die van de bronproef. Eén kleine test bewaakt de drie gevallen rond 0,0%,
 omdat een fout daar op het scherm niet opvalt. De elf betrokken backendtests slagen.
+
+## Samenvoeging met main (867b38c3)
+
+Het enige conflict was `PRIJSVERSIE` in [prijs.py](../../../../backend/aimm/analyse/prijs.py): 35 hier, 37 op `main` door het aantal aandelen uit het jaarverslag.
+Zij is nu 38. Met 37 zouden uitkomsten van `main` als actueel gelden terwijl `conclusie` erin ontbreekt, en verviel de zin over het verschil.
+De rest van `prijs.py` is die van `main`. De 163 tests in `test_prijs.py` slagen op het samengevoegde resultaat, met de tests van beide kanten.
+De browserproeven hierboven zijn van vóór de samenvoeging en niet herhaald.
 
 ## Grenzen
 
