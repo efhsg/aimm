@@ -23,8 +23,8 @@ export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers
   return [
     ...(cijfers.volledig ? verdienkrachtkaarten({ analyse: overPeriode(cijfers.volledig, periode), periode }) : []),
     ...(a ? [["koers", <><Slotkoersbron a={a}/>{koers(a)}</>] as [Kaart, ReactNode],
-      ...prijskaarten({ a, naam: aandeel.naam, achterstand: achterstand(cijfers.volledig?.jaarverslag), verdienkracht: "" })
-        .map(([kaart, deel]): [Kaart, ReactNode] => [kaart, kaart === "prijsmaatstaven" ? <>{deel}<Prijsberekening a={a} verdienkracht=""/></> : deel])] : []),
+      ...prijskaarten({ a, analyse: cijfers.volledig, naam: aandeel.naam, achterstand: achterstand(cijfers.volledig?.jaarverslag), verdienkracht: "" })
+        .map(([kaart, deel]): [Kaart, ReactNode] => [kaart, kaart === "prijsmaatstaven" ? <>{deel}<Prijsberekening a={a} analyse={cijfers.volledig} verdienkracht=""/></> : deel])] : []),
   ];
 }
 

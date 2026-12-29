@@ -15,6 +15,8 @@ import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
+import type { Uitkomst } from "./verdienkracht/model";
+import { kasnamen } from "./verdienkracht/namen";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, rendementteken, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
@@ -132,7 +134,7 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
       <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
       <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
-      <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
+      <Prijsmaten a={a} analyse={cijfers.volledig} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
         na={{ vereistegroei: <><Waarderingskaart w={waardering}/><Prijsgrenzenkaart w={waardering}/><Positiekaart w={waardering}/></> }}/>
     </>}
   </section>;
@@ -146,10 +148,11 @@ export function Koersverloop({ a, periode }: { a: NonNullable<Antwoord["analyse"
     : <Melding soort="info" kop="Geen koersgrafiek.">{a.koers.reden}</Melding>;
 }
 
-type Maten = { a: Prijsuitkomst; naam: string; achterstand?: string; verdienkracht: string };
+/** `analyse`: de jaarcijfers waarop de prijs rust, voor de namen van de bedragen daaruit. */
+type Maten = { a: Prijsuitkomst; analyse?: Uitkomst["analyse"]; naam: string; achterstand?: string; verdienkracht: string };
 
 /** De kaarten van het rekenmodel in hun vaste volgorde. `achterstand` meldt dat de jaarcijfers achterlopen. */
-export function prijskaarten({ a, naam, achterstand, verdienkracht }: Maten): [Kaart, ReactNode][] {
+export function prijskaarten({ a, analyse, naam, achterstand, verdienkracht }: Maten): [Kaart, ReactNode][] {
   const melding = achterstand?.replace(/\.$/, "");
   const maatstaven = (tegels: ReactNode, bedragen: ReactNode): [Kaart, ReactNode] =>
     ["prijsmaatstaven", <>{tegels}<Bespreek kaart="prijsmaatstaven"/>{bedragen}</>];
@@ -157,8 +160,8 @@ export function prijskaarten({ a, naam, achterstand, verdienkracht }: Maten): [K
     maatstaven(<Boektegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, <Boekbedragen a={a}/>),
   ] : [
     maatstaven(<Tegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, null),
-    ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam}/>],
-    ...a.vereiste_groei ? [["vereistegroei", <VereisteGroeikaart a={a} v={a.vereiste_groei}/>] as [Kaart, ReactNode]] : [],
+    ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam} kasnaam={kasnamen(analyse).vrij ?? ""}/>],
+    ...a.vereiste_groei ? [["vereistegroei", <VereisteGroeikaart a={a} analyse={analyse} v={a.vereiste_groei}/>] as [Kaart, ReactNode]] : [],
     ["prijshistorie", <Perspectief a={a} achterstand={achterstand !== undefined}/>],
   ];
 }
@@ -172,8 +175,8 @@ export function Prijsmaten({ na, ...maten }: Maten & { na?: Partial<Record<Kaart
 }
 
 /** De berekening onder de maatstaven van een onderneming. Bij een bank of verzekeraar hoort zij bij de tegels. */
-export function Prijsberekening({ a, verdienkracht }: Pick<Maten, "a" | "verdienkracht">) {
-  return "boekwaarde" in a ? null : <Bedragen a={a} verdienkracht={verdienkracht}/>;
+export function Prijsberekening({ a, analyse, verdienkracht }: Pick<Maten, "a" | "analyse" | "verdienkracht">) {
+  return "boekwaarde" in a ? null : <Bedragen a={a} kasnaam={kasnamen(analyse).vrij ?? ""} verdienkracht={verdienkracht}/>;
 }
 
 /** Per storing één melding: welke dienst faalde, wat daardoor open blijft en van wanneer de behouden gegevens zijn. */
@@ -391,7 +394,7 @@ function Jaarrij({ j, v, winstjaar }: { j: Boekjaar<Feit>; v: Verhouding<Feit>; 
 }
 
 /** De berekening van boven naar beneden, met per bedrag zijn herkomst. */
-function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string }) {
+function Bedragen({ a, kasnaam, verdienkracht }: { a: Prijsanalyse; kasnaam: string; verdienkracht: string }) {
   const { koers, winst, wisselkoers: wissel, koers_winst: kw, gemiddelde_winst: gem, beurswaarde: bw, kasrendement: kas, uitkering } = a;
   const laatste = gem.jaren.find(j => j.jaar === winst.jaar?.jaar);
   // Koers / winst rekent met de jaarwinst uit het laatste verslag zelf. Wijkt de keuze voor de historie af, dan staat zij apart.
@@ -438,25 +441,25 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
       {bw.controle && <p>Koers × aantal gewone aandelen, met onafgeronde bedragen.
         <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
     </Rij>
-    {kas.bedrag && <Rij grondslag status="berekend" naam={`Kas na leases en rente ${kas.jaar}`} uit={[["kas", "Kas na leases en rente", kas.jaar!]]} bij={markering(kas.kasmaat?.markeringen)} geschat={geschat(kas.kasmaat?.markeringen)}
+    {kas.bedrag && <Rij grondslag status="berekend" naam={`${kasnaam} ${kas.jaar}`} uit={[["kas", kasnaam, kas.jaar!]]} bij={markering(kas.kasmaat?.markeringen)} geschat={geschat(kas.kasmaat?.markeringen)}
       bedrag={`${kas.grens ? `${kas.grens} ` : ""}${miljoenbedrag(kas.bedrag)} ${kas.valuta}`}
       stappen={[...voorbehoud(kas.kasmaat, kas.valuta), kas.grens_reden]}>
       <p>Hetzelfde bedrag als op Verdienkracht. <a href={`${verdienkracht}#kasjaren`}>Bekijk de kas per jaar</a></p>
     </Rij>}
-    {kas.gemiddeld?.bedrag && <Rij grondslag status="berekend" naam={`Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`} uit={kas.gemiddeld.jaren!.map(j => ["kas", "Kas na leases en rente", j])} bij={markering(kas.gemiddeld.kasmaat?.markeringen)} geschat={geschat(kas.gemiddeld.kasmaat?.markeringen)}
+    {kas.gemiddeld?.bedrag && <Rij grondslag status="berekend" naam={`Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`} uit={kas.gemiddeld.jaren!.map(j => ["kas", kasnaam, j])} bij={markering(kas.gemiddeld.kasmaat?.markeringen)} geschat={geschat(kas.gemiddeld.kasmaat?.markeringen)}
       bedrag={`${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${miljoenbedrag(kas.gemiddeld.bedrag)} ${kas.valuta}`}
       stappen={[ontbrekendeBetalingen(kas.gemiddeld.kasmaat, kas.gemiddeld.jaren!.length),
         ...buitenKas(kas)]}/>}
     <Rekendagrij r={kas.beurswaarde || uitkering.reden !== undefined ? kas : uitkering.rendement}
       valuta={kas.valuta ?? (uitkering.reden === undefined ? uitkering.jaren.at(-1)!.valuta : undefined)}/>
-    <Rij status="berekend" naam="Kasrendement" geschat={!!kas.geschat || [kas, kas.gemiddeld].some(k => geschat(k?.kasmaat?.markeringen))} uit={[["prijsmaatstaven", `Kas na leases en rente ${kas.jaar}`],
+    <Rij status="berekend" naam="Kasrendement" geschat={!!kas.geschat || [kas, kas.gemiddeld].some(k => geschat(k?.kasmaat?.markeringen))} uit={[["prijsmaatstaven", `${kasnaam} ${kas.jaar}`],
       ...kas.gemiddeld?.waarde ? [["prijsmaatstaven", `Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`] as const] : [], BEURSWAARDE]} reden={kas.reden ?? kas.gemiddeld?.reden} bij={kas.terugval && `berekend op ${dag(kas.datum!)}`}
       bedrag={kas.waarde && `${kas.grens ? `${kas.grens} ` : ""}${rendementteken(kas.geschat, kas.kasmaat)}${punt(kas.waarde, 2)}%`}
       stappen={[kas.gemiddeld?.waarde && `${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${
         rendementteken(kas.geschat, kas.gemiddeld.kasmaat)}${punt(kas.gemiddeld.waarde, 2)}% met de gemiddelde kas`, kas.geschat && `≈: ${kas.geschat}`]}>
       {kas.waarde && <p>Kas{kas.wisselkoers && " ÷ wisselkoers"} ÷ beurswaarde × 100%, met onafgeronde bedragen.</p>}
     </Rij>
-    <Uitkeringsrijen u={uitkering}/>
+    <Uitkeringsrijen u={uitkering} kasnaam={kasnaam}/>
   </Prijsbedragen>;
 }
 

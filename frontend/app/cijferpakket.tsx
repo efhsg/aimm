@@ -122,7 +122,7 @@ function Inhoud({ aandeel, cijfers, prijs, periode }: Gegevens) {
       <Mislukt fouten={prijs.passend!.fouten} a={a}/>
       <Slotkoersbron a={a}/>
       <Koersverloop a={a}/>
-      <Prijsmaten a={a} naam={aandeel.naam} achterstand={achterstand(verslag)} verdienkracht=""/>
+      <Prijsmaten a={a} analyse={cijfers.volledig} naam={aandeel.naam} achterstand={achterstand(verslag)} verdienkracht=""/>
     </> : !prijs.fout && <p>Er is nog geen opgeslagen prijs bij deze notering en deze jaarcijfers.</p>}
   </>;
 }

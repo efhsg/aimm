@@ -7,11 +7,11 @@ import { KASRENDEMENT_GRENS, prijsmaatstaven, usePrijs, type Prijsuitkomst } fro
 import { Vergelijkkeuze } from "./vergelijkkeuze";
 import { Ophaalmelding, Verslagmelding } from "./verslagmelding";
 import { overPeriode, rendementsvoorbehoud } from "./verdienkracht";
-import { groeimaatstaf } from "./verdienkracht/groei";
+import { groeimaatstaf, reeksnamen } from "./verdienkracht/groei";
 import { uitPosten, vind } from "./verdienkracht/herkomst";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
 import { kasPerWinst, kengetalVoluit, ontbreekt, type Tegelinhoud } from "./verdienkracht/kerncijfers";
-import type { Groeireeks, Uitkomst } from "./verdienkracht/model";
+import type { Uitkomst } from "./verdienkracht/model";
 import { kasPerWinstnaam, kasnamen, maatnaam } from "./verdienkracht/namen";
 import { dag, groot, klein, percentage, procent } from "./verdienkracht/notatie";
 import styles from "./vergelijking.module.css";
@@ -27,7 +27,6 @@ type Groep = [naam: string, Maatstaf[]];
 /** De boekjaren waarmee ook de eigen pagina opent. */
 const PERIODE = 5;
 const MODELLEN: Record<string, string> = { onderneming: "een reguliere onderneming", bank: "een bank", verzekeraar: "een verzekeraar" };
-const GROEI: [Groeireeks, string][] = [["omzet", "Omzet"], ["resultaat", "Bedrijfsresultaat"], ["groepswinst", "Groepswinst"], ["per_aandeel", "Winst per aandeel"]];
 
 /** Twee aandelen met dezelfde maatstaven naast elkaar, uit de opgeslagen uitkomsten. Zonder oordeel en zonder berekend verschil. */
 export function Vergelijking({ aandelen: [links, rechts], lijst }: { aandelen: [Aandeel, Aandeel]; lijst: Aandeel[] }) {
@@ -67,7 +66,7 @@ function useKant(aandeel: Aandeel) {
     klaar: status !== "controleren" && (status !== "onbekend" || !!volledig) && prijs.gelezen };
 }
 
-/** Waarom er geen tabel is. Leeg als de kolomkoppen dat al zeggen, undefined als de tabel kan. */
+/** Waarom er geen tabel is. Leeg als de kolomkoppen dat al zeggen, zoals zonder jaarcijfers, undefined als de tabel kan. */
 function zonderTabel(kanten: Kant[]) {
   const bekend = kanten.flatMap(({ aandeel, analyse }) => analyse ? [{ naam: aandeel.naam, analyse }] : []);
   if (!bekend.length) return "";
@@ -76,7 +75,7 @@ function zonderTabel(kanten: Kant[]) {
   const [a, b] = bekend;
   if (a && b && a.analyse.model !== b.analyse.model) return `${a.naam} is ${MODELLEN[a.analyse.model!]} en ${b.naam} is ${MODELLEN[b.analyse.model!]}. Daarvoor gelden andere
     maatstaven voor kwaliteit en prijs. Kies een ander aandeel.`;
-  return undefined;
+  return bekend.some(k => k.analyse.kapitaal) ? undefined : "";
 }
 
 /** Wat voor het hele bedrijf geldt: de naam, het laatste boekjaar, de grondslag, de valuta, de koersdatum en elke melding van de eigen pagina. */
@@ -135,29 +134,28 @@ function Cel({ kant: { aandeel, analyse, prijsanalyse, prijs }, maatstaf: m }: {
 
 /** De maatstaven van het gedeelde financiële model, in vaste volgorde. */
 function maatstaven(analyses: Analyse[]): Groep[] {
-  const eerste = analyses.find(a => a.kapitaal) ?? analyses[0]!, kaart = eerste.kapitaal;
-  const namen = kasnamen(analyses.find(a => a.winstkwaliteit));
+  const eerste = analyses.find(a => a.kapitaal)!, kaart = eerste.kapitaal!;
   if (eerste.model === "onderneming") return [
     ["Kwaliteit", [
       { naam: maatnaam(eerste, "marge"), bron: "verdienkracht", kaart: "marge", lees: a => kengetal(a, "marge") },
-      { naam: maatnaam(eerste, "rendement"), bron: "verdienkracht", kaart: "rendement", uitleg: kaart?.toelichting, lees: a => kengetal(a, "rendement") },
-      { naam: kasPerWinstnaam(namen), bron: "verdienkracht", kaart: "kas", lees: a => {
+      { naam: maatnaam(eerste, "rendement"), bron: "verdienkracht", kaart: "rendement", uitleg: kaart.toelichting, lees: a => kengetal(a, "rendement") },
+      { naam: kasPerWinstnaam(kasnamen(eerste)), bron: "verdienkracht", kaart: "kas", lees: a => {
         const kas = a.kerncijfers?.perioden[PERIODE]?.kas_per_winst;
         return kas ? kasPerWinst(kas, a.jaren, kasnamen(a), "voluit").inhoud : NIET_OPGESLAGEN;
       } }]],
-    ["Groei", GROEI.map(([veld, naam]) => ({ naam, bron: "verdienkracht", kaart: "groei", lees: a => groeimaatstaf(a.groei?.perioden[PERIODE], veld) }))],
+    ["Groei", reeksnamen(eerste).map(([veld, naam]) => ({ naam, bron: "verdienkracht", kaart: "groei", lees: a => groeimaatstaf(a.groei?.perioden[PERIODE], veld) }))],
     ["Prijs", ([["jaarwinst", "Koers / winst op de jaarwinst"], ["gemiddelde", "Koers / winst op de gemiddelde winst"],
       ["kasrendement", "Kasrendement", KASRENDEMENT_GRENS]] as const).map(([veld, naam, uitleg]) => ({ naam, uitleg, bron: "prijs",
       lees: a => prijsmaatstaven(a as Prijsanalyse)[veld] }))],
   ];
   const bank = eerste.model === "bank";
   // Bij een bank telt van de drie maten alleen het rendement zelf; de andere twee zijn de factoren ervan.
-  const maten = (kaart?.maten ?? []).filter(([veld]) => !bank || veld === "rendement");
+  const maten = kaart.maten.filter(([veld]) => !bank || veld === "rendement");
   return [
     ["Kwaliteit", [
       ...bank ? [{ naam: eerste.maat ?? "", bron: "verdienkracht", kaart: "marge", lees: kostenratio } as const] : [],
       ...maten.map(([veld, naam, eenheid]) => ({ naam, bron: "verdienkracht", kaart: "rendement",
-        uitleg: veld === "rendement" ? kaart!.toelichting : undefined, lees: (a: Analyse) => maat(a, veld, eenheid) } as const))]],
+        uitleg: veld === "rendement" ? kaart.toelichting : undefined, lees: (a: Analyse) => maat(a, veld, eenheid) } as const))]],
     ["Prijs", ["Koers / boekwaarde", "Rendement op boekwaarde", "Koers / winst"].map(naam => ({ naam, bron: "prijs",
       lees: a => "boekwaarde" in a ? Object.fromEntries(boekmaatstaven({ a, verdienkracht: "" }))[naam]! : NIET_OPGESLAGEN }))],
   ];

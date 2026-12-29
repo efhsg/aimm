@@ -49,7 +49,7 @@ const MERK = { vast: "krapste jaar", ondergrens: "laagste ondergrens", bovengren
 const opdragen = (jaren: number[]) => `${jarenreeks(jaren)} ${jaren.length > 1 ? "zijn" : "is"} open`;
 
 /** Hoeveel keer het resultaat de rente dekt en de kas wat binnen een jaar vervalt, over alle beschikbare jaren. */
-export function Weerbaarheidskaart({ w, grondslag }: { w: Weerbaarheid; grondslag?: string | null }) {
+export function Weerbaarheidskaart({ w, grondslag, resultaatnaam }: { resultaatnaam: string; w: Weerbaarheid; grondslag?: string | null }) {
   const { jaren } = w;
   const nu = jaren.at(-1)!;
   const alsTekst = useTekstvorm();
@@ -64,9 +64,9 @@ export function Weerbaarheidskaart({ w, grondslag }: { w: Weerbaarheid; grondsla
         <Beeld w={w}/>
       </>}
       <p><strong>Stel.</strong> {groot(steltekst(w))}</p>
-      <Toelichting w={w} grondslag={grondslag}/>
+      <Toelichting w={w} grondslag={grondslag} resultaatnaam={resultaatnaam}/>
     </div>
-    <Bedragen w={w}/>
+    <Bedragen w={w} resultaatnaam={resultaatnaam}/>
   </div>;
 }
 
@@ -83,7 +83,7 @@ const grensreden = ({ dekking, rente }: Weerbaarjaar) => !dekking.grens ? undefi
   : rente.soort === "betaald" ? `≈ ${GRENSREDEN.betaald}` : rente.soort === "financieringslasten" ? GRENSREDEN.financieringslasten : GRENSREDEN.onderdeel;
 
 /** De bovenste rij van deze kaart in één tegel, met beide openingszinnen. Net als de kaart volgt zij de keuze voor 5 of 10 jaar niet. */
-export function Rentetegel({ w }: { w: Weerbaarheid }) {
+export function Rentetegel({ w, resultaatnaam }: { w: Weerbaarheid; resultaatnaam: string }) {
   const nu = w.jaren.at(-1)!;
   const { dekking: d } = nu;
   const verloop = w.jaren.filter(j => j.dekking.verlies || j.dekking.waarde != null).length > 1;
@@ -95,7 +95,7 @@ export function Rentetegel({ w }: { w: Weerbaarheid }) {
       label={`Resultaat gedeeld door rente per jaar. ${w.jaren.map(j => `${j.jaar}: ${dekkingtekst(j.dekking, j.per_onderdeel) ?? "open"}${
         j.dekking.grens === "ongeveer" ? ", geschat" : ""}`).join(". ")}.`}/>}
     vergelijking={<>{d.reden && <>{groot(d.reden)}<br/></>}{openingszinnen(w)}</>}
-    status={[(d.verlies || d.waarde != null) && nu.resultaat.status === "afgeleid" && "Bedrijfsresultaat afgeleid volgens AIMM", grensreden(nu),
+    status={[(d.verlies || d.waarde != null) && nu.resultaat.status === "afgeleid" && `${resultaatnaam} afgeleid volgens AIMM`, grensreden(nu),
       verloop && `${jarenreeks(w.jaren.map(j => j.jaar))}, alle beschikbare jaren`]}/>;
 }
 
@@ -365,7 +365,7 @@ function Legenda({ w }: { w: Weerbaarheid }) {
 }
 
 /** Waarom een bedrag open of een grens is, en wat de kaart niet bewijst. */
-function Toelichting({ w: { jaren }, grondslag }: { w: Weerbaarheid; grondslag?: string | null }) {
+function Toelichting({ w: { jaren }, grondslag, resultaatnaam }: { resultaatnaam: string; w: Weerbaarheid; grondslag?: string | null }) {
   const nu = jaren.at(-1)!;
   const zonderpunt = (t: string) => klein(t).replace(/\.$/, "");
   const open = perTekst(jaren.flatMap(j => {
@@ -390,7 +390,7 @@ function Toelichting({ w: { jaren }, grondslag }: { w: Weerbaarheid; grondslag?:
     onderdeel.length > 0 && `${jarenreeks(onderdeel.map(j => j.jaar))}: ${GRENSREDEN.onderdeel}. Boven 1 is de dekking dus hoogstens wat er staat, onder 1 minstens. Bij een verlies staat niet vast of er vóór die rente ook verlies was.`,
     verdeeld && `Van de ${miljoen(verdeeld.waarde)} aan kortlopende leningen in ${nu.jaar} hoort ${verdeeld.feiten.map(f => `${miljoen(f.waarde)} bij ${f.onderdeel}`).join(" en ")}. Tegenover de schuld van een financieringsbedrijf staan leningen aan klanten.`,
     jaren.some(j => j.kort.reden === undefined && !vast(j.kort)) && `Binnen een jaar en totaal: minstens is wat zeker aan geldgevers, verhuurders en andere financiers betaald moet worden. Hoogstens telt ook posten mee die financiering kunnen bevatten. Handelsschulden en derivaten met een eigen post tellen niet mee.`,
-    afgeleid.length > 0 && `Bedrijfsresultaat over ${jarenreeks(afgeleid)}: afgeleid volgens AIMM.`,
+    afgeleid.length > 0 && `${resultaatnaam} over ${jarenreeks(afgeleid)}: afgeleid volgens AIMM.`,
     leases.length > 0 && `Leases over ${jarenreeks(leases)}: zitten in de leningen, afgeleid volgens AIMM.`,
     grondslag === "US GAAP" && "Onder US GAAP zit de rente in operationele leases in de bedrijfslasten en niet in de rente hier. Onder IFRS telt zij wel mee.",
   ].filter(Boolean);
@@ -402,24 +402,26 @@ function Toelichting({ w: { jaren }, grondslag }: { w: Weerbaarheid; grondslag?:
   </>;
 }
 
-const NAAM = { resultaat: "Bedrijfsresultaat", rente: "Rente", dekking: "Resultaat gedeeld door rente", kas: "Kas", kort: "Vervalt binnen een jaar",
+/** Het bedrijfsresultaat krijgt zijn naam uit de uitkomst; voor deze bedragen levert zij die niet. */
+const NAAM = { rente: "Rente", dekking: "Resultaat gedeeld door rente", kas: "Kas", kort: "Vervalt binnen een jaar",
   totaal: "Financiële verplichtingen, ook later", kasdekking: "Kas gedeeld door wat binnen een jaar vervalt" } as const;
 const BEELD = { rente: NAAM.dekking, kas: NAAM.kasdekking } as const;
 
 /** Per boekjaar elk bedrag met zijn posten. */
-function Bedragen({ w }: { w: Weerbaarheid }) {
+function Bedragen({ w, resultaatnaam }: { w: Weerbaarheid; resultaatnaam: string }) {
   return <AlleenScherm><details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van rente, kas en verplichtingen per jaar</span></summary>
-    <div className="card-b">{w.jaren.toReversed().map(j => <Boekjaar key={j.jaar} j={j}/>)}</div>
+    <div className="card-b">{w.jaren.toReversed().map(j => <Boekjaar key={j.jaar} j={j} resultaatnaam={resultaatnaam}/>)}</div>
   </details></AlleenScherm>;
 }
 
-function Boekjaar({ j }: { j: Weerbaarjaar }) {
+function Boekjaar({ j, resultaatnaam }: { j: Weerbaarjaar; resultaatnaam: string }) {
+  const namen = { ...NAAM, resultaat: resultaatnaam };
   const bedrag = (v: string) => `${miljoenbedrag(v)} ${j.valuta ?? ""}`.trim();
   const { resultaat, rente, kas, dekking, kasdekking } = j;
   const balans = <>Volgens {j.verslag}{j.vergelijkend && `, als vergelijkend cijfer per ${dag(j.eind!)}. Een ander verslag kan voor deze datum een ander bedrag melden`}.</>;
-  const Regel = ({ veld, tekst, reden, status, geschat, uit, children }: { veld: keyof typeof NAAM; tekst?: string; reden?: string; status?: string; geschat?: boolean; uit?: (keyof typeof NAAM)[]; children?: ReactNode }) =>
-    <li {...cijfer(NAAM[veld], j.jaar, { status: tekst ? status : "open", geschat, uit: uit?.map(v => ["weerbaarheid", NAAM[v], j.jaar] as const) })}>
-      <span data-naam="">{NAAM[veld]} · </span>{tekst ?? `open${reden ? ` · ${reden}` : ""}`}{children}</li>;
+  const Regel = ({ veld, tekst, reden, status, geschat, uit, children }: { veld: keyof typeof namen; tekst?: string; reden?: string; status?: string; geschat?: boolean; uit?: (keyof typeof namen)[]; children?: ReactNode }) =>
+    <li {...cijfer(namen[veld], j.jaar, { status: tekst ? status : "open", geschat, uit: uit?.map(v => ["weerbaarheid", namen[v], j.jaar] as const) })}>
+      <span data-naam="">{namen[veld]} · </span>{tekst ?? `open${reden ? ` · ${reden}` : ""}`}{children}</li>;
   const verplichting = (veld: "kort" | "totaal") => {
     const v = j[veld];
     return <Regel veld={veld} tekst={verplichtingtekst(v, bedrag)} reden={v.reden ?? "geen bruikbare grens"} status={v.reden === undefined && vast(v) ? "berekend" : "grens"}>
@@ -440,7 +442,7 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
     <ul>
       <Regel veld="resultaat" tekst={resultaat.waarde && bedrag(resultaat.waarde) + (resultaat.status === "afgeleid" ? " · afgeleid volgens AIMM" : "")} reden={resultaat.reden}
         status={resultaat.status === "afgeleid" ? "afgeleid volgens AIMM" : "gerapporteerd"}>
-        <Herkomst rij={{ jaar: j.jaar } as Jaar} bron={resultaat.herkomst} naam={`bedrijfsresultaat ${j.jaar}`} uitkomst={resultaat.waarde}/></Regel>
+        <Herkomst rij={{ jaar: j.jaar } as Jaar} bron={resultaat.herkomst} naam={`${klein(resultaatnaam)} ${j.jaar}`} uitkomst={resultaat.waarde}/></Regel>
       <Regel veld="rente" tekst={rente.waarde && `${rentegrens(rente)}${bedrag(rente.waarde)}${rente.soort === "betaald" ? " · betaalde rente" : rente.soort === "financieringslasten" ? " · totale financieringslasten" : ""}`}
         reden={rente.reden} status={rente.onbewezen ? "grens" : rente.soort === "bruto" ? poststatus(rente.posten) : rente.soort === "betaald" ? "benadering" : "grens"} geschat={!rente.onbewezen && rente.soort === "betaald"}>
         {rente.posten && <Bron naam={`rente ${j.jaar}`}><p>Volgens {rente.verslag}.</p>{rente.uitleg && <p>{rente.uitleg}</p>}<Posten posten={rente.posten}/>

@@ -6,7 +6,7 @@ import type { Prijsuitkomst } from "../prijs";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
-import { ONZEKER, basisverschillen, beperkt, groeitekst } from "../verdienkracht/groei";
+import { ONZEKER, basisverschillen, beperkt, groeitekst, reeksnamen } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, rendementteken, voorbehoud } from "../verdienkracht/kasmaat";
 import { MAAT, per100 } from "../verdienkracht/klant";
@@ -46,7 +46,9 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   },
   groei({ analyse, periode }) {
     const g = analyse?.groei?.perioden[periode];
-    return ([["per_aandeel", "winst per aandeel"], ["groepswinst", "groepswinst"]] as const).map(([veld, naam], i) => {
+    const namen = reeksnamen(analyse);
+    return (["per_aandeel", "groepswinst"] as const).map((veld, i) => {
+      const naam = klein(namen.find(([v]) => v === veld)![1]);
       const reeks = g?.reeksen?.[veld];
       const punten = reeks ? [reeks.punten[0]!, reeks.punten.at(-1)!] : [];
       return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${naam}`, met(reeks && (groeitekst(reeks.groei) ?? reeks.groei.woorden),
@@ -142,7 +144,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     return [[`dividend en inkoop als deel van de kas na leases en rente ${p ? jarenreeks(p.jaren) : ""}`, met(p?.waarde != null ? vanDeKas(p, p.kas!) : undefined,
       afleiding(maat?.markeringen), ...voorbehoud(maat, p?.kas?.valuta))]];
   },
-  vereistegroei: ({ a }) => a && "vereiste_groei" in a ? vereistecijfers(a) : [["vereiste groei per jaar"]],
+  vereistegroei: ({ a, analyse }) => a && "vereiste_groei" in a ? vereistecijfers(a, analyse) : [["vereiste groei per jaar"]],
   prijshistorie({ a }) {
     const h = a && "historie" in a && a.historie.reden === undefined ? a.historie : undefined;
     const midden = (w?: string) => w && percentage(Number(w));

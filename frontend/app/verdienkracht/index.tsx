@@ -101,7 +101,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
     ["kerncijfers", analyse.kerncijfers?.perioden[periode] && <Kerncijfers analyse={analyse} cijfers={analyse.kerncijfers.perioden[periode]}
       voorbehoud={!!voorbehoud}>
       {/* Deze twee vatten hun kaart samen in haar eigen woorden; als tekst volstaat die kaart. */}
-      <AlleenScherm><Aandeelhouderstegel analyse={analyse} periode={periode}/>{analyse.weerbaarheid && <Rentetegel w={analyse.weerbaarheid}/>}</AlleenScherm>
+      <AlleenScherm><Aandeelhouderstegel analyse={analyse} periode={periode}/>{analyse.weerbaarheid && <Rentetegel w={analyse.weerbaarheid} resultaatnaam={postnamen(analyse).resultaat}/>}</AlleenScherm>
     </Kerncijfers>],
     ["groei", <Groei analyse={analyse} periode={periode}/>],
     ["winstbrug", <Winstbrug analyse={analyse} periode={periode}/>],
@@ -121,7 +121,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
     ["kas", analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>],
     ["kasbrug", <Kasbrug analyse={analyse} periode={periode}/>],
     ["herinvestering", analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>],
-    ["weerbaarheid", analyse.weerbaarheid && <Weerbaarheidskaart w={analyse.weerbaarheid} grondslag={analyse.grondslag}/>],
+    ["weerbaarheid", analyse.weerbaarheid && <Weerbaarheidskaart w={analyse.weerbaarheid} grondslag={analyse.grondslag} resultaatnaam={postnamen(analyse).resultaat}/>],
   ];
 }
 

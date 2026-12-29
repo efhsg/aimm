@@ -152,5 +152,51 @@ De opgeslagen uitkomst levert dit niet, of niet als vaste definitie:
 - **Formules van kostprijs per 100 omzet en van het verschil bij herinvestering.** De uitkomst geeft ze alleen bij
   een berekend jaar. Bij Shell, TotalEnergies en Disney ontbreekt die van de kostprijs. Lezen zou de uitleg daar laten
   verdwijnen. Deze vaste uitleg hangt niet af van cijfers of rekenmodel en is ongewijzigd.
-- **Namen zonder tegenhanger in de uitkomst:** groei, aandeelhouders, weerbaarheid, winstbrug, prijsmaatstaven,
+- **Namen zonder tegenhanger in de uitkomst** (gecorrigeerd onder "Tweede herstelronde"): groei, aandeelhouders, weerbaarheid, winstbrug, prijsmaatstaven,
   kostprijs, brutowinst, netto rentebaten en overige baten. Ook de korte grafieklabels Rendement, Marge en Omloop blijven.
+
+### Tweede herstelronde: R1-F1, R1-F2 en R1-F3
+
+**R1-F2 · dezelfde maat had op andere kaarten nog een eigen naam.** De eerste ronde zocht per kaart, niet per maat.
+Daardoor stond hierboven ten onrechte dat groei, winstbrug en weerbaarheid geen naam in de uitkomst hebben. Voor
+omzet, bedrijfsresultaat, groepswinst en kas na leases en rente is die er wel.
+
+- `postnamen` in [namen.ts](../../../frontend/app/verdienkracht/namen.ts) leest de eerste drie uit `kapitaal.inkomsten`, `kapitaal.teller`
+  en `winstkwaliteit.regels`. Groei, winstbrug, weerbaarheid, de vergelijking en de gespreksvragen gebruiken haar nu.
+- Prijs, uitkering en vereiste groei schreven "Kas na leases en rente" en "Groepswinst" ook zelf. Hun cijfers
+  verwijzen op die naam naar de kaarten van Verdienkracht. Zij krijgen nu de uitkomst waarop de prijs rust en lezen de naam daaruit.
+
+**R1-F3 · lege rijkoppen in de vergelijking.** Zonder jaarcijfers levert de uitkomst geen namen. Heeft geen van beide
+aandelen jaarcijfers, dan toont de vergelijking nu alleen de kolomkoppen met de reden, en geen tabel. Heeft één aandeel ze wel, dan
+komen de namen daarvandaan en staat bij het andere "Ontbreekt" met de reden.
+De monitor noemde Sligro als het echte geval. De opgeslagen uitkomst van Sligro bevat wel zes boekjaren en alle namen,
+met open bedragen. Sligro naast Ahold Delhaize is gelijk aan de startversie, op "Netto-omzet" na. Het geval zonder
+jaarcijfers is daarom nagebootst uit de vorm die `analyseer` dan teruggeeft.
+
+**R1-F1 · een vastgelegd gesprek over een bank.** Niet hersteld, op aanwijzing van de monitor. Een basis die
+vóór versie 43 is vastgelegd, toont in de titel "Rendement op eigen vermogen", zonder "vóór belasting". De formule eronder
+noemt "resultaat vóór belasting" wel. Dit geval bestaat nu niet: de vijftien opgeslagen bases gaan over ondernemingen.
+Opgeslagen appdata is volgens het besluit van de eigenaar van 22 december, zoals de monitor het meldt, vervangbaar en vraagt geen terugvalroute.
+
+**Bewijs van deze ronde**, tegen het scherm van `main` op `867b38c`:
+
+- Twaalf aandelen en vijftien bases, over 5 en 10 jaar. In het pakket en de schermtekst van ondernemingen verschilt alleen de staaf
+  "Saldo van rente en dividend", plus het eerder genoemde voorbehoud in één oud gesprek over Shell. De cijfers van de
+  aandelen, met hun verwijzingen, schattingsstatus en gespreksvragen, zijn gelijk.
+- Bank of America met de nieuwe naam: de titel is gelijk aan de startversie. Alleen de naam van de bankmaat per jaar wijzigt.
+- **Naamproef.** In een kopie van de uitkomst van Ahold Delhaize kregen alle namen een andere tekst. Alle kaartlabels,
+  verwijzingen en gespreksvragen volgden. De oude woorden bleven alleen staan in herkomst en formules die uit de uitkomst komen,
+  in kaartvragen en in lopende uitleg.
+- Vergelijking: negen paren, waaronder twee banken, bank naast onderneming en vier paren met een aandeel zonder jaarcijfers. De typecontrole en
+  de architectuurcontrole slagen. Analyse is in deze ronde niet gewijzigd.
+
+**Zichtbaar anders door deze ronde:** de vergelijking noemt de eerste groeimaat "Netto-omzet" in plaats van "Omzet", zoals de
+groeikaart al deed. Zonder jaarcijfers bij beide aandelen vervalt de tabel met alleen "Ontbreekt".
+
+**Eveneens zichtbaar, uit de eerste ronde:** de bankmaat per jaar heet in de tabel, de herkomst en het cijferpakket
+"Rendement op eigen vermogen vóór belasting".
+
+**Blijft open voor deel 2, gecorrigeerd:** winst per aandeel, winstbelasting, deelnemingen, overig, rente en de verhoudingen op de
+weerbaarheidskaart, de maten van aandeelhouders en prijs, kostprijs, brutowinst, netto rentebaten en overige baten. Een deel
+daarvan noemt de uitkomst alleen als invoer van een berekend jaar. De waardering onder Beslissing schrijft "Operationele
+marge" zelf; zij rust op een eigen uitkomst die geen naam levert.
