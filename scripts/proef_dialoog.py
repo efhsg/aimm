@@ -6,8 +6,8 @@ toont de laatste, met dienst, model en denktijd. Een vraag met "ondanks" krijgt 
 een tegenvraag; een vraag met "weiger" krijgt een fout alsof het model niet bestaat. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
 staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. Gaat er verslagtekst mee, dan verwijst het
 ook naar twee passages en naar een plaats die niet bestaat. Alleen bij Claude: met "bronnen" zoekt zij en opent zij echte webpagina's, waaronder een
-die niet bestaat, een pdf waarvan zij de eerste bladzijden krijgt en een waarvan zij het gevraagde deel niet kan lezen; met "bladzijde 7" leest zij daarna in hetzelfde gesprek
-die bladzijde, mist zij een ander deel, zegt zij dat en neemt zij een andere bron; met "middenin" weigert zij na de eerste regels; met "limiet" is de
+die niet bestaat, een pdf waarvan zij de eerste bladzijden krijgt en een waarvan zij het gevraagde deel niet kan lezen; met "bladzijde 7" of "bladzijde 1-20" vraagt zij
+daarna in hetzelfde gesprek eerst vergeefs 1-30 van de pdf, leest zij dat deel en neemt zij een andere bron; met "middenin" weigert zij na de eerste regels; met "limiet" is de
 limiet bereikt en met "aanmelding" is het token ongeldig. `nieuwe-versie` vervangt de levering van
 Ahold Delhaize door een herkenbaar afwijkende en verwijdert de oude met haar uitkomsten uit de proefdatabase. De
 broncache blijft ongemoeid.
@@ -133,10 +133,10 @@ class Dienst(BaseHTTPRequestHandler):
         if "limiet" in vraag:
             return self.fout(429, "rate_limit_error", "Limiet bereikt.", **{"anthropic-ratelimit-unified-status": "rejected",
                              "anthropic-ratelimit-unified-reset": str(int(time.time()) + 7200), "anthropic-ratelimit-unified-representative-claim": "five_hour"})
-        if "bladzijde 7" in vraag and ronde < 2:  # leest een pdf uit een eerdere beurt; daarna mislukt een deel en volgt een andere bron
+        if (bladen := re.search(r"bladzijde ([\d-]+)", vraag)) and ronde < 2:  # een pdf uit een eerdere beurt: te veel ineens mislukt, dit deel lukt; dan een andere bron
             kopie = re.findall(r"also saved to (/[\w./-]{1,300}\.pdf)", json.dumps(berichten[:begin]))[-1]
-            stappen = [("Read", {"file_path": kopie, "pages": b}) for b in ("7", "900-901")] if not ronde else [("WebFetch", {"url": PAGINA, "prompt": "marge"})]
-            return self.zend(verzoek, [*([{"type": "text", "text": "Bladzijde 900-901 kon ik niet lezen."}] if ronde else []),
+            stappen = [("Read", {"file_path": kopie, "pages": b}) for b in ("1-30", bladen[1])] if not ronde else [("WebFetch", {"url": PAGINA, "prompt": "marge"})]
+            return self.zend(verzoek, [*([{"type": "text", "text": "Bladzijde 1-30 kon ik niet in één keer lezen."}] if ronde else []),
                                        *({"type": "tool_use", "id": f"toolu_{begin}_{ronde}_{i}", "name": n, "input": v} for i, (n, v) in enumerate(stappen))], "tool_use")
         if "bronnen" in vraag and ronde < 2:
             uitkomsten = sorted((d["tool_use_id"], json.dumps(d["content"])) for b in berichten[begin + 1:] if b["role"] == "user" for d in b["content"] if d["type"] == "tool_result")

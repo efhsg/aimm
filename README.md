@@ -499,7 +499,7 @@ klaargezette cijfers, met een nagebootste modeldienst.
 
 Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug en bij een vraag met “weiger” bestaat het gekozen model niet.
 Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
-Alleen bij Claude opent “bronnen” echte webpagina's en pdf's, waaronder een die niet bestaat, leest “bladzijde 7” daarna in hetzelfde gesprek die bladzijde en mist een ander deel, stopt “middenin” met een weigering na de eerste regels, is bij “limiet” de limiet bereikt en is bij “aanmelding” het token ongeldig.
+Alleen bij Claude opent “bronnen” echte webpagina's en pdf's, waaronder een die niet bestaat, mislukt bij “bladzijde 7” of “bladzijde 1-20” daarna in hetzelfde gesprek eerst 1-30 en lukt alleen dat deel, stopt “middenin” met een weigering na de eerste regels, is bij “limiet” de limiet bereikt en is bij “aanmelding” het token ongeldig.
 De versies van Codex en Claude staan vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
 dat het proefmodel bij Codex alleen `message_user` en `web_search` krijgt en bij Claude alleen `Read`, `WebFetch` en `WebSearch`. Het echte model van Codex zoekt vanuit een klein programma (`codex-code-mode-host`) en
 krijgt meer namen te zien dan dat. Laat het in een echte beurt `ALL_TOOLS` opnoemen: naast `web__run` stonden daar bij 0.180.0 alleen `apply_patch`, de klok,

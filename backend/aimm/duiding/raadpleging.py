@@ -7,6 +7,7 @@ dat sec.gov toezicht is.
 
 import re
 from datetime import UTC, datetime
+from math import inf
 from urllib.parse import urldefrag, urlsplit
 
 _REGEL = re.compile(r"^[-*\s]*<?(https?://[^\s<>]+)>?[\s·:|—–-]+(\S.*)$", re.M)
@@ -34,7 +35,7 @@ class Raadpleging:
             pagina["delen"].append(deel)
 
     def miste(self, url, deel=None):
-        """Een pagina die de specialist opvroeg en niet kon lezen, of alleen dit `deel` ervan. Wat zij daarna alsnog leest, vervalt in `stand`."""
+        """Een pagina die de specialist opvroeg en niet kon lezen, of alleen dit `deel` ervan. `stand` trekt de bladzijden af die zij in dezelfde beurt wel las."""
         adres = urldefrag(url).url
         _, delen = self._gemist.setdefault(_pagina(adres), (adres, []))
         if deel and deel not in delen:
@@ -43,10 +44,11 @@ class Raadpleging:
     def _ongelezen(self):
         for sleutel, (adres, delen) in self._gemist.items():
             pagina = self._paginas.get(sleutel)
-            if pagina:
-                delen = [d for d in delen if pagina["delen"] is not None and not _omvat(pagina["delen"], d)]
-            if delen or not pagina:
-                yield {"url": adres, "deel": ", ".join(delen) or None}
+            if pagina and pagina["delen"] is None:
+                continue  # het hele document is gelezen
+            deel = _toon_delen(delen, zonder=pagina["delen"] if pagina else ())
+            if deel or not pagina:
+                yield {"url": adres, "deel": deel}
 
     def benoem(self, regels):
         """De herkomst zoals de specialist haar per geopende pagina noemt: het adres met daarachter wie het zegt."""
@@ -58,16 +60,34 @@ class Raadpleging:
         """Om te bewaren en te tonen. `herkomst` is None als niemand haar noemde, `delen` als het hele document is gelezen.
         `ongelezen` noemt ook een deel van een geopende pagina; zonder `deel` is de hele pagina niet gelezen."""
         return {"zoekopdrachten": list(self._zoekopdrachten), "ongelezen": list(self._ongelezen()),
-                "paginas": [{**p, "herkomst": _herkomst(p["url"], p["herkomst"]), "delen": p["delen"] and ", ".join(p["delen"])} for p in self._paginas.values()]}
+                "paginas": [{**p, "herkomst": _herkomst(p["url"], p["herkomst"]), "delen": p["delen"] and _toon_delen(p["delen"])} for p in self._paginas.values()]}
 
 
-def _omvat(gelezen, deel):
-    """Of elke bladzijde van `deel`, zoals "7" of "5-9", in de gelezen delen zit."""
-    grenzen = [re.fullmatch(r"(\d+)(?:-(\d+))?", d.strip()) for d in (*gelezen, deel)]
-    if not grenzen[-1]:
-        return False
-    *delen, (begin, einde) = [(int(g[1]), int(g[2] or g[1])) for g in grenzen if g]
-    return all(any(b <= blad <= e for b, e in delen) for blad in range(begin, einde + 1))
+def _lees_bereiken(delen):
+    """De delen, zoals "7" of "5-9", als gesorteerde bereiken die elkaar niet raken. Wat geen bereik is, komt er letterlijk achter."""
+    bereiken, overig = [], []
+    for deel in (d.strip() for stuk in delen for d in stuk.split(",")):
+        grenzen = re.fullmatch(r"(\d+)(?:(-)(\d*))?", deel)
+        if grenzen:
+            begin = int(grenzen[1])
+            bereiken.append((begin, int(grenzen[3]) if grenzen[3] else inf if grenzen[2] else begin))
+        elif deel and deel not in overig:
+            overig.append(deel)
+    los = []
+    for begin, einde in sorted(bereiken):
+        if los and begin <= los[-1][1] + 1:
+            los[-1] = los[-1][0], max(los[-1][1], einde)
+        else:
+            los.append((begin, einde))
+    return los, overig
+
+
+def _toon_delen(delen, zonder=()):
+    """De bladzijden van `delen` als tekst, zonder die in `zonder`. None als er niets overblijft."""
+    bereiken, overig = _lees_bereiken(delen)
+    for begin, einde in _lees_bereiken(zonder)[0]:
+        bereiken = [rest for b, e in bereiken for rest in ((b, min(e, begin - 1)), (max(b, einde + 1), e)) if rest[0] <= rest[1]]
+    return ", ".join([str(b) if b == e else f"{b} en verder" if e == inf else f"{b}-{e}" for b, e in bereiken] + overig) or None
 
 
 def _pagina(adres):

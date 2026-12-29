@@ -38,7 +38,8 @@ Scherm, opslag en opdracht noemen geen dienst bij naam. De README beschrijft de 
 |---|---|---|
 | R1-F1: als ik kan wisselen, zijn de cijfers van het gesprek er | De knop en de overdracht in [index.tsx](../../../frontend/app/dialoog/index.tsx). Zonder kenmerk legde het nieuwe gesprek het scherm vast. | Beide eisen de geladen basis en het scherm zegt waarom het nog niet kan. Is de basis onleesbaar, dan kan het pas na een eigen overstap op de schermcijfers. |
 | R1-F2: Claude leest een pdf in de beurt waarin zij hem ophaalde | De koppeling van kopie naar webadres in `claude.py` | Bij een vervolg bouwt AIMM de koppeling op uit Claudes eigen sessiebestand. Er is geen eigen opslag bij gekomen. |
-| R1-F3: een geopend document heeft geen gemiste delen | `miste` in `raadpleging.py`; een mislukte `Read` werd nergens gemeld | Gelezen en gemiste bladzijden staan los van elkaar, in elke volgorde. Een gemist deel vervalt alleen als het daarna is gelezen. |
+| R1-F3: een geopend document heeft geen gemiste delen | `miste` in `raadpleging.py`; een mislukte `Read` werd nergens gemeld | Gelezen en gemiste bladzijden staan los van elkaar, in elke volgorde. |
+| R2-F1: een gemist bereik is als geheel gelezen of ongelezen | `_ongelezen` in `raadpleging.py`, en zo ook scherm en kopie | Duiding rekent met bladzijden: zij voegt gelezen en gemiste bereiken samen en trekt ze van elkaar af. Alleen de rest heet ongelezen. Wat geen bladzijdebereik is, blijft letterlijk staan. |
 | R1-F3: korte tekst vóór een zoekstap is een aankondiging | De grens van 400 tekens in `claude.py` | De grens is weg; alle tekst blijft. |
 
 ## Bewijs
@@ -58,6 +59,8 @@ De webpagina's en pdf's in de proef zijn echt opgehaald. De antwoorden zijn verz
 | R1-F1, scherm met vervangen levering (groepswinst 2025 2.444 in plaats van 2.264) | Heropend gesprek met vertraagde basis: knop dicht. Daarna ging de vraag met het oorspronkelijke kenmerk en 5 jaar naar Codex. Met onleesbare basis bleef de knop dicht tot *Overstappen*. |
 | R1-F2, vraag 2 leest bladzijde 7 van de pdf uit vraag 1 | De pdf staat bij vraag 2 met *bladzijde 7*, op het scherm (390 px) en in de kopie. |
 | R1-F3, in dezelfde beurt mislukt 900-901 en volgt een andere bron | De waarschuwing blijft in het antwoord. Scherm en kopie noemen *niet gelezen: bladzijde 900-901* naast de geopende bronnen. |
+| R2-F1, pdf van Ahold: 1-30 mislukt, daarna lukt 7 | Scherm (390 px) en kopie: gelezen *bladzijde 7*, niet gelezen *bladzijde 1-6, 8-30*. De waarschuwing van Claude blijft staan. |
+| R2-F1, dezelfde pdf: 1-30 mislukt, daarna lukt 1-20 | Scherm en kopie: gelezen *1-20*, niet gelezen *21-30*. Los in Duiding nagerekend: na 1-20 en 21-30 blijft niets over, en omgekeerde volgorde of overlappende bereiken geven dezelfde uitkomst. |
 | Limiet, op 320 px | Zegt vanaf wanneer het weer kan. Met *Vraag overnemen* ging de vraag naar een nieuw gesprek met Codex, dat antwoordde. |
 | Weigering na de eerste regels | *Mislukt · Dit antwoord is niet volledig*, met de reden. |
 | Drie niet aangenomen vragen achter elkaar | De volgende beurt kende alleen de eerste, geslaagde vraag. |
