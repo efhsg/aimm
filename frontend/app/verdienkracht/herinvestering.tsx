@@ -86,7 +86,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
           afschrijving. De aankoop van hele ondernemingen telt niet mee.</p>
         {reeks.toReversed().map(rij => <section key={rij.jaar} className={styles.kasbron}>
           <h3>{[rij.jaar, ...(rij.kas?.bedragen ? [rij.kas.basis, rij.kas.valuta, `${rij.kas.start} t/m ${rij.kas.datum}`] : [])].join(" · ")}</h3>
-          <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, veld === "investeringen" ? {} : { status: waarde(rij, veld) != null && "geschat",
+          <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, veld === "investeringen" ? {} : { status: waarde(rij, veld) != null && "geschat", geschat: waarde(rij, veld) != null,
             voorbehoud: ["De vervangingsbehoefte is geschat uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.",
               selectie.voorbehoud].filter(Boolean).join(" ") })}>{naam} · {waarde(rij, veld) == null ? "—"
             : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}

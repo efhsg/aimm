@@ -1,4 +1,5 @@
 import type { Jaar, Periodecijfers, Uitkomst } from "./model";
+import { postnamen } from "./namen";
 import { afgerond, bedragNotatie, jarenreeks, lengtetekst, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Staven, rondeStap } from "./grafieken";
@@ -29,12 +30,13 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
       ? [[String(r.jaar), `bedrijfsresultaat ${keuze === "afgeleid" ? "afgeleid volgens AIMM" : keuze}`] as [string, string]] : [];
   }));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.kostprijs, r.brutowinst, r.resultaat]));
+  const { inkomsten: omzetnaam, resultaat: resultaatnaam } = postnamen(analyse);
   const kolommen: Kolom[] = [
-    postkolom("omzet", "Netto-omzet", bedrag),
+    postkolom("omzet", omzetnaam, bedrag),
   ];
   if (reeks.some(r => r.kostprijs != null)) kolommen.push(postkolom("kostprijs", "Kostprijs", bedrag));
   if (reeks.some(r => r.brutowinst != null)) kolommen.push(postkolom("brutowinst", "Brutowinst", bedrag));
-  kolommen.push(postkolom("resultaat", "Bedrijfsresultaat", bedrag));
+  kolommen.push(postkolom("resultaat", resultaatnaam, bedrag));
   return <>
     <div className="card-b">
       <Marge reeks={reeks} cijfers={cijfers} valuta={valuta} zelfdeValuta={zelfdeValuta}/>
@@ -48,7 +50,7 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
         <p key={tekst}><strong>Voorbehoud</strong> bij de omzet en de marge van {jaren}{groei?.voorbehoud && ` en bij de omzetgroei in ${jarenreeks(groei.voorbehoud.jaren)}`}
           {groei?.periode?.voorbehoud && ` en over ${groei.periode.van}–${groei.periode.tot}`} · {tekst}.</p>)}
       <p className="muted">{status.map(([jaren, tekst]) => `${jaren}: ${tekst}`).join(" · ")}{status.length > 0 && ". "}
-        Operationele marge = bedrijfsresultaat / netto-omzet × 100%.<AlleenScherm> In de staaf: marge en bedrijfsresultaat in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</AlleenScherm></p>
+        {analyse.uitleg}.<AlleenScherm> In de staaf: marge en bedrijfsresultaat in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</AlleenScherm></p>
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse}/>
   </>;
@@ -56,12 +58,13 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
 
 function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
   const { eenheid } = analyse;
+  const { inkomsten: inkomstennaam } = postnamen(analyse);
   const toonGrafiek = reeks.some(r => r.ratio != null);
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.rente, r.overig, r.inkomsten, r.kosten]));
   const kolommen: Kolom[] = [
     postkolom("rente", "Netto rentebaten", bedrag),
     postkolom("overig", "Overige baten", bedrag),
-    postkolom("inkomsten", "Totale inkomsten", bedrag),
+    postkolom("inkomsten", inkomstennaam, bedrag),
     postkolom("kosten", "Bedrijfskosten", bedrag),
   ];
   return <>
@@ -70,7 +73,7 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
       {toonGrafiek && <AlleenScherm>
         <p className={styles.legenda}>
           <span><i className={styles.staaf}/>Bedrijfskosten</span>
-          <span><i className={styles.geheel}/>Totale inkomsten = 100</span>
+          <span><i className={styles.geheel}/>{inkomstennaam} = 100</span>
         </p>
         <Staven hoogte={200} geheel={100} staven={reeks.map((r, i) => ({
           jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid), breuk: i > 0 && !!r.breuk,

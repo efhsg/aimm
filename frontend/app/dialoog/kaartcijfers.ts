@@ -11,6 +11,7 @@ import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, rendementteken, voorbehoud } from "../verdienkracht/kasmaat";
 import { MAAT, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
+import { kasPerWinstnaam, kasnamen, maatnaam } from "../verdienkracht/namen";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
@@ -37,9 +38,9 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const { analyse, periode } = bron;
     const k = analyse?.kerncijfers?.perioden[periode];
     return [
-      [`operationele marge ${k?.marge.jaar ?? ""}`, met(k?.marge.waarde && `${punt(k.marge.waarde)}%`, resultaatstatus(analyse, k?.marge.jaar),
+      [`${klein(maatnaam(analyse, "marge"))} ${k?.marge.jaar ?? ""}`, met(k?.marge.waarde && `${punt(k.marge.waarde)}%`, resultaatstatus(analyse, k?.marge.jaar),
         k?.marge.voorbehoud?.jaren.includes(k.marge.jaar) && "met voorbehoud")],
-      [`rendement op aangewend kapitaal ${k?.rendement.jaar ?? ""}`, met(k?.rendement.waarde && `${punt(k.rendement.waarde)}%`,
+      [`${klein(maatnaam(analyse, "rendement"))} ${k?.rendement.jaar ?? ""}`, met(k?.rendement.waarde && `${punt(k.rendement.waarde)}%`,
         resultaatstatus(analyse, k?.rendement.jaar), rendementstatus(bron, k?.rendement.jaar))],
     ];
   },
@@ -86,14 +87,15 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const k = analyse?.kerncijfers?.perioden[periode]?.kas_per_winst;
     const maat = k?.kasmaat;
     const reden = openReden(maat, k?.valuta);
-    return [[`kas na leases en rente / groepswinst ${bereik(k?.jaren)}`, met(k?.verhouding
+    return [[`${klein(kasPerWinstnaam(kasnamen(analyse)))} ${bereik(k?.jaren)}`, met(k?.verhouding
       && begrensd({ grens: k.grens?.soort }, `${circa(maat?.markeringen)}${punt(k.verhouding)}%`), afleiding(maat?.markeringen),
       ontbrekendeBetalingen(maat, k?.jaren?.length ?? 0), conclusie(maat) ? klein(conclusie(maat)!) : reden && `conclusie open: ${reden}`)]];
   },
   kasbrug({ analyse, periode }) {
     const b = analyse?.kasbrug?.perioden[periode];
     const bedrag = (w?: string) => b && `${miljoen(w)} miljoen ${b.valuta}`;
-    return [[`groepswinst ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], ["operationele kasstroom", bedrag(b?.totalen.operationeel)]];
+    const namen = kasnamen(analyse);
+    return [[`${klein(namen.groepswinst ?? "")} ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], [klein(namen.operationeel ?? ""), bedrag(b?.totalen.operationeel)]];
   },
   herinvestering({ analyse, periode }) {
     const h = analyse?.herinvestering;

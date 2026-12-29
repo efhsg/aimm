@@ -90,7 +90,7 @@ export function useVerrijking({ editor, inhoud, basis, periode, cijfers, beurten
       return true;
     }).run();
   }
-  const verwijs = ({ toelichting: _, ...cijfer }: Cijfer): Cijferverwijzing => ({ ...cijfer, basis: basis!.kenmerk, periode });
+  const verwijs = ({ toelichting: _, geschat: __, ...cijfer }: Cijfer): Cijferverwijzing => ({ ...cijfer, basis: basis!.kenmerk, periode });
 
   const keuzes: Record<Soort, () => { titel: string; leeg: string; zoekveld?: string; begin?: string; keuzes: Keuze[] }> = {
     invoegen: () => ({ titel: "Invoegen", leeg: "", keuzes: [

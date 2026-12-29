@@ -200,7 +200,7 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens
             "maat": "Operationele marge", "eenheid": "%",
             "uitleg": "Operationele marge = bedrijfsresultaat / netto-omzet × 100%"}
     analyse = met_rendement(
-        analyse, _kapitaal, bestaande_marge=True, basis="aangewend kapitaal", resultaat="resultaat", teller="Bedrijfsresultaat",
+        analyse, _kapitaal, RENDEMENT[0], bestaande_marge=True, basis="aangewend kapitaal", resultaat="resultaat", teller="Bedrijfsresultaat",
         baten="omzet", inkomsten="Netto-omzet", marge="Operationele marge", marge_eenheid="%",
         toelichting="ROCE = bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%. Aangewend kapitaal = totale activa − kortlopende verplichtingen.",
     )

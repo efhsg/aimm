@@ -11,9 +11,10 @@ import { KAARTEN, type Kaart } from "./kaarten";
 
 /** Eén cijfer zoals zijn kaart het toont: waarde, eenheid en status in de woorden van de kaart. `toelichting` zegt hoe het volgens de
     vastgelegde herkomst tot stand kwam en welk voorbehoud geldt. */
-export type Cijfer = { id: string; kaart: string; begrip: string; jaar: string; tekst: string; toelichting: string[] };
+export type Cijfer = { id: string; kaart: string; begrip: string; jaar: string; tekst: string; toelichting: string[];
+  /** Volgens de uitkomst. Ontbreekt bij een cijfer uit een beurt van vóór dit veld; dan zegt alleen de tekst het. */ geschat?: boolean };
 /** Wat een bericht van een cijfer bewaart: wat ik koos en bij welke vastgelegde cijfers en periode het hoort. */
-export type Cijferverwijzing = Omit<Cijfer, "toelichting"> & { basis: string; periode: number };
+export type Cijferverwijzing = Omit<Cijfer, "toelichting" | "geschat"> & { basis: string; periode: number };
 
 /** De kaarten bij vastgelegde cijfers. De grafiek van de koers vraagt om een eigen periode. */
 export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers: (a: Prijsuitkomst) => ReactNode): [Kaart, ReactNode][] {
@@ -98,7 +99,8 @@ function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
     // Van een gebruikt bedrag telt hoe AIMM het vaststelde; een rechtstreeks gemeld bedrag spreekt voor zich.
     return !blok?.status || blok.status === "gerapporteerd" ? [] : [`${plat(eigen.querySelector("summary")!)[0]} · ${regel}`];
   });
-  return { kaart, begrip, jaar, tekst: /≈/.test(metStatus) && !/geschat/.test(metStatus) ? `${metStatus} · geschat` : metStatus,
+  const geschat = element.dataset.geschat !== undefined;
+  return { kaart, begrip, jaar, geschat, tekst: geschat && !metStatus.includes("geschat") ? `${metStatus} · geschat` : metStatus,
     toelichting: [...new Set([...open ? delen : [], ...rest, ...uitleg, ...voorbehoud ? [`Voorbehoud · ${voorbehoud}`] : []])].filter(Boolean) };
 }
 
@@ -137,6 +139,6 @@ function plat(element: Element): string[] {
 
 /** De waarde zelf, met teken, schaal en eenheid; wat er na de punt volgt, is haar status. */
 export const waardetekst = ({ tekst }: Pick<Cijfer, "tekst">) => tekst.split(" · ")[0]!;
-export const isGeschat = ({ tekst }: Pick<Cijfer, "tekst">) => /≈|geschat/.test(tekst);
+export const isGeschat = ({ geschat, tekst }: Pick<Cijfer, "geschat" | "tekst">) => geschat ?? /≈|geschat/.test(tekst);
 
 export const cijfernaam = ({ begrip, jaar }: Pick<Cijfer, "begrip" | "jaar">) => [begrip, jaar].filter(Boolean).join(" ");

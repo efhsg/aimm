@@ -1,4 +1,5 @@
 import type { Jaar, Uitkomst } from "./model";
+import { postnamen } from "./namen";
 import { bedragNotatie, percentage, perTekst } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst } from "./herkomst";
@@ -23,6 +24,7 @@ export function Klant({ analyse }: Uitkomst) {
   const redenen = perTekst(reeks.flatMap(r => r.kostprijs_per_100?.reden ? [[String(r.jaar), r.kostprijs_per_100.reden] as [string, string]] : []));
   const voorbehouden = perTekst(reeks.flatMap(r => r.kostprijs_per_100?.voorbehoud ? [[String(r.jaar), r.kostprijs_per_100.voorbehoud] as [string, string]] : []));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.kostprijs]));
+  const { inkomsten: omzetnaam } = postnamen(analyse);
   const maat: Kolom = [MAAT, r => <div className={styles.uitkomst}>
     {per100(r) ? <strong>{per100(r)}</strong> : <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.kostprijs_per_100?.reden}</small></>}
     <Herkomst rij={r} pad={["kostprijs_per_100", "waarde"]} naam={`${MAAT} ${r.jaar}`} eenheid={EENHEID}/></div>,
@@ -39,7 +41,7 @@ export function Klant({ analyse }: Uitkomst) {
         <AlleenScherm>
           <p className={styles.legenda}>
             <span><i className={styles.staaf}/>Kostprijs</span>
-            <span><i className={styles.geheel}/>Netto-omzet = 100</span>
+            <span><i className={styles.geheel}/>{omzetnaam} = 100</span>
           </p>
           <Staven hoogte={140} geheel={100} staven={reeks.map((r, i) => ({
             jaar: r.jaar, waarde: r.kostprijs_per_100?.waarde, tekst: per100(r), breuk: i > 0 && !!r.kostprijs_per_100?.breuk }))}/>
@@ -54,6 +56,6 @@ export function Klant({ analyse }: Uitkomst) {
         vooraf welke tekst uit het jaarverslag meegaat, of waarom die ontbreekt.</p></AlleenScherm>
     </div>
     <Bedragen reeks={reeks} analyse={analyse} uitleg="Kostprijs per 100 omzet = kostprijs / netto-omzet × 100"
-      kolommen={[postkolom("omzet", "Netto-omzet", bedrag), postkolom("kostprijs", "Kostprijs", bedrag), maat]}/>
+      kolommen={[postkolom("omzet", omzetnaam, bedrag), postkolom("kostprijs", "Kostprijs", bedrag), maat]}/>
   </div>;
 }

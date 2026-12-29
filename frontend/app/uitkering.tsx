@@ -278,12 +278,12 @@ export function Jaarrijen({ j, compleet }: { j: Jaar; compleet?: boolean }) {
       bij={s === "dividend" ? "aan aandeelhouders van de moedermaatschappij" : "vóór verrekening van uitgifte"}/>)}
     <Rij status="berekend" naam={uitgekeerd} uit={SOORTEN.map(s => ["uitkering", deelnaam(s, j.jaar)])} bij="dividend + inkoop" bedrag={bedrag(j.som)} reden={j.som.waarde == null ? "Geen bruikbare som: zie dividend en inkoop." : undefined}/>
     {compleet && <>
-      <Rij status="berekend" naam={kas} uit={[["kas", "Kas na leases en rente", j.jaar]]} bij={markering(j.kas.kasmaat?.markeringen)} bedrag={bedrag(j.kas, j.kas.valuta)} reden={j.kas.reden}
+      <Rij status="berekend" naam={kas} uit={[["kas", "Kas na leases en rente", j.jaar]]} bij={markering(j.kas.kasmaat?.markeringen)} geschat={geschat(j.kas.kasmaat?.markeringen)} bedrag={bedrag(j.kas, j.kas.valuta)} reden={j.kas.reden}
         stappen={[...voorbehoud(j.kas.kasmaat, j.kas.valuta), j.kas.grens_reden]}/>
       <Rij status="berekend" naam={`Kas min uitkering ${j.jaar}`} uit={[["uitkering", kas], ["uitkering", uitgekeerd]]} bedrag={bedrag(j.verschil)} reden={j.verschil.waarde == null ? "Open: zie de bedragen hierboven." : undefined}
         stappen={[j.kas.grens && j.som.grens === "hoogstens" && j.verschil.waarde != null && "Bovengrens van de kas min alleen het deel van de uitkering dat vaststaat."]}/>
     </>}
-    <Rij status="berekend" naam={`Uitgekeerd deel van de kas ${j.jaar}`} uit={[["uitkering", uitgekeerd], ["uitkering", kas]]} reden={j.van_de_kas.reden}
+    <Rij status="berekend" naam={`Uitgekeerd deel van de kas ${j.jaar}`} uit={[["uitkering", uitgekeerd], ["uitkering", kas]]} reden={j.van_de_kas.reden} geschat={geschat(j.kas.kasmaat?.markeringen)}
       bedrag={j.van_de_kas.waarde && met(j.van_de_kas.grens, `${circa(j.kas.kasmaat?.markeringen)}${punt(j.van_de_kas.waarde, 2)}%`)}/>
   </>;
 }
@@ -309,7 +309,7 @@ export function Uitkeringsrijen({ u }: { u: Uitkering }) {
   const tekst = (d: Uitkomst) => d.waarde == null ? "open" : met(d.grens, `${punt(d.waarde, 2)}%`);
   return <>
     <Jaarrijen j={u.jaren.at(-1)!}/>
-    <Rij status="berekend" uit={[["uitkering", `Uitgekeerd ${u.jaren.at(-1)!.jaar}`], BEURSWAARDE]} naam="Uitkeringsrendement" reden={r.waarde == null ? r.reden : undefined} bij={r.terugval && `berekend op ${dag(r.datum!)}`}
+    <Rij status="berekend" uit={[["uitkering", `Uitgekeerd ${u.jaren.at(-1)!.jaar}`], BEURSWAARDE]} naam="Uitkeringsrendement" geschat={!!r.geschat} reden={r.waarde == null ? r.reden : undefined} bij={r.terugval && `berekend op ${dag(r.datum!)}`}
       bedrag={r.waarde && met(r.grens, `${r.geschat ? "≈ " : ""}${punt(r.waarde, 2)}%`)} stappen={[...r.dividend && r.inkoop ? [`dividend ${tekst(r.dividend)}`, `inkoop ${tekst(r.inkoop)}`] : [],
         r.waarde && r.geschat && `≈: ${r.geschat}`]}>
       {r.waarde && <p>Uitgekeerd{r.wisselkoers && " ÷ wisselkoers"} ÷ beurswaarde × 100%, met onafgeronde bedragen.</p>}

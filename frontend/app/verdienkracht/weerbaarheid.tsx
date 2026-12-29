@@ -417,8 +417,8 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
   const bedrag = (v: string) => `${miljoenbedrag(v)} ${j.valuta ?? ""}`.trim();
   const { resultaat, rente, kas, dekking, kasdekking } = j;
   const balans = <>Volgens {j.verslag}{j.vergelijkend && `, als vergelijkend cijfer per ${dag(j.eind!)}. Een ander verslag kan voor deze datum een ander bedrag melden`}.</>;
-  const Regel = ({ veld, tekst, reden, status, uit, children }: { veld: keyof typeof NAAM; tekst?: string; reden?: string; status?: string; uit?: (keyof typeof NAAM)[]; children?: ReactNode }) =>
-    <li {...cijfer(NAAM[veld], j.jaar, { status: tekst ? status : "open", uit: uit?.map(v => ["weerbaarheid", NAAM[v], j.jaar] as const) })}>
+  const Regel = ({ veld, tekst, reden, status, geschat, uit, children }: { veld: keyof typeof NAAM; tekst?: string; reden?: string; status?: string; geschat?: boolean; uit?: (keyof typeof NAAM)[]; children?: ReactNode }) =>
+    <li {...cijfer(NAAM[veld], j.jaar, { status: tekst ? status : "open", geschat, uit: uit?.map(v => ["weerbaarheid", NAAM[v], j.jaar] as const) })}>
       <span data-naam="">{NAAM[veld]} · </span>{tekst ?? `open${reden ? ` · ${reden}` : ""}`}{children}</li>;
   const verplichting = (veld: "kort" | "totaal") => {
     const v = j[veld];
@@ -442,10 +442,10 @@ function Boekjaar({ j }: { j: Weerbaarjaar }) {
         status={resultaat.status === "afgeleid" ? "afgeleid volgens AIMM" : "gerapporteerd"}>
         <Herkomst rij={{ jaar: j.jaar } as Jaar} bron={resultaat.herkomst} naam={`bedrijfsresultaat ${j.jaar}`} uitkomst={resultaat.waarde}/></Regel>
       <Regel veld="rente" tekst={rente.waarde && `${rentegrens(rente)}${bedrag(rente.waarde)}${rente.soort === "betaald" ? " · betaalde rente" : rente.soort === "financieringslasten" ? " · totale financieringslasten" : ""}`}
-        reden={rente.reden} status={rente.onbewezen ? "grens" : rente.soort === "bruto" ? poststatus(rente.posten) : rente.soort === "betaald" ? "benadering" : "grens"}>
+        reden={rente.reden} status={rente.onbewezen ? "grens" : rente.soort === "bruto" ? poststatus(rente.posten) : rente.soort === "betaald" ? "benadering" : "grens"} geschat={!rente.onbewezen && rente.soort === "betaald"}>
         {rente.posten && <Bron naam={`rente ${j.jaar}`}><p>Volgens {rente.verslag}.</p>{rente.uitleg && <p>{rente.uitleg}</p>}<Posten posten={rente.posten}/>
           <Posten kop="Kan rente zijn, telt niet mee" posten={rente.onbewezen}/></Bron>}</Regel>
-      <Regel veld="dekking" tekst={dekkingtekst(dekking, j.per_onderdeel)} reden={dekking.reden} status="berekend" uit={["resultaat", "rente"]}/>
+      <Regel veld="dekking" tekst={dekkingtekst(dekking, j.per_onderdeel)} reden={dekking.reden} status="berekend" geschat={dekking.grens === "ongeveer"} uit={["resultaat", "rente"]}/>
       <Regel veld="kas" tekst={kas.waarde && bedrag(kas.waarde)} reden={kas.reden} status={poststatus(kas.posten)}>
         {!!(kas.posten?.length || kas.niet_geteld?.length) && <Bron naam={`kas ${j.jaar}`}>
           <p>{balans}</p><Posten posten={kas.posten}/>

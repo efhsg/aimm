@@ -45,7 +45,7 @@ def analyseer(reeks):
             "duiding": ("Een lagere kostenratio betekent minder bedrijfskosten per 100 aan inkomsten. "
                         "Wat resteert is nog geen winst.")}
     return met_rendement(
-        analyse, vermogen, basis="eigen vermogen", resultaat="voor_belasting", teller="Resultaat vóór belasting",
+        analyse, vermogen, RENDEMENT[0], basis="eigen vermogen", resultaat="voor_belasting", teller="Resultaat vóór belasting",
         baten="inkomsten", inkomsten="Totale inkomsten", marge="Resultaat vóór belasting per 100 inkomsten",
         marge_eenheid="", toelichting="Weinig eigen vermogen kan het rendement én het risico verhogen.",
     )

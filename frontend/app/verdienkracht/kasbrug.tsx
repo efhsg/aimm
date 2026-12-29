@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import type { Brugregel, Jaar, Kasbrug as Brug, Uitkomst } from "./model";
 import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst } from "./notatie";
 import { Herkomst, postnaam } from "./herkomst";
+import { kasnamen } from "./namen";
 import { Sluiting, bedragsom } from "./optelsom";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
@@ -33,12 +34,13 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
   const brug = analyse.kasbrug?.perioden[periode];
   if (!brug) return null;
   const metPosten = brug.regels ? brug as Metbrug : undefined;
+  const namen = kasnamen(analyse);
   const redenen = perTekst(Object.entries(brug.redenen));
   return <div className="card" id="kasbrug">
     <div className="card-h"><h2>{metPosten ? "Waardoor verschilt de kas van de winst?" : "Van winst naar operationele kasstroom"}</h2><Bespreek kaart="kasbrug"/></div>
     <div className="card-b">
       <div className="muted">{jarenreeks(brug.jaren)} · miljoenen {brug.valuta}</div>
-      <Antwoord brug={brug}/>
+      <Antwoord brug={brug} namen={namen}/>
       {metPosten && (alsTekst ? <Tekst brug={metPosten}/> : <>
         <Posten brug={metPosten}/>
         <Jaren brug={metPosten}/>
@@ -51,7 +53,7 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
       </> : <p className={styles.letop}><strong>Niet uitgesplitst.</strong>{" "}
         {redenen.length === 1 ? redenen[0]![1] : redenen.map(([jaren, reden]) => <Fragment key={reden}><br/>{jaren} · {reden}</Fragment>)}</p>}
     </div>
-    {metPosten && <Bedragen brug={metPosten} reeks={analyse.jaren}/>}
+    {metPosten && <Bedragen brug={metPosten} reeks={analyse.jaren} namen={namen}/>}
   </div>;
 }
 
@@ -73,14 +75,14 @@ function sommen({ valuta, totalen: t }: Brug, metPosten?: Metbrug) {
 const VOOR = "vóór investeringen, leases en rente, voor zover die niet in de operationele kasstroom zitten";
 
 /** Winst, verschil en kas onder elkaar op één schaal vanaf nul. */
-function Antwoord({ brug }: { brug: Brug }) {
+function Antwoord({ brug, namen }: { brug: Brug; namen: Record<string, string> }) {
   const alsTekst = useTekstvorm();
   const [winst, kas, verschil] = [brug.totalen.groepswinst, brug.totalen.operationeel, brug.totalen.verschil].map(Number) as [number, number, number];
   const naam = verschil < 0 ? "Minder operationele kas dan winst" : verschil > 0 ? "Meer operationele kas dan winst" : "Evenveel operationele kas als winst";
   if (alsTekst) return <ul>
-    <li>Groepswinst: {miljoen(winst)}</li>
+    <li>{namen.groepswinst}: {miljoen(winst)}</li>
     <li>{naam}: {effect(verschil)} ({VOOR})</li>
-    <li>Operationele kasstroom: {miljoen(kas)}</li>
+    <li>{namen.operationeel}: {miljoen(kas)}</li>
   </ul>;
   const laag = Math.min(0, winst, kas);
   const bereik = Math.max(0, winst, kas) - laag || 1;
@@ -92,12 +94,12 @@ function Antwoord({ brug }: { brug: Brug }) {
       <Lijnen boven={boven == null ? undefined : x(boven)} onder={onder == null ? undefined : x(onder)}/>
     </span>;
   return <ol className={`${styles.waterval} ${styles.vergelijk}`}>
-    <li><span className={styles.wnaam}>Groepswinst</span><span className={styles.wbedrag}>{miljoen(winst)}</span>
+    <li><span className={styles.wnaam}>{namen.groepswinst}</span><span className={styles.wbedrag}>{miljoen(winst)}</span>
       <Spoor van={0} tot={winst} soort={styles.winst} onder={winst}/></li>
     <li className={styles.antwoord}><span className={styles.wnaam}><span>{naam}<small>{VOOR}</small></span></span>
       <span className={styles.wbedrag}>{effect(verschil)}</span>
       <Spoor van={winst} tot={kas} soort={!brug.regels ? styles.open : verschil < 0 ? styles.netmin : styles.netplus} boven={winst} onder={kas}/></li>
-    <li><span className={styles.wnaam}>Operationele kasstroom</span><span className={styles.wbedrag}>{miljoen(kas)}</span>
+    <li><span className={styles.wnaam}>{namen.operationeel}</span><span className={styles.wbedrag}>{miljoen(kas)}</span>
       <Spoor van={0} tot={kas} soort={styles.kas} boven={kas}/></li>
   </ol>;
 }
@@ -252,7 +254,7 @@ function Tekst({ brug }: { brug: Metbrug }) {
 }
 
 /** Alle posten in de volgorde van het verslag, tussen de winst en de kas. */
-function Bedragen({ brug, reeks }: { brug: Metbrug; reeks: Jaar[] }) {
+function Bedragen({ brug, reeks, namen }: { brug: Metbrug; reeks: Jaar[]; namen: Record<string, string> }) {
   const { jaren, posten, totalen, valuta } = brug;
   const rijen = jaren.map(j => reeks.find(r => r.jaar === j)!);
   const bedrag = bedragNotatie([...posten.flatMap(p => [p.totaal, ...Object.values(p.bedragen)]), ...Object.values(totalen),
@@ -260,7 +262,7 @@ function Bedragen({ brug, reeks }: { brug: Metbrug; reeks: Jaar[] }) {
   const toon = (w: string) => bedrag(w).replace(/^-/, "−");
   const metPlus = (w?: string) => w == null ? "—" : metTeken(Number(w), bedrag(w));
   const soorten = new Set(posten.map(p => p.soort));
-  const vast = (veld: "groepswinst" | "operationeel", naam: string) => <tr className={styles.vet}>
+  const vast = (veld: "groepswinst" | "operationeel", naam = namen[veld]!) => <tr className={styles.vet}>
     <th scope="row">{naam}</th>
     {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naam, r.jaar)}>{toon(r.kas!.bedragen![veld]!)}
       <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`} eenheid={`miljoenen ${valuta}`}/></td>)}
@@ -273,7 +275,7 @@ function Bedragen({ brug, reeks }: { brug: Metbrug; reeks: Jaar[] }) {
       <thead><tr><th scope="col">Post</th>{jaren.map(j => <th className="num" scope="col" key={j}>{j}</th>)}
         <th className="num" scope="col">{jarenreeks(jaren)}</th></tr></thead>
       <tbody>
-        {vast("groepswinst", "Groepswinst")}
+        {vast("groepswinst")}
         {posten.map(p => <tr key={p.soort + p.begrip}>
           <th scope="row">{naamtekst(p)} <Merk soort={p.soort}/></th>
           {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naamtekst(p), r.jaar)}>{metPlus(p.bedragen[r.jaar])}
@@ -281,7 +283,7 @@ function Bedragen({ brug, reeks }: { brug: Metbrug; reeks: Jaar[] }) {
               naam={`${naamtekst(p)} ${r.jaar}`} eenheid={`miljoenen ${valuta}`}/>}</td>)}
           <td className={`num ${styles.som}`}>{metPlus(p.totaal)}</td>
         </tr>)}
-        {vast("operationeel", "Operationele kasstroom")}
+        {vast("operationeel")}
       </tbody>
     </table></div>
   </details>;

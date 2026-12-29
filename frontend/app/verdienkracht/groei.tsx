@@ -122,7 +122,7 @@ function Periode({ groei: alles, van, tot, reeksen }: { groei: Periodegroei; van
     <p className="muted">Groei van {van} naar {tot}, door AIMM berekend uit de jaarbedragen{omzet != null && " · de streeplijn is de groei van de omzet"}</p>
     <ul className={styles.groeirijen}>{rijen.map(({ veld, naam, groei, ...r }) => {
       const w = groei.groei == null ? undefined : Number(groei.groei);
-      return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]], tekst: groeiregel(groei, r.bedragen, r.status, "open"),
+      return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]], tekst: groeiregel(groei, r.bedragen, r.status, "open"), geschat: groei.geschat,
         voorbehoud: [groei.geschat && "De afronding in het verslag kan deze uitkomst merkbaar veranderen.", ...r.basis].filter(Boolean).join(" ") })}>
         <div><strong>{naam}</strong><small className="muted">{r.bedragen}</small><small className="muted">{r.status}</small></div>
         <div className={styles.groeispoor}><div>

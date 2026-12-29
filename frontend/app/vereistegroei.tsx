@@ -109,7 +109,7 @@ export function VereisteGroeikaart({ a, v }: { a: Prijsanalyse; v: VereisteGroei
         </div>
         <EigenGroei eigen={v.eigen}/>
       </div>
-      <p {...cijfer(`Deel van de koers zonder groei bij een eis van ${z.eis}%`, z.jaar, { tekst: z.waarde ? `≈ ${procent(z.waarde, 0)} · berekend` : "open", uit: [["prijsmaatstaven", "Koers / winst"]] })}>
+      <p {...cijfer(`Deel van de koers zonder groei bij een eis van ${z.eis}%`, z.jaar, { tekst: z.waarde ? `≈ ${procent(z.waarde, 0)} · berekend` : "open", geschat: !!z.waarde, uit: [["prijsmaatstaven", "Koers / winst"]] })}>
         <strong>Rekenvoorbeeld bij {z.eis}%.</strong> {z.waarde ? <>Zonder groei verklaart de winst over {z.jaar} ≈ {procent(z.waarde, 0)} van de koers.</>
           : <>Het deel van de koers zonder groei blijft open. {z.reden}</>}
         {z.waarde && a.winst.voortgezet && " Dit is de winst uit voortgezette activiteiten."}</p>
@@ -133,7 +133,7 @@ function Tabel({ v, lijst }: { v: VereisteGroei; lijst: Rij[] }) {
       <th scope="row">{r.naam}{r.regels.map(t => <small key={t} className="muted">{t}</small>)}
         {overal && <small><strong>Bij elk percentage:</strong> {klein(TOETS[overal])}</small>}</th>
       {r.regel.cellen ? r.regel.cellen.map(c => <td key={c.eis} {...cijfer(`Vereiste groei per jaar bij een eis van ${c.eis}%, ${r.naam.replace(/ \d.*$/, "")}`, bereik(r.jaren), {
-        tekst: [celtekst(r, c.waarde), "berekend", c.toets && klein(TOETS[c.toets])].filter(Boolean).join(" · "), uit: r.uit, voorbehoud: r.regels.join("; ") })}>
+        tekst: [celtekst(r, c.waarde), "berekend", c.toets && klein(TOETS[c.toets])].filter(Boolean).join(" · "), uit: r.uit, geschat: geschat(r.maat?.markeringen), voorbehoud: r.regels.join("; ") })}>
         <strong>{celtekst(r, c.waarde)}</strong>{c.toets && !overal && <small>{TOETS[c.toets]}</small>}</td>)
         : <td colSpan={v.eisen.length}><strong>Open</strong><small>{r.regel.reden}</small></td>}
     </tr>;
@@ -149,7 +149,7 @@ function EigenGroei({ eigen: e }: { eigen: VereisteGroei["eigen"] }) {
       const g = e[veld]!;
       const status = groeistatus(g, van, tot);
       return <li key={veld} {...cijfer(`Eigen groei per jaar van de ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]],
-        tekst: [groeitekst(g) ?? "open", g.per_jaar != null && "berekend"].filter(Boolean).join(" · "), voorbehoud: status.join("; ") })}>
+        tekst: [groeitekst(g) ?? "open", g.per_jaar != null && "berekend"].filter(Boolean).join(" · "), geschat: g.geschat, voorbehoud: status.join("; ") })}>
         <span>{naam}</span> <strong>{groeitekst(g) ?? "open"}</strong>{status.map(t => <small key={t} className="muted">{t}</small>)}</li>;
     })}</ul>}
     {!!e.buiten?.length && <p className="muted">{opsomming.format(e.buiten.map(String))} ontbreekt in de jaarcijfers.</p>}

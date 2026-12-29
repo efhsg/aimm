@@ -77,3 +77,80 @@ Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde bro
    dezelfde jaren als op de startversie.
 6. Kopieer het cijferpakket van **Verdienkracht** van Ahold Delhaize. Het is gelijk aan dat van de
    startversie, op de naam van de staaf uit stap 2 na.
+
+## Reparatie
+
+### Oorzaak van wat het scherm zelf schreef
+
+- De kaarten hielden eigen teksten aan voor gegevens die de uitkomst ook levert.
+- Bij een bank zat de oorzaak in Analyse. `RENDEMENT` in [banken.py](../../../backend/aimm/analyse/banken.py)
+  noemt de maat "Rendement op eigen vermogen vóór belasting", maar `met_rendement` stelde voor de kaart zelf
+  "Rendement op eigen vermogen" samen. Rapportage plakte "vóór belasting" er op twee plekken weer aan.
+- De dialoog las de status "geschat" uit het teken `≈` in de schermtekst, omdat het cijferkenmerk die status niet droeg.
+
+### Wat is hersteld
+
+| Plek | Bron nu |
+|---|---|
+| Naam van het rendement in Analyse | elk rekenmodel geeft `RENDEMENT[0]` mee aan `met_rendement`; geen nieuw veld. `ANALYSEVERSIE` gaat van 42 naar 43, zodat opgeslagen uitkomsten uit de bewaarde jaarcijfers opnieuw worden berekend |
+| Tegels, titel van de rendementskaart, vergelijking en gespreksvragen | `maat` en `kapitaal.maten`; eenheden uit dezelfde maten |
+| Formule onder de marge en bij het rendement | `uitleg` en de formule in de herkomst |
+| Omzet, bedrijfsresultaat en totale inkomsten | `kapitaal.inkomsten` en `kapitaal.teller` |
+| Groepswinst, operationele kasstroom, kas na leases en rente, saldo van rente en dividend | `winstkwaliteit.regels`, ook in de kasbrug, de tegels, de vergelijking en de dialoog |
+| Voorbehoud bij een oudere uitkomst | `kapitaal.voorbehoud` van die uitkomst zelf |
+| Schattingsstatus in de dialoog | een kenmerk `geschat` per cijfer, gezet uit de markering, grens of status van de uitkomst |
+
+De gedeelde namen staan in [namen.ts](../../../frontend/app/verdienkracht/namen.ts). Alleen verwijzingen
+die vóór deze wijziging bij een beurt zijn bewaard, missen het kenmerk `geschat`. Daarvoor blijft de tekst gelden.
+
+### Bericht van de monitor
+
+De monitor beproefde een kopie van 02:53 en vond twee fouten.
+
+1. **Bank zonder "vóór belasting".** Klopte voor die kopie. De naam komt nu uit `RENDEMENT`. Een uitkomst van
+   versie 42 bevat nog de korte naam. Een proef die zo'n uitkomst rechtstreeks aan het scherm geeft, zonder
+   herberekening, toont die dus ook. In de app rekent `werk_bij` haar eerst opnieuw door.
+2. **Verloren schattingsstatus.** Klopte voor die kopie. Het aantal aandelen, de groei daaruit, rente en
+   rentedekking kregen het kenmerk. De eigen telling vond daarna nog één soort: winst per aandeel die op een
+   geschat aantal rust (Ahold Delhaize 2,50 EUR, Shell 3,00 USD). Ook die is hersteld.
+
+### Bewijs
+
+- **Zelfde proef als de monitor.** Zes aandelen (AD, ASML, BAC, NFLX, SHELL, TTE) over 5 en 10 jaar door
+  `gesprekspakket` van beide versies, met voor BAC de nieuwe naam in de uitkomst. Alle 7.030 cijfers zijn per
+  veld gelijk, met 234 keer geschat in beide. In de pakketten wijkt alleen de naam van de staaf af.
+- **Alle twaalf aandelen en vijftien bewaarde gespreksbases**, over 5 en 10 jaar. Bij alle 24.686 cijfers is het
+  kenmerk `geschat` gelijk aan wat de startversie uit de tekst afleidde. De schermtekst verschilt alleen zoals hieronder.
+- **Rekenvergelijking** met `scripts/vergelijk.sh 89d49b2` op 20 ondernemingen uit de broncache, waaronder banken
+  en verzekeraars. Geen bedrag en geen jaarcijfer wijzigt. Alleen het versienummer verschilt, en bij de vijf banken de naam.
+- **Controles.** 485 backendtests, de typecontrole, de architectuurcontrole en de opslagcontrole (37 leveringen) slagen.
+  Er is geen test toegevoegd.
+- **Browser**, eigen testomgeving met Ahold Delhaize, Bank of America en Shell. Op 375 pixels wordt geen van de drie
+  pagina's breder dan het scherm. De staaf van Ahold Delhaize toont −103 en breekt af als "Saldo van rente en / dividend".
+  De kaart van Bank of America heet "Rendement op eigen vermogen vóór belasting". Bank of America naast Ahold Delhaize geeft
+  de melding over andere maatstaven. Ahold Delhaize naast Shell toont de namen uit de uitkomst.
+- **Niet beproefd.** Twee banken naast elkaar en een verzekeraar op het scherm. De twaalf aandelen bevatten één bank en
+  geen verzekeraar.
+
+### Zichtbare wijzigingen
+
+- De staaf in de kaswaterval heet "Saldo van rente en dividend", ook in het cijferpakket.
+- Bij een bank staat "vóór belasting" nu ook bij de losse grafiek, in de tabelkop, bij de herkomst en in de uitleg
+  van een trendbreuk. In het cijferpakket van een bank wijzigt daardoor één tussenkop.
+- Een ouder gesprek over Shell toont het bewaarde voorbehoud met zijn jaren (2021–2025) in plaats van
+  "voor welke jaren is niet bekend".
+- De melding na verversen noemt "Netto-omzet in miljoenen" in plaats van "Omzet in miljoenen".
+
+### Blijft open voor deel 2
+
+De opgeslagen uitkomst levert dit niet, of niet als vaste definitie:
+
+- **Herinvestering.** Anders dan de tabel hierboven zegt, bevat `status` alleen "afgeleid uit tabel". De woorden
+  "gerapporteerd" en "geschat uit afschrijvingen" staan niet in de uitkomst. De lijst in `verschilgrafiek.tsx` blijft daarom staan.
+- **Maatstaven per rekenmodel in de vergelijking.** `toetscijfers` staat niet in de opgeslagen uitkomst van
+  Verdienkracht en ook niet in het antwoord aan dit scherm. De namen komen nu uit de uitkomst, de keuze per model niet.
+- **Formules van kostprijs per 100 omzet en van het verschil bij herinvestering.** De uitkomst geeft ze alleen bij
+  een berekend jaar. Bij Shell, TotalEnergies en Disney ontbreekt die van de kostprijs. Lezen zou de uitleg daar laten
+  verdwijnen. Deze vaste uitleg hangt niet af van cijfers of rekenmodel en is ongewijzigd.
+- **Namen zonder tegenhanger in de uitkomst:** groei, aandeelhouders, weerbaarheid, winstbrug, prijsmaatstaven,
+  kostprijs, brutowinst, netto rentebaten en overige baten. Ook de korte grafieklabels Rendement, Marge en Omloop blijven.
