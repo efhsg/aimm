@@ -27,6 +27,7 @@ import os
 import socket
 import sys
 import time
+from multiprocessing.connection import wait
 
 from aimm import analyse, normalisatie
 from aimm.opslag import Broncache, kenmerk
@@ -126,6 +127,47 @@ def controleer(cache, item):
     return None, time.monotonic() - begin, {**reeks, "jaren": bool(reeks["jaren"]), "dekking": _dekking(reeks)}
 
 
+class Verwerking:
+    """Verwerk elke levering in een eigen proces, met hooguit `DELEN` tegelijk. Breekt de computer een proces af, bijvoorbeeld bij
+    te weinig geheugen, dan volgt één nieuwe poging nadat de andere leveringen zijn gestart; daarna is de levering rood."""
+
+    def __init__(self, cache, items):
+        self._cache, self._items, self._wachtrij = cache, items, list(items)
+        self._lopend, self._klaar, self._afgebroken = {}, {}, set()
+        # Fork: het script komt via stdin en is in een nieuw proces niet opnieuw te laden.
+        self._fork = multiprocessing.get_context("fork")
+
+    def uitkomst(self, sleutel):
+        while sleutel not in self._klaar:
+            while self._wachtrij and len(self._lopend) < min(DELEN, os.cpu_count() or 1):
+                self._start(self._wachtrij.pop(0))
+            for lezer in wait(self._lopend):
+                self._rond_af(lezer)
+        return self._klaar[sleutel]
+
+    def _start(self, sleutel):
+        lezer, schrijver = self._fork.Pipe(duplex=False)
+        proces = self._fork.Process(target=lambda: schrijver.send(controleer(self._cache, self._items[sleutel])), daemon=True)
+        proces.start()
+        schrijver.close()  # alleen het proces houdt haar nog open: valt het weg, dan eindigt de lezer
+        self._lopend[lezer] = sleutel, proces
+
+    def _rond_af(self, lezer):
+        sleutel, proces = self._lopend.pop(lezer)
+        try:
+            self._klaar[sleutel] = lezer.recv()
+        except (EOFError, OSError):
+            proces.join()
+            if sleutel in self._afgebroken:
+                self._klaar[sleutel] = f"verwerken: het proces is twee keer afgebroken (code {proces.exitcode})", 0, None
+            else:
+                print(f"  {self._items[sleutel]['code']}: het proces is afgebroken (code {proces.exitcode}); nieuwe poging volgt", flush=True)
+                self._afgebroken.add(sleutel)
+                self._wachtrij.append(sleutel)
+        lezer.close()
+        proces.join()
+
+
 def _naam(cache, item):
     """De naam van de onderneming volgens de levering, zodat de uitvoer zonder codes leesbaar is."""
     try:
@@ -186,38 +228,36 @@ def main(cache, lijst, verwacht):
     items = {kenmerk(i): i for i in leveringen + [v.item for vermeldingen in kandidaten.values() for v in vermeldingen]}
     volgorde = sorted(items, key=lambda k: -len(items[k]["bestanden"]))
     fouten, getoond = 0, []
-    # Fork: het script komt via stdin en is in een nieuw proces niet opnieuw te laden.
-    with multiprocessing.get_context("fork").Pool(min(DELEN, os.cpu_count() or 1), maxtasksperchild=1) as delen:
-        taken = {k: delen.apply_async(controleer, (cache, items[k])) for k in volgorde}
-        for item in leveringen:
-            fout, duur, reeks = taken[kenmerk(item)].get()
+    verwerking = Verwerking(cache, {k: items[k] for k in volgorde})
+    for item in leveringen:
+        fout, duur, reeks = verwerking.uitkomst(kenmerk(item))
+        fouten += fout is not None
+        _toon(item, f"{lijst} #{item['id']}", fout, duur)
+        if reeks:
+            getoond.append((item["code"], reeks))
+            _toon_dekking(reeks)
+    uit_register = 0
+    print(f"Register: {len(geregistreerd)} ondernemingen; daarnaast getoetst:", flush=True)
+    for vermeldingen in kandidaten.values():
+        uitkomsten = {i: verwerking.uitkomst(kenmerk(v.item)) for i, v in enumerate(vermeldingen)}
+        if mislukt := [i for i, (fout, _, _) in uitkomsten.items() if fout]:
+            getoetst = mislukt  # zonder elke uitkomst staat de keuze niet vast
+        else:
+            keuze = normalisatie.gegevensbasis({i: reeks for i, (_, _, reeks) in uitkomsten.items()})
+            getoetst = [] if kenmerk(vermeldingen[keuze].item) in vast else [keuze]
+        for i in getoetst:
+            fout, duur, reeks = uitkomsten[i]
+            item = vermeldingen[i].item
             fouten += fout is not None
-            _toon(item, f"{lijst} #{item['id']}", fout, duur)
+            uit_register += 1
+            _toon(item, vermeldingen[i].kenmerk, fout, duur, _naam(broncache, item))
             if reeks:
                 getoond.append((item["code"], reeks))
                 _toon_dekking(reeks)
-        uit_register = 0
-        print(f"Register: {len(geregistreerd)} ondernemingen; daarnaast getoetst:", flush=True)
-        for vermeldingen in kandidaten.values():
-            uitkomsten = {i: taken[kenmerk(v.item)].get() for i, v in enumerate(vermeldingen)}
-            if mislukt := [i for i, (fout, _, _) in uitkomsten.items() if fout]:
-                getoetst = mislukt  # zonder elke uitkomst staat de keuze niet vast
-            else:
-                keuze = normalisatie.gegevensbasis({i: reeks for i, (_, _, reeks) in uitkomsten.items()})
-                getoetst = [] if kenmerk(vermeldingen[keuze].item) in vast else [keuze]
-            for i in getoetst:
-                fout, duur, reeks = uitkomsten[i]
-                item = vermeldingen[i].item
-                fouten += fout is not None
-                uit_register += 1
-                _toon(item, vermeldingen[i].kenmerk, fout, duur, _naam(broncache, item))
-                if reeks:
-                    getoond.append((item["code"], reeks))
-                    _toon_dekking(reeks)
-        if not uit_register:
-            print("  geen")
-        for reden in strijdig:
-            print(f"  fout  tegenstrijdige koppeling, geen levering gekozen: {reden}", flush=True)
+    if not uit_register:
+        print("  geen")
+    for reden in strijdig:
+        print(f"  fout  tegenstrijdige koppeling, geen levering gekozen: {reden}", flush=True)
     _toon_totaal(getoond)
     totaal = len(leveringen) + uit_register
     print(f"\nResultaat: {'rood' if fouten or strijdig else 'groen'}, {totaal - fouten} van {totaal} leveringen "

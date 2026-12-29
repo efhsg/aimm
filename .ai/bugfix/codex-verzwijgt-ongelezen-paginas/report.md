@@ -80,3 +80,58 @@ Codex ze gaf, met de lezer van Codex.
 
 Al bewaarde antwoorden blijven zoals ze zijn. Een nieuwe automatische test is niet nodig volgens
 [CLAUDE.md](../../../CLAUDE.md#automatische-tests).
+
+## Reparatie
+
+**Oorzaak.** `_neem_op` in [codex.py](../../../backend/aimm/duiding/codex.py) sloeg een opening zonder adres over en keek niet naar het
+adres in de opdracht.
+
+**Herstel.** De lezer van Codex bekijkt nu alle openingen van een stap samen, dus alle resultaten met `view` in hun kenmerk:
+
+- Heeft geen enkele opening een adres, dan is het adres uit de opdracht gemist (`miste`).
+- Lukte elke opening, dan is het adres uit de opdracht gelezen. `bereikte` in [raadpleging.py](../../../backend/aimm/duiding/raadpleging.py)
+  onthoudt dat, ook als de pagina zelf een ander adres noemt. Dat komt voor: Codex vroeg bij EUR-Lex `CELEX:32017R0585` op en kreeg
+  `CELEX%3A32017R0585` terug. Zonder deze regel bleef zo'n pagina na een eerdere mislukking als niet gelezen staan.
+- Lukte een deel, dan blijft onvermeld wat mislukte.
+
+Opslag, scherm, kopie en de lezer van Claude zijn niet gewijzigd. De README noemt de grens. Er is geen test toegevoegd.
+
+**Bewijs.**
+
+- De vijf stappen uit dit rapport en de volgordes van acceptatie 4 en 5 gaven met de lezer van Codex de verwachte uitkomst.
+- Alle webstappen uit 74 bewaarde Codex-sessies (38 van AIMM, 36 van de ontwikkelomgeving) zijn per sessie door de oude en de nieuwe lezer
+  gehaald. Zoekopdrachten, geopende pagina's, titels en herkomst zijn gelijk; het tijdstip is niet vergeleken. De oude lezer noemde
+  0 ongelezen pagina's, de nieuwe 7 en 25. Geen daarvan is in dezelfde sessie ook geopend.
+- Schermproef op 320 pixels breed met Ahold Delhaize: een Codex-antwoord van de nagebootste modeldienst, waarbij de uitkomst van stap 1
+  in de proefdatabase is gezet. Het Jumbo-adres staat onder *Opgevraagd, maar niet gelezen* en in **Kopieer antwoord**.
+- `sh scripts/check.sh` slaagt: 497 backendtests en de typecontrole.
+
+**Routes.** Openen en zoeken binnen een pagina lopen door dezelfde regel. Een mislukte opening binnen een zoekstap of een stap `other` heeft
+geen adres en blijft onvermeld.
+
+**Grenzen.**
+
+- Lukt een deel van een stap, dan staat niet vast welk adres mislukte. In de sessies van AIMM kwam dat niet voor.
+- Opent Codex een eerder mislukte pagina daarna onder een ander adres, en noemt die stap het eerste adres niet, dan blijft het eerste
+  adres als niet gelezen staan. AIMM kan dan niet vaststellen dat het dezelfde pagina is.
+- Een beurt met het echte model van Codex is niet uitgevoerd.
+
+### Herstel van de opslagcontrole
+
+**Oorzaak.** `sh scripts/opslagcontrole.sh` liep in de tijdslimiet door geheugentekort, niet door het herstel van Codex: de controle gebruikt
+Duiding niet. In de achtergebleven container stond `oom_kill 1`: Linux had één deelproces afgebroken. De overige processen deden niets meer.
+`multiprocessing.Pool` meldt zo'n afgebroken proces niet. De levering was kwijt en het script bleef erop wachten.
+
+**Herstel.** [opslagcontrole.py](../../../scripts/opslagcontrole.py) verwerkt elke levering nu in een eigen proces en merkt het als dat wegvalt.
+Dan volgt één nieuwe poging. Valt het proces weer weg, dan is die levering rood met de reden. Wat de controle per levering toetst, is gelijk
+gebleven. Geen ander script gebruikt zo'n `Pool`. De README noemt de duur, het geheugen en de nieuwe poging.
+
+**Bewijs.**
+
+- Volledige controle waarin het proces van TotalEnergies met opzet werd afgebroken (`SIGKILL`, zoals Linux bij geheugentekort doet): de levering werd
+  opnieuw verwerkt en de controle eindigde groen, 37 van 37 leveringen in 242 s.
+- Nagebootst: een proces dat eenmaal wegvalt, slaagt alsnog. Een proces dat altijd wegvalt, geeft rood. De andere leveringen lopen door.
+- `sh scripts/architectuur.sh`: geen schendingen.
+
+**Grens.** De controle gebruikte tot 5,5 GB. Volgens de Loopmonitor delen lussen samen 8 GB. Draaien er twee tegelijk, dan kan een proces dus opnieuw
+worden afgebroken. Gebeurt dat twee keer bij dezelfde levering, dan is de controle rood met de reden.
