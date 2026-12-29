@@ -66,6 +66,7 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     verwerkt?: string[];
     /** Per post hoe een bedrag is vastgesteld, zoals "afgeleid uit toelichting" en "geschat". */
     markeringen?: Record<string, string[]>;
+    /** Hetzelfde voor elk getoond bedrag, ook voor wat na leases en rente overblijft. */ bedragmarkeringen?: Record<string, string[]>;
     kasmaat?: Kasmaat;
     /** Bedragen waarvan alleen een grens vaststaat; die staan niet in `bedragen`. */
     grenzen?: Record<string, Grens>;
@@ -256,7 +257,7 @@ export type Periodecijfers = {
     verdeling?: Record<"vrij" | "investeringen" | "groepswinst", string>
       & Partial<Record<"leases" | "saldo_rente" | "optelling", string>>;
     verdeling_reden?: string;
-    /** Welke delen een schatting zijn. */ verdeling_geschat?: Partial<Record<string, true>>;
+    /** Per totaal en per deel van de kasstroom hoe het is vastgesteld. */ bedragmarkeringen?: Record<string, string[]>;
   };
   omzet: { jaren: Record<string, string>; redenen: Record<string, string>; voorbehoud?: Voorbehoud;
     /** Per jaar waarvan de lengte afwijkt van zijn voorganger. */

@@ -31,6 +31,13 @@ def uit_posten(aantal):
     return UIT_POSTEN if aantal > 1 else GERAPPORTEERD
 
 
+def uit_herkomst(blok):
+    """De status van het bedrag met deze herkomst, voor elke uitkomst die het toont. Wat Normalisatie al vastlegde, blijft staan."""
+    telt, blok = termen(blok), blok or {}
+    return blok.get("status") or (BEREKEND if blok.get("formule") else None if not telt
+                                  else UIT_TABEL if any(f.get("tabel") for f in telt) else uit_posten(len(telt)))
+
+
 def rest(*invoer):
     """De status van wat overblijft tussen bedragen met deze statussen."""
     return REST + (", rust op een afgeleid bedrag" if any(map(is_afgeleid, invoer)) else "")
@@ -79,7 +86,7 @@ def _blokken(herkomst):
     if not isinstance(herkomst, dict):
         return herkomst
     if "feiten" in herkomst or "formule" in herkomst or isinstance(herkomst.get("reden"), str):
-        return {**{k: v for k, v in herkomst.items() if k != "status"}, **_herkomst(herkomst)}
+        return {**herkomst, **_herkomst(herkomst)}
     return {naam: _blokken(blok) for naam, blok in herkomst.items()}
 
 
@@ -88,8 +95,7 @@ def _herkomst(blok):
     woord voor de zin die de posten noemt. Dat woord en de `opbouw` volgen alleen uit de meetellende posten; een reden begrenst de
     uitkomst en zegt daar niets over."""
     telt = termen(blok)
-    status = (BEREKEND if blok.get("formule") else "open" if not telt and blok.get("reden") is not None else None if not telt
-              else UIT_TABEL if any(f.get("tabel") for f in telt) else uit_posten(len(telt)))
+    status = uit_herkomst(blok) or ("open" if not telt and blok.get("reden") is not None else None)
     samengesteld = len(telt) > 1
     return {**({"status": status} if status else {}), **({"rechtstreeks": True} if status == GERAPPORTEERD else {}),
             **({"opbouw": UIT_POSTEN, "uit_posten": BEREKEND} if samengesteld else {}),
@@ -209,10 +215,17 @@ def _aantallen(periode):
     return {"aantal": {**vast, **({"geschat": True} if any(r["aantal"].get("onzeker") for r in rijen) else {}), **({"afgerond": True} if afgerond else {})}}
 
 
+def _kasjaar(kas):
+    """`bedragmarkeringen`: per getoond bedrag hoe het is vastgesteld. Wat na leases overblijft, volgt de markeringen van de kasmaat."""
+    markeringen = {**kas.get("markeringen", {}), "vrij": (kas.get("kasmaat") or {}).get("markeringen")}
+    return {"bedragmarkeringen": bekend} if (bekend := {veld: m for veld, m in markeringen.items() if m}) else {}
+
+
 def _kas_per_winst(deel):
-    """`verdeling_geschat`: welke delen van de kasstroom een schatting zijn. Een geschatte lease raakt ook wat na leases overblijft."""
+    """`bedragmarkeringen`: per totaal en per deel van de kasstroom hoe het is vastgesteld. De leases raken ook wat na leases overblijft."""
+    markeringen = (deel.get("kasmaat") or {}).get("markeringen")
     return {**_vast(BEREKEND, "verhouding")(deel),
-            **({"verdeling_geschat": {"leases": True, "vrij": True}} if "totalen" in deel and rust_op_schatting(deel) else {})}
+            **({"bedragmarkeringen": {"leases": markeringen, "vrij": markeringen}} if "totalen" in deel and markeringen else {})}
 
 
 def _gemiddelde_vervanging(periode):
@@ -238,10 +251,14 @@ def _uitkeringsjaar(jaar):
     return {veld: _op_schatting(jaar[veld], rust_op_schatting(jaar.get("kas"))) for veld in ("verschil", "van_de_kas") if veld in jaar}
 
 
+def beurs_geschat(aantal):
+    """`beurs_geschat`: waarom de beurswaarde met dit aantal aandelen, en dus elk rendement erop, een schatting is."""
+    return {} if "peildatum" in aantal else {"beurs_geschat": "het aantal aandelen heeft geen peildatum"}
+
+
 def _beurswaarden(uitkomst):
-    """De beurswaarde is een schatting als het aantal aandelen geen peildatum heeft, op de nieuwste koers en op de rekendag van een rendement."""
-    zonder = "peildatum" not in uitkomst.get("aantal", {})
-    return {"beurswaarde": _op_schatting(uitkomst["beurswaarde"], zonder)} if "beurswaarde" in uitkomst else {}
+    """De beurswaarde op de nieuwste koers volgt dezelfde regel als die op de rekendag van een rendement."""
+    return {"beurswaarde": _op_schatting(uitkomst["beurswaarde"], beurs_geschat(uitkomst.get("aantal", {})))} if "beurswaarde" in uitkomst else {}
 
 
 def _gemiddeld_aantal(deel):
@@ -276,6 +293,7 @@ def _eigen_groei(deel):
 # Per plaats in de uitkomst de regel; `*` is elk jaar, elke periode of elke regel.
 _VERDIENKRACHT = (
     ("jaren/*", _herinvestering),
+    ("jaren/*/kas", _kasjaar),
     ("herinvestering", lambda _: {"basis": {"investeringen": GERAPPORTEERD, "vervanging": "geschat uit afschrijvingen"}}),
     ("herinvestering/perioden/*", _gemiddelde_vervanging),
     ("kerncijfers/perioden/*/kas_per_winst", _kas_per_winst),

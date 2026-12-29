@@ -62,7 +62,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         laten niet zien welk deel van de investeringen voor groei is.</p>
       {dekking?.totalen && <p>Opgeteld over {jarenreeks(dekking.jaren ?? [])}, in miljoenen {dekking.valuta}: {regels
         .filter(([veld]) => dekking.totalen?.[veld] != null).map(([veld, naam]) => {
-          const bij = veld === "vrij" || veld === "leases" ? markering(dekking.kasmaat?.markeringen) : undefined;
+          const bij = markering(dekking.bedragmarkeringen?.[veld]);
           const grens = dekking.grens?.velden[veld];
           return `${klein(naam)} ${grens ? `${grens} ` : ""}${bedrag(dekking.totalen?.[veld]).replace(/^-/, MIN)}${bij ? ` (${bij})` : ""}`;
         }).join(" · ")}.</p>}
@@ -110,8 +110,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
   </div>;
 }
 
-/** Hoe een post of het saldo is vastgesteld: van de post zelf, of van de uitkomst die erop rust. */
-const markeringen = (kas: Jaar["kas"], veld: string) => veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld];
+/** Hoe een post of het saldo volgens de uitkomst is vastgesteld. */
+const markeringen = (kas: Jaar["kas"], veld: string) => kas?.bedragmarkeringen?.[veld];
 const vaststelling = (kas: Jaar["kas"], veld: string) => markering(markeringen(kas, veld));
 /** Het verschil van de bronposten staat bij een bedrag dat uit meer posten is geschat. */
 const vastgesteld = (kas: Jaar["kas"], veld: string) => kas?.markeringen?.[veld] ? kas.bedragen?.[veld] : undefined;
@@ -399,7 +399,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
   type Deel = keyof NonNullable<typeof verdeling>;
   // Tellen jaren met een bovengrens mee, dan zijn ook de totalen en hun aandelen een grens.
   const grens = (veld: string) => dekking.grens?.velden[veld] ? `${dekking.grens.velden[veld]} ` : "";
-  const teken = (veld: string) => ongeveer({ geschat: dekking.verdeling_geschat?.[veld] });
+  const teken = (veld: string) => circa(dekking.bedragmarkeringen?.[veld]);
   const winst = verdeling && Number(verdeling.groepswinst);
   const binnen = winst != null && winst >= 0 && winst <= 100;
   const deel = (k: Deel) => Number(verdeling?.[k] ?? 0);

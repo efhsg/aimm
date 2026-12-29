@@ -404,3 +404,77 @@ Hiermee vervallen het open punt onder "Herstel van R2-F1" en het punt over `gesc
 **Open punt in Analyse, niet gewijzigd.** De vereiste groei heet alleen een schatting als de kas dat is. Bij Ahold Delhaize is de
 beurswaarde een schatting en de kas niet. De vereiste groei toont daar dan geen `≈`, wel de reden bij het kasrendement
 waarop zij rust. Het scherm volgt hier de uitkomst.
+
+### Herstel van R4-F1, R4-F2 en R4-F3
+
+**Wat er misging voor de belegger.**
+
+- **R4-F1.** De vorige ronde veranderde 306 cijfers in hun merk voor een schatting, op grond van een stuurbericht van de Loopmonitor. Dat was
+  geen besluit van de eigenaar. De belegger kreeg zo een ander signaal dan was afgesproken.
+- **R4-F2.** Was alleen het gemiddelde kasrendement een schatting, dan heette ook het kasrendement van het jaar zelf "geschat". Bij de
+  kastotalen koos het scherm op veldnaam welke bedragen een merk kregen.
+- **R4-F3.** Legt Normalisatie een andere status vast voor de vervangingsbehoefte, dan toonde de herkomst toch "afgeleid uit
+  tabel", terwijl het bedrag zelf de nieuwe status droeg. De regel voor een geschatte beurswaarde stond tweemaal in Analyse.
+
+**Gedeelde aanname.** De status stond op één plek, maar niet als de enige beslissing per bedrag. Dezelfde vaststelling werd
+opnieuw afgeleid: door het scherm uit een buurbedrag of een veldnaam, en door Analyse uit feiten waarover Normalisatie al
+had beslist. Een bedrag krijgt zijn status nu eenmaal, en wie hem toont of doorgeeft, leidt hem niet nog eens af.
+
+**Besluit van de eigenaar bij R4-F1.** De Loopmonitor gaf het tijdens deze stap door in stuurbericht #213. De vraag luidde: "Sta je toe
+dat het merk van Analyse overal geldt, ook waar het scherm daardoor iets anders toont dan de startversie?" Het antwoord van
+Erwin: "Sta toe".
+
+Daarmee gelden acceptatiepunt 6 en de zin "Geen bedrag en geen status op het scherm wijzigt" met één uitzondering. Geeft Analyse
+bij een bedrag een merk voor een schatting, of juist niet, dan toont elke weergave van dat bedrag hetzelfde. Dat geldt ook waar
+de startversie iets anders toonde. Geen getal wijzigt. Die twee teksten staan buiten deze sectie en zijn daar niet aangepast.
+
+De zichtbare wijzigingen zijn precies die onder "Zichtbare wijzigingen" bij "Herstel van R3-F1", ook het vervallen van
+"geschat" bij de winst per aandeel van het basisjaar: Ahold Delhaize 2,50 EUR, Shell 3,00 USD en Sligro 0,54 EUR. De verwijzing daar naar het
+eerdere stuurbericht als grond vervalt: het besluit hierboven is de grond.
+
+**Reparatie.**
+
+| Bevinding | Plek | Wijziging |
+|---|---|---|
+| R4-F2 | `prijs.tsx`, rij Kasrendement | Volgt alleen het merk van het jaarcijfer. Het gemiddelde houdt zijn eigen `≈` in dezelfde rij. |
+| R4-F2 | `vaststelling.py`, `_kasjaar` en `_kas_per_winst` | Analyse geeft in `bedragmarkeringen` per bedrag hoe het is vastgesteld, bij elk jaar en bij de totalen. Dit vervangt `verdeling_geschat`. |
+| R4-F2 | `winstkwaliteit.tsx`, `verdienkracht/index.tsx` | Totalen, verdeling, kastabel, kasgrafiek en de vergelijking na een ophaalbeurt lezen dat ene veld. De keuze op `vrij` en `leases` is weg. |
+| R4-F3 | `vaststelling.py`, `uit_herkomst` | Een status van Normalisatie blijft staan. Analyse vult alleen aan waar die ontbreekt. |
+| R4-F3 | `groei.py`, omzet en groepswinst | Zelfde soort fout: de status werd hier nog eens uit de bronposten afgeleid, ook voor de winstbrug. Beide lezen nu `uit_herkomst`. |
+| R4-F3 | `vaststelling.py`, `beurs_geschat` | Eén regel voor de beurswaarde, gebruikt voor de nieuwste koers en voor de rekendag in `prijs.py`. |
+
+**Wie beslist per bedrag.** Nagelopen na stuurbericht #214, voor de plekken buiten `vaststelling.py` die een status of merk geven.
+
+| Bedrag | Eigenaar |
+|---|---|
+| Vervangingsbehoefte en het verschil met de investeringen | Normalisatie; `herinvestering.py` en `uit_herkomst` geven haar status door |
+| Beurswaarde zonder peildatum van het aantal | `beurs_geschat` in `vaststelling.py`; `prijs.py` roept haar aan |
+| Omzet en groepswinst, in de herkomst, bij groei en in de winstbrug | `uit_herkomst` in `vaststelling.py` |
+| Winstbelasting en de uitgesplitste posten in de winstbrug | alleen `winstbrug.py`; `vaststelling.py` heeft geen regel voor de winstbrug |
+| Winst per aandeel bij groei, "omgerekend voor een splitsing" | alleen `groei.py` |
+| `geschat` bij groei door afronding | alleen `groei.py`; `vaststelling.py` geeft bij groei alleen de status en het merk "afgeleid" |
+| `geschat` bij de gemiddelde winst per aandeel | alleen `gemiddeldewinst.py`; `vaststelling.py` beslist daar alleen over het aantal en de winst zelf |
+
+**Bewijs.** Dezelfde invoer ging door de startversie `9c15140` en de werkmap.
+
+| Proef | Uitkomst |
+|---|---|
+| Alleen R4-F2 en R4-F3 hersteld, met de merken nog als op de startversie | 17.171 cijfers van 12 aandelen en 10.317 van 20 leveringen uit de broncache, over 5 en 10 jaar: alle gelijk aan de startversie, net als alles wat de kaarten tonen |
+| Definitieve code, 12 aandelen | 17.171 cijfers, waarvan 16.865 volledig gelijk; de andere 306 verschillen alleen in `≈` of "geschat" |
+| Definitieve code, 20 leveringen | 10.317 cijfers, waarvan 10.233 volledig gelijk; de andere 84 verschillen alleen in `≈` |
+| Openingsvraag bij elke kaart | 1.088 vragen, geen verschil met de startversie |
+| R4-F2, Netflix met alleen het gemiddelde als schatting | Kasrendement 3,57% heeft het kenmerk "geschat" niet; in dezelfde rij staat "≈ 2,35% met de gemiddelde kas" |
+| R4-F2, TotalEnergies met een proefwoord bij alleen de operationele kasstroom | alleen dat totaal toont het proefwoord; de jaartabel toont het proefwoord dat Analyse daar per jaar geeft |
+| R4-F3, Ahold Delhaize met een proefwoord uit Normalisatie bij de vervangingsbehoefte | 2.186 en 378 miljoen EUR over 2025 en de herkomst tonen alle het proefwoord |
+| R4-F3, Ahold Delhaize en ASML met een proefwoord uit Normalisatie bij omzet en groepswinst | herkomst en groei geven beide het proefwoord, en bij de groepswinst ook de winstbrug |
+| Eerdere bevindingen: alle statussen en merken weggehaald | geen bedrag in 12 aandelen en 1.088 openingsvragen toont nog een status of `≈`; wat blijft is de vaste uitleg en de tekst die onder "Herstel van R3-F1" staat |
+| Eerdere bevindingen: elk bedrag dat een schatting kan zijn gemerkt en gewijzigd | bij de 12 aandelen over 5 jaar, breed en smal, toont elke weergave van zo'n bedrag het merk, op de punten na die onder "Herstel van R3-F1" staan |
+| Zoekopdracht uit de acceptatie | nul regels |
+
+`scripts/check.sh` (498 tests en de typecontrole), `scripts/architectuur.sh` (geen schendingen) en `scripts/opslagcontrole.sh` (37 van 37
+leveringen) zijn groen. De schermproeven en de opslagcontrole draaiden vóór de laatste wijziging, die in `groei.py`. De uitkomst van
+Analyse is daarna voor alle 12 aandelen en 20 leveringen byte voor byte gelijk gebleven; de tests en de architectuurcontrole draaiden opnieuw. Versies 44 en 39 blijven: `main` heeft 43 en 38. De proeven draaiden op de
+weergavecode, niet in een browser. Er is geen test toegevoegd.
+
+**Grens van de proef.** Bij geen van de 12 aandelen is het gemiddelde kasrendement een schatting en het jaarcijfer niet; de 20
+leveringen hebben geen koers en dus geen kasrendement. Dat deel van R4-F2 is daarom alleen met nagebootste invoer aangetoond.

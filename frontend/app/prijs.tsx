@@ -465,7 +465,7 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
         ...buitenKas(kas)]}/>}
     <Rekendagrij r={kas.beurswaarde || uitkering.reden !== undefined ? kas : uitkering.rendement}
       valuta={kas.valuta ?? (uitkering.reden === undefined ? uitkering.jaren.at(-1)!.valuta : undefined)}/>
-    <Rij status={kas.status} naam="Kasrendement" geschat={kas.geschat || kas.gemiddeld?.geschat} uit={[["prijsmaatstaven", `Kas na leases en rente ${kas.jaar}`],
+    <Rij status={kas.status} naam="Kasrendement" geschat={kas.geschat} uit={[["prijsmaatstaven", `Kas na leases en rente ${kas.jaar}`],
       ...kas.gemiddeld?.waarde ? [["prijsmaatstaven", `Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`] as const] : [], BEURSWAARDE]} reden={kas.reden ?? kas.gemiddeld?.reden} bij={kas.terugval && `berekend op ${dag(kas.datum!)}`}
       bedrag={kas.waarde && `${kas.grens ? `${kas.grens} ` : ""}${ongeveer(kas)}${punt(kas.waarde, 2)}%`}
       stappen={[kas.gemiddeld?.waarde && `${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${

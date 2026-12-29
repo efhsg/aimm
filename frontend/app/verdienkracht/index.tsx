@@ -214,7 +214,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         const waarde = kasbedrag(kas, veld);
         const grens = kasgrens(kas, veld);
         const munt = veld === "groepswinst" ? winstvaluta(kas) : kas?.valuta;
-        const bij = markering(veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld]);
+        const bij = markering(kas?.bedragmarkeringen?.[veld]);
         return [jaar, waarde == null ? undefined : `${grens ? `${grens} ` : ""}${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
       })));
     }

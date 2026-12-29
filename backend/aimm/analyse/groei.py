@@ -9,7 +9,7 @@ from decimal import Decimal
 from ..aandelensoort import voor_soort
 from .kerncijfers import GELIJK, hiaat, omzetperiode, overgang_in_woorden
 from .prijs import afrondingsmarge, andere_basis, omgerekend
-from .vaststelling import GERAPPORTEERD, OMGEREKEND, VOLGENS_AIMM, is_afgeleid, uit_posten
+from .vaststelling import GERAPPORTEERD, OMGEREKEND, VOLGENS_AIMM, is_afgeleid, uit_herkomst
 from .vergelijking import lengteverschil
 
 _VOORTGEZET, _HELE_GROEP = "Voortgezette activiteiten", "Hele groep"
@@ -105,7 +105,7 @@ def _omzet(rij, gemist):
     if rij.get("omzet") is None:
         return open_bedrag(rij, gemist, "Geen eenduidige netto-omzet")
     periode = omzetperiode(rij)
-    return {"bedrag": rij["omzet"], **_context(periode), "status": uit_posten(len(_termen(herkomst))),
+    return {"bedrag": rij["omzet"], **_context(periode), "status": uit_herkomst(herkomst) or GERAPPORTEERD,
             "afronding": _afronding(rij, herkomst), **({"voorbehoud": rij["voorbehoud"]} if rij.get("voorbehoud") else {})}
 
 
@@ -124,7 +124,7 @@ def groepswinstpunt(rij, gemist):
         # Een grens geeft geen groei.
         return open_bedrag(rij, gemist, kas.get("ontbreekt", {}).get("groepswinst") or kas.get("reden"), kas.get("verslag"))
     return {"bedrag": bedrag, **_context(kas.get("winstbron") or kas), "basis": kas["winstbasis"],
-            "status": uit_posten(len(_termen(herkomst))), "afronding": _afronding(rij, herkomst)}
+            "status": uit_herkomst(herkomst) or GERAPPORTEERD, "afronding": _afronding(rij, herkomst)}
 
 
 def _context(periode):
