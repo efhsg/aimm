@@ -168,7 +168,7 @@ function Verloop({ p }: { p: Compleet }) {
   const kolom = (breed - LINKS - RECHTS) / jaren.length;
   // In een smalle kolom valt de decimaal weg.
   const decimalen = kolom < 70 ? 0 : 1;
-  const deeltekst = (j: Jaarbedragen, n = decimalen) => j.jaar === van ? "begin" : j.deel.groei == null ? "open" : `${j.deel.ruim ? ongeveer(j.deel) : ""}${verandering(j.deel.groei, n)}`;
+  const deeltekst = (j: Jaarbedragen, n = decimalen) => j.jaar === van ? "begin" : j.deel.groei == null ? "open" : `${ongeveer(j.deel)}${verandering(j.deel.groei, n)}`;
   const aantal = (j: Jaarbedragen) => j.aantal.waarde == null ? "open" : `${j.aantal.grens ? "≤ " : ongeveer(j.aantal)}${miljoen(j.aantal.waarde)}`;
   const eigenmunt = (u: Compleet["totaal"]["inkoop"]) => munten.length > 1 && u.waarde != null ? u.valuta : undefined;
   const kaal = (u: Compleet["totaal"]["inkoop"]) => u.waarde == null ? "open" : `${u.grens ? "≥ " : ""}${miljoen(u.waarde)}`;
@@ -298,7 +298,7 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
         {moederwinst.feiten && <Bron naam={`winst voor aandeelhouders ${j.jaar}`}>
           {moederwinst.groepswinst && <p>Het verslag meldt geen winst voor minderheden. De {klein(postnamen(analyse).groepswinst)} is dan volledig voor de aandeelhouders.</p>}
           {moederwinst.feiten.map(f => <Winstbron key={f.begrip} feit={f}/>)}</Bron>}</li>
-      {eigen && <li {...cijfer("Winst voor gewone aandeelhouders", j.jaar, { status: teller.status })}>Winst voor gewone aandeelhouders · {bedrag(teller.waarde)}
+      {eigen && <li {...cijfer("Winst voor gewone aandeelhouders", j.jaar, { status: teller.status, geschat: teller.geschat })}>Winst voor gewone aandeelhouders · {ongeveer(teller)}{bedrag(teller.waarde)}
         <Bron naam={`winst voor gewone aandeelhouders ${j.jaar}`}>{teller.feiten?.map(f => <div key={f.begrip}>{f.teken === -1 && <p><strong>Afgetrokken</strong></p>}<Winstbron feit={f}/></div>)}
           {teller.verloop && <><p>Het hele jaar bestond het eigen vermogen van de aandeelhouders alleen uit gewoon kapitaal en reserves. De kolommen{" "}
             {teller.verloop.kolommen.map((k, i) => <span key={k}>{i > 0 && ", "}<code>{k}</code></span>)} tellen aan het begin en het einde op tot het totaal
@@ -313,7 +313,7 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
         {deel.grenzen && ` · door afronding tussen ${deel.grenzen[0] == null ? "onbekend" : verandering(deel.grenzen[0], 2)} en ${deel.grenzen[1] == null ? "onbekend" : verandering(deel.grenzen[1], 2)}`}</li>}
       <li {...cijfer("Betaald voor inkoop", j.jaar, { status: j.inkoop.waarde != null && inkoop.status })}>Betaald voor inkoop · {j.inkoop.waarde == null ? `open · ${j.inkoop.reden}` : `${miljoenbedrag(j.inkoop.waarde)} ${j.inkoop.valuta} · vóór verrekening van uitgifte`}
         {j.maat.reden && ` · deel van de winst open · ${j.maat.reden}`}
-        {(j.maat.waarde != null || j.maat.verlies) && ` · ${j.maat.verlies ? "verlies, dus geen percentage" : `${maattekst(j.maat, 1)} van de winst (berekend)`}`}
+        {(j.maat.waarde != null || j.maat.verlies) && ` · ${j.maat.verlies ? "verlies, dus geen percentage" : `${maattekst(j.maat, 1)} van de winst${j.maat.status ? ` (${j.maat.status})` : ""}`}`}
         {!!(inkoop.feiten?.length || inkoop.mogelijk?.length || inkoop.uitleg) && <Bron naam={`inkoop ${j.jaar}`}>
           {inkoop.verslag && <p>Volgens {inkoop.verslag}.</p>}{inkoop.uitleg && <p>{inkoop.uitleg}</p>}
           {inkoop.feiten?.map(f => <Winstbron key={f.begrip} feit={f}/>)}
@@ -331,7 +331,7 @@ function Aantalbron({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Co
   const factoren = splitsingen.map(s => ` × ${Number(s.nieuw)} / ${Number(s.oud)}`).join("");
   return <Bron naam={`aantal aandelen ${j.jaar}`}>
     {p.aantal.merk && teller && w?.gemeld ? <>
-      <p>Berekening · {miljoenbedrag(teller.waarde!)} {bron.valuta} / {gemeld(w.gemeld, w.valuta!)}{factoren} = {aantaltekst(j)} miljoen aandelen</p>
+      <p>Berekening · {ongeveer(teller)}{miljoenbedrag(teller.waarde!)} {bron.valuta} / {gemeld(w.gemeld, w.valuta!)}{factoren} = {aantaltekst(j)} miljoen aandelen</p>
       {j.aantal.grens && j.aantal.hoog && <p>De afronding kan de bovengrens zelf verhogen tot {percentage(Number(j.aantal.hoog) / 1e6)} miljoen. Het werkelijke aantal kan lager zijn.</p>}
       {j.aantal.laag && <p>De afronding van de gebruikte bedragen laat {percentage(Number(j.aantal.laag) / 1e6)} tot {j.aantal.hoog ? percentage(Number(j.aantal.hoog) / 1e6) : "onbekend"} miljoen toe.</p>}
       {teller.zekerheid === "onzeker" && <p>Het verslag meldt geen winst voor gewone aandeelhouders en geen vergoeding op andere eigenvermogensinstrumenten. Het
@@ -342,7 +342,7 @@ function Aantalbron({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Co
       <p>{WINST}{bron.alle_soorten && ", gemeld zonder uitsplitsing naar soort: zij geldt voor alle soorten aandelen samen"}</p>
       {w.feit && <Winstbron feit={w.feit}/>}
     </> : feit && <><Winstbron feit={feit.feit}/>
-      {factoren && <p>Berekening · {percentage(Number(feit.waarde) / 1e6, 3)} miljoen{factoren} = {percentage(Number(j.aantal.waarde) / 1e6, 3)} miljoen aandelen</p>}</>}
+      {factoren && <p>Berekening · {percentage(Number(feit.waarde) / 1e6, 3)} miljoen{factoren} = {ongeveer(j.aantal)}{percentage(Number(j.aantal.waarde) / 1e6, 3)} miljoen aandelen</p>}</>}
     {splitsingen.map(s => <div key={s.datum}><p>Omgerekend voor de splitsing van {verhouding(s)}, zoals de winst per aandeel. Het jaarverslag over {s.verslag} meldt die verhouding.</p>
       <Winstbron feit={s.feit}/></div>)}
   </Bron>;

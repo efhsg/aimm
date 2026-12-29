@@ -1,10 +1,11 @@
-import { afgerond, metTeken, miljoen } from "./notatie";
+import { afgerond, metTeken, miljoen, ongeveer } from "./notatie";
 import { raaktLijn, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
 type Reeks = "investeringen" | "vervanging";
-export type Verschiljaar = { jaar: number; grenzen: Record<string, string | undefined>; betekenis?: "overschot" | "ondergrens" | "tekort" }
+export type Verschiljaar = { jaar: number; grenzen: Record<string, string | undefined>; betekenis?: "overschot" | "ondergrens" | "tekort";
+  /** Of het verschil volgens de uitkomst een schatting is. */ geschat?: boolean }
   & Partial<Record<Reeks | "verschil", number>>;
 
 const REEKSEN = ["investeringen", "vervanging"] as const;
@@ -13,6 +14,8 @@ const [AF, NAAM, RIJ] = [10, 190, 52];
 
 /** Een verschil krijgt een teken; bij een grens staat het woord ervoor en houdt alleen een tekort zijn minteken. */
 export const verschiltekst = (w: number, grens?: string) => grens ? miljoen(w) : metTeken(w, afgerond(String(w)));
+
+const bandtekst = (k: Verschiljaar) => ongeveer(k) + verschiltekst(k.verschil!, k.grenzen.verschil);
 
 /** Twee lijnen op dezelfde jaren met de band ertussen als verschil. Te smal voor kolommen: elk jaar op een eigen regel. */
 export function Verschilgrafiek({ kolommen, namen, basis, label }: {
@@ -30,7 +33,7 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
   const metGrens = kolommen.some(k => REEKSEN.some(r => k.grenzen[r]));
   const cijfers = (tekst: string[], breedte: number) => Math.max(0, ...tekst.map(t => t.length)) * breedte;
   const bedragbreed = cijfers(waarden.map(miljoen), 7.3);
-  const verschilbreed = cijfers(kolommen.flatMap(k => k.verschil == null ? [] : verschiltekst(k.verschil, k.grenzen.verschil)), 8.5);
+  const verschilbreed = cijfers(kolommen.flatMap(k => k.verschil == null ? [] : bandtekst(k)), 8.5);
   const woord = kolommen.some(k => k.grenzen.verschil) ? 56 : 0;
   const volledig = (k?: Verschiljaar) => k?.investeringen != null && k.vervanging != null;
   /** Of het volgende jaar aansluit; over een ontbrekend boekjaar loopt geen lijn. */
@@ -78,7 +81,7 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
     ? Math.abs(kolommen[i]!.investeringen! - kolommen[i]!.vervanging!) / bereik * lengte : Infinity;
   const kolom = (breed - staandLinks - staandRechts) / Math.max(1, laatste);
   const tekstbreed = (k: Verschiljaar, gestapeld: boolean) => {
-    const cijferbreed = cijfers([verschiltekst(k.verschil!, k.grenzen.verschil)], 8.5);
+    const cijferbreed = cijfers([bandtekst(k)], 8.5);
     return !k.grenzen.verschil ? cijferbreed : gestapeld ? Math.max(cijferbreed, woord) : cijferbreed + woord + 6;
   };
   const midden = (k: Verschiljaar) => (k.investeringen! + k.vervanging!) / 2;
@@ -194,7 +197,7 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
     if (k.verschil == null || !volledig(k)) return null;
     const grens = k.grenzen.verschil;
     const deel = plaatsen ? plaatsen[i] : liggendePlaats(i);
-    const tekst = verschiltekst(k.verschil, grens);
+    const tekst = bandtekst(k);
     // Zonder plek in de band staat het verschil onder zijn eigen jaartal, links van de schaal.
     if (deel == null) return <text key={k.jaar} x={0} y={boven + i * RIJ + 19} className={styles.verschilbedrag}>
       {grens && <tspan className={styles.grenswoord}>{grens} </tspan>}<tspan x={0} dy={grens ? 13 : 0}>{tekst}</tspan></text>;

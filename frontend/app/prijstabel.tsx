@@ -66,7 +66,7 @@ export type Aandeeldeel = Koersdeel & {
     /** `alleen_preferent`: naast de gewone aandelen staan alleen preferente aandelen uit. */
     enige_soort?: { stand: "bewezen" | "meer" | "open"; alleen_preferent?: boolean; reden?: string; bronnen: Bewijs[] };
   };
-  beurswaarde: Uitkomst;
+  beurswaarde: Uitkomst & { geschat?: true };
 };
 
 export const WINST = "Verwaterde winst per aandeel";

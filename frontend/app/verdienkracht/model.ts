@@ -16,8 +16,8 @@ export type Feit = {
 /** De herkomst van één bedrag: feiten uit de jaarcijfers, of een formule met de plaats van haar invoer. */
 export type Herkomst = {
   /** Hoe het bedrag is vastgesteld, in de woorden van Analyse. `rechtstreeks`: het staat zo in het verslag. `opbouw`: hoe AIMM het uit
-      posten samenstelde, ook als het bedrag zelf openblijft. `merk`: hetzelfde in één woord. */
-  status?: string; rechtstreeks?: true; opbouw?: string; merk?: string;
+      posten samenstelde, ook als het bedrag zelf openblijft. `merk`: hetzelfde in één woord. `uit_posten`: het woord voor de zin die de posten noemt. */
+  status?: string; rechtstreeks?: true; opbouw?: string; merk?: string; uit_posten?: string;
   reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
   tegenproef?: { uitkomst: string; feiten: Feit[] };
   /** Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de gemelde posten die niet meetellen. */
@@ -177,7 +177,7 @@ export type Groei = {
   reeksen?: Record<Groeireeks, {
     /** Of het beginbedrag op 100 staat. */
     index: boolean; punten: Groeipunt[];
-    groei: Vergeleken & { groei?: string; reden?: string; afgeleid?: number[]; voorbehoud?: Voorbehoud;
+    groei: Vergeleken & { groei?: string; reden?: string; status?: string; merk?: string; voorbehoud?: Voorbehoud;
       tegenover_omzet?: "harder" | "minder" | "gelijk" };
   }>;
 };
@@ -207,7 +207,7 @@ export type Aandeelhoudersjaar = {
 };
 /** Een bedrag in zijn eigen valuta, of de reden waarom het openblijft. */
 type Muntbedrag = { waarde?: string; valuta?: string; reden?: string };
-type Inkoopmaat = { waarde?: string; reden?: string; verlies?: boolean; grens?: "minstens" };
+type Inkoopmaat = { waarde?: string; status?: string; reden?: string; verlies?: boolean; grens?: "minstens" };
 export type Kapitaalallocatie = {
   reden?: string; van?: number; tot?: number;
   /** Hoe de aantallen zijn vastgesteld, voluit en in één woord. `merk`: AIMM stelde ze zelf samen. */
@@ -224,7 +224,7 @@ export type Kapitaalallocatie = {
 /** Wat de jaarverslagen over één boekjaar melden. */
 export type Aandeelhoudersbron = {
   start?: string; eind?: string; valuta?: string; alle_soorten?: boolean; moederwinst: Bronbedrag & { groepswinst?: boolean };
-  teller?: Bronbedrag & { zekerheid?: "bewezen" | "onzeker" | "hoogstens"; aanwijzing?: Aandeelfeit;
+  teller?: Bronbedrag & { geschat?: true; zekerheid?: "bewezen" | "onzeker" | "hoogstens"; aanwijzing?: Aandeelfeit;
     /** Bewijs dat het eigen vermogen het hele jaar alleen gewoon kapitaal en reserves bevatte. */
     verloop?: { kolommen: string[]; feiten: Aandeelfeit[] } };
   aantal?: { waarde: string; feit: Aandeelfeit }; inkoop: Bronbedrag & { valuta?: string; uitleg?: string; bevestiging?: Aandeelfeit[]; mogelijk?: Aandeelfeit[]; verslag?: string };
@@ -303,7 +303,7 @@ export type Balanspost = {
   ankers?: string[];
   /** De smallere begrippen die volgens het verslag in deze post zitten, zonder eigen bedrag. */
   bevat?: string[];
-  bewerking?: "teken" | "erbij" | "eraf" | "verschil" | "som" | "rest" | "onderdelen"; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
+  bewerking?: "teken" | "erbij" | "eraf" | "verschil" | "som" | "rest" | "onderdelen"; status?: string; feiten: (Aandeelfeit & { teken: 1 | -1; onderdeel?: string })[];
 };
 type Open = { reden: string };
 /** Een verplichting tussen `laag` (zeker financiering) en `hoog` (wat het verslag niet uitsluit); null is geen bruikbare grens. */

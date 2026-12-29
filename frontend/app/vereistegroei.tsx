@@ -160,12 +160,13 @@ function EigenGroei({ eigen: e }: { eigen: VereisteGroei["eigen"] }) {
 /** De invoer en de uitkomst met twee decimalen, om na te rekenen. */
 function Bedragen({ v, k, lijst }: { v: VereisteGroei; k: Kas; lijst: Rij[] }) {
   const { rente } = v;
+  const beurs = ongeveer({ geschat: k.beurs_geschat });
   const rijnaam = (r: Rij) => <th scope="row">{r.naam}</th>;
   return <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van de vereiste groei</span></summary>
     <div className="card-b">
       <p>Vereiste groei = (rendementseis − kasrendement) ÷ (1 + kasrendement), met onafgeronde bedragen. Kasrendement = kas na leases en rente ÷ beurswaarde.</p>
       <ul>
-        <li>Beurswaarde · {miljoenbedrag(v.beurswaarde!)} {k.valuta}{k.wisselkoers && ` = ${miljoenbedrag(k.beurswaarde!)} ${k.koersvaluta} × ${miljoenen.format(Number(k.wisselkoers))} ${k.valuta} per ${k.koersvaluta}`}
+        <li>Beurswaarde · {beurs}{miljoenbedrag(v.beurswaarde!)} {k.valuta}{k.wisselkoers && ` = ${beurs}${miljoenbedrag(k.beurswaarde!)} ${k.koersvaluta} × ${miljoenen.format(Number(k.wisselkoers))} ${k.valuta} per ${k.koersvaluta}`}
           {" "}· slotkoers {perAandeel(k.koers!, k.koersvaluta!, 8)} op {dag(k.datum!)}</li>
         {lijst.map(r => r.bedrag && <li key={r.sleutel}>{r.kas} · {r.maat?.grens ? `${r.maat.grens} ` : ""}{circa(r.maat?.markeringen)}{miljoenbedrag(r.bedrag)} {k.valuta}
           {r.rendement != null && ` · kasrendement ${ongeveer(r.sleutel === "jaar" ? k : k.gemiddeld)}${punt(r.rendement, 2)}%${k.beurs_geschat ? ` (${k.beurs_geschat})` : ""}`}</li>)}

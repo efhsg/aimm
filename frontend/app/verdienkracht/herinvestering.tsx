@@ -28,11 +28,11 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
   const grafiek = valutas.size === 1;
   const getal = (w?: string) => w == null ? undefined : Number(w);
   const kolommen: Verschiljaar[] = reeks.map(r => ({ jaar: r.jaar, grenzen: r.herinvestering?.grenzen ?? {}, betekenis: r.herinvestering?.betekenis,
-    investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")) }));
+    investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")), geschat: !!r.herinvestering?.geschat?.verschil }));
   const beantwoord = grafiek && selectie.beantwoord;
   const jaarzin = (r: Jaar) => `${r.jaar}: ${regels.map(([veld, naam]) => {
     const w = getal(waarde(r, veld));
-    return `${naam.toLowerCase()} ${w == null ? "ontbreekt" : grens(r, veld) + (veld === "verschil" ? verschiltekst(w, grens(r, veld)) : miljoen(w))}`;
+    return `${naam.toLowerCase()} ${w == null ? "ontbreekt" : grens(r, veld) + ongeveer({ geschat: r.herinvestering?.geschat?.[veld] }) + (veld === "verschil" ? verschiltekst(w, grens(r, veld)) : miljoen(w))}`;
   }).join(", ")}`;
   // Regels met dezelfde status staan samen; geldt zij voor elk jaar met een vervangingsbehoefte, dan zonder jaren.
   const statussen = perTekst(reeks.flatMap(({ jaar, herinvestering }) => {
@@ -89,7 +89,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
           <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, { status: rij.herinvestering?.geschat?.[veld], geschat: !!rij.herinvestering?.geschat?.[veld],
             voorbehoud: veld !== "investeringen" && [`De ${klein(namen.vervanging)} komt uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.`,
               selectie.voorbehoud].filter(Boolean).join(" ") })}>{naam} · {waarde(rij, veld) == null ? "—"
-            : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}
+            : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}{waarde(rij, veld) != null && rij.herinvestering?.geschat?.[veld] && ` · ${rij.herinvestering.geschat[veld]}`}
             <Herkomst rij={rij} pad={veld === "verschil" ? ["herinvestering", veld] : ["kas", veld]} naam={`${naam} ${rij.jaar}`}
               eenheid={rij.kas?.valuta && `miljoenen ${rij.kas.valuta}`}/></li>)}</ul>
         </section>)}</div>

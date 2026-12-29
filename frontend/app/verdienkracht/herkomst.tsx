@@ -58,14 +58,15 @@ export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, verslag }: {
 export const postnaam = (f: Pick<Feit, "naam" | "begrip">) => f.naam ?? f.begrip.replace(/^.*:/, "").replace(/([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])/g, "$1$2 ");
 
 /** In gewone taal waar een gebruikt bedrag vandaan komt, of niets als geen post meetelt. */
-function koppeling(naam: string, feiten: Feit[], verslag: string) {
+function koppeling(naam: string, { feiten = [], uit_posten }: Bron, verslag: string) {
   const telt = rekentermen(feiten);
   if (!telt.length) return undefined;
   const meervoud = /(investeringen|betalingen|afschrijvingen|verplichtingen|inkomsten|activa|kosten|baten|lasten)( \d{4})?$/i.test(naam);
   const bron = telt.some(f => f.tabel) ? `de toelichting in het ${verslag}` : `het ${verslag}`;
   const posten = [...new Set(telt.map(postnaam))];
-  if (posten.length === 1) return `${meervoud ? "komen" : "komt"} uit de post ${posten[0]} van ${bron}`;
-  return `${meervoud ? "zijn" : "is"} berekend uit ${posten.length > 3 ? `${posten.length} posten` : `de posten ${opsomming.format(posten)}`} van ${bron}`;
+  const komt = meervoud ? "komen" : "komt";
+  if (posten.length === 1) return `${komt} uit de post ${posten[0]} van ${bron}`;
+  return `${uit_posten ? `${meervoud ? "zijn" : "is"} ${uit_posten}` : komt} uit ${posten.length > 3 ? `${posten.length} posten` : `de posten ${opsomming.format(posten)}`} van ${bron}`;
 }
 
 function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
@@ -74,7 +75,7 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
   return <div className={styles.herkomstblok} data-status={h.status} data-rechtstreeks={h.rechtstreeks && ""} data-eenheid={eenheid}>
-    <p><strong>{naam}</strong> {koppeling(naam, feiten, verslag)}{eenheid && <> · {eenheid}</>}</p>
+    <p><strong>{naam}</strong> {koppeling(naam, h, verslag)}{eenheid && <> · {eenheid}</>}</p>
     {h.reden != null && <p>{rekentermen(feiten).length ? "Alleen een grens bekend" : "Open"} · {h.reden}</p>}
     {h.voorbehoud && <p><strong>Voorbehoud</strong> · {h.voorbehoud.tekst}: {opsomming.format(h.voorbehoud.posten)}.</p>}
     {h.formule && <>

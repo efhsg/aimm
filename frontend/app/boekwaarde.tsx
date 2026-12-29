@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
-import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, punt, terugvalzin } from "./verdienkracht/notatie";
+import { dag, groot, miljoen, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, punt, terugvalzin } from "./verdienkracht/notatie";
 import { Aantalrij, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, aantalverschil, miljoenbedrag, type Aandeeldeel, type Feit } from "./prijstabel";
 import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
@@ -124,8 +124,8 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       {wissel.opgehaald_op && <p>Slotkoers van {wissel.van}{wissel.naar} bij EODHD, opgehaald op {ophaaldatum(wissel.opgehaald_op, "short")}.</p>}
     </Rij>}
     <Aantalrij a={a} grondslag/>
-    <Rij grondslag status={bw.status} naam="Beurswaarde van de gewone aandelen" reden={bw.reden} bij={bw.terugval && `laatst berekenbaar op ${dag(bw.datum!)}`}
-      bedrag={bw.waarde && `${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
+    <Rij grondslag status={bw.status} naam="Beurswaarde van de gewone aandelen" geschat={bw.geschat} reden={bw.reden} bij={bw.terugval && `laatst berekenbaar op ${dag(bw.datum!)}`}
+      bedrag={bw.waarde && `${ongeveer(bw)}${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
       {bw.controle && <p>Koers × aantal aandelen, met onafgeronde bedragen.
         <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
     </Rij>

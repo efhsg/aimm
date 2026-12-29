@@ -107,9 +107,9 @@ function puntreden(p: Groeipunt) {
   return p.index == null && p.basis_onzeker ? `${ONZEKER} · ${p.basis_onzeker[0]}` : undefined;
 }
 
-/** Een groei in woorden, voor het cijferpakket en een gesprek. De verandering berekent AIMM; de status erachter geldt alleen voor de jaarbedragen. */
+/** Een groei in woorden, voor het cijferpakket en een gesprek. De status achteraan geldt alleen voor de jaarbedragen. */
 const groeiregel = (groei: Uitkomstgroei, bedragen: string, status: string, open: string) => [groeitekst(groei) ?? groei.woorden ?? open,
-  groei.geschat && "geschat", beperkt(groei) && "beperkt vergelijkbaar", `${groei.groei == null ? "" : "berekend door AIMM uit "}${bedragen}`, status && `status van de jaarbedragen: ${status}`]
+  groei.geschat && "geschat", beperkt(groei) && "beperkt vergelijkbaar", `${groei.status ? `${groei.status} door AIMM uit ` : ""}${bedragen}`, status && `status van de jaarbedragen: ${status}`]
   .filter(Boolean).join(" · ");
 
 /** De groei van begin- naar eindjaar op één schaal, met de groei van de omzet als streeplijn. */
@@ -125,8 +125,9 @@ function Periode({ groei: alles, van, tot, reeksen, namen }: { namen: Reeksnaam[
   const [laag, hoog] = [Math.min(0, ...waarden), Math.max(0, ...waarden)];
   const plaats = (w: number) => `${(w - laag) / (hoog - laag || 1) * 100}%`;
   const omzet = reeksen.omzet.groei.groei;
+  const vastgesteld = [...new Set(rijen.flatMap(r => r.groei.status ?? []))];
   return <>
-    <p className="muted">Groei van {van} naar {tot}, door AIMM berekend uit de jaarbedragen{omzet != null && ` · de streeplijn is de groei van de ${naamIn(namen, "omzet")}`}</p>
+    <p className="muted">Groei van {van} naar {tot}{vastgesteld.length > 0 && `, door AIMM ${opsomming.format(vastgesteld)} uit de jaarbedragen`}{omzet != null && ` · de streeplijn is de groei van de ${naamIn(namen, "omzet")}`}</p>
     <ul className={styles.groeirijen}>{rijen.map(({ veld, naam, groei, ...r }) => {
       const w = groei.groei == null ? undefined : Number(groei.groei);
       return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]], tekst: groeiregel(groei, r.bedragen, r.status, "open"), geschat: groei.geschat,

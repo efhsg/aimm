@@ -266,7 +266,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
       </div>}
       status={[voortgezet, ...jaarregels(gem), deel && tussenregel(deel), deel && "niet op jaarbasis"]}/>
     <Tegel naam="Beurswaarde" periode={bw.waarde && `koers van ${dag(koers.datum!)}`}
-      getal={bw.waarde ? <strong>{miljoen(bw.waarde)} <small>miljoen {bw.valuta}</small></strong> : ontbreekt}
+      getal={bw.waarde ? <strong>{ongeveer(bw)}{miljoen(bw.waarde)} <small>miljoen {bw.valuta}</small></strong> : ontbreekt}
       vergelijking={bw.waarde ? `${perAandeel(koers.waarde!, koers.valuta!)} × ${aandelen(aantal.waarde!)} aandelen` : bw.reden}
       status={[bw.waarde && `Aantal ${aantal.peildatum ? `per ${dag(aantal.peildatum)}` : "zonder peildatum"}${aantalverschil(aantal)}`]}/>
     <Kasrendement k={a.kasrendement} koersdag={koers.datum}/>
@@ -449,8 +449,8 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
     <Twaalfrijen a={a}/>
     <Gemiddelderijen a={a}/>
     <Aantalrij a={a}/>
-    <Rij status={bw.status} naam="Beurswaarde van de gewone aandelen" reden={bw.reden}
-      bedrag={bw.waarde && `${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
+    <Rij status={bw.status} naam="Beurswaarde van de gewone aandelen" geschat={bw.geschat} reden={bw.reden}
+      bedrag={bw.waarde && `${ongeveer(bw)}${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
       {bw.controle && <p>Koers × aantal gewone aandelen, met onafgeronde bedragen.
         <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
     </Rij>
@@ -506,7 +506,7 @@ function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel
       stappen={kw.waarde ? [
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`, ...splitsstappen(kw.splitsingen),
         wissel && kw.wisselkoers && `× wisselkoers ${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`,
-        `÷ winst per aandeel over twaalf maanden ${perAandeel(t.waarde!, t.valuta!, 8)}`] : []}/>}
+        `÷ winst per aandeel over twaalf maanden ${ongeveer(t)}${perAandeel(t.waarde!, t.valuta!, 8)}`] : []}/>}
   </>;
 }
 
@@ -523,7 +523,8 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
   const { koers_winst: kw, valuta, waarde, basisjaar, aantal, mee = [], verschil } = gem;
   if (!valuta) return null;
   const jaren = gem.jaren.toReversed();
-  const waarden = gem.jaren.flatMap(j => j.waarde == null ? [] : [j.waarde]).toSorted((x, y) => Number(x) - Number(y));
+  const waarden = gem.jaren.filter(j => j.waarde != null).toSorted((x, y) => Number(x.waarde) - Number(y.waarde))
+    .map(j => metStatus(j, perAandeel(j.waarde!, valuta, 4)));
   const gemiddeld = `Gemiddelde winst per aandeel${basisjaar ? ` van ${basisjaar}` : ""}`;
   const aantalrij = `Gemiddeld aantal aandelen ${basisjaar}`;
   const aantalstatus = { grens: aantal?.grens, geschat: aantal?.geschat };
@@ -532,7 +533,7 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
   return <>
     {jaren.map(({ jaar, winst }) => winst && <Rij key={jaar} naam={winstrij(jaar)} reden={winst.reden} geschat={winst.geschat}
       status={winst.status}
-      bedrag={winst.waarde != null && `${winst.zekerheid === "hoogstens" ? "hoogstens " : winst.geschat ? "≈ " : ""}${miljoenbedrag(winst.waarde)} ${winst.valuta}`}
+      bedrag={winst.waarde != null && `${winst.zekerheid === "hoogstens" ? "hoogstens " : ongeveer(winst)}${miljoenbedrag(winst.waarde)} ${winst.valuta}`}
       stappen={[winst.waarde != null && ZEKERHEID[winst.zekerheid!]]}>
       {!!winst.feiten?.length && <>
         {winst.verslag != null && winst.verslag !== jaar && <p>Vergelijkend cijfer uit het jaarverslag over {winst.verslag}.</p>}
@@ -543,22 +544,22 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
     </Rij>)}
     {basisjaar && laatste && aantal && <Rij naam={aantalrij} bij="gewogen gemiddelde, verwaterd" status={aantal.status}
       geschat={aantalstatus.geschat} bedrag={aantaltekst} uit={aantal.merk ? [["prijsmaatstaven", winstrij(basisjaar)], ["prijsmaatstaven", `${WINST} ${basisjaar}`]] : undefined}
-      stappen={[aantal.merk && `${miljoenbedrag(laatste.winst!.waarde!)} ${valuta} ÷ ${perAandeel(laatste.gemeld!, valuta, 8)}`,
+      stappen={[aantal.merk && `${ongeveer(laatste.winst)}${miljoenbedrag(laatste.winst!.waarde!)} ${valuta} ÷ ${perAandeel(laatste.gemeld!, valuta, 8)}`,
         ...splitsstappen(aantal.splitsingen?.map(s => ({ ...s, terug: !s.terug }))),
         aantal.verlies && "Bij verlies tellen mogelijke aandelen niet mee."]}>
       {aantal.feit && <Winstbron feit={aantal.feit}/>}
       {aantal.merk && <p>Het verslag meldt geen totaal. {groot(aantal.merk)}: winst voor gewone aandeelhouders ÷ verwaterde winst per aandeel over {basisjaar},
         met onafgeronde bedragen.</p>}</Rij>}
-    {basisjaar && jaren.map(j => <Rij key={j.jaar} status={j.status?.waarde} naam={deelrij(j.jaar, basisjaar)} geschat={j.op_schatting}
+    {basisjaar && jaren.map(j => <Rij key={j.jaar} status={j.status?.waarde} naam={deelrij(j.jaar, basisjaar)} geschat={j.geschat}
       reden={j.waarde == null ? "Telt niet mee in het gemiddelde." : undefined} bedrag={j.waarde != null && metStatus(j, perAandeel(j.waarde, valuta, 4))}
       uit={j.waarde == null ? undefined : [["prijsmaatstaven", winstrij(j.jaar)], ["prijsmaatstaven", aantalrij]]}
-      stappen={[j.waarde != null && `${miljoenbedrag(j.winst!.waarde!)} ${valuta} ÷ ${aantaltekst} aandelen`]}>
+      stappen={[j.waarde != null && `${ongeveer(j.winst)}${miljoenbedrag(j.winst!.waarde!)} ${valuta} ÷ ${aantaltekst} aandelen`]}>
       {j.waarde != null && <p>Winst voor gewone aandeelhouders over {j.jaar} ÷ gemiddeld aantal aandelen over {basisjaar}, met onafgeronde bedragen.</p>}</Rij>)}
     <Rij status={gem.status} naam={gemiddeld} geschat={gem.geschat} bij={mee.length > 0 && jarenreeks(mee)} reden={gem.reden}
       uit={waarde != null && basisjaar ? mee.map(j => ["prijsmaatstaven", deelrij(j, basisjaar)]) : undefined}
       bedrag={waarde != null && metStatus(gem, perAandeel(waarde, valuta, 4))} stappen={waarde == null ? [] : [
-        `(${gem.jaren.flatMap(({ waarde: w }) => w == null ? [] : [perAandeel(w, "", 4).trim()]).map(w => w.startsWith(MIN) ? `(${w})` : w).join(" + ")}) ÷ ${waarden.length}`,
-        `laagste ${perAandeel(waarden[0]!, valuta, 4)}, hoogste ${perAandeel(waarden.at(-1)!, valuta, 4)}`]}/>
+        `(${gem.jaren.flatMap(j => j.waarde == null ? [] : [metStatus(j, perAandeel(j.waarde, "", 4).trim())]).map(w => w.includes(MIN) ? `(${w})` : w).join(" + ")}) ÷ ${waarden.length}`,
+        `laagste ${waarden[0]}, hoogste ${waarden.at(-1)}`]}/>
     {verschil?.waarde != null && <Rij status={verschil.status} naam={`Winst ${verschil.jaar} tegenover het gemiddelde`} geschat={verschil.geschat} bij={jarenreeks(mee)}
       uit={mee.map(j => ["prijsmaatstaven", winstrij(j)])}
       reden={verschil.onbeslist ? verschilzin(gem) : undefined}
@@ -569,6 +570,6 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
       bedrag={kw.waarde && metStatus(kwstatus(gem), gemiddeldgetal(gem))} stappen={kw.waarde ? [
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`,
         wissel && kw.wisselkoers && `× wisselkoers ${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`,
-        `÷ ${klein(gemiddeld)} ${perAandeel(waarde!, valuta, 4)}`] : []}/>}
+        `÷ ${klein(gemiddeld)} ${metStatus(gem, perAandeel(waarde!, valuta, 4))}`] : []}/>}
   </>;
 }

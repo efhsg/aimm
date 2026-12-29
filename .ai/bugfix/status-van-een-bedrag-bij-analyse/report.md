@@ -293,3 +293,114 @@ weergavecode, niet in een browser. Er is geen test toegevoegd.
 de afronding het getal onzeker maakt. Rust het op een aanname over de winst, zoals bij Alphabet, Ahold Delhaize en Shell, dan staat `≈`
 wel in de keten en de bedragenlijst, maar niet in dat verloop. Dat was op de startversie ook zo. Herstel
 wijzigt wat het scherm toont, en dat sluit deze stap uit.
+
+### Herstel van R3-F1
+
+**Wat er misging voor de belegger.** Bij Ahold Delhaize toonde het verloop op de kaart Aandeelhouder "+14,3%" zonder
+merk, terwijl de bedragenlijst op dezelfde kaart "≈ +14,29%" toont. Het bedrag rust op een aanname en leek daar zeker. Achter
+de inkoop van 44,5% van de winst zette het scherm zelf "(berekend)".
+
+**Gedeelde aanname.** Elke vorige ronde zocht naar een vorm van de fout: een vast woord, een code, een teken. Zo'n lijst
+mist altijd de volgende vorm. Deze ronde toetst daarom de uitkomst van het scherm, in twee richtingen:
+
+- **Weg.** Haal elke status en elk merk uit de uitkomst en teken alles opnieuw. Wat dan nog een status toont, verzint het scherm.
+- **Erbij.** Geef elk bedrag waarvoor Analyse een schatting kan melden het merk, en verander daarna het bedrag. Elk getal dat
+  meeverandert is een weergave van dat bedrag en hoort het merk te tonen.
+
+**Gevonden met "weg": zes plekken.** Het woord komt nu telkens uit `vaststelling.py`.
+
+| Plek | Wat het scherm zelf zei |
+|---|---|
+| `kapitaalallocatie.tsx`, inkoop als deel van de winst (R3-F1) | "(berekend)" |
+| `groei.tsx`, regel per groei | "berekend door AIMM uit" |
+| `groei.tsx`, regel boven het beeld | "door AIMM berekend uit" |
+| `kaartcijfers.ts`, groei in een openingsvraag | "afgeleid" |
+| `weerbaarheid.tsx`, uitgerekende balanspost | "berekend:", gekozen op een code |
+| `herkomst.tsx`, zin over de posten | "is berekend uit de posten", gekozen op het aantal posten |
+
+**Gevonden met "erbij": negentien plekken.** Het merk staat nu bij elke weergave.
+
+| Plek | Aantal |
+|---|---|
+| `kapitaalallocatie.tsx`: verloop (R3-F1), winst in de rekenregel, winst in de lijst, aantal na een splitsing | 4 |
+| `verschilgrafiek.tsx`, `herinvestering.tsx`: verschil in het beeld, de tekst bij het beeld, de bedragenlijst | 3 |
+| `prijs.tsx`: winst en gemiddelde als invoer van een rekenstap, laagste en hoogste jaar, winst over twaalf maanden | 6 |
+| `uitkering.tsx`: kas min uitkering in de bedragentabel | 1 |
+| Beurswaarde: tegel, tabel, rekendag, vereiste groei en `boekwaarde.tsx` | 5 |
+
+**Twee beslissingen in Analyse.**
+
+- De beurswaarde heet een schatting als het aantal aandelen geen peildatum heeft. Analyse gaf die reden al bij het kasrendement
+  en het uitkeringsrendement, maar niet bij de beurswaarde zelf.
+- Het veld `op_schatting` uit de vorige ronde is weg. Het noemde de winst per aandeel van het basisjaar een schatting als het
+  aantal aandelen dat is. Voor dat jaar is de uitkomst precies de gemelde winst per aandeel. De berekening zelf gaf dat al goed aan.
+
+**Zichtbare wijzigingen.** Het rapport vraagt onder "Gewenst gedrag" dat geen status op het scherm wijzigt. Dat botst met de
+eis dat het scherm niets zelf kiest. Het stuurbericht van de Loopmonitor bij deze stap geeft de tweede eis voorrang waar
+één bedrag op twee manieren werd getoond. Die zin in het rapport is niet aangepast, omdat deze stap alleen deze sectie mag
+wijzigen. Geen bedrag wijzigt. Dit verandert bij de twaalf aandelen in de app:
+
+| Aandeel en periode | Bedrag dat `≈` krijgt |
+|---|---|
+| Ahold Delhaize, verloop 2021–2025 | +3,3%, +7,1%, +10,9%, +14,3% |
+| Ahold Delhaize, verloop 2020–2025 | +3,8%, +7,2%, +11,2%, +15,1%, +18,7% |
+| Alphabet, verloop 2021–2025 | +3,1%, +6,5%, +8,8%, +10,8% |
+| Alphabet, verloop 2016–2025 | −0,6%, −0,6%, +0,1%, +1,8%, +3,2%, +6,4%, +9,9%, +12,3%, +14,4% |
+| Shell, verloop 2021–2025 | +5,6%, +15,1%, +23,0%, +31,5% |
+| Shell, verloop 2019–2025 (2020 is open) | +3,9%, +9,6%, +19,6%, +27,7%, +36,6% |
+| Herinvestering, verschil in miljoenen: Ahold Delhaize 2021–2025 | 498, 357, 301, 155, 378 |
+| Zelfde: Disney 2023–2026 | 1.343, 1.978, 4.165, 4.279 |
+| Zelfde: Nike 2017–2022 | 399, 281, 414, 365, −49, 41 |
+| Zelfde: Shell 2022–2025 | 4.455, 4.626, 1.899, 2.029 |
+| Shell, kas min uitkering 2021–2025, miljoen USD | 8.581, 12.645, 131, 5.193, −5.844 |
+| Beurswaarde, miljoen EUR | Ahold Delhaize 31.856, Shell 258.085, Sligro 415 |
+
+- **Rekenregel van het aantal aandelen op Verdienkracht:** de winst in de teller krijgt `≈` bij Ahold Delhaize, Alphabet, Shell en
+  Sligro, in de jaren waarin zij een aanname is.
+- **Bedragentabel van Prijs, rekenstappen van de gemiddelde winst:** `≈` staat nu ook bij de invoer en bij het laagste en hoogste
+  jaar. Dat raakt elf aandelen, over de vijf jaren van het gemiddelde. Bij Alphabet geldt het voor de winst over 2021, 2022 en 2023.
+  Bij TotalEnergies geldt het alleen voor het gemiddelde.
+- **Zelfde tabel, winst over twaalf maanden in de rekenstap:** Genuine Parts 0,26, Micron 110,92, Netflix 3,46, Nike 2,09, Shell 4,52 en
+  TotalEnergies 7,99 USD.
+- **Bedragenlijst van herinvestering:** achter de geschatte vervangingsbehoefte en het verschil staat nu ook "geschat". In het
+  cijferpakket stond dat al.
+- **Merk vervalt:** de winst per aandeel van het basisjaar heet in het cijferpakket niet meer "geschat" bij Ahold Delhaize (2025, 2,50 EUR),
+  Shell (2025, 3,00 USD) en Sligro (2024, 0,54 EUR).
+
+**Bewijs.** Dezelfde invoer ging door de startversie `9c15140` en de werkmap.
+
+| Route | Uitkomst |
+|---|---|
+| Cijferpakket, kaarten en vergelijking, 12 aandelen, 5 en 10 jaar | 17.171 cijfers, waarvan 16.865 volledig gelijk; de andere 306 verschillen alleen in `≈` of "geschat", in de tekst of de toelichting |
+| Verdienkracht, 20 leveringen uit de gedeelde broncache, 5 en 10 jaar | 10.317 cijfers, waarvan 10.233 volledig gelijk; de andere 84 verschillen alleen in `≈` |
+| Openingsvraag bij elke kaart, met ingevulde cijfers | 1.088 vragen, geen verschil |
+| "Weg", 12 aandelen, 20 leveringen en 1.088 vragen | geen bedrag toont nog een status of `≈`; wat blijft staat hieronder |
+| "Erbij", 12 aandelen over 5 jaar, brede en smalle weergave en openingsvragen | elke weergave van een gemerkt bedrag toont het merk, op de punten hieronder na |
+| R3-F1, status van de inkoop vervangen door een proefwoord | de lijst toont "van de winst (proefwoord)" |
+| R2-F1 en R1-F1 opnieuw, in "weg" | Netflix toont geen "geschat" bij twaalf maanden, ASML geen "Gerapporteerd" bij het aantal aandelen |
+| Zoekopdracht uit de acceptatie | nul regels |
+
+`scripts/check.sh` (498 tests en de typecontrole), `scripts/architectuur.sh` (geen schendingen) en
+`scripts/opslagcontrole.sh` (37 van 37 leveringen) zijn groen. Versies 44 en 39 blijven: `main` heeft 43 en 38, en de database van deze werkmap
+bevat geen leveringen. De proeven draaiden op de weergavecode, niet in een browser. Er is geen test toegevoegd.
+
+**Wat na "weg" blijft staan.** Dit zijn geen statussen van een bedrag:
+
+- vaste uitleg, zoals "≈ is geschat" bovenaan het cijferpakket;
+- de weergave van een feit uit het verslag, zoals "zoals gerapporteerd" en "Gemeld, niet gebruikt";
+- namen en zinnen uit Analyse, zoals "Geschatte vervangingsbehoefte";
+- formules en methoden, voor stap 2b: "Berekend als aantal in … / aantal in …" en "som van drie gemelde perioden".
+
+**Wat na "erbij" blijft staan.**
+
+- In het beeld van herinvestering staat bij de lijn van de vervangingsbehoefte "geschat uit afschrijvingen", niet `≈` bij elk punt.
+- De zin "Wat vaststaat: … investeerde het bedrijf gemiddeld … meer dan het afschreef" heeft geen `≈`. Zij vergelijkt met de
+  afschrijvingen, niet met de geschatte vervanging. Een zin hoort bij stap 2c.
+- Kas na leases en rente en de leasebetalingen tonen in de bedragentabellen het woord "geschat" in plaats van `≈`.
+- De streep in het verloop toont de afrondingsmarge. Zij volgt het veld `ruim` van de uitkomst en is geen merk voor een schatting.
+
+Hiermee vervallen het open punt onder "Herstel van R2-F1" en het punt over `geschat` en `afgeleid` bij groei onder "Herstel van R1-F1".
+
+**Open punt in Analyse, niet gewijzigd.** De vereiste groei heet alleen een schatting als de kas dat is. Bij Ahold Delhaize is de
+beurswaarde een schatting en de kas niet. De vereiste groei toont daar dan geen `≈`, wel de reden bij het kasrendement
+waarop zij rust. Het scherm volgt hier de uitkomst.

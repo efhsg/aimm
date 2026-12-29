@@ -52,7 +52,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       const reeks = g?.reeksen?.[veld];
       const punten = reeks ? [reeks.punten[0]!, reeks.punten.at(-1)!] : [];
       return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${naam}`, met(reeks && (groeitekst(reeks.groei) ?? reeks.groei.woorden),
-        !!reeks?.groei.afgeleid && "afgeleid", reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
+        reeks?.groei.merk, reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
         punten.some(p => p.basis_onzeker) && ONZEKER)];
     });
   },

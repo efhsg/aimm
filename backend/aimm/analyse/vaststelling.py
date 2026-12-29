@@ -16,6 +16,8 @@ GRENS, BENADERING = "grens", "benadering"
 _RESULTAAT = {"gerapporteerd": {"status": GERAPPORTEERD}, "afgeleid": {"status": VOLGENS_AIMM, "opbouw": VOLGENS_AIMM}}
 # Bewerkingen van een balanspost die alleen het teken raken: het bedrag blijft wat het verslag meldt.
 _ALLEEN_TEKEN = (None, "teken", "erbij", "eraf")
+# Bewerkingen waarbij AIMM het bedrag van een balanspost zelf uitrekende.
+_UITGEREKEND = ("som", "rest", "onderdelen")
 
 
 def termen(herkomst):
@@ -52,7 +54,7 @@ def onderbouwd(rij):
 
 def bij_verdienkracht(uitkomst):
     """De uitkomst van Verdienkracht met de status bij elk getoond bedrag waarvoor het model er zelf nog geen gaf."""
-    return _bij_herkomst(_vul(uitkomst, _VERDIENKRACHT))
+    return _bij_bronposten(_vul(uitkomst, _VERDIENKRACHT))
 
 
 def bij_prijs(uitkomst):
@@ -63,13 +65,14 @@ def bij_prijs(uitkomst):
 # ---------------------------------------------------------------- de herkomst van een bedrag
 
 
-def _bij_herkomst(deel):
-    """Vul elk herkomstblok aan, waar het ook staat."""
+def _bij_bronposten(deel):
+    """Vul elk herkomstblok en elke uitgerekende balanspost aan, waar zij ook staan."""
     if isinstance(deel, list):
-        return [_bij_herkomst(d) for d in deel]
+        return [_bij_bronposten(d) for d in deel]
     if not isinstance(deel, dict):
         return deel
-    return {k: _blokken(v) if k == "herkomst" else _bij_herkomst(v) for k, v in deel.items()}
+    return {**{k: _blokken(v) if k == "herkomst" else _bij_bronposten(v) for k, v in deel.items()},
+            **({"status": BEREKEND} if deel.get("bewerking") in _UITGEREKEND else {})}
 
 
 def _blokken(herkomst):
@@ -81,14 +84,16 @@ def _blokken(herkomst):
 
 
 def _herkomst(blok):
-    """`merk`: kort dat AIMM het bedrag samenstelde. `rechtstreeks`: het bedrag staat zo in het verslag. De `opbouw` volgt alleen uit de
-    meetellende posten; een reden begrenst de uitkomst en zegt daar niets over."""
+    """`merk`: kort dat AIMM het bedrag samenstelde. `rechtstreeks`: het bedrag staat zo in het verslag. `uit_posten`: het
+    woord voor de zin die de posten noemt. Dat woord en de `opbouw` volgen alleen uit de meetellende posten; een reden begrenst de
+    uitkomst en zegt daar niets over."""
     telt = termen(blok)
     status = (BEREKEND if blok.get("formule") else "open" if not telt and blok.get("reden") is not None else None if not telt
               else UIT_TABEL if any(f.get("tabel") for f in telt) else uit_posten(len(telt)))
     samengesteld = len(telt) > 1
     return {**({"status": status} if status else {}), **({"rechtstreeks": True} if status == GERAPPORTEERD else {}),
-            **({"opbouw": UIT_POSTEN} if samengesteld else {}), **({"merk": AFGELEID} if samengesteld or blok.get("formule") else {})}
+            **({"opbouw": UIT_POSTEN, "uit_posten": BEREKEND} if samengesteld else {}),
+            **({"merk": AFGELEID} if samengesteld or blok.get("formule") else {})}
 
 
 # ---------------------------------------------------------------- de regel per getoond bedrag
@@ -163,6 +168,11 @@ def _deel_per_aandeel(deel):
     return {**_vast("berekend uit de aantallen aandelen", "groei")(deel), **_onzeker(deel)}
 
 
+def _groei(deel):
+    """De verandering berekent AIMM. `merk`: het begin- of eindbedrag leidde AIMM zelf af."""
+    return {**_vast(BEREKEND, "groei")(deel), **({"merk": AFGELEID} if deel.get("afgeleid") else {})}
+
+
 def _brugregel(regel):
     return {"status": status} if (status := {"eigen": "eigen post", "afgeleid": VOLGENS_AIMM}.get(regel["soort"])) else {}
 
@@ -228,10 +238,10 @@ def _uitkeringsjaar(jaar):
     return {veld: _op_schatting(jaar[veld], rust_op_schatting(jaar.get("kas"))) for veld in ("verschil", "van_de_kas") if veld in jaar}
 
 
-def _gemiddelde_jaren(deel):
-    """`op_schatting`: het bedrag van een jaar is zelf een schatting of rust op een geschat aantal aandelen."""
-    aantal = (deel.get("aantal") or {}).get("geschat")
-    return {"jaren": [{**j, "op_schatting": True} if j.get("waarde") is not None and (j.get("geschat") or aantal) else j for j in deel.get("jaren", ())]}
+def _beurswaarden(uitkomst):
+    """De beurswaarde is een schatting als het aantal aandelen geen peildatum heeft, op de nieuwste koers en op de rekendag van een rendement."""
+    zonder = "peildatum" not in uitkomst.get("aantal", {})
+    return {"beurswaarde": _op_schatting(uitkomst["beurswaarde"], zonder)} if "beurswaarde" in uitkomst else {}
 
 
 def _gemiddeld_aantal(deel):
@@ -269,6 +279,7 @@ _VERDIENKRACHT = (
     ("herinvestering", lambda _: {"basis": {"investeringen": GERAPPORTEERD, "vervanging": "geschat uit afschrijvingen"}}),
     ("herinvestering/perioden/*", _gemiddelde_vervanging),
     ("kerncijfers/perioden/*/kas_per_winst", _kas_per_winst),
+    ("groei/perioden/*/reeksen/*/groei", _groei),
     ("kasbrug/perioden/*/regels/*", _brugregel),
     ("kasbrug/perioden/*/posten/*", _brugregel),
     ("kapitaalallocatie/boekjaren/*/moederwinst", _vast(GERAPPORTEERD)),
@@ -280,6 +291,7 @@ _VERDIENKRACHT = (
     ("kapitaalallocatie/perioden/*/keten/per_aandeel", _vast(BEREKEND, "groei")),
     ("kapitaalallocatie/perioden/*/jaren/*/aantal", _onzeker),
     ("kapitaalallocatie/perioden/*/jaren/*/deel", _deel_per_aandeel),
+    ("kapitaalallocatie/perioden/*/jaren/*/maat", _vast(BEREKEND)),
     ("weerbaarheid/jaren/*/rente", _rente),
     ("weerbaarheid/jaren/*/kas", _kas),
     ("weerbaarheid/jaren/*/kort", _verplichting),
@@ -292,6 +304,7 @@ _PRIJS = (
     ("koers_winst", _vast(BEREKEND, "waarde", "winst")),
     ("aantal", _aantal),
     ("beurswaarde", _vast(BEREKEND)),
+    ("", _beurswaarden),
     ("verloop/perioden/*", _vast(BEREKEND, "verandering")),
     ("verloop/perioden/*/dividend", _vast(BEREKEND, "verandering")),
     ("verloop/perioden/*/winst/begin", _winst_op_dag),
@@ -309,7 +322,6 @@ _PRIJS = (
     ("gemiddelde_winst/jaren/*", _per_bedrag(gemeld=GERAPPORTEERD, waarde=BEREKEND)),
     ("gemiddelde_winst/jaren/*/winst", _winst_gewoon),
     ("gemiddelde_winst/aantal", _gemiddeld_aantal),
-    ("gemiddelde_winst", _gemiddelde_jaren),
     ("gemiddelde_winst/verschil", _vast(BEREKEND)),
     ("gemiddelde_winst/koers_winst", _vast(BEREKEND)),
     ("historie/jaren/*", _vast(BEREKEND)),
@@ -335,7 +347,7 @@ _PRIJS = (
 
 def _vul(uitkomst, regels):
     for plaats, regel in regels:
-        uitkomst = _pas_toe(uitkomst, plaats.split("/"), regel)
+        uitkomst = _pas_toe(uitkomst, plaats.split("/") if plaats else [], regel)
     return uitkomst
 
 
