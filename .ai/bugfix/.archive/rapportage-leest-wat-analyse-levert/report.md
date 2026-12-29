@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Afwijking van de [Architectuur](../../../CLAUDE.md#architectuur). De afspraak: "Rapportage toont de
+Afwijking van de [Architectuur](../../../../CLAUDE.md#architectuur). De afspraak: "Rapportage toont de
 opgeslagen analyse-uitkomst in gedeelde grafieken en tabellen met de betekenis en eenheden uit de
 analyse."
 
@@ -18,22 +18,22 @@ Voorbeelden, nagelezen in de code:
 
 | Schermcode | Wat zij zelf schrijft of afleidt | Waar de uitkomst het al levert |
 |---|---|---|
-| [vergelijking.tsx](../../../frontend/app/vergelijking.tsx) | plakt bij een bank "vóór belasting" achter de naam van de maat | `RENDEMENT` in [banken.py](../../../backend/aimm/analyse/banken.py) |
-| [rendement.tsx](../../../frontend/app/verdienkracht/rendement.tsx) | stelt de titel "Rendement op … vóór belasting" samen als de kaart geen titel heeft | dezelfde naam in de uitkomst |
-| [rapport.tsx](../../../frontend/app/verdienkracht/rapport.tsx) | de formule van de operationele marge als vaste zin | `uitleg` in [ondernemingen.py](../../../backend/aimm/analyse/ondernemingen.py) |
-| [kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx) | de namen "Operationele marge" en "Rendement op aangewend kapitaal" | `maat` en de maten van het kapitaal |
-| [winstkwaliteit.tsx](../../../frontend/app/verdienkracht/winstkwaliteit.tsx) | de staaf "Rente en dividend" | "Saldo van rente en dividend" in [kasstroom.py](../../../backend/aimm/analyse/kasstroom.py) |
-| [herinvestering.tsx](../../../frontend/app/verdienkracht/herinvestering.tsx) | een eigen lijst met "gerapporteerd" en "geschat uit afschrijvingen" | `status` in [herinvestering.py](../../../backend/aimm/analyse/herinvestering.py) |
-| [index.tsx](../../../frontend/app/verdienkracht/index.tsx) | een eigen voorbehoud voor een eerder opgeslagen uitkomst | `voorbehoud` per periode in de kerncijfers |
-| [vergelijking.tsx](../../../frontend/app/vergelijking.tsx) | de maatstaven per rekenmodel | `toetscijfers` geeft per model naam en formule |
-| [dialoog/cijfers.tsx](../../../frontend/app/dialoog/cijfers.tsx) | leest uit de schermtekst of een cijfer geschat is | de markering en status per cijfer in de uitkomst |
+| [vergelijking.tsx](../../../../frontend/app/vergelijking.tsx) | plakt bij een bank "vóór belasting" achter de naam van de maat | `RENDEMENT` in [banken.py](../../../../backend/aimm/analyse/banken.py) |
+| [rendement.tsx](../../../../frontend/app/verdienkracht/rendement.tsx) | stelt de titel "Rendement op … vóór belasting" samen als de kaart geen titel heeft | dezelfde naam in de uitkomst |
+| [rapport.tsx](../../../../frontend/app/verdienkracht/rapport.tsx) | de formule van de operationele marge als vaste zin | `uitleg` in [ondernemingen.py](../../../../backend/aimm/analyse/ondernemingen.py) |
+| [kerncijfers.tsx](../../../../frontend/app/verdienkracht/kerncijfers.tsx) | de namen "Operationele marge" en "Rendement op aangewend kapitaal" | `maat` en de maten van het kapitaal |
+| [winstkwaliteit.tsx](../../../../frontend/app/verdienkracht/winstkwaliteit.tsx) | de staaf "Rente en dividend" | "Saldo van rente en dividend" in [kasstroom.py](../../../../backend/aimm/analyse/kasstroom.py) |
+| [herinvestering.tsx](../../../../frontend/app/verdienkracht/herinvestering.tsx) | een eigen lijst met "gerapporteerd" en "geschat uit afschrijvingen" | `status` in [herinvestering.py](../../../../backend/aimm/analyse/herinvestering.py) |
+| [index.tsx](../../../../frontend/app/verdienkracht/index.tsx) | een eigen voorbehoud voor een eerder opgeslagen uitkomst | `voorbehoud` per periode in de kerncijfers |
+| [vergelijking.tsx](../../../../frontend/app/vergelijking.tsx) | de maatstaven per rekenmodel | `toetscijfers` geeft per model naam en formule |
+| [dialoog/cijfers.tsx](../../../../frontend/app/dialoog/cijfers.tsx) | leest uit de schermtekst of een cijfer geschat is | de markering en status per cijfer in de uitkomst |
 
 ## Oorzaak
 
 Analyse levert getallen en codes, en bij een deel van de maten ook naam, formule of uitleg. Elke kaart
 heeft eigen woordenlijsten en zinnen. Waar de uitkomst het gegeven later ook ging leveren, bleef de
 tekst in de kaart staan. Een eerder herstel
-([rapportage-beslist-zelf](../.archive/rapportage-beslist-zelf/report.md)) behandelde vijf gevallen en
+([rapportage-beslist-zelf](../rapportage-beslist-zelf/report.md)) behandelde vijf gevallen en
 liet de rest staan. De architectuurcontrole ziet `frontend/app` niet.
 
 ## Gevolg
@@ -83,7 +83,7 @@ Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde bro
 ### Oorzaak van wat het scherm zelf schreef
 
 - De kaarten hielden eigen teksten aan voor gegevens die de uitkomst ook levert.
-- Bij een bank zat de oorzaak in Analyse. `RENDEMENT` in [banken.py](../../../backend/aimm/analyse/banken.py)
+- Bij een bank zat de oorzaak in Analyse. `RENDEMENT` in [banken.py](../../../../backend/aimm/analyse/banken.py)
   noemt de maat "Rendement op eigen vermogen vóór belasting", maar `met_rendement` stelde voor de kaart zelf
   "Rendement op eigen vermogen" samen. Rapportage plakte "vóór belasting" er op twee plekken weer aan.
 - De dialoog las de status "geschat" uit het teken `≈` in de schermtekst, omdat het cijferkenmerk die status niet droeg.
@@ -100,7 +100,7 @@ Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde bro
 | Voorbehoud bij een oudere uitkomst | `kapitaal.voorbehoud` van die uitkomst zelf |
 | Schattingsstatus in de dialoog | een kenmerk `geschat` per cijfer, gezet uit de markering, grens of status van de uitkomst |
 
-De gedeelde namen staan in [namen.ts](../../../frontend/app/verdienkracht/namen.ts). Alleen verwijzingen
+De gedeelde namen staan in [namen.ts](../../../../frontend/app/verdienkracht/namen.ts). Alleen verwijzingen
 die vóór deze wijziging bij een beurt zijn bewaard, missen het kenmerk `geschat`. Daarvoor blijft de tekst gelden.
 
 ### Bericht van de monitor
@@ -161,7 +161,7 @@ De opgeslagen uitkomst levert dit niet, of niet als vaste definitie:
 Daardoor stond hierboven ten onrechte dat groei, winstbrug en weerbaarheid geen naam in de uitkomst hebben. Voor
 omzet, bedrijfsresultaat, groepswinst en kas na leases en rente is die er wel.
 
-- `postnamen` in [namen.ts](../../../frontend/app/verdienkracht/namen.ts) leest de eerste drie uit `kapitaal.inkomsten`, `kapitaal.teller`
+- `postnamen` in [namen.ts](../../../../frontend/app/verdienkracht/namen.ts) leest de eerste drie uit `kapitaal.inkomsten`, `kapitaal.teller`
   en `winstkwaliteit.regels`. Groei, winstbrug, weerbaarheid, de vergelijking en de gespreksvragen gebruiken haar nu.
 - Prijs, uitkering en vereiste groei schreven "Kas na leases en rente" en "Groepswinst" ook zelf. Hun cijfers
   verwijzen op die naam naar de kaarten van Verdienkracht. Zij krijgen nu de uitkomst waarop de prijs rust en lezen de naam daaruit.
@@ -253,7 +253,7 @@ de uitkomsten in de broncode opgezocht, ook als korte vorm. De vier vondsten uit
 
 **R3-F1 · namen.** Groei, marge, kostprijs, kaswaterval, kasbrug, winstbrug, rendement, prijs, vereiste groei, bronverantwoording en
 vergelijking lezen de namen nu uit de uitkomst, ook in zinnen, legenda's en schermlezerteksten. Sommige namen
-staan alleen in de invoer van een berekening. `invoernaam` in [namen.ts](../../../frontend/app/verdienkracht/namen.ts) leest ze daar.
+staan alleen in de invoer van een berekening. `invoernaam` in [namen.ts](../../../../frontend/app/verdienkracht/namen.ts) leest ze daar.
 
 **R3-F2 · formules.** `formuleVan` in hetzelfde bestand leest de formule van het laatste berekende jaar. Dat geldt voor de kostprijs, het
 verschil bij herinvestering en de kas na leases en rente. Alleen als geen enkel jaar is berekend, blijft de bestaande uitleg staan.
@@ -347,7 +347,7 @@ map na een puntkomma staat in dezelfde map als het vorige, behalve de prijsbesta
 **Oorzaak.** De vierde ronde zocht namen, en formules met `−`, `/` of `×`. Een bewerking die in woorden een naam vormt, "X min Y", viel daarbuiten.
 Zij stond op zes plekken in de kasbrug en ontbrak daardoor ook in de lijst. De namen kwamen al uit de uitkomst, de bewerking niet.
 
-**Herstel.** [kasbrug.tsx](../../../frontend/app/verdienkracht/kasbrug.tsx) leest nu `kas.herkomst.verschil.formule`. Legenda, slotregel, jaarbeeld,
+**Herstel.** [kasbrug.tsx](../../../../frontend/app/verdienkracht/kasbrug.tsx) leest nu `kas.herkomst.verschil.formule`. Legenda, slotregel, jaarbeeld,
 schermlezertekst en cijferpakket tonen die. De eigen samenstelling is weg. De uitkomst noemt dit bedrag ook "Verschil vóór investeringen".
 De kaart toont de formule, omdat die zegt welke twee bedragen worden vergeleken.
 
@@ -532,3 +532,91 @@ feiten uit het verslag zijn overgeslagen. Dat zijn 1.176 gevallen, op de startve
 - De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er zijn geen tests toegevoegd.
 
 **Zichtbaar anders door deze ronde:** niets bij de huidige gegevens. De lijst blijft 52 regels tellen. In regel 52 vervalt `winstkwaliteit.tsx`.
+
+<!-- promptmanager-loop-run-trace run=888 -->
+### Runspoor AIMM #293
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #293 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #293
+- Keten: `Bugfix`
+- Branch: `delivery/run-888-rapportage-leest-wat-analyse-levert` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `d00e6ba5b187`, spec `c2227316e84d`
+
+#### Release
+
+- Releasecommit: `0725fa86a4b0`
+- Mergecommit: `a25f00626d51`
+- Gedeployde commit: `a25f00626d51`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run:
+  - 2026-12-29 05:17:06: PromptManager wees af de release: Release — Expected: De reparatie houdt stand bij de gemelde gevallen en het tegenvoorbeeld uit de review. Stuurbericht #205, punt 3, legt vast: 'Geen enkele kaart mag crashen of undefined tonen als een andere lezing mislukt of een naam ontbreekt.' Observed: De gemelde gevallen kloppen op echte gege…
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d00e6ba5b187`, spec `c2227316e84d`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d00e6ba5b187`, spec `c2227316e84d`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d00e6ba5b187`, spec `c2227316e84d`
+- Eerdere controlerondes: 8
+
+#### Hoofdbranch
+
+- Hoofdbranch `867b38c3cf97` samengevoegd vóór de review: merge `425380f6dbe1`
+- Controles op het samengevoegde resultaat (item #15173): uitkomst green
+- Hoofdbranch `d1b3a187691b` samengevoegd vóór de review: merge `bad3e6888fdc`
+- Controles op het samengevoegde resultaat (item #15190): uitkomst green
+- Hoofdbranch `e94f1da8908b` samengevoegd vóór de review: merge `71f926484fd5`
+- Controles op het samengevoegde resultaat (item #15202): uitkomst green
+- Hoofdbranch `71256bc472ab` samengevoegd vóór de review: merge `6dd210d1fecc`
+- Controles op het samengevoegde resultaat (item #15280): uitkomst green
+- Hoofdbranch `f1d476737af0` samengevoegd vóór de review: merge `0725fa86a4b0`
+- Controles op het samengevoegde resultaat (item #15289): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `9e37f8b92d73`, spec `c2227316e84d`, bevindingen: 3
+  - hoog: Met de echte jaarcijfers van BAC.US en de analysecode van de startversie reproduceerde ik via gesprekspakket de kop ‘Rendement op eigen vermogen’ zonder ‘vóór belasting’, omdat vastgelegde gespreksbases buiten de herberekening door werk\_bij blijven, waardoor de belegger het rendement anders kan int…
+  - hoog: Bij Ahold Delhaize over 2025 verschijnen hetzelfde bedrijfsresultaat van 3.542 miljoen EUR en dezelfde groepswinst van 2.264 miljoen EUR op meerdere kaarten onder zelfstandig vastgelegde namen, hoewel kapitaal.teller en winstkwaliteit.regels die namen leveren, zodat de gedeelde oorzaak uit het rapp…
+  - middel: Als alleen een ondernemingsuitkomst met een bekende modelkeuze maar zonder bruikbare jaarcijfers beschikbaar is, maakt de vergelijking twee lege rijkoppen en ‘undefined / ’ doordat de nieuwe naamhelpers ontbrekende definities als lege teksten behandelen, terwijl de startversie de ontbrekende maatst…
+  - Tegelijk met de controles (item #15173): controles green in 339 s, review in 189 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `80176bf087b9`, spec `c2227316e84d`, bevindingen: 2
+  - hoog: Bij Ahold Delhaize gebruiken de prijstegel voor 2025 (87,4%) en de gespreksvraag over de periode (100,4%) nog letterlijk ‘kas na leases en rente’, hoewel winstkwaliteit.regels die naam levert en de uitkeringskaart hem al leest, zodat een gewijzigde kasdefinitie op dezelfde gebruikersroute verschill…
+  - hoog: Voor Ahold Delhaize over 2021–2025 en Shell over 2022–2025 bevat de opgeslagen periode al status.verschil ‘afgeleid uit tabel’, maar de openingsvraag doorloopt opnieuw de boekjaren en verzamelt hun statussen, waardoor de dialoog zelfstandig blijft bepalen welk voorbehoud bij het gemiddelde hoort en…
+  - Tegelijk met de controles (item #15190): controles green in 359 s, review in 69 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `5c8ac5dad2f5`, spec `c2227316e84d`, bevindingen: 2
+  - hoog: Bij Ahold Delhaize noemt de opgeslagen analyse de groei van 22,2% over 2021–2025 ‘Netto-omzet’ en de beloning van 70 miljoen EUR in 2025 ‘Aandelenbeloning (toelichting)’, maar de groeiconclusie en kaswaterval schrijven zelf ‘omzet’ en ‘Aandelenbeloning’, waardoor deze teksten en het cijferpakket bi…
+  - hoog: De opgeslagen analyse van Ahold Delhaize levert voor alle jaren 2021–2025 de volledige formules voor kostprijs per 100 omzet en het herinvesteringsverschil, maar beide kaarten schrijven de bewerkingen opnieuw uit, waardoor de belegger na een formulewijziging een andere uitleg kan lezen dan bij Herk…
+  - Tegelijk met de controles (item #15202): controles green in 275 s, review in 66 s
+- Reviewronde 4: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `b7cceffda9b1`, spec `c2227316e84d`, bevindingen: 2
+  - hoog: Bij Ahold Delhaize komt het verschil van 4.725 miljoen EUR in 2025 rechtstreeks uit kas.bedragen.verschil, maar de kasbrug en het cijferpakket stellen ‘Operationele kasstroom min groepswinst’ opnieuw samen terwijl kas.herkomst.verschil.formule de bewerking al levert, waardoor dezelfde dubbele defin…
+  - hoog: De tienjaarskaart van Shell gebruikt voor alle jaren de nieuwste kasformule met aftrek van leasebetalingen, hoewel de ESEF-publicaties over 2021 en 2022 voor 2019 en 2020 respectievelijk 15.469 en 13.947 miljoen USD zonder die aftrek opleveren, waardoor de algemene formule ondanks het afzonderlijke…
+  - Tegelijk met de controles (item #15220): controles green in 265 s, review in 314 s
+- Reviewronde 5: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `753d786d848e`, spec `c2227316e84d`, bevindingen: 1
+  - hoog: Met de opgeslagen prijs van Ahold Delhaize over 2025 en een nagebootste mislukte lezing van Verdienkracht crasht de kaart Vereiste groei op 'klein(undefined)' bij de 138 miljoen EUR aan niet in te delen ontvangsten, terwijl ook de uitkeringskaart haar kasnaam verliest en het voorbehoud over aandele…
+  - Tegelijk met de controles (item #15244): controles green in 140 s, review in 84 s
+- Reviewronde 6: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `bea1cf372016`, spec `c2227316e84d`, bevindingen: 1
+  - hoog: De prijskaarten werken weer zelfstandig, maar bij de opgeslagen uitkomst van Ahold Delhaize over 2021–2025 met uitsluitend een nagebootste ontbrekende naam voor groepswinst crasht het cijferpakket op klein(undefined), en zonder de naam voor vrije kas verschijnt ‘undefined / groepswinst’, doordat de…
+  - Tegelijk met de controles (item #15252): controles green in 127 s, review in 128 s
+- Reviewronde 7: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `ce3d80222513`, spec `c2227316e84d`, bevindingen: 2
+  - hoog: Bij de opgeslagen cijfers van Ahold Delhaize over 2021–2025 met alleen kapitaal.teller weggelaten verliezen zowel omzet als bedrijfsresultaat hun naam, waardoor het cijferpakket de resultaatgroei van 6,7% ten onrechte onderbouwt met de omzet van 75.601 en 92.352 miljoen EUR in plaats van het bedrij…
+  - hoog: Bij Ahold Delhaize geeft \[pad weggelaten\] nog HTTP 422 door klein(null) of klein(undefined) wanneer de regel groepswinst behouden blijft maar alleen haar naam ontbreekt, omdat de regel de terugvaltekst overschrijft en de kaart ook rechtstreeks uit de regels leest, een variant die de eerdere triage …
+  - Tegelijk met de controles (item #15262): controles green in 140 s, review in 92 s
+- Reviewronde 8: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `af611d97386a`, spec `c2227316e84d`, bevindingen: 1
+  - hoog: Met de opgeslagen uitkomst van Ahold Delhaize over 2021–2025 geeft \[pad weggelaten\] opnieuw HTTP 422 door klein(undefined) zodra alleen kas.na\_aankopen.aftrek ontbreekt, omdat de kaswaterval deze naam buiten de gezamenlijke naamcontrole leest, waardoor de belegger ondanks beschikbare bedragen het p…
+  - Tegelijk met de controles (item #15280): controles green in 203 s, review in 79 s
+- Reviewronde 9: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `d00e6ba5b187`, spec `c2227316e84d`, bevindingen: 1
+  - middel: Om alleen de boekjaren van een gesprek te tonen laat bestek via overPeriode alle namenlijsten en nu ook de kaswaterval van elk geselecteerd jaar kopiëren en aanvullen, terwijl rechtstreeks selecteren van de boekjaren hetzelfde resultaat geeft zonder deze extra verwerking of gevolgen voor het belegg…
+  - Tegelijk met de controles (item #15289): controles green in 154 s, review in 86 s
+
+#### Acceptatieproeven
+
+- Versie `5bd5308815dd`: AFKEUREN
+- Versie `0725fa86a4b0`: AFKEUREN
+
+#### Eigenaarsbesluiten
+
+- 2026-12-29 13:27:31: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
