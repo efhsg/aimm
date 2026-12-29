@@ -9,7 +9,7 @@ import { Historiegrafiek, berekend, historiebanden, historiezin, oud, splitsstap
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
 import { Jaarstaven, buitenGemiddelde, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, kwstatus, metStatus, staafnaam, verschilgetal, verschilzin, type Gemiddeldewinst, type Winstjaar } from "./gemiddeldewinst";
 import { Koppelbewijs, Tussenwinst, tussenregel, tussentijds, twaalfregels, twaalfTot, zoekdatum, type Twaalfmaanden } from "./twaalfmaanden";
-import { Aantalbron, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, afwijking, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
+import { Aantalrij, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, aantalverschil, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
 import { BEURSWAARDE, Rekendagrij, Uitkeringskaart, Uitkeringsrendement, Uitkeringsrijen, type Rekendag, type Uitkering } from "./uitkering";
 import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
@@ -252,8 +252,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     <Tegel naam="Beurswaarde" periode={bw.waarde && `koers van ${dag(koers.datum!)}`}
       getal={bw.waarde ? <strong>{miljoen(bw.waarde)} <small>miljoen {bw.valuta}</small></strong> : ontbreekt}
       vergelijking={bw.waarde ? `${perAandeel(koers.waarde!, koers.valuta!)} × ${aandelen(aantal.waarde!)} aandelen` : bw.reden}
-      status={[bw.waarde && (aantal.peildatum ? `Aantal per ${dag(aantal.peildatum)}`
-        : `Aantal zonder peildatum; ${afwijking(aantal.verschil!)} het kwartaalcijfer per ${dag(aantal.controle!.datum)}`)]}/>
+      status={[bw.waarde && `Aantal ${aantal.peildatum ? `per ${dag(aantal.peildatum)}` : "zonder peildatum"}${aantalverschil(aantal)}`]}/>
     <Kasrendement k={a.kasrendement} koersdag={koers.datum}/>
     <Uitkeringsrendement u={a.uitkering} kas={a.kasrendement} koersdag={koers.datum}/>
   </ul>;
@@ -393,7 +392,7 @@ function Jaarrij({ j, v, winstjaar }: { j: Boekjaar<Feit>; v: Verhouding<Feit>; 
 
 /** De berekening van boven naar beneden, met per bedrag zijn herkomst. */
 function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string }) {
-  const { koers, winst, wisselkoers: wissel, koers_winst: kw, gemiddelde_winst: gem, aantal, beurswaarde: bw, kasrendement: kas, uitkering } = a;
+  const { koers, winst, wisselkoers: wissel, koers_winst: kw, gemiddelde_winst: gem, beurswaarde: bw, kasrendement: kas, uitkering } = a;
   const laatste = gem.jaren.find(j => j.jaar === winst.jaar?.jaar);
   // Koers / winst rekent met de jaarwinst uit het laatste verslag zelf. Wijkt de keuze voor de historie af, dan staat zij apart.
   const gelijk = laatste?.gemeld != null && Number(laatste.gemeld) === Number(winst.jaar?.waarde ?? NaN);
@@ -433,10 +432,7 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
     </Rij>
     <Twaalfrijen a={a}/>
     <Gemiddelderijen a={a}/>
-    <Rij status={!!aantal.feit && "gerapporteerd"} naam="Aantal aandelen" bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}` : "peildatum onbekend")}
-      reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
-      {aantal.bron && <Aantalbron a={a}/>}
-    </Rij>
+    <Aantalrij a={a}/>
     <Rij status="berekend" naam="Beurswaarde van de gewone aandelen" reden={bw.reden}
       bedrag={bw.waarde && `${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
       {bw.controle && <p>Koers × aantal gewone aandelen, met onafgeronde bedragen.
