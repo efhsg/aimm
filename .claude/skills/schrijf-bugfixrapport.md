@@ -9,8 +9,8 @@ eigenaar. Vraagt het een nieuwe afspraak tussen modules of meer dan één soort 
 [spec](schrijf-spec.md). Welke bugs via de lus gaan, staat in [CLAUDE.md](../../CLAUDE.md) onder Werkwijze.
 
 **Vorm.** `.ai/bugfix/<naam>/report.md` met Symptoom, Oorzaak, Gevolg, `## Gewenst gedrag` en `## Acceptatie`.
-De lus leest precies die twee koppen, zoals ze bij de start zijn. Een latere wijziging bereikt de
-acceptatieproef niet.
+De lus leest precies die twee koppen, zoals ze bij de start zijn. Wijzig het rapport niet terwijl de lus
+loopt: dat maakt haar controles ongeldig en kost een herstelronde. Blijkt een eis onjuist, dan beslist Erwin.
 
 **Eerst lezen.** Reproduceer het symptoom op oorspronkelijke invoer en volg de beslissing van bron tot
 scherm. Schrijf pas als je weet welke keuze de fout mogelijk maakte.
