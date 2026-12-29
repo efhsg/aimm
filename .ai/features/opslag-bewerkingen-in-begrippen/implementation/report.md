@@ -20,9 +20,35 @@ Zonder vullen zou Mijn aandelen haar gewoon gebruiken.
 - Alleen het gegeven dat niet te lezen is, blijft open. De regel noemt het, bijvoorbeeld "niet te lezen: soort", onder Waardering en bij het
   besluit. De oorzaak staat in het log. Zonder naam en soort heet de rij "berekening 3".
 - Geopend toont zo'n berekening "soort onbekend". Bewaren kan pas na een keuze.
-- Is de berekening zelf niet te openen, dan blijven de lijst en de besluiten leesbaar. Is de modelzone daardoor onbekend, dan staat dat er.
+- Is de berekening zelf niet te openen, dan blijven de lijst, de besluiten en andere berekeningen bruikbaar. De melding noemt wat ontbreekt.
+- Bij een besluit blijft de waarschuwing over de modelzone staan zolang de bewaarde uitkomst die zone bevat. Is de zone niet te lezen, dan
+  staat "modelzone" bij wat ontbreekt.
 - Is de indicator voor kwaliteit niet te bepalen, dan noemt het log nu de eigenlijke oorzaak (`kwaliteitsfout` in de kern). Dit pad is
   niet apart beproefd.
+
+## Herstel na review: een berekening telt niet alleen als geheel
+
+Beide bevindingen rusten op dezelfde aanname: een bewaarde berekening is alleen bruikbaar als alle delen te lezen zijn. Zij besliste op drie plekken.
+
+| Plek | Nu |
+|---|---|
+| Besluit tegenover modelzone (R1-F1): de applicatie heropende eerst alles en vulde bij een fout zelf "wijkt niet af" in | `analyse.beslissing.tegenover_model` beslist op de bewaarde uitkomst. Alleen een berekening van vóór de prijsgrenzen heeft ook invoer en grondslag nodig. Een onleesbare zone laat de afwijking open. |
+| Openen onder Waardering (R1-F2): de omzetting liep binnen de React-state-update | De omzetting gaat vooraf. `vanServer` noemt wat ontbreekt; de lijst en wat er al stond, blijven in beeld. |
+| "Bekijk deze berekening" bij een besluit: de melding noemde geen oorzaak | Toont dezelfde reden als onder Waardering. |
+
+Proef in de browser op 390 px, met kopieën van een echte bewaarde AD.AS-berekening in de testdatabase. De zone is daarin op KOPEN gezet:
+
+| Geval | Uitkomst |
+|---|---|
+| Kapotte grondslag, zone KOPEN, besluit verkopen (R1-F1) | waarschuwing blijft; alleen `koersvaluta` niet te lezen |
+| Hetzelfde met intacte grondslag | dezelfde waarschuwing |
+| Uitkomst zonder prijsgrenzen, grondslag intact | zone opnieuw bepaald, geen gebrek |
+| Uitkomst zonder prijsgrenzen, grondslag kapot | "niet te lezen: koersvaluta en modelzone" |
+| Nieuwste berekening zonder `start`, automatisch geopend (R1-F2) | "ontbreekt: start", lijst zichtbaar; een eerdere, intacte berekening opent daarna gewoon |
+| Alleen `koers` binnen `start` ontbreekt | "ontbreekt: koers bij start"; de geopende berekening blijft staan |
+
+Geen paginafouten. De knop "Bekijk deze berekening" is niet apart beproefd. Een beschadigde uitkomst of grondslag met geldige JSON maar
+ontbrekende velden kan het tekenen van de kaart nog laten mislukken; de controle vóór het tonen geldt voor de invoer.
 
 ## Bewijs
 
@@ -42,7 +68,7 @@ dezelfde database en koersen. Vergeleken zijn de volledige antwoorden van Mijn a
 | Berekening met naam en horizon en een zonder naam, op de startversie bewaard; de eerste aan een besluit gekoppeld | lijst, besluit, invoer en uitkomst gelijk |
 | Berekening zonder `soort`, en een met kapotte grondslag zonder `start` | op beide plekken gemeld, op 390 px breed, zonder paginafout |
 | Architectuurcontrole in een kopie met beide uitzonderingen leeg | geen schendingen; buiten `opslag.py` geen `execute` in `backend/aimm` |
-| Backendtests van ophalen, overgang, opruimen, prijs, waardering, besluit en verdienkracht | 230 geslaagd |
+| Backendtests van ophalen, overgang, opruimen, prijs, waardering, besluit en verdienkracht | 230 geslaagd vóór het herstel; daarna alleen besluit, waardering en prijsgrenzen opnieuw, geslaagd |
 
 Voor een onleesbaar bronbestand verwees de database in de proef naar een bestand dat niet bestaat; de gedeelde broncache bleef ongemoeid.
 Er is geen test toegevoegd.

@@ -137,19 +137,19 @@ function Onderbouwing({ w, aandeel, children }: { w: Bewaard; aandeel: Notering;
 /** De bewaarde berekening zelf, alleen om te lezen. Zij wordt pas gelezen als de belegger haar opent. */
 function Berekening({ nummer, aandeel: { id, code } }: { nummer: number; aandeel: Notering }) {
   const [gelezen, toon] = useState<{ u: Uitkomst; i: Invoer; basis: Basis }>();
-  const [fout, meld] = useState(false);
+  const [fout, meld] = useState<string>();
   async function lees() {
-    meld(false);
+    meld(undefined);
     try {
       const reactie = await haal(`/api/v1/aandelen/${id}/waardering/${nummer}?${new URLSearchParams({ code })}`, { signal: AbortSignal.timeout(30000) });
-      if (!reactie.ok) throw new Error();
       const b = await reactie.json();
+      if (!reactie.ok) throw new Error(typeof b.detail === "string" ? b.detail : "");
       toon({ u: b.uitkomst, i: vanServer(b.invoer), basis: JSON.parse(b.basis.tekst) });
-    } catch { meld(true); }
+    } catch (f) { meld(f instanceof Error && f.name === "Error" ? f.message : ""); }
   }
   return <details onToggle={e => { if (e.currentTarget.open && !gelezen) lees(); }}>
     <summary>Bekijk deze berekening</summary>
-    {fout ? <Melding soort="fout" kop="Berekening laden mislukt." knop={<button type="button" onClick={lees}>Opnieuw proberen</button>}/>
+    {fout !== undefined ? <Melding soort="fout" kop="Berekening laden mislukt." knop={<button type="button" onClick={lees}>Opnieuw proberen</button>}>{fout}</Melding>
       : !gelezen ? <p role="status" className="muted">Berekening laden…</p>
         : <><Prijsgrenzen {...gelezen} g={gelezen.u.persoonlijk}/><Positie s={gelezen.u.positie}/></>}
   </details>;

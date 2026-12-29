@@ -25,7 +25,7 @@ export type Getoetst = {
   toetsen: Toets[]; stand: Stand; vertrekjaar: number; laatste: number; grondslag: string | null; verslag: string; waarschuwing?: string | null;
   opgehaald_op: string; bijgewerkt_met: string; /** De jaarcijfers van nu bevatten minder dan waarop deze stand rust. */ achter: boolean;
 };
-export type Besluit = Getoetst & { id: number; bewaard_op: string; keuze: Keuze; reden: string; waardering: (Bewaard & { zone: string | null; wijkt_af: boolean }) | null };
+export type Besluit = Getoetst & { id: number; bewaard_op: string; keuze: Keuze; reden: string; waardering: (Bewaard & { zone: string | null; /** Null als de zone niet te lezen is. */ wijkt_af: boolean | null }) | null };
 type Gegevens = { versie: string | null; vertrekjaar: number | null; maten: { maat: string; naam: string }[]; berekeningen: Bewaard[]; besluiten: Besluit[] };
 
 /** Wat de belegger moet weten vóór hij opnieuw vastlegt. Elk feit staat op zichzelf: het ene verdringt het andere niet. */

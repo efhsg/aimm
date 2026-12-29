@@ -44,7 +44,9 @@ export function useWaardering({ id, code }: { id: number; code: string }, prijs:
     zetBezig("openen");
     try {
       const b = await vraag(`/${nummer}`);
-      zet(c => ({ ronde: c?.ronde, invoer: vanServer(b.invoer), uitkomst: b.uitkomst, grondslag: b.basis, basis: JSON.parse(b.basis.tekst), kenmerk: b.kenmerk, van: nummer, gewijzigd: false }));
+      // Omzetten vóór het tonen: mislukt dat, dan blijven de lijst en wat er al stond in beeld.
+      const invoer = vanServer(b.invoer), basis = JSON.parse(b.basis.tekst) as Basis;
+      zet(c => ({ ronde: c?.ronde, invoer, uitkomst: b.uitkomst, grondslag: b.basis, basis, kenmerk: b.kenmerk, van: nummer, gewijzigd: false }));
       meld("");
     } catch (f) {
       meld(uitleg(f));

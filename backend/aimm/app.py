@@ -907,10 +907,15 @@ def _bewaarde_berekeningen(db, isin, code):
     """De nieuwste eerst, met alleen waaraan de belegger haar herkent. `ontbreekt` noemt wat daarvan niet te lezen is."""
     uit = []
     for nummer, bewaard_op, (velden, gebreken) in Waarderingen(db).lijst(isin, code, analyse.samenvatting):
-        for wat, fout in gebreken.items():
-            print(f"Berekening {nummer}: {wat} niet te lezen: {fout!r}", flush=True)
-        uit.append({"id": nummer, "bewaard_op": bewaard_op, **velden, "ontbreekt": list(gebreken)})
+        uit.append({"id": nummer, "bewaard_op": bewaard_op, **velden, "ontbreekt": _meld_gebreken(nummer, gebreken)})
     return uit
+
+
+def _meld_gebreken(nummer, gebreken):
+    """Zet in het log waarom iets van deze berekening niet te lezen is, en geef de namen voor het scherm."""
+    for wat, fout in gebreken.items():
+        print(f"Berekening {nummer}: {wat} niet te lezen: {fout!r}", flush=True)
+    return list(gebreken)
 
 
 @app.post("/api/v1/aandelen/{id}/waardering/reken")
@@ -975,13 +980,9 @@ def _toon_besluit(db, rij, bewaard, cijfers=None):
     besluit = analyse.beslissing.beoordeel(rij["besluit"], rij["verloop"], cijfers and cijfers["vertrekjaar"])
     gekoppeld = None
     if rij["waardering"] is not None:
-        gekoppeld = bewaard[rij["waardering"]]
-        try:
-            berekening = _heropen(Waarderingen(db).lees(rij["waardering"], rij["isin"], rij["code"]))
-            gekoppeld = {**gekoppeld, **analyse.beslissing.tegenover_model(besluit["keuze"], berekening["uitkomst"])}
-        except HTTPException:
-            # Het besluit blijft leesbaar. Of het van de modelzone afwijkt, blijft open.
-            gekoppeld = {**gekoppeld, "zone": None, "wijkt_af": False, "ontbreekt": [*gekoppeld["ontbreekt"], "modelzone"]}
+        berekening, samenvatting = Waarderingen(db).lees(rij["waardering"], rij["isin"], rij["code"]), bewaard[rij["waardering"]]
+        model, gebreken = analyse.beslissing.tegenover_model(besluit["keuze"], *(berekening[k] for k in ("basis", "invoer", "uitkomst")))
+        gekoppeld = {**samenvatting, **model, "ontbreekt": samenvatting["ontbreekt"] + _meld_gebreken(rij["waardering"], gebreken)}
     return {"id": rij["id"], "bewaard_op": rij["bewaard_op"], **besluit, "waardering": gekoppeld}
 
 
