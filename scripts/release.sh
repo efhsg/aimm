@@ -49,6 +49,8 @@ terug() { git reset -q --keep "$voor"; echo "$*; main is teruggezet." >&2; exit 
 # Controle en Docker gebruiken uitsluitend de vastgelegde versie.
 umask 077
 mkdir -p artifacts
+# Een afgebroken release ruimt haar map niet op; die gaat na een dag weg.
+find artifacts -maxdepth 1 -name '.release.*' -mmin +1440 -exec rm -rf {} + || true
 map=$(mktemp -d "$PWD/artifacts/.release.XXXXXX")
 trap 'rm -rf "$map"' EXIT
 versie=$(git rev-parse HEAD)
@@ -56,6 +58,8 @@ git archive "$versie" -o "$map/bron.tar" && tar -xf "$map/bron.tar" -C "$map" ||
 # check.sh legt vast welke inhoud zij heeft gecontroleerd, ook vanuit een worktree of de lus. Die inhoud is bewezen;
 # gelijke code als de branch alleen niet. Zonder dat bewijs controleert de release zelf.
 bewijs=$(sh "$map/scripts/bewijs.sh" "$versie") || terug "Het bewijs van de controle is niet te bepalen"
+# Ook bewijs gaat na een dag weg; een inhoud die langer wacht, controleert de release opnieuw.
+find "${bewijs%/*}" -type f -mmin +1440 -delete 2>/dev/null || true
 if [ -f "$bewijs" ]; then
     echo "Controle overgeslagen: check.sh heeft deze inhoud al gecontroleerd."
 else
@@ -77,3 +81,5 @@ meld "Log: $log"
 meld "Back-up: $backup"
 sh scripts/compose.sh --env-file "$PWD/.env" -f "$map/compose.yaml" up -d --build --wait >>"$log" 2>&1 || { meld "DEPLOY MISLUKT: AIMM start niet; zie $log"; exit 1; }
 meld "DEPLOY GESLAAGD: aimm op $(git rev-parse --short "$versie"); back-up: $backup"
+# Oudere logs gaan pas nu weg: PromptManager leest het nieuwste log als de stand van de app, en dat is dit log.
+find artifacts -maxdepth 1 -name 'deploy-*.log' -mmin +1440 -delete || true
