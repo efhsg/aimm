@@ -1,4 +1,5 @@
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
+import { ONBENOEMD } from "./namen";
 import { MIN, jarenreeks, opsomming } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
@@ -86,12 +87,13 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
     {h.formule && <>
       <p>Berekening · {h.formule}</p>
       <ul>{h.invoer?.map(i => {
+        const post = i.naam || ONBENOEMD;
         const invoer = vind(rij, i.pad);
         return <li key={i.pad.join(".")}>{invoer
-          ? <details><summary>{i.naam}</summary>
-            <Inhoud rij={rij} h={invoer} naam={i.naam} eenheid={eenheidVan(rij, invoer)}
+          ? <details><summary>{post}</summary>
+            <Inhoud rij={rij} h={invoer} naam={post} eenheid={eenheidVan(rij, invoer)}
               verslag={i.pad.includes("kwartaal") ? "kwartaalbericht" : undefined}/></details>
-          : <>{i.naam} · geen vastgelegde herkomst</>}</li>;
+          : <>{post} · geen vastgelegde herkomst</>}</li>;
       })}</ul>
     </>}
     {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten} uitkomst={uitkomst}/></p>}

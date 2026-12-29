@@ -5,10 +5,24 @@ import { klein } from "./notatie";
 type Analyse = Uitkomst["analyse"];
 
 /** Noemt de uitkomst een bedrag niet, dan blijft het staan en is zichtbaar dat de naam ontbreekt. */
-const ONBENOEMD = "Onbenoemd bedrag";
+export const ONBENOEMD = "Onbenoemd bedrag";
+const ONBENOEMDE_MAAT = "Onbenoemde maat";
+
+/** De uitkomst met een tekst op elke plek waar zij een veld meldt zonder naam. Elke kaart leest de uitkomst na deze stap,
+    ook als zij de regels zelf doorloopt. */
+export function metNamen(analyse: Analyse): Analyse {
+  const benoem = <R extends [string, string, ...string[]]>(regels: R[], anders = ONBENOEMD) =>
+    regels.map(([veld, naam, ...rest]) => [veld, naam || anders, ...rest] as R);
+  const { winstkwaliteit: kas, herinvestering, kapitaal } = analyse;
+  return { ...analyse, ..."maat" in analyse && { maat: analyse.maat || ONBENOEMDE_MAAT },
+    ...kas && { winstkwaliteit: { ...kas, regels: benoem(kas.regels) } },
+    ...herinvestering && { herinvestering: { ...herinvestering, regels: benoem(herinvestering.regels) } },
+    ...kapitaal && { kapitaal: { ...kapitaal, basis: kapitaal.basis || klein(ONBENOEMD), maten: benoem(kapitaal.maten, ONBENOEMDE_MAAT),
+      ..."posten" in kapitaal && { posten: benoem(kapitaal.posten), titel: kapitaal.titel || ONBENOEMDE_MAAT } } } };
+}
 
 /** Hoe de uitkomst een maat van het kapitaal noemt, met haar eenheid. */
-export const maatregel = (kaart: Kaart | undefined, maat: Maat) => kaart?.maten.find(([veld]) => veld === maat) ?? [maat, "Onbenoemde maat", ""] as const;
+export const maatregel = (kaart: Kaart | undefined, maat: Maat) => kaart?.maten.find(([veld]) => veld === maat) ?? [maat, ONBENOEMDE_MAAT, ""] as const;
 export const maatnaam = (analyse: Analyse | undefined, maat: Maat) => maatregel(analyse?.kapitaal, maat)[1];
 
 /** De namen uit de regels van een kaart. Elk veld dat de kaart zelf noemt, heeft altijd een tekst. */

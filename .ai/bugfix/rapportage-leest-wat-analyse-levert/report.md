@@ -469,3 +469,36 @@ Winst en kas, herinvestering, kasbrug, rendement, kerncijfers, gespreksvragen en
 | 52 | verdienkracht/namen.ts:8,11 | "Onbenoemd bedrag" en "Onbenoemde maat" | Vaste uitleg: staat er alleen als de uitkomst een naam mist |
 
 **Eerder al aanwezig, niet hersteld.** Het "miljoenen undefined" bij Sligro en bij Micron over 5 jaar uit de vijfde ronde staat er nog, net als op `main`. Daar ontbreekt een valuta en geen naam.
+
+### Achtste herstelronde: R7-F2
+
+**Oorzaak.** De bevinding klopt. De zevende ronde vulde een naam alleen aan als de hele regel ontbrak, en alleen voor kaarten die de naam bij `namen.ts` opvragen. Blijft de regel staan met een
+lege naam, dan overschreef die lege naam de vervangtekst. Kaarten die de regels zelf doorlopen, kregen hem ook rechtstreeks. De gedeelde aanname was dat elke lezer een ontbrekende naam zelf opvangt.
+
+**Herstel op één plek.** Elke weergave van Verdienkracht krijgt de uitkomst via `overPeriode` in `verdienkracht/index.tsx`. Daar zet `metNamen` uit `namen.ts` nu eerst een tekst op elke lege naam: bij de regels van
+winst en kas en van herinvestering, bij de maten, de posten, de titel en de basis van kapitaal, en bij de marge. Geen kaart hoeft daarna nog op een lege naam te letten.
+Twee namen worden ingevuld op de ene plek die ze toont: de posten van een berekening in `herkomst.tsx` en de kop van de kaswaterval in `winstkwaliteit.tsx`. De aanvulling uit de zevende ronde blijft nodig voor een regel die helemaal ontbreekt.
+
+**Routes die hierlangs lopen:** de kaarten van Verdienkracht, de vergelijking na verversen, het vergelijken van aandelen, het cijferpakket, `/api/gesprekspakket`, de openingsvraag bij een kaart en de vastgelegde cijfers bij een gesprek.
+
+**Dezelfde tegenproef**, nu met de regel behouden en alleen de naam leeg, over de code die ook `/api/gesprekspakket` gebruikt:
+
+| Lege naam bij Ahold Delhaize 2021–2025 | Vóór dit herstel | Nu |
+|---|---|---|
+| `groepswinst` | `klein(null)`, geen cijferpakket | cijferpakket met "Kas na leases en rente / onbenoemd bedrag" |
+| `operationeel`, `investeringen`, `na_investeringen`, `leases`, `saldo_rente`, `vrij`, de drie van herinvestering, `omloop` | crash | naam vervangen, bedragen aanwezig |
+| `rente`, `beloning` en de overige | cijfers van die regel vielen weg | naam vervangen, bedragen aanwezig |
+
+- **Alle twaalf aandelen, 5 jaar.** Telkens is één naam van winst en kas, herinvestering of kapitaal of de naam van de marge leeggemaakt, bij vijf aandelen ook helemaal weggelaten en ook in de berekeningen.
+  Ahold Delhaize en Shell ook over 10 jaar. In 594 gevallen crasht niets. Eenmaal stond er nog "undefined", in de kop van de kaswaterval bij Sligro zonder titel. Die is hersteld en opnieuw beproefd.
+- **Getallen.** Bij Ahold Delhaize zijn alle getallen op het scherm en in het pakket gelijk met een lege naam voor `groepswinst` of `vrij`. Wat verder in de telling verschilt, zijn cijfers in een naam zelf ("per 100"), dubbele uitleg en de
+  verwijzing van een prijs naar zijn kasbedrag. Die loopt op naam, zie de zesde ronde.
+- **Browser, 375 px.** Pagina en cijferpakket van Ahold Delhaize openen met een lege naam voor `groepswinst`, `vrij`, `operationeel`, de vervanging of het rendement. Er is geen paginafout en geen "undefined" of "null", er ontbreekt geen getal en
+  de pagina blijft 375 px breed.
+- **Echte gegevens ongewijzigd.** Twaalf aandelen en vijftien gespreksbases over 5 en 10 jaar: scherm, pakket, cijfers en gespreksvragen zijn letterlijk gelijk aan de versie vóór deze ronde. De vergelijking met `main` uit de zevende ronde
+  geldt daardoor nog en is niet herhaald.
+- De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er zijn geen tests toegevoegd.
+
+**Correctie op de zevende ronde.** De grens dat een detailrij wegvalt, geldt alleen als de hele regel ontbreekt. Is alleen de naam leeg, dan blijft de rij staan.
+
+**Zichtbaar anders door deze ronde:** niets bij de huidige gegevens. De lijst blijft 52 regels tellen. In regel 52 staan de teksten nu op `verdienkracht/namen.ts:8-9`; zij worden ook gebruikt in `herkomst.tsx` en `winstkwaliteit.tsx`.
