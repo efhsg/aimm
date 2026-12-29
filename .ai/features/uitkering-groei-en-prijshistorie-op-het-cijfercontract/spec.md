@@ -61,7 +61,7 @@ De proef vond 555 cijfers in 13 soorten bij de elf ondernemingen met deze kaarte
   kaart toont, lees ik ook in de pakkettekst en de cijferlijst bij het cijfer waar hij over gaat. Het bouwverslag noemt
   elke toevoeging met aandeel, periode en tekst.
 - **Het schattingsmerk van Analyse geldt overal (akkoord Erwin, 29 december 2026).** Waar de uitkomst een cijfer als
-  geschat merkt, toont elke lezer `≈`.
+  geschat merkt, toont elke lezer `≈`, of in Bekijk bedragen het woord "geschat" zoals nu.
 - **Een getal of status wijzigt niet.** Legt de proef een verschil tussen twee plekken bloot, dan wijzigt de bouwer
   niets, meldt hij het met aandeel, periode en bedrag, en beslist Erwin. Bij verlies toont de kaart nu "niet zinvol"
   en de cijferlijst "open"; dat blijft in deze stap zo.
@@ -142,7 +142,9 @@ gedeelde broncache en dezelfde vastgelegde koersen, wisselkoersen en rente per n
 ## Buiten deze stap
 
 - **Prijsmaatstaven**, met het aantal aandelen, de beurswaarde, de winst over twaalf maanden en de kaart voor een
-  bank. Dat is de volgende stap. Daar hoort ook de vertakking op de bronnaam bij het aantal aandelen.
+  bank. Dat is de volgende stap. Daar hoort ook de vertakking op de bronnaam bij het aantal aandelen. De laatste
+  koers / winst en die over twaalf maanden in de grafiek van Prijs door de jaren horen ook daar: zij blijven in deze
+  stap zoals nu en vallen buiten de proef in twee richtingen.
 - **De tien overige kaarten op Verdienkracht.** Elk in een eigen stap of groep, met dezelfde meting en proef.
 - **Bewaking door de architectuurcontrole.** In een eigen stap buiten een bouwlus.
 - **Het verschil tussen "niet zinvol", het streepje en "open" bij verlies.** Dat wijzigt een status en vraagt een
