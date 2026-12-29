@@ -24,7 +24,7 @@ scherm. Schrijf pas als je weet welke keuze de fout mogelijk maakte.
 - *Gewenst gedrag.* De uitkomst voor de belegger en wie erover beslist, niet de bewerking. Staat er
   "er verandert niets" naast een beginsel, zeg dan welke voorgaat.
 - *Acceptatie.* Een korte proef die kan mislukken, de hele soort dekt en in de testomgeving van de lus te doen
-  is. Neem het geval op dat het eerst misgaat; [CLAUDE.md](../../CLAUDE.md) noemt onder Werkwijze de soorten.
+  is. Neem het geval op dat het eerst misgaat.
 
 **Laat toetsen.** Eén reproduceerbaar symptoom met een bekende oorzaak kan direct de lus in. Elk ander
 rapport gaat eerst door de specreview: `start-loop spec .ai/bugfix/<naam>` met één vraag over de belofte waar
