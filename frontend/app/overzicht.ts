@@ -140,7 +140,7 @@ export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined
     weergave, kolom, omgekeerd, zetBeeld, /** Of de lijst in kolommen staat. */ tabel: weergave === "lijst" && !smal, term: zoek.term, zetZoek, smal, alle, keuzes, keuze, blokken,
     aantal: rijen.length, beperkt: !!term || keuze !== ALLE, /** Of de term wel buiten de keuze past. */ elders: gevonden.length > 0,
     /** Het gemarkeerde aandeel, dat Enter opent. */ treffer,
-    /** Het aandeel dat de belegger met de pijltjes koos, */ gemarkeerd, /** en zijn plaats in beeld. */ plaats: gemarkeerd ? volgorde.indexOf(gemarkeerd) : -1,
+    /** Wijzigt zodra de markering een andere plaats in beeld kan hebben. */ plek: treffer && JSON.stringify([bij, smal, treffer.id, volgorde.indexOf(treffer)]),
     /** Verplaatst de markering naar het volgende of vorige aandeel in beeld. */
     verplaats: (stap: 1 | -1) => {
       const naar = volgorde[(treffer ? volgorde.indexOf(treffer) : -1) + stap];

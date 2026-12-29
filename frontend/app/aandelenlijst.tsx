@@ -39,7 +39,7 @@ function Zoekveld({ o: { term, zetZoek, treffer, verplaats, wis, smal }, veld }:
     return () => document.removeEventListener("keydown", toets);
   });
   return <div className={styles.zoeken}>
-    <input ref={veld} type="search" value={term} onChange={event => zetZoek({ term: event.target.value })} autoComplete="off"
+    <input ref={veld} type="search" className={treffer && styles.metEnter} value={term} onChange={event => zetZoek({ term: event.target.value })} autoComplete="off"
       aria-label="Zoek op naam of ticker" aria-keyshortcuts="/" aria-describedby={hint} placeholder="Zoek op naam of ticker"/>
     {!smal && toetshint && <kbd aria-hidden="true">{toetshint}</kbd>}
     <span id={hint} role="status" className="visually-hidden">{treffer && `Enter opent ${treffer.naam}.`}</span>
@@ -160,11 +160,18 @@ function Tabel({ o, standen, mislukt, menu }: Inhoud) {
 /** De aandelen in de gekozen weergave en volgorde. */
 export function Aandelenlijst({ veld, voegToe, ...inhoud }: Inhoud & { veld: Veld; voegToe: (tekst: string) => void }) {
   const { o } = inhoud;
-  const { gemarkeerd, plaats } = o, id = gemarkeerd && rijId(gemarkeerd);
-  // Na een pijltje, en ook als een verversing het gekozen aandeel verplaatst. Zelf wegschuiven mag.
+  const { treffer, plek } = o, id = treffer && rijId(treffer);
+  // Elke markering komt in beeld zodra zij verschijnt of verplaatst, ook na terugkeer. Zelf wegschuiven mag.
   useEffect(() => {
     if (id) document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "instant" });
-  }, [id, plaats]);
+  }, [id, plek]);
+  // Met een term is er na terugkeer weer een markering. De browser zou daarna de oude schuifstand terugzetten, met de markering buiten beeld.
+  const zelf = !!o.term && !!id;
+  useEffect(() => {
+    if (!zelf) return;
+    history.scrollRestoration = "manual";
+    return () => { history.scrollRestoration = "auto"; };
+  }, [zelf]);
   if (!o.aantal) return <GeenTreffer o={o} veld={veld} voegToe={voegToe}/>;
   return o.tabel ? <Tabel {...inhoud}/> : <Blokken {...inhoud}/>;
 }
