@@ -30,7 +30,7 @@ from .vereistegroei import vereiste_groei
 # reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 39
+PRIJSVERSIE = 40
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -770,7 +770,7 @@ def _nagerekend(aantal, uit_winst):
     if "reden" in uit_winst:
         boekjaar["reden"] = uit_winst["reden"]
     else:
-        boekjaar["waarde"] = str(uit_winst["waarde"])
+        boekjaar |= {"waarde": str(uit_winst["waarde"]), **{k: uit_winst[k] for k in ("onzeker", "grens", "ruim") if uit_winst.get(k)}}
         if jaarcijfer is None:
             boekjaar["reden"] = "EODHD noemt geen jaarcijfer om het aantal uit de winst te controleren."
         else:
