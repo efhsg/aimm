@@ -238,7 +238,7 @@ belegger raakt of de volgende stap blokkeert.
 | Is een vaste lijst als terugval een proefselectie? | `Broncache._van` | 23 dec | toegestaan op 29 dec en vastgelegd in `CLAUDE.md`: het register gaat altijd voor; alleen een onbekende onderneming komt uit een vaste lijst |
 | `≈` bij het kasrendement gelijktrekken met het uitkeringsrendement | `analyse/prijs.py` | 23 dec | hersteld en live op 29 dec via [bugfixrapport](../.ai/bugfix/.archive/kasrendement-zonder-schattingsteken/report.md). Open uit de review: de afzonderlijke rendementen op dividend en inkoop tonen geen eigen `≈`; de tegel noemt de reden bij het totaal |
 | De leasebetaling uit tekst rust op één bewezen uitgever | `ondernemingen/leasebetalingen.py` | 28 dec | besloten op 29 dec: laten gelden. De toestemming van stap 09j blijft staan en de regel noemt geen onderneming. Hij slaat nu alleen bij Shell aan |
-| De afscherming van Codex rust op gereedschapsvlaggen; de container kent het databasewachtwoord | `duiding/codex.py`, `compose.yaml` | 28 dec | onzeker |
+| De afscherming van Codex rust op gereedschap dat Codex zelf uitzet; het werkproces in dezelfde container kent het databasewachtwoord | `duiding/codex.py`, `compose.yaml` | 28 dec | nagekeken op 29 dec: klopt. Het model krijgt een lege omgeving, geen broncache en geen sleutels van de API. Drie lagen van Codex houden ander gereedschap tegen en de versie staat vast. Faalt die afscherming, dan staan het wachtwoord en de aanmelding bij Codex in dezelfde container. Besluit Erwin |
 
 **Afwijkingen van principes, open sinds 28 december.**
 
