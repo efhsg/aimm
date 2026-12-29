@@ -231,9 +231,9 @@ telt alleen als beide jaren meetellen.
    tegenover 23,5%. Open ⋮ bij Nike en bij Ahold Delhaize: er staat geen tabel en de tekst is
    als nu.
 6. Sorteer op Gem. rendement. De volgorde is die van vóór deze stap, met Bank of America in zijn
-   eigen groep “Andere maat”. Bij een lijst met alleen Ahold Delhaize en Bank of America
-   blijft de bank bij gelijke aantallen de afwijkende maat in regel, groep en uitleg: Ahold
-   Delhaize staat op naam eerst. Dat geldt ook als ik de bank het eerst toevoegde en als ik op
+   eigen groep “Andere maat”. Bij een lijst met alleen Airbus en Bank of America
+   blijft de bank bij gelijke aantallen de afwijkende maat in regel, groep en uitleg. Airbus
+   staat op naam eerst. Dat geldt ook als ik de bank het eerst toevoegde en als ik op
    de bank filter.
 7. Open het overzicht op 375 × 812 en in Per sector op 1280 × 800. De regel staat rechts onder de
    boekjaren. Een blok met een regel is één regel hoger dan nu, een blok zonder regel even

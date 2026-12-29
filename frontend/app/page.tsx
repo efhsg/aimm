@@ -6,7 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
 import { Aandeelmenu } from "./aandeelmenu";
 import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
-import { koersdatum, Koersregel, NIEUWER, standVan, Toelichting, Voetregel, zelfdeLijst, type Standen } from "./aandelenstand";
+import { koersdatum, Koersregel, NIEUWER, standVan, Toelichting, Uitleg, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
 import { useKoersen, type Gelezen } from "./koersen";
 import { Melding } from "./melding";
@@ -58,7 +58,7 @@ function Industrie({ indeling }: { indeling: Indeling }) {
 
 /** Per aandeel de indeling met haar ophaaldatum en de koersdatum. */
 function Herkomst({ aandelen, standen, mislukt }: { aandelen: Aandeel[]; standen?: Standen; mislukt: boolean }) {
-  return <details className={styles.herkomst}>
+  return <details className={`${styles.uitleg} ${styles.herkomst}`}>
     <summary>Indeling: GICS via EODHD · Herkomst per aandeel</summary>
     <p>De namen zijn die van de bron. Dezelfde industrie betekent nog niet dat twee ondernemingen vergelijkbaar zijn.</p>
     <table className="table">
@@ -221,7 +221,7 @@ function Aandelen() {
           </Aandeelmenu>}/>
         {overzicht.aantal > 0 && <div className={styles.voet}>
           <Koersregel rijen={rijen(inBeeld)}/>
-          <Voetregel rijen={rijen(overzicht.alle)} inBeeld={rijen(inBeeld)} tabel={overzicht.tabel}/>
+          <Uitleg rijen={rijen(overzicht.alle)} tabel={overzicht.tabel}/>
           <Herkomst aandelen={overzicht.alle} standen={standen} mislukt={mislukt}/>
         </div>}
       </>}

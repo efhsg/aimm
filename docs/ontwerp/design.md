@@ -51,7 +51,7 @@ Beeld gaat voor tekst. Tekst vult aan wat het beeld openlaat.
 | `--border-subtle` | Lijnen binnen een kaart, tabelregels en rasterlijnen. |
 | `--border-strong` | Rand van knop en veld, nullijn, tweede reeks en stippelrand van iets dat ontbreekt. |
 | `--err`, `--err-bg` | Foutmelding, verwijderknop, uitgaande investeringen en negatieve kas. |
-| `--warn`, `--warn-bg` | Beperkt vergelijkbare jaren, een splitsing die niet aansluit en leasebetalingen. In Mijn aandelen een voorbehoud, een signaal en een beslissing buiten de eigen grens. |
+| `--warn`, `--warn-bg` | Beperkt vergelijkbare jaren, een splitsing die niet aansluit en leasebetalingen. In Mijn aandelen een rendement dat niet zonder meer te vergelijken is, een signaal en een beslissing buiten de eigen grens. |
 | `--ok`, `--ok-bg` | Alleen een ontvangst die in de kasopbouw wordt opgeteld. Geen oordeel “goed”. |
 | `--info-bg` | Gekozen regel in een lijst. |
 | `--link`, `--focus` | Links en de rand om het element met toetsenbordfocus. |
@@ -123,8 +123,8 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
   en in de telefoonweergave ontbreekt de hint. De bovenste treffer heeft een vlak in `--elevated` en links een streep van 3 px in `--brand`, die geen ruimte vraagt. Voor een schermlezer zegt
   het veld welk aandeel Enter opent.
 - **Geen treffer** is een kaart met één zin en twee knoppen: de term wissen en hem zoeken om toe te voegen. Past de term alleen buiten de gekozen sector, dan zoekt een knop in alle sectoren.
-- **Lijst.** Eén regel van 44 px per aandeel. Naam en industrie breken in hun cel; een signaal staat onder de naam. Een lichte pijl ↕ in de kop betekent sorteerbaar, een donkere pijl
-  is de richting van nu. De koers staat niet in de lijst en niet in het vlak, maar achter ⋮. Bij sorteren op rendement staat elke andere maat onder haar eigen tussenkop, daarna wat nog niet is gelezen en als laatste “Zonder rendement”.
+- **Lijst.** Eén regel van 44 px per aandeel, en 58 px met een signaal onder de naam of een [regel onder het rendement](#regel-onder-een-rendement). Naam en industrie breken in hun cel. Een lichte pijl ↕ in de kop betekent sorteerbaar, een donkere pijl
+  is de richting van nu. De koers staat niet in de lijst en niet in het vlak, maar achter ⋮. Bij sorteren op rendement staat elke andere maat onder haar eigen tussenkop, in de indeling van Analyse, daarna wat nog niet is gelezen en als laatste “Zonder rendement”.
 - **Koers / winst** staat in de lijst naast het rendement, in hetzelfde gewicht, met één decimaal en het boekjaar van de winst ernaast. Het is het getal van Prijs op de laatste jaarwinst.
   Zonder getal staat er één tekst in `--text-2`: “bezig met bijwerken” zolang de uitkomst nog wordt aangevuld, daarna “nog geen koers”, “niet zinvol” of “staat niet vast”, met de reden
   achter ⋮. Sorteren begint laag; wat geen getal heeft, staat altijd onderaan. Kleur of rangorde zegt niets over goedkoop of duur. Het vlak toont hetzelfde getal en dezelfde status.
@@ -144,22 +144,40 @@ in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoa
   “bezig met bijwerken”. Getal en status krijgen dezelfde vaste breedte. Zo bepaalt alleen de breedte van het vlak of de boekjaren ernaast passen, en verandert de hoogte niet tijdens het bijwerken.
   Een getal vanaf 100 staat iets dichter op elkaar.
 - **Laden in het vlak** heeft al de hoogte van straks: “Laden…” staat op de plaats van het rendement en “Koers laden…” op die van koers / winst, met dezelfde regelhoogte en ruimte.
-  Alleen wat pas na het lezen bekend is, vraagt een extra regel: boekjaren die niet ernaast passen, een signaal, een beslissing of een foutmelding.
+  Alleen wat pas na het lezen bekend is, vraagt een extra regel: boekjaren die niet ernaast passen, de regel onder het rendement, een signaal, een beslissing of een foutmelding.
 - **Rendement** is het gemiddelde van de bekende jaren in de laatste vijf boekjaren volgens het eigen model, zonder kleur, score of rangorde. Boven elk blok staat
-  “Gem. rendement”. Eronder staan de boekjaren waarop het rust: “2021–2025”, “2021–2022 en 2024” of “alleen 2025”. Het percentage staat in `--warn` met een sterretje erachter als een reden
-  geldt voor een meegeteld jaar, voor een overgang tussen twee meegetelde jaren of voor de hele analyse. Het sterretje hangt buiten de uitlijning van de cijfers; een schermlezer leest “met voorbehoud”. Zonder bekend jaar staat er een streep, met eronder kort waarom:
-  “2025 · staat niet vast” of “geen jaarcijfers”. De voetregel noemt de maten, legt een zichtbaar sterretje uit en zegt wat koers / winst is.
+  “Gem. rendement”. Eronder staan de boekjaren waarop het rust: “2021–2025”, “2021–2022 en 2024” of “alleen 2025”. Het getal heeft altijd de gewone kleur. Zonder bekend jaar staat er een streep, met eronder kort waarom:
+  “2025 · staat niet vast” of “geen jaarcijfers”.
 - **Stand per veld.** “Laden…”, “Niet geladen”, “Niet te lezen” en “nog geen koers” zijn verschillende dingen. Elk veld staat op zichzelf.
 - **Koersen bijwerken** begint vanzelf bij het openen en na een andere beursnotering ([koersen.ts](../../frontend/app/koersen.ts)). De opgeslagen koers staat er meteen en
-  verandert ter plaatse, zonder dat een rij of vlak verspringt. De **koersregel** staat boven de voetregel, in dezelfde stijl: de dagen van de slotkoersen en het oudste ophaalmoment van de getoonde aandelen,
+  verandert ter plaatse, zonder dat een rij of vlak verspringt. De **koersregel** staat direct onder de lijst: de dagen van de slotkoersen en het oudste ophaalmoment van de getoonde aandelen,
   of tijdens het bijwerken de telling “Koersen bijwerken: 5 van 12.” Lukt een koers niet, dan blijft de oude staan met een signaal onder de naam, eindigt de koersregel met
   “1 koers niet bijgewerkt.” in `--warn` en staat de reden achter ⋮.
-- **Derde regel** alleen als iets aandacht vraagt: ophalen, een koers die niet is bijgewerkt, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
+- **Onder de lijst** staan de koersregel en twee ingeklapte regels: “Uitleg van de kolommen”, met de maten, koers / winst, de staafjes en de regel onder een rendement, en de indeling met de herkomst.
+- **Extra regel in het vlak** alleen als iets aandacht vraagt: ophalen, een koers die niet is bijgewerkt, achterstand, een nieuwste boekjaar dat niet vaststaat, een onzekere indeling of een beslissing. Signalen staan in `--warn`, een lopende opvraag in `--text-2`.
 - **Beslissing** staat er alleen als zij er is. Een grens die is overschreden heeft een rand in `--warn`, een vlak in `--warn-bg` en vette tekst.
+- **Rendement met deelnemingen achter ⋮.** Staat het vast, dan staan onder de voorbehouden het tweede gemiddelde, waarom het geen zuivere ROCE vóór belasting is, en een tabel met per meegeteld
+  boekjaar het rendement zonder en met deelnemingen en het gemiddelde van beide. Dat blijft zo als een waarschuwing voorgaat in de lijst.
 - **Details en beheer** staan bij elk aandeel achter de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)), rechts in het vlak en altijd zichtbaar: ISIN, beurs, valuta, industrie,
   de slotkoers met haar dag, koers / winst op de laatste en de gemiddelde winst, de winst per jaar in de staven van de tegel op Prijs zonder streeplijn, met de zin over het verschil met het gemiddelde,
   het gemiddelde naast het laatste boekjaar, redenen voluit met hun jaren, notering wijzigen en verwijderen. Een verwijzing erheen luidt “zie details”. Het vlak opent boven de knop als het eronder niet past.
 - **Herkomst per aandeel** staat onderaan ingeklapt: sector, industrie, ophaaldatum en koersdatum. Op de telefoon staan die onder elkaar.
+
+#### Regel onder een rendement
+
+Hoogstens één korte regel zegt wat de belegger moet weten voor hij het gemiddelde naast een ander legt. Zonder reden staat er niets. Analyse levert tekst, voorrang en gewicht:
+
+| Voorrang | Regel | Gewicht |
+|---|---|---|
+| 1 | De korte naam van een andere maat, zoals “Rendement op eigen vermogen” | `--warn` |
+| 2 | “Met voorbehoud”: elk ander voorbehoud dan afleiding of deelnemingen | `--warn` |
+| 3 | “Met deelnemingen 12,4%” | `--text-2`, het percentage in `--text` en halfvet |
+| 4 | “Deels zonder deelnemingen” of “Zonder deelnemingen” | `--text-2` |
+| 5 | “Afgeleid volgens AIMM” of “Deels afgeleid volgens AIMM” | `--text-2` |
+
+In de lijst staat zij onder het getal, over beide kolommen van Gem. rendement en op één regel. In het vlak staat zij rechts onder de boekjaren. Een schermlezer leest haar na de boekjaren.
+Welke maat de andere is, volgt uit de hele lijst: de meest voorkomende is de gewone, bij gelijke aantallen die van het eerste aandeel op naam. Regel, tussenkop en uitleg volgen dezelfde indeling;
+filteren en sorteren veranderen die niet.
 
 ### Kop en tabbladen
 

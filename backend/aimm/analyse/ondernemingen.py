@@ -23,8 +23,11 @@ UITKOMSTEN = "operationele marge, ROCE en kas tegenover groepswinst"
 PRIJS_OP_BOEKWAARDE = False
 # Hoe het rendement heet: naam, formule en de gangbare afkorting, als die er is.
 RENDEMENT = ("Rendement op aangewend kapitaal", "bedrijfsresultaat / gemiddeld aangewend kapitaal × 100%", "ROCE")
+# De naam op één korte regel, waar deze maat in een lijst de afwijkende is.
+RENDEMENT_KORT = "Rendement op kapitaal (ROCE)"
 _DEELNEMINGEN_GEVOLG = ("Het aangewende kapitaal kan die deelnemingen wel bevatten. De ROCE is daardoor beperkt vergelijkbaar met die "
                         "van een bedrijf dat dezelfde activiteiten zelf uitvoert.")
+MET_DEELNEMINGEN = "Het bedrijfsresultaat is vóór belasting, het resultaat uit deelnemingen doorgaans ná belasting bij die deelnemingen."
 # Het AIMM-begrip voor het resultaat uit deelnemingen, zoals de herkomst van een feit het noemt.
 _DEELNEMINGEN = "ondernemingen.deelnemingen"
 
@@ -269,9 +272,16 @@ def jaarrendement(rij):
 
 
 def reeksrendement(rij):
-    """Als `jaarrendement`, voor een reeks die zelf de jaren bij elk voorbehoud noemt: dezelfde reden heeft elk jaar dezelfde tekst."""
+    """Als `jaarrendement`, voor een reeks die zelf de jaren bij elk voorbehoud noemt: dezelfde reden heeft elk jaar dezelfde tekst.
+    `redenen` zegt welke tekst over de afleiding gaat en welke over de deelnemingen. `met_deelnemingen` is het rendement met hun
+    resultaat erbij; het staat er alleen als vaststaat dat het bedrijfsresultaat dat mist en het bedrag bekend is."""
     weg = _zonder_deelnemingen(rij)
-    return _rendementspunt(rij, weg and f"Het afgeleide bedrijfsresultaat laat {weg}. {_DEELNEMINGEN_GEVOLG}")
+    tekst = weg and f"Het afgeleide bedrijfsresultaat laat {weg}. {_DEELNEMINGEN_GEVOLG}"
+    uit = {**_rendementspunt(rij, tekst), "redenen": {k: t for k, t in (("deelnemingen", tekst), ("afgeleid", _vaststelling(rij))) if t}}
+    bedrag = rij.get("winstposten", {}).get("deelnemingen", {}).get("bedrag")
+    if weg and bedrag is not None and "waarde" in uit:
+        uit["met_deelnemingen"] = str(100 * (Decimal(rij["resultaat"]) + Decimal(bedrag)) / Decimal(rij["kapitaal"]["gemiddeld"]))
+    return uit
 
 
 def _rendementspunt(rij, deelnemingen):

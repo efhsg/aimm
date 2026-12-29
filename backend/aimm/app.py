@@ -1008,7 +1008,12 @@ def lees_standen():
     kwaliteit en prijs, of de prijs nog wordt aangevuld en de korte stand van het actieve besluit. Zo herkent het scherm een lijst die inmiddels is gewijzigd. Leest
     alleen, en van bestanden en uitkomsten alleen de bewaarde kern, zodat de lijst niet wacht op koershistorie of jaarcijfers die zij niet toont. Elk veld staat op zichzelf: `fouten` noemt wat niet te lezen was."""
     with verbinding() as db:
-        return {a["id"]: _stand(db, a) for a in Aandelen(db).lijst()}
+        standen = {a["id"]: _stand(db, a) for a in Aandelen(db).lijst(op_naam=True)}
+    # Welke maat de gewone is, blijkt pas uit de hele lijst.
+    kwaliteit = {id: k for id, s in standen.items() if (k := s["kwaliteit"]) and k["cijfer"]}
+    for id, cijfer in analyse.vergelijk_maten({id: k["cijfer"] for id, k in kwaliteit.items()}).items():
+        kwaliteit[id]["cijfer"] = cijfer
+    return standen
 
 
 def _korte_koers(koers):
