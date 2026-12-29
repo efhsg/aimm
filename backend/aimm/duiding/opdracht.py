@@ -29,6 +29,11 @@ def _lees(pad):
     return (TEKSTEN / pad).read_text(encoding="utf-8").replace("\r\n", "\n").strip()
 
 
+def standaarddenktijd():
+    """De denktijd zolang de belegger er geen koos. Het scherm leest hetzelfde bestand; het standaardmodel kiest de dienst zelf."""
+    return _lees("denktijd.md")
+
+
 def _rol(naam):
     for pad in sorted((TEKSTEN / "rollen").iterdir()):
         tekst = _lees(pad)

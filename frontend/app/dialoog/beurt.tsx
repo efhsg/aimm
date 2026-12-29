@@ -6,6 +6,7 @@ import { cijfernaam, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht, berichtregel } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
 import { antwoordkopie } from "./kopie";
+import { uitvoering } from "./modelkeuze";
 import { loopt, useVast, type Scherm, type Vast } from "./gegevens";
 import { Onderbouwing, Reden, VasteKaart, type Afwijzing, type Controle, type Doel } from "./onderbouwing";
 import { Bronnen, isLeeg, type Geopend } from "./raadpleging";
@@ -43,7 +44,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, geopend, tegen
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
   uitgeklapt: boolean; /** Ontbreekt zolang de beurt open moet blijven. */ klap?: () => void;
   kies: (optie: string) => void; toonCijfers: (kaart?: string, cijfer?: Cijferverwijzing) => void; toonBeurt: (beurt: string) => void;
-  /** Alleen waar een nieuwe poging kan. */ opnieuw?: () => void;
+  /** Alleen waar een nieuwe poging kan, met het model en de denktijd die zij krijgt. */ opnieuw?: { met: string; doe: () => void; /** Zet de vraag in mijn volgende bericht. */ neemOver: () => void };
   stop: () => void; verbonden: boolean;
 }) {
   const actief = loopt(b.status);
@@ -103,7 +104,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, geopend, tegen
       {b.kaarten.length > 0 && <p className="muted">Kaarten: {b.kaarten.map(k => k.naam).join(", ")}</p>}
     </div>}
     <div>
-      <p className={styles.van}><strong>{b.rol}</strong> · AI-rol via {dienst}{b.model && ` (${b.model})`}</p>
+      <p className={styles.van}><strong>{b.rol}</strong> · AI-rol via {dienst} · {uitvoering(b, dienst)}</p>
       {b.antwoord && <Antwoord inhoud={inhoud} omgeving={omgeving} citeerbaar={actief ? undefined : b.id}/>}
       <p className={styles.stand} role="status">{stand && <strong>{stand}</strong>}
         {actief && !verbonden ? " · Geen verbinding. We proberen het opnieuw." : b.status === "bezig" && !b.antwoord && !b.stoppen && (isLeeg(b.raadpleging) ? " · De specialist leest de cijfers…" : " · De specialist zoekt en leest op het web…")}
@@ -126,7 +127,9 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, vorige, geopend, tegen
           onClick={() => zetOverzicht(overzicht === "twijfels" ? undefined : "twijfels")}>Niet te controleren · {twijfels.length}</button>}
         {kopie && <Kopieerknop tekst={kopie}/>}
         {!actief && metVerslagtekst(b.kaarten) && <button type="button" onClick={() => toonCijfers(VERSLAGPLEK)}>Verslagtekst</button>}
-        {opnieuw && <button type="button" onClick={opnieuw}>Opnieuw proberen</button>}
+        {opnieuw && <><button type="button" onClick={opnieuw.doe}>Opnieuw proberen</button>
+          <button type="button" onClick={opnieuw.neemOver}>Vraag overnemen</button>
+          <small className="muted">Opnieuw proberen gaat met {opnieuw.met}. Voor een ander model of een andere denktijd neem je de vraag over.</small></>}
         {b.antwoord && <small className="muted">Een AI-antwoord kan fouten bevatten.{!actief && <> Een onderstreept getal klopt met de cijfers. Een vermelding
           met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd, ook niet in een link naar een webpagina (↗) of naar een passage of kaart (›). De uitleg keurt AIMM niet.</>}{!actief && !doelen.length && ` Alleen ${b.kaarten.length ? "de besproken kaarten en het hele pakket zijn" : "het hele pakket is"} te openen, via Gebruikte cijfers.`}</small>}
       </div>

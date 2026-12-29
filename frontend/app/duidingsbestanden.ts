@@ -15,7 +15,7 @@ export function leesDuiding(): Duiding {
   const dubbel = rollen.find((rol, i) => rol.naam === rollen[i + 1]?.naam);
   if (dubbel) throw new Error(`duiding/rollen: twee rollen heten ${dubbel.naam}`);
   for (const naam of [TEGENSTEM.rol, OORDEELROL]) if (!rollen.some(rol => rol.naam === naam)) throw new Error(`duiding/rollen: de rol ${naam} ontbreekt`);
-  return { rollen, ...leesSjabloon(), kaartvraag: leesKaartvraag(), opdrachten: leesOpdrachten() };
+  return { rollen, ...leesSjabloon(), denktijd: leesDenktijd(), kaartvraag: leesKaartvraag(), opdrachten: leesOpdrachten() };
 }
 
 function leesRol(bestand: string): Rol {
@@ -47,6 +47,12 @@ function leesSjabloon() {
   eis(!/\{\{|\}\}/.test(openingsvraag), "heeft een veld in de openingsvraag");
   eis(heeftVelden(sjabloon, VELDEN), `heeft niet precies de velden ${VELDEN.join(", ")}`);
   return { openingsvraag: openingsvraag.trim(), sjabloon: sjabloon.trim() };
+}
+
+function leesDenktijd() {
+  const { tekst, eis } = lees("denktijd.md");
+  eis(/^[a-z]+$/.test(tekst), "bevat niet precies één denktijd");
+  return tekst;
 }
 
 function leesKaartvraag() {

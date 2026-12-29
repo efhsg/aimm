@@ -14,10 +14,11 @@ import { gelijk, type Gekozen } from "./kaarten";
 import { kaartvraag } from "./kaartcijfers";
 import { conceptnaam, Lijst } from "./lijst";
 import type { Afwijzing, Controle } from "./onderbouwing";
+import { Modelkeuze, Modelmelding, modelnaam, useModelkeuze } from "./modelkeuze";
 import { useVerrijking } from "./verrijking";
 import { meegaand, metVerslagtekst, VERSLAGPLEK } from "./verslagtekst";
 import { geopendePaginas } from "./raadpleging";
-import { Verwijzingsbron, voegIn, voegVraagIn } from "./verwijzingen";
+import { Verwijzingsbron, voegBlokkenIn, voegVraagIn } from "./verwijzingen";
 import { OORDEELROL } from "../vasterollen";
 import styles from "./dialoog.module.css";
 
@@ -150,6 +151,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const schermperiode = scherm.periode;
   const { gesprek: id, nieuw, concepten, schrijf, wijzig } = paneel;
   const duiding = useDuiding();
+  const modelkeuze = useModelkeuze();
+  const { model, denktijd } = modelkeuze;
   const { gesprek, fout, verbonden, laad, neemOver } = useGesprek(id, !nieuw);
   /** De cijfers die voor dit concept zijn vastgelegd. */
   const [vastgelegd, zetVastgelegd] = useState<Basis>();
@@ -396,12 +399,13 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     element?.focus({ preventScroll: true });
   };
 
-  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen ? {
+  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen && !modelkeuze.weg ? {
     id: concept.id, nummer: (gesprek?.beurten.length ?? 0) + 1, rol, inhoud: concept.inhoud,
-    kaarten, basis: basis.kenmerk, periode,
-  } : undefined, [vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode]);
+    kaarten, basis: basis.kenmerk, periode, model, denktijd,
+  } : undefined, [vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode, model, denktijd, modelkeuze.weg]);
   const wachtOp = gesprek?.sessie_verloren ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
-    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer." : "";
+    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer."
+      : modelkeuze.weg ? "Kies een ander model om te versturen." : "";
   const mag = !!body && !actief && !verstuurt && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
 
   /** Het bericht `verzonden` staat vast. Wat ik sindsdien schreef, blijft als nieuw concept staan. */
@@ -418,6 +422,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     const verzonden = concept;
     zetVerstuurt(true);
     meld("");
+    modelkeuze.leg();
     try {
       rondAf(await vraag<Gesprek>(`${bron}/gesprekken/${id}/beurten${query}`, body), verzonden);
     } catch (f) {
@@ -474,9 +479,13 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         kies={optie => editor.current && voegVraagIn(editor.current, optie)} toonBeurt={toonBeurt}
         toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
         opnieuw={b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek.sessie_verloren
-          ? () => {
-            leesplek.current = "einde";
-            doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`);
+          ? {
+            met: `${modelnaam(b.gevraagd_model)}, denktijd ${b.gevraagde_denktijd ?? duiding.denktijd}`,
+            doe: () => {
+              leesplek.current = "einde";
+              doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`);
+            },
+            neemOver: () => editor.current && voegBlokkenIn(editor.current, b.inhoud.content!),
           } : undefined}
         stop={() => doe(`${b.id}/stop`)}/>)}
       {nieuw && <p className="muted">Stel je eerste vraag. AIMM stuurt pas iets naar de specialist als je op Verstuur drukt.</p>}
@@ -521,8 +530,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             </select></label>
           {rolgegevens && <button type="button" aria-label="Uitleg van de rol" title="Uitleg van de rol" aria-expanded={toonRol}
             onClick={() => zetToonRol(!toonRol)}>?</button>}
+          <Modelkeuze keuze={modelkeuze}/>
           <button type="button" className="btn-primary" disabled={!mag} title="Ctrl/⌘ + Enter" onClick={verstuur}>Verstuur</button>
         </div>
+        <Modelmelding keuze={modelkeuze}/>
         {toonRol && rolgegevens && <p className={styles.klein}>{rolgegevens.naam} kijkt naar: {rolgegevens.focus.join(" · ")}</p>}
         <div className={styles.meerij}>
           <button type="button" className={styles.verwijzing} aria-expanded={toonInvoer} onClick={() => zetToonInvoer(!toonInvoer)}>Wat stuur ik mee?</button>
@@ -535,6 +546,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             ...(basis && metVerslagtekst(kaarten) ? [["Verslagtekst", meegaand(verslag)] as [string, ReactNode]] : []),
             ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
             ["Dienst", "Codex, via je eigen abonnement"],
+            ["Model", modelnaam(model)],
+            ["Denktijd", `${denktijd}; Codex bevestigt model en denktijd niet, dus bij het antwoord staan zij als aangevraagd`],
             ["Web", "de specialist zoekt en leest zelf; een zoekopdracht kan delen van je vraag bevatten"],
             ["Eerder", `${nieuw ? "niets, dit wordt een nieuwe sessie" : "Codex kent ook de eerdere beurten van dit gesprek"}${
               overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
