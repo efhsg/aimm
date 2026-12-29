@@ -37,9 +37,12 @@ export class Weigering extends Error {
 export async function vraag<T>(url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const antwoord = await haal(url, { signal, ...(body !== undefined && {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
-  const data = await antwoord.json().catch(() => undefined);
-  if (!antwoord.ok) throw new Weigering(antwoord.status, typeof data?.detail === "string" ? data.detail : `De server gaf een fout (${antwoord.status}).`);
-  return data;
+  if (!antwoord.ok) {
+    const detail = await antwoord.json().then(data => data?.detail, () => undefined);
+    throw new Weigering(antwoord.status, typeof detail === "string" ? detail : `De server gaf een fout (${antwoord.status}).`);
+  }
+  // Valt de verbinding tijdens het antwoord weg, dan is dit een mislukte vraag en geen leeg antwoord.
+  return antwoord.json();
 }
 
 export const reden = (fout: unknown) => fout instanceof Weigering ? fout.message : "Geen verbinding met AIMM.";

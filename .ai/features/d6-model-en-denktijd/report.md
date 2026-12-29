@@ -71,6 +71,7 @@ De oude beurten, de ontbrekende lijst en het verdwenen model zijn nagebootst in 
 | Aanname die niet klopte | Waar zij besliste | Herstel |
 |---|---|---|
 | Het verzoek naar de modellenlijst lukt altijd (R1-F1) | De foutmelding, de standaard bij versturen, bij **Opnieuw proberen** op een oude beurt en in **Wat stuur ik mee?** | De standaard staat in `duiding/denktijd.md`, dat scherm en server zonder verzoek lezen. Een mislukt verzoek geeft dezelfde melding als een ontbrekende lijst. |
+| Een antwoord met HTTP 200 is altijd leesbaar (R2-F1, zelfde aanname als R1-F1, een laag dieper) | `vraag()` in [gegevens.ts](../../../frontend/app/dialoog/gegevens.ts), en daardoor elke aanroeper: modellenlijst, verzending, actie op een beurt, gesprek, cijferpakket en vastgelegde cijfers | `vraag()` geeft bij een onleesbaar antwoord een fout in plaats van niets. Elke aanroeper gebruikt zijn bestaande foutmelding en terugval. |
 | Wat niet in de lijst staat, kan niet worden verstuurd (R1-F2) | Alleen het filter op de lijst; een bewaarde voorkeur of een rechtstreeks verzoek kwam erlangs | `voer_uit` in Duiding weigert `ultra` en `persistent` vóór Codex start, met de reden en zonder vervanging. |
 
 Proef op dezelfde versie, met de echte Codex-software en de nagebootste modeldienst:
@@ -81,6 +82,13 @@ Proef op dezelfde versie, met de echte Codex-software en de nagebootste modeldie
 | HTTP 500, oude beurt | Fout in beeld; **Opnieuw proberen** noemt standaardmodel en `high` en verstuurt `high` |
 | Bewaarde voorkeur `ultra` en `persistent`, zonder lijst | Beide beurten mislukken met de reden. De modeldienst ontving niets en Codex kreeg geen enkel bericht, dus ook geen `turn/start`. Zonder lijst kies je dan `high`. |
 | Zelfde aanroep zonder denktijd | Bereikt `turn/start` met `high` |
+| Afgebroken lijst bij openen, geen voorkeur | Fout in beeld, standaardmodel en `high`; versturen lukt. De lijst komt vanzelf terug. |
+| Afgebroken lijst bij vensterfocus, keuze `gpt-6-sol` en `medium` | Fout in beeld, keuze en concept blijven staan; verstuurd met die keuze. Bij de volgende focus is de lijst terug. |
+| Antwoord op **Verstuur** afgebroken | AIMM leest het gesprek na en toont de ene verstuurde beurt |
+| Ook dat nalezen afgebroken, daarna nogmaals **Verstuur** | “Je vraag staat er nog”; de database houdt één beurt |
+| Citaat en cijfer in één geweigerde vraag, **Vraag overnemen**, verstuurd met `gpt-6.2-sol` en `low` | De vraagtekst voor de specialist is gelijk aan de eerste, met citaat, cijfer en herkomst |
+
+De eerste vier gevallen in deze tabel zijn van vóór R2-F1. De afgebroken antwoorden zijn nagebootst met HTTP 200 en een halve JSON-tekst.
 
 ## Grenzen
 
