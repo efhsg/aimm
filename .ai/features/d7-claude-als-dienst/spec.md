@@ -1,14 +1,14 @@
 # D7 — Claude als tweede dienst
 
-**Status:** concept · vervolg op [D6](../.archive/d6-model-en-denktijd/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op [D6](../.archive/d6-model-en-denktijd/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 
 **Houdt de verklaring stand als een andere dienst dezelfde vraag beantwoordt?**
 
 Nu beantwoordt alleen Codex mijn vragen. Straks kies ik per gesprek Codex of Claude, met het model
-en de denktijd van D6. Rol, opdracht en cijfers zijn bij beide gelijk. Een verschil tussen twee antwoorden wijst mij dan
-op een aanname of een bron die ik zelf moet nagaan.
+en de denktijd van D6. Rol, opdracht en cijfers zijn bij beide gelijk. Verschillen de antwoorden, dan kan ik
+de aannames, de bronnen en de manier waarop de specialist die las nagaan.
 
 **Aanleiding.** Op 28 december 2026 vroeg ik bij Ahold Delhaize: "Hoe doet de concurrentie het?"
 Codex zette Ahold met 0,5% groei in de VS boven Kroger met 0,1%. Het noemde niet dat lagere
@@ -19,18 +19,23 @@ dezelfde correctie staat Kroger op ongeveer 1,5% en Ahold op ongeveer 1,1%.
 
 - **De dienst naast model en denktijd.** Kies ik een andere dienst, dan volgen haar eigen modellen en niveaus.
 - **Eén dienst per gesprek.** Codex en Claude kennen elkaars gesprekken niet. Wissel ik in een
-  lopend gesprek, dan zegt AIMM vóór het versturen dat een nieuw gesprek begint. Mijn getypte vraag, rol en
-  kaarten gaan mee; het oude gesprek blijft bestaan.
+  lopend gesprek, dan zegt AIMM vóór het versturen dat een nieuw gesprek begint. Mijn getypte vraag, rol,
+  kaarten en de vastgelegde cijfers en periode voor mijn volgende bericht gaan mee, inclusief ingevoegde cijfers.
+  Een citaat hoort bij het oude gesprek. Vóór de wissel zie ik welk citaat ik eerst moet verwijderen als ik
+  wil wisselen. Het oude gesprek blijft bestaan.
 - **Hetzelfde antwoordscherm.** Gecontroleerde cijfers, het teken *niet te controleren*, de geopende pagina's met hun
   herkomst, zoekopdrachten, tegenvraag, stoppen en kopiëren werken bij beide diensten gelijk.
+  Kreeg de specialist een uittreksel van een webpagina, dan zie ik dat bij de bronnen en in de kopie.
 - **Een dienst die niet kan antwoorden, zegt waarom.** Bij een ontbrekende of verlopen aanmelding, een bereikte
-  limiet of een verdwenen sessie zie ik wat ik kan doen. De andere dienst blijft bruikbaar.
+  limiet of een verdwenen sessie zie ik wat ik kan doen. Meldt de dienst een weigering, dan herken ik die
+  ook als er al tekst staat. Die tekst telt dan niet als voltooid antwoord. De andere dienst blijft bruikbaar.
 
 ## Afspraken
 
 - Claude draait op mijn abonnement, met een eigen [aanmelding](#aanmelding) voor AIMM. AIMM valt nooit terug op betaalde API-toegang.
 - **Geopend is alleen wat de specialist kon lezen.** Een pagina die een fout gaf, staat niet
-  tussen de geopende pagina's. Een pdf telt pas als de tekst is gelezen.
+  tussen de geopende pagina's. Een pdf telt pas als de tekst is gelezen. Kon de specialist het gevraagde
+  deel niet lezen, dan staat dat bij het antwoord.
 - Claude leest ook pdf's. Ondernemingen publiceren hun verslagen vaak alleen zo, en juist die bron staat het
   dichtst bij het feit.
 - De specialist kan zoeken en lezen op het web, meer niet. Zij bereikt geen aanmelding, sleutels, database, broncache of
@@ -74,7 +79,7 @@ AIMM. Opdrachtregel en antwoorden staan in [bronproef.md](bronproef.md).
 |---|---|
 | Blijft het gereedschap beperkt? | Ja. Het programma meldt alleen `WebSearch` en `WebFetch`. |
 | Volgt Claude de vorm van AIMM? | Ja, in drie van drie antwoorden: vaste onderdelen, links naar AIMM-cijfers en het blok met herkomst. De controle van die cijfers door AIMM is niet beproefd. |
-| Rust elke weblink op een geopende pagina? | Ja, alle 26 links in de drie antwoorden. |
+| Kon de specialist elke gelinkte pagina lezen? | Alle 26 links in de drie antwoorden waren opgevraagd. Opus noemt de pdf van Ahold onleesbaar en haalt de marge al uit het persbericht. |
 | Is een mislukte pagina herkenbaar? | Alleen aan de code. Een 403 of 404 komt binnen als een geslaagde stap. |
 | Leest Claude pdf's? | Niet met `WebFetch` alleen: de kwartaalcijfers van Ahold bleven onleesbaar. Met leesrecht op zijn eigen opgeslagen kopie wel. Hij gaf toen de juiste Amerikaanse marge: 4,3% tegen 4,6%. |
 | Blijven andere bestanden dan dicht? | Ja. `/etc/hostname` en Claudes eigen instellingenbestand `.claude.json` werden geweigerd. |
@@ -105,8 +110,11 @@ De hele pdf in één keer lezen lukte wel. Of dat bij een lang jaarverslag ook l
 
 ## Acceptatietest eigenaar
 
-Proef 1 doe ik zonder token. Daarna maak ik het token volgens de README en zet ik het in `.env`. Deze stap vraagt nieuwe gegevens van het web; het
-bouwverslag bevat van proef 2 en 3 de echte beurt met vraag, antwoord en geopende pagina's.
+In de worktree mag de bouwer Claude nabootsen en de echte beurten in het bouwverslag openlaten.
+In mijn eigen AIMM doe ik proef 1 zonder token. Daarna maak ik het token volgens de README,
+zet ik het in de lokale `.env` en voer ik de overige proeven uit. Ik accepteer D7 pas als het
+bouwverslag voor proef 2 en 3 de echte beurten met vraag, antwoord en geopende pagina's bevat,
+inclusief het leesbewijs uit proef 3.
 
 1. Vóór de aanmelding: kies Claude en verstuur een vraag. AIMM zegt dat de aanmelding ontbreekt en hoe ik die
    regel. Een gesprek met Codex werkt gewoon.
@@ -115,10 +123,20 @@ bouwverslag bevat van proef 2 en 3 de echte beurt met vraag, antwoord en geopend
    of het verschil staat erbij. Een klik op een onderstreept cijfer opent de kaart.
 3. Vraag daarna: "Lees het tussentijdse verslag van Ahold over het derde kwartaal van 2026 als pdf. Wat was de onderliggende
    marge in de Verenigde Staten, en een jaar eerder?" Het antwoord noemt 4,3% en 4,6%. De pdf staat bij de geopende pagina's.
-4. Kies in dit gesprek Codex. AIMM zegt vóór het versturen dat een nieuw gesprek begint. Mijn vraag blijft staan en
-   het gesprek met Claude blijft leesbaar.
+   Het bouwverslag toont dat Claude de tekst van die pdf met de marges las. Vraag ook naar een passage
+   achterin een lang jaarverslag in pdf. Claude leest die passage of meldt dat dit niet lukte.
+4. Typ een vraag met een ingevoegd cijfer en een citaat uit Claudes antwoord. Zet de kaart op 10 jaar
+   en laat het gesprek op 5 jaar staan. Kies Codex. AIMM kondigt een nieuw gesprek aan en wijst
+   vóór de wissel het citaat aan dat niet mee kan. Verwijder het citaat, wissel en verstuur de vraag.
+   Controleer dat de tekst, het ingevoegde cijfer, rol, kaarten en dezelfde cijfers over 5 jaar meegingen.
+   Het gesprek met Claude blijft leesbaar.
 5. Verstuur een vraag en stop haar tijdens het antwoord. De tekst tot dan toe blijft staan en ik kan verder vragen.
-6. Kopieer een antwoord van Claude. De kopie noemt Claude, het model en de denktijd.
+6. Kopieer het antwoord van proef 2. De kopie noemt Claude, het model en de denktijd. Bij de bronnen
+   en in de kopie zie ik dat Claude webpagina's via een uittreksel las.
+
+Het bouwverslag mag de volgende gevallen nabootsen. Een pagina met status 403 of 404 en een opgehaalde
+maar onleesbare pdf ontbreken bij de geopende pagina's. Bij een bereikte limiet zie ik wat ik kan doen.
+Bij een weigering na de eerste regels zie ik dat het antwoord onvolledig is en waarom.
 
 ## Buiten deze stap
 
