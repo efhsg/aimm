@@ -1,5 +1,5 @@
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
-import { getalOfDeel, dag, jarenreeks, klein, miljoenen, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { getalOfDeel, dag, jarenreeks, klein, miljoenen, ongeveer, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
 import type { Band } from "./winstschaal";
 import styles from "./verdienkracht.module.css";
 
@@ -11,7 +11,7 @@ export type Verhouding<Feit = unknown> = {
   wisselkoers?: { van: string; naar: string; waarde: string };
   /** Waarvoor de koers is omgerekend. */
   splitsingen?: Splitsing[];
-  waarde?: string; reden?: string; niet_zinvol?: boolean;
+  waarde?: string; status?: string; reden?: string; niet_zinvol?: boolean;
 };
 /** De verhouding op de winst van het jaar zelf, met in `voor` die op de winst van het jaar ervoor. */
 export type Boekjaar<Feit = unknown> = Verhouding<Feit> & {
@@ -29,7 +29,8 @@ type Laatste = { waarde: string; winst: string; valuta: string; leeftijd: number
 export type Actueel = { datum: string;
   /** `ouder`: door een ontbrekend jaarverslag ouder dan de winst in beide reeksen. */
   jaarwinst?: Laatste & { jaar: number; ouder: boolean };
-  twaalf?: Laatste & { eind: string } };
+  /** `geschat` geldt voor de verhouding, `winst_geschat` voor de winst per aandeel. */
+  twaalf?: Laatste & { eind: string; geschat?: true; winst_geschat?: true } };
 
 export const verhouding = (s: Splitsing) => `${getalOfDeel(s.nieuw)} voor ${getalOfDeel(s.oud)}`;
 /** Hoe een splitsing een bedrag per aandeel omrekent. */
@@ -53,15 +54,15 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
   const [svg, breed] = useBreedte(640);
   const { jaarwinst, twaalf } = actueel ?? {};
   const rijen = [
-    ...jaren.map(j => ({ kop: String(j.jaar), nu: false, open: j.voor?.waarde, dicht: j.waarde, leeg: stand(j), regels: [
+    ...jaren.map(j => ({ kop: String(j.jaar), nu: false, geschat: false, open: j.voor?.waarde, dicht: j.waarde, leeg: stand(j), regels: [
       `${eps(j.voor)} \u2192 ${eps(j)}`,
       // Ontbreken beide punten om dezelfde reden, dan zegt het grijze vlak dat al.
       ...j.voor?.waarde == null && (j.waarde != null || stand(j.voor) !== stand(j)) ? [`jaar ervoor: ${stand(j.voor)}`] : [],
       ...j.waarde == null && j.voor?.waarde != null ? [`jaar zelf: ${stand(j)}`] : [],
       ...j.overgang?.map(s => `splitsing ${verhouding(s)}`) ?? []] })),
-    ...actueel ? [{ kop: kort(actueel.datum), nu: true, open: jaarwinst?.waarde, dicht: twaalf?.waarde, leeg: "", regels: [
+    ...actueel ? [{ kop: kort(actueel.datum), nu: true, geschat: !!twaalf?.geschat, open: jaarwinst?.waarde, dicht: twaalf?.waarde, leeg: "", regels: [
       ...jaarwinst ? [`${perAandeel(jaarwinst.winst, "").trim()} \u00b7 ${oud(jaarwinst.leeftijd, "mnd")}`] : [], ...jaarwinst?.ouder ? [OUDER] : [],
-      ...twaalf ? [`\u2248 ${perAandeel(twaalf.winst, "").trim()} \u00b7 ${oud(twaalf.leeftijd, "mnd")}`, `t/m ${kort(twaalf.eind)}`] : []] }] : [],
+      ...twaalf ? [`${ongeveer({ geschat: twaalf.winst_geschat })}${perAandeel(twaalf.winst, "").trim()} \u00b7 ${oud(twaalf.leeftijd, "mnd")}`, `t/m ${kort(twaalf.eind)}`] : []] }] : [],
   ];
   const max = Math.max(...rijen.flatMap(r => [Number(r.open ?? 0), Number(r.dicht ?? 0)])) || 1;
   const ligt = breed / rijen.length < 130;
@@ -89,7 +90,7 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
       actueel ? ` ${dag(actueel.datum)}: ${[
         jaarwinst && `${getal(jaarwinst.waarde)}, verwaterde winst per aandeel ${perAandeel(jaarwinst.winst, jaarwinst.valuta)} over ${
           jaarwinst.jaar}, ${oud(jaarwinst.leeftijd)}${jaarwinst.ouder ? `, ${OUDER}` : ""}`,
-        twaalf && `ongeveer ${getal(twaalf.waarde)}, geschatte winst per aandeel ${perAandeel(twaalf.winst, twaalf.valuta)} over twaalf maanden tot en met ${
+        twaalf && `${twaalf.geschat ? "ongeveer " : ""}${getal(twaalf.waarde)}, ${twaalf.winst_geschat ? "geschatte " : ""}winst per aandeel ${perAandeel(twaalf.winst, twaalf.valuta)} over twaalf maanden tot en met ${
           dag(twaalf.eind)}, ${oud(twaalf.leeftijd)}`].filter(Boolean).join("; ")}.` : ""}`}>
     {rijen.map((r, i) => r.nu && <rect key={r.kop} className={styles.nieuwstejaar} rx={8}
       {...ligt ? { x: 0, y: begin(i), width: breed, height: maat(i) } : { x: begin(i), y: 0, width: maat(i), height: hoogte }}/>)}
@@ -111,7 +112,7 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
       // Staand staat het open punt links en het dichte rechts; liggend staat elke waarde aan de buitenkant van haar punt.
       const label = (w: number, naarLinks: boolean, schatting = false) => {
         const [x, y] = plek(w);
-        return <text x={x + (naarLinks ? -11 : 11)} y={y + 4} textAnchor={naarLinks ? "end" : "start"} className={`${styles.waardelabel} ${vet ?? ""}`}>{schatting && "\u2248 "}{getal(w)}</text>;
+        return <text x={x + (naarLinks ? -11 : 11)} y={y + 4} textAnchor={naarLinks ? "end" : "start"} className={`${styles.waardelabel} ${vet ?? ""}`}>{ongeveer({ geschat: schatting })}{getal(w)}</text>;
       };
       return <g key={r.kop}>
         {open == null && dicht == null && <>
@@ -119,11 +120,11 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
             : { x: begin(i) + 4, y: BOVEN, width: maat(i) - 8, height: PLOT }}/>
           <text x={ligt ? (links + breed) / 2 : dwars} y={ligt ? dwars + 4 : BOVEN + PLOT / 2 + 4} textAnchor="middle" className={styles.ontbreektekst}>{r.leeg}</text>
         </>}
-        {open != null && dicht != null && <Pijl van={plek(open)} naar={plek(dicht)} schatting={r.nu}/>}
-        {dicht != null && <circle cx={plek(dicht)[0]} cy={plek(dicht)[1]} r={STRAAL} className={r.nu ? styles.geschatpunt : styles.dichtpunt}/>}
+        {open != null && dicht != null && <Pijl van={plek(open)} naar={plek(dicht)} schatting={r.geschat}/>}
+        {dicht != null && <circle cx={plek(dicht)[0]} cy={plek(dicht)[1]} r={STRAAL} className={r.geschat ? styles.geschatpunt : styles.dichtpunt}/>}
         {open != null && <circle cx={plek(open)[0]} cy={plek(open)[1]} r={STRAAL} className={styles.openpunt}/>}
         {open != null && label(open, (!r.nu || dicht != null) && (!ligt || dicht != null && open <= dicht))}
-        {dicht != null && label(dicht, ligt && open != null && dicht < open, r.nu)}
+        {dicht != null && label(dicht, ligt && open != null && dicht < open, r.geschat)}
         <g textAnchor={ligt ? "start" : "middle"}>
           <text x={tekst} y={kopregel} className={vet ?? styles.naam}>{r.kop}</text>
           {r.regels.map((regel, n) => <text key={regel} x={tekst} y={kopregel + (n + 1) * REGEL + (ligt ? 4 : 0)}>{regel}</text>)}

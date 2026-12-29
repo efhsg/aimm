@@ -8,7 +8,7 @@ import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
 import { herinvesteringsnamen, kasnamen, metNamen, postnamen } from "./namen";
-import { afgerond, klein, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
+import { afgerond, klein, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
@@ -199,7 +199,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
       return [jaar, winst?.bedrag == null ? undefined : perAandeel(winst.bedrag, winst.valuta!, 3)];
     })));
     maten.set("Aantal aandelen in miljoenen", new Map(analyse.kapitaalallocatie?.perioden[periode]?.jaren?.map(({ jaar, aantal }) =>
-      [jaar, aantal.waarde == null ? undefined : `${aantal.grens ? `${aantal.grens} ` : aantal.onzeker || aantal.ruim ? "≈ " : ""}${percentage(Number(aantal.waarde) / 1e6)}`])));
+      [jaar, aantal.waarde == null ? undefined : `${aantal.grens ? `${aantal.grens} ` : ongeveer(aantal)}${percentage(Number(aantal.waarde) / 1e6)}`])));
   }
   if (analyse.weerbaarheid) {
     const jaren = analyse.weerbaarheid.jaren;
@@ -214,13 +214,13 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         const waarde = kasbedrag(kas, veld);
         const grens = kasgrens(kas, veld);
         const munt = veld === "groepswinst" ? winstvaluta(kas) : kas?.valuta;
-        const bij = markering(veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld]);
+        const bij = markering(kas?.bedragmarkeringen?.[veld]);
         return [jaar, waarde == null ? undefined : `${grens ? `${grens} ` : ""}${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
       })));
     }
     if (analyse.herinvestering) maten.set(`${herinvesteringsnamen(analyse).vervanging} in miljoenen`, new Map(analyse.jaren.map(
       ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
-        : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
+        : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${ongeveer({ geschat: herinvestering?.geschat?.vervanging })}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
     maten.set(`Vergelijking winst en ${klein(kasnamen(analyse).vrij)}`, new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? selectie?.grensjaren?.[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }

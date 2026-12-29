@@ -19,14 +19,15 @@ const getallen = (jaren: number[], bedragen: Record<string, string>): Reeks =>
 const verschillen = (brug: Metbrug): Reeks => brug.jaren.map(j => [j, Number(brug.per_jaar[j]!.verschil)]);
 const perJaar = (reeks: Reeks) => reeksregel(reeks.map(([j, w]) => [j, effect(w)]));
 
-const MERK = { eigen: ["◇", "eigen post"], afgeleid: ["△", "afgeleid volgens AIMM"] } as const;
-const merk = (soort: Brugregel["soort"]) => soort === "eigen" || soort === "afgeleid" ? MERK[soort] : undefined;
+const TEKENS: Partial<Record<Brugregel["soort"], string>> = { eigen: "◇", afgeleid: "△" };
+/** Elk teken dat bij deze posten staat, met wat het betekent. */
+const legenda = (posten: Brugregel[]) => Object.entries(TEKENS).flatMap(([soort, teken]) => {
+  const status = posten.find(p => p.soort === soort)?.status;
+  return status ? [[teken, status] as const] : [];
+});
 /** Normalisatie geeft elke post haar naam. Alleen een oudere uitkomst, waarvan een bronbestand onleesbaar is, kan die missen. */
 const naamtekst = ({ naam, begrip = "" }: Brugregel) => postnaam({ naam, begrip });
-const Merk = ({ soort }: { soort: Brugregel["soort"] }) => {
-  const teken = merk(soort);
-  return teken ? <i className={styles.merk} title={teken[1]}>{teken[0]}</i> : null;
-};
+const Merk = ({ post: { soort, status } }: { post: Brugregel }) => status ? <i className={styles.merk} title={status}>{TEKENS[soort]}</i> : null;
 
 /** De posten van het verslag tussen de groepswinst en de operationele kasstroom, opgeteld en per jaar. */
 export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
@@ -125,7 +126,6 @@ function Posten({ brug, namen, formule }: { brug: Metbrug; namen: Kasnamen; form
   const x = (w: number) => (w - laag) / bereik * 100;
   const verloop = [...regels.map(r => getallen(jaren, r.bedragen)), verschillen(brug)];
   const schaal = 24 / Math.max(1, ...verloop.map(v => { const [hoog, diep] = uitersten(v); return hoog - diep; }));
-  const soorten = new Set(regels.map(r => r.soort));
   return <>
     <h3>Welke posten?</h3>
     <p className={styles.legenda}>
@@ -133,13 +133,13 @@ function Posten({ brug, namen, formule }: { brug: Metbrug; namen: Kasnamen; form
       <span><i className={styles.plus}/>+ meer {klein(namen.operationeel)}</span>
       <span><i className={styles.min}/>− minder {klein(namen.operationeel)}</span>
       <span><i className={styles.lstreep}/>{klein(formule)}</span>
-      {(["eigen", "afgeleid"] as const).filter(s => soorten.has(s)).map(s => <span key={s}><b className={styles.merk}>{MERK[s][0]}</b> {MERK[s][1]}</span>)}
+      {legenda(regels).map(([teken, status]) => <span key={teken}><b className={styles.merk}>{teken}</b> {status}</span>)}
     </p>
     <ol className={styles.waterval}>
       <li className={styles.wkop} aria-hidden="true"><span/><span/><span/><span>{jaren.length > 1 ? `${jaren[0]} → ${jaren.at(-1)}` : jaren[0]}</span></li>
       {stappen.map(({ regel, van, tot }, i) => <li key={regel.begrip ?? regel.soort + regel.naam}>
         <span className={styles.wnaam}><b className={styles.nr}>{i + 1}</b>
-          <span className={styles.klem} title={naamtekst(regel)}>{naamtekst(regel)}</span><Merk soort={regel.soort}/></span>
+          <span className={styles.klem} title={naamtekst(regel)}>{naamtekst(regel)}</span><Merk post={regel}/></span>
         <span className={styles.wbedrag}>{effect(regel.totaal)}</span>
         <span className={styles.spoor}>
           <Staaf van={x(van)} tot={x(tot)} soort={tot < van ? styles.min : styles.plus}/>
@@ -245,7 +245,7 @@ function Jaren({ brug, formule }: { brug: Metbrug; formule: string }) {
 function Tekst({ brug, namen, formule }: { brug: Metbrug; namen: Kasnamen; formule: string }) {
   return <>
     <h3>Welke posten? Plus is meer {klein(namen.operationeel)} dan {klein(namen.groepswinst)}, min is minder</h3>
-    <ol>{brug.regels.map((r, i) => <li key={i}>{i + 1}. {naamtekst(r)}{merk(r.soort) && ` (${merk(r.soort)![1]})`}: {effect(r.totaal)}
+    <ol>{brug.regels.map((r, i) => <li key={i}>{i + 1}. {naamtekst(r)}{r.status && ` (${r.status})`}: {effect(r.totaal)}
       {brug.jaren.length > 1 && <><br/>{perJaar(getallen(brug.jaren, r.bedragen))}</>}</li>)}</ol>
     <h3>{formule} per jaar, met de som van de plussen en minnen</h3>
     <p>{reeksregel(brug.jaren.map(j => {
@@ -263,7 +263,6 @@ function Bedragen({ brug, reeks, namen }: { brug: Metbrug; reeks: Jaar[]; namen:
     ...rijen.flatMap(r => [r.kas?.bedragen?.groepswinst, r.kas?.bedragen?.operationeel])]);
   const toon = (w: string) => bedrag(w).replace(/^-/, "−");
   const metPlus = (w?: string) => w == null ? "—" : metTeken(Number(w), bedrag(w));
-  const soorten = new Set(posten.map(p => p.soort));
   const vast = (veld: "groepswinst" | "operationeel", naam = namen[veld]) => <tr className={styles.vet}>
     <th scope="row">{naam}</th>
     {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naam, r.jaar)}>{toon(r.kas!.bedragen![veld]!)}
@@ -273,13 +272,13 @@ function Bedragen({ brug, reeks, namen }: { brug: Metbrug; reeks: Jaar[]; namen:
   return <details className={tabel.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box"><table className={`table ${tabel.kas}`}>
       <caption>{["Miljoenen " + valuta, "volgorde van het verslag", "plus is meer kas, min is minder kas",
-        ...(["eigen", "afgeleid"] as const).filter(s => soorten.has(s)).map(s => MERK[s].join(" "))].join(" · ")}</caption>
+        ...legenda(posten).map(deel => deel.join(" "))].join(" · ")}</caption>
       <thead><tr><th scope="col">Post</th>{jaren.map(j => <th className="num" scope="col" key={j}>{j}</th>)}
         <th className="num" scope="col">{jarenreeks(jaren)}</th></tr></thead>
       <tbody>
         {vast("groepswinst")}
         {posten.map(p => <tr key={p.soort + p.begrip}>
-          <th scope="row">{naamtekst(p)} <Merk soort={p.soort}/></th>
+          <th scope="row">{naamtekst(p)} <Merk post={p}/></th>
           {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naamtekst(p), r.jaar)}>{metPlus(p.bedragen[r.jaar])}
             {p.bedragen[r.jaar] != null && <Herkomst rij={r} pad={["kas", "brug", p.soort === "afgeleid" ? "afgeleid" : p.begrip!]}
               naam={`${naamtekst(p)} ${r.jaar}`} eenheid={`miljoenen ${valuta}`}/>}</td>)}

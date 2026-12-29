@@ -3,7 +3,7 @@ import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, opsommin
 import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, ontbrekendeBetalingen, ontvangsten, openReden,
   perJaar as jarenPerOordeel, periodeontvangsten, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
-import { Afgeleid, Herkomst, Status } from "./herkomst";
+import { Opbouwzinnen, kasopbouw, Herkomst, Status } from "./herkomst";
 import { formuleVan, kasnamen, kasPerWinstnaam, type Kasnamen } from "./namen";
 import { Sluiting, bedragsom, procentsom, type Optelsom } from "./optelsom";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
@@ -51,7 +51,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
       {perTekst(Object.entries(selectie.grensjaren ?? {})).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Apart, telt niet mee in de som · {reden}.</p>)}
       {selectie.tussenstand_uitleg && <p>{selectie.tussenstand_uitleg}</p>}
-      <Afgeleid reeks={reeks} posten={regels}/>
+      <Opbouwzinnen reeks={reeks} posten={regels} opbouw={kasopbouw}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">
@@ -62,7 +62,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         laten niet zien welk deel van de investeringen voor groei is.</p>
       {dekking?.totalen && <p>Opgeteld over {jarenreeks(dekking.jaren ?? [])}, in miljoenen {dekking.valuta}: {regels
         .filter(([veld]) => dekking.totalen?.[veld] != null).map(([veld, naam]) => {
-          const bij = veld === "vrij" || veld === "leases" ? markering(dekking.kasmaat?.markeringen) : undefined;
+          const bij = markering(dekking.bedragmarkeringen?.[veld]);
           const grens = dekking.grens?.velden[veld];
           return `${klein(naam)} ${grens ? `${grens} ` : ""}${bedrag(dekking.totalen?.[veld]).replace(/^-/, MIN)}${bij ? ` (${bij})` : ""}`;
         }).join(" · ")}.</p>}
@@ -80,7 +80,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
             {r.kas?.verwerkt?.includes(veld) && <small className="muted"> al in {klein(namen.operationeel)}</small>}
             {veld === "groepswinst" && winstvaluta(r.kas) !== r.kas?.valuta && ` ${winstvaluta(r.kas)}`}
             <Status tekst={vaststelling(r.kas, veld)}/>
-            {r.kas && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`} uitkomst={vastgesteld(r.kas, veld)}
+            {r.kas && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`} uitkomst={vastgesteld(r.kas, veld)} geschat={geschat(markeringen(r.kas, veld))}
               eenheid={`miljoenen ${(veld === "groepswinst" ? winstvaluta(r.kas) : r.kas.valuta) ?? r.valuta ?? ""}`}/>}
           </td>)}
         </tr>)}</tbody>
@@ -101,7 +101,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
                 <span key={tag}>{tag} · {bedrag(waarde)} miljoen {bron ? bron.valuta : kas.valuta} </span>)}
               {kas.markeringen?.[veld] && `${bedrag(kas.bedragen?.[veld])} miljoen ${kas.valuta} · ${vaststelling(kas, veld)}. `}
               {kas.uitleg?.[veld]}
-              {<Herkomst rij={rij} pad={["kas", veld]} naam={`${naam} ${jaar}`} uitkomst={vastgesteld(kas, veld)}
+              {<Herkomst rij={rij} pad={["kas", veld]} naam={`${naam} ${jaar}`} uitkomst={vastgesteld(kas, veld)} geschat={geschat(markeringen(kas, veld))}
                 eenheid={`miljoenen ${bron ? bron.valuta : kas.valuta}`}/>}
             </li>;
           })}</ul>
@@ -110,8 +110,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
   </div>;
 }
 
-/** Hoe een post of het saldo is vastgesteld: van de post zelf, of van de uitkomst die erop rust. */
-const markeringen = (kas: Jaar["kas"], veld: string) => veld === "vrij" ? kas?.kasmaat?.markeringen : kas?.markeringen?.[veld];
+/** Hoe een post of het saldo volgens de uitkomst is vastgesteld. */
+const markeringen = (kas: Jaar["kas"], veld: string) => kas?.bedragmarkeringen?.[veld];
 const vaststelling = (kas: Jaar["kas"], veld: string) => markering(markeringen(kas, veld));
 /** Het verschil van de bronposten staat bij een bedrag dat uit meer posten is geschat. */
 const vastgesteld = (kas: Jaar["kas"], veld: string) => kas?.markeringen?.[veld] ? kas.bedragen?.[veld] : undefined;
@@ -132,7 +132,7 @@ function Kerncijfer({ dekking, naam }: { dekking: Periodecijfers["kas_per_winst"
       : <span className={styles.ontbreekt}>Ontbreekt</span>}{oordeel && ` ${oordeel}`}</div>
     {dekking.reden && <div>{dekking.reden}</div>}
     {dekking.per_jaar && <div><b>Per jaar:</b> {jarenPerOordeel(dekking.per_jaar, true)}</div>}
-    {totalen && <div className="muted">{[`${grens ? `${grens.soort} ` : ""}${teken}${miljoen(totalen.vrij)} tegenover ${miljoen(totalen.groepswinst)} miljoen ${dekking.valuta}`,
+    {totalen && <div className="muted">{[`${grens ? `${grens.soort} ` : ""}${circa(dekking.bedragmarkeringen?.vrij)}${miljoen(totalen.vrij)} tegenover ${miljoen(totalen.groepswinst)} miljoen ${dekking.valuta}`,
       ontbrekendeBetalingen(kasmaat, jaren.length),
       verliesjaren?.length && `met het groepsverlies van ${jarenreeks(verliesjaren)}`].filter(Boolean).join(" · ")}</div>}
   </div>;
@@ -399,7 +399,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
   type Deel = keyof NonNullable<typeof verdeling>;
   // Tellen jaren met een bovengrens mee, dan zijn ook de totalen en hun aandelen een grens.
   const grens = (veld: string) => dekking.grens?.velden[veld] ? `${dekking.grens.velden[veld]} ` : "";
-  const teken = (veld: string) => veld === "vrij" || veld === "leases" ? circa(kasmaat?.markeringen) : "";
+  const teken = (veld: string) => circa(dekking.bedragmarkeringen?.[veld]);
   const winst = verdeling && Number(verdeling.groepswinst);
   const binnen = winst != null && winst >= 0 && winst <= 100;
   const deel = (k: Deel) => Number(verdeling?.[k] ?? 0);

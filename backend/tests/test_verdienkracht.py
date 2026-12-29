@@ -7,6 +7,7 @@ from aimm import analyse, normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.lezers.xbrl import beste_feit
 from aimm.analyse import analyseer
+from aimm.analyse.vaststelling import bij_verdienkracht
 
 
 def normaliseer(bestanden):
@@ -992,11 +993,18 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     assert "gemiddeld" not in eenmalig and eenmalig["vergelijking_reden"]
 
 
+def test_vervanging_blijft_een_schatting_als_het_verschil_openblijft():
+    """De vervanging staat bij de kas en het merk bij de herinvestering. Zonder merk lijkt zij rechtstreeks gemeld."""
+    jaar = {"jaar": 2025, "kas": {"bedragen": {"vervanging": "717"}}, "herinvestering": {"reden": "open"}}
+    [uit] = bij_verdienkracht({"jaren": [jaar]})["jaren"]
+    assert uit["herinvestering"]["geschat"] == {"vervanging": "geschat"}
+
+
 def test_rendement_met_deelnemingen_vraagt_voor_elk_jaar_bewijs_en_bedrag():
     # Een te vroeg gegeven tweede rendement ziet er even zeker uit als een juist.
     def kwaliteit(*jaren):
         rijen = [{"jaar": 2024 + n, "resultaat": "10", "winstposten": {"deelnemingen": {"bedrag": bedrag} if bedrag else {"reden": "open"}},
-                  "onderbouwing": {"resultaat": {"status": "afgeleid", "buiten": bewijs}}, "kapitaal": {"gemiddeld": "100", "rendement": {"waarde": "10"}}}
+                  "onderbouwing": {"resultaat": {"status": "afgeleid volgens AIMM", "buiten": bewijs}}, "kapitaal": {"gemiddeld": "100", "rendement": {"waarde": "10"}}}
                  for n, (bewijs, bedrag) in enumerate(jaren)]
         uit = analyse.kwaliteit({"model": "onderneming", "reden": None, "jaren": rijen})
         return uit["regel"], uit["met_deelnemingen"] and uit["met_deelnemingen"]["gemiddeld"]

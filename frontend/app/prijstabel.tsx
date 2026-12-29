@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { Begin, Verloop } from "./koersgrafiek";
-import { dag, dagen, gemeld, metTeken, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
+import { dag, dagen, gemeld, groot, metTeken, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
 import { useTekstvorm } from "./tekstvorm";
 import { BEWIJS, cijfer, type Uit } from "./cijferkenmerk";
 import styles from "./verdienkracht.module.css";
@@ -11,12 +11,9 @@ export type Feit = {
   lid?: string;
   referentie: string; publicatie?: string | null; bekend_op?: string | null; link?: string | null; link_reden?: string | null;
 };
-/** Of een bedrag op Prijs uit meer dan één post is berekend. `feiten` noemt alleen wat meetelt, opgeteld of afgetrokken;
-    wat een bedrag bevestigt of kan bevatten, staat in eigen velden. */
-export const uitPosten = (feiten?: Feit[]) => (feiten?.length ?? 0) > 1;
-type Jaarwinst = { jaar: number; waarde?: string | null; reden?: string; feit?: Feit };
+type Jaarwinst = { jaar: number; status?: string; waarde?: string | null; reden?: string; feit?: Feit };
 type Uitkomst = {
-  waarde?: string; valuta?: string; reden?: string;
+  /** Hoe het bedrag is vastgesteld, in de woorden van Analyse. */ status?: string; waarde?: string; valuta?: string; reden?: string;
   /** De dagen waarover een splitsing is uitgesloten. */
   controle?: { vanaf: string; tot: string };
 };
@@ -54,8 +51,8 @@ export type Aandeeldeel = Koersdeel & {
   };
   aantal: {
     bron?: "SEC" | "ESEF" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
-    /** Hoe het aantal uit het jaarverslag is vastgesteld. Afgeleid is het de som van de bijdragen van `posten`. */
-    methode?: "gerapporteerd" | "afgeleid"; posten?: { rol: string; bijdrage: string; feit: Feit }[];
+    /** Hoe het aantal is vastgesteld. `uitleg` vult het merk of de status aan tot een zin bij de herkomst. `posten`: de bijdragen aan een som. */
+    status?: string; merk?: string; uitleg?: string; posten?: { rol: string; bijdrage: string; feit: Feit }[];
     /** Wat het jaarverslag per soort aandelen meldt. */
     per_soort?: Feit[];
     /** Bij EODHD: het toegewezen begrip en waarom het jaarverslag het aantal niet levert. */
@@ -69,7 +66,7 @@ export type Aandeeldeel = Koersdeel & {
     /** `alleen_preferent`: naast de gewone aandelen staan alleen preferente aandelen uit. */
     enige_soort?: { stand: "bewezen" | "meer" | "open"; alleen_preferent?: boolean; reden?: string; bronnen: Bewijs[] };
   };
-  beurswaarde: Uitkomst;
+  beurswaarde: Uitkomst & { geschat?: true };
 };
 
 export const WINST = "Verwaterde winst per aandeel";
@@ -102,8 +99,8 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
   stappen?: (string | false | null | undefined)[];
   /** Een bedrag waarop een maatstaf rust en dat nergens anders open in beeld staat: ook in de tekstvorm. */
   grondslag?: boolean;
-  /** Hoe het bedrag is vastgesteld. */
-  status?: "gerapporteerd" | "berekend" | "afgeleid uit meerdere posten" | false;
+  /** Hoe het bedrag volgens de uitkomst is vastgesteld. */
+  status?: string;
   /** Of het bedrag volgens de uitkomst is geschat. */
   geschat?: boolean;
   uit?: Uit;
@@ -170,9 +167,8 @@ export function Winstbron({ feit: f }: { feit: Feit }) {
 /** De rij met het aantal, zijn peildatum en zijn herkomst. */
 export function Aantalrij({ a, grondslag }: { a: Aandeeldeel; grondslag?: boolean }) {
   const { aantal } = a;
-  const afgeleid = aantal.methode === "afgeleid";
-  return <Rij grondslag={grondslag} status={afgeleid ? "afgeleid uit meerdere posten" : !!aantal.feit && "gerapporteerd"} naam="Aantal aandelen"
-    bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}${afgeleid ? ", afgeleid" : ""}` : "peildatum onbekend")}
+  return <Rij grondslag={grondslag} status={aantal.status} naam="Aantal aandelen"
+    bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}${aantal.merk ? `, ${aantal.merk}` : ""}` : "peildatum onbekend")}
     reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}
     stappen={[aantal.posten?.map(({ rol, bijdrage }, i) => `${bijdrage.startsWith("-") ? `${MIN} ` : i ? "+ " : ""}${aandelen(bijdrage.replace("-", ""))} ${rol}`).join(" ")]}>
     {aantal.bron && <Aantalbron a={a}/>}
@@ -184,9 +180,8 @@ function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldeel }) {
   const { controle, enige_soort: soort, nagerekend } = aantal;
   const informatief = aantal.controlerol === "informatief";
   return <>
-    {aantal.methode === "gerapporteerd" && <p><strong>Gerapporteerd</strong> in het jaarverslag, op het verslageinde. AIMM trekt er geen eigen aandelen van af.</p>}
+    {aantal.uitleg && <p><strong>{groot(aantal.merk ?? aantal.status ?? "")}</strong> {aantal.uitleg}</p>}
     {aantal.feit && <Winstbron feit={aantal.feit}/>}
-    {aantal.methode === "afgeleid" && <p><strong>Afgeleid</strong> uit deze posten van het jaarverslag, op het verslageinde:</p>}
     {aantal.posten?.map(p => <Fragment key={p.rol}><p>{p.bijdrage.startsWith("-") ? "Daarvan afgetrokken, " : ""}{p.rol}:</p><Winstbron feit={p.feit}/></Fragment>)}
     {aantal.per_soort && <p><strong>Per soort aandelen</strong> in het jaarverslag:</p>}
     {aantal.per_soort?.map((f, i) => <Winstbron key={i} feit={f}/>)}

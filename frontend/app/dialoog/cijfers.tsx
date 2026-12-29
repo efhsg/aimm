@@ -97,7 +97,7 @@ function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
     if (blok?.eenheid && regel === `${p.querySelector("strong")?.textContent} · ${blok.eenheid}`) return [];
     if (!hoger.length) return [regel];
     // Van een gebruikt bedrag telt hoe AIMM het vaststelde; een rechtstreeks gemeld bedrag spreekt voor zich.
-    return !blok?.status || blok.status === "gerapporteerd" ? [] : [`${plat(eigen.querySelector("summary")!)[0]} · ${regel}`];
+    return !blok?.status || blok.rechtstreeks !== undefined ? [] : [`${plat(eigen.querySelector("summary")!)[0]} · ${regel}`];
   });
   const geschat = element.dataset.geschat !== undefined;
   return { kaart, begrip, jaar, geschat, tekst: geschat && !metStatus.includes("geschat") ? `${metStatus} · geschat` : metStatus,

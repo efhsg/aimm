@@ -14,17 +14,19 @@ type Vak = {
   bekend_soort: "publicatie" | "register" | "indiening" | "bekend" | "onbekend";
   /** Ontbreekt zonder bedrag. */
   soort?: "winst" | "verlies" | "geen winst";
+  /** Hoe `gemeld` is vastgesteld. */ status?: string;
   gemeld?: string; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit;
   /** Op de aandelenbasis van de koerslijn. */
   waarde?: string; splitsingen?: Splitsing[]; reden?: string;
   /** Een ander bedrag over dit jaar in het volgende jaarverslag. `gemeld` blijft tellen. */
   herzien?: { verslag: number; waarde: string; na_splitsing?: boolean };
 };
-type Strook = { jaareinden: { jaar: number; eind: string; zelf?: string; ervoor?: string }[]; laagste?: string; hoogste?: string; reden?: string };
+type Strook = { jaareinden: { jaar: number; eind: string; zelf?: string; ervoor?: string; status?: string }[]; laagste?: string; hoogste?: string; reden?: string };
 export type Winstverloop = { vakken: Vak[]; verhoudingen: [datum: string, waarde: string][];
   /** De dagen met verlies of geen winst; elke andere dag zonder verhouding is open. */
   niet_zinvol: string[]; strook: Strook; reden?: string };
 type Zijde = {
+  /** Per bedrag hoe het is vastgesteld. */ status?: Partial<Record<"waarde" | "in_koersvaluta" | "koers_winst", string>>;
   datum: string; jaar?: number; gemeld?: string; waarde?: string; valuta?: string; reden?: string;
   /** De winst is omgerekend voor deze splitsingen en dus niet het gemelde bedrag. */
   berekend?: boolean; splitsingen?: Splitsing[];
@@ -35,13 +37,13 @@ type Open = { reden: string };
 /** Van begin naar einde van een periode: beide winsten, de drie veranderingen en waar de koersverandering vandaan kwam. */
 export type Winstvenster = {
   begin: Zijde; eind: Zijde; positie: "hoger" | "lager" | "ertussen" | null;
-  winst: { waarde: string; woorden?: undefined; reden?: undefined } | { woorden: string; waarde?: undefined; reden?: undefined } | Open;
+  winst: { status?: string } & ({ waarde: string; woorden?: undefined; reden?: undefined } | { woorden: string; waarde?: undefined; reden?: undefined } | Open);
   /** Alleen als de winst in een andere valuta staat dan de koers. */
-  winst_in_koersvaluta?: { waarde: string };
-  koers_winst: { waarde: string; reden?: undefined } | Open;
+  winst_in_koersvaluta?: { waarde: string; status: string };
+  koers_winst: { status?: string } & ({ waarde: string; reden?: undefined } | Open);
   leeszin: { tekst: string; reden?: undefined } | Open;
   /** Einde gedeeld door begin, met de winst in koersvaluta. Alleen als koers / winst aan beide kanten vaststaat. */
-  factoren?: { koers: string; winst: string; koers_winst: string };
+  factoren?: { status: string; koers: string; winst: string; koers_winst: string };
   zonder_wisselkoers?: { aantal: number; eerste: string; laatste: string; van: string; naar: string[] };
 };
 
@@ -390,33 +392,33 @@ export function Koerswinstrijen({ verloop, venster, valuta, tijdvak }: { verloop
   const maal = (v: string) => Number(v).toLocaleString("nl-NL", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
   const zijden = [["begin", w.begin, venster.begin], ["einde", w.eind, venster.eind]] as const;
   return <>
-    {inPeriode(vakken, venster).map(v => <Rij key={v.vanaf} tijdvak={tijdvak} status="gerapporteerd" naam={`Verwaterde winst per aandeel ${v.jaar}`}
+    {inPeriode(vakken, venster).map(v => <Rij key={v.vanaf} tijdvak={tijdvak} status={v.status} naam={`Verwaterde winst per aandeel ${v.jaar}`}
       bij={<>telt vanaf {dag(v.vanaf)}: {BEKEND[v.bekend_soort]}{v.voortgezet && <><br/>voortgezette activiteiten</>}
         {v.herzien && <><br/>het jaarverslag over {v.herzien.verslag} noemt {gemeld(v.herzien.waarde, v.valuta!)}{v.herzien.na_splitsing && ", na een splitsing"}; {gemeld(v.gemeld!, v.valuta!)} telt</>}</>}
       bedrag={v.gemeld != null && gemeld(v.gemeld, v.valuta!)} reden={v.reden}
       stappen={v.splitsingen?.length ? [...splitsstappen(v.splitsingen), `= ${perAandeel(v.waarde!, v.valuta!, 8)} op de aandelenbasis van de koers`] : []}>
       {v.feit && <>{v.verslag !== v.jaar && <p>Vergelijkend cijfer uit het jaarverslag over {v.verslag}.</p>}<Winstbron feit={v.feit}/></>}</Rij>)}
     {zijden.map(([naam, z]) => <Fragment key={naam}>
-      <Rij tijdvak={tijdvak} naam={`Winst per aandeel aan het ${naam}`} bij={z.jaar && `winst ${z.jaar} op ${dag(z.datum)}`} status={z.berekend ? "berekend" : "gerapporteerd"}
+      <Rij tijdvak={tijdvak} naam={`Winst per aandeel aan het ${naam}`} bij={z.jaar && `winst ${z.jaar} op ${dag(z.datum)}`} status={z.status?.waarde}
         bedrag={z.waarde != null && perAandeel(z.waarde, z.valuta!, 4)} reden={z.waarde == null ? z.zonder : undefined}
         stappen={z.berekend ? [`${gemeld(z.gemeld!, z.valuta!)} volgens het jaarverslag`, ...splitsstappen(z.splitsingen)] : []}/>
-      {(z.wisselkoers ?? z.geen_wisselkoers) != null && <Rij tijdvak={tijdvak} naam={`Winst per aandeel aan het ${naam} in ${valuta}`} status="berekend"
+      {(z.wisselkoers ?? z.geen_wisselkoers) != null && <Rij tijdvak={tijdvak} naam={`Winst per aandeel aan het ${naam} in ${valuta}`} status={z.status?.in_koersvaluta}
         bedrag={z.in_koersvaluta != null && perAandeel(z.in_koersvaluta, valuta, 4)}
         reden={z.geen_wisselkoers}
         stappen={[z.wisselkoers && `÷ wisselkoers ${miljoenen.format(Number(z.wisselkoers))} ${z.valuta} per ${valuta} op ${dag(z.datum)}`]}/>}
     </Fragment>)}
-    <Rij tijdvak={tijdvak} naam="Verandering winst per aandeel" bij="(einde ÷ begin − 1) × 100%" status="berekend"
+    <Rij tijdvak={tijdvak} naam="Verandering winst per aandeel" bij="(einde ÷ begin − 1) × 100%" status={w.winst.status}
       bedrag={w.winst.reden === undefined && (w.winst.woorden ?? verschil(w.winst.waarde!, 2))} reden={w.winst.reden}/>
-    {w.winst_in_koersvaluta && <Rij tijdvak={tijdvak} naam={`Verandering winst per aandeel in ${valuta}`} status="berekend" bedrag={verschil(w.winst_in_koersvaluta.waarde, 2)}/>}
-    {zijden.map(([naam, z, koers]) => <Rij key={naam} tijdvak={tijdvak} naam={`Koers / winst aan het ${naam}`} bij={dag(z.datum)} status="berekend"
+    {w.winst_in_koersvaluta && <Rij tijdvak={tijdvak} naam={`Verandering winst per aandeel in ${valuta}`} status={w.winst_in_koersvaluta.status} bedrag={verschil(w.winst_in_koersvaluta.waarde, 2)}/>}
+    {zijden.map(([naam, z, koers]) => <Rij key={naam} tijdvak={tijdvak} naam={`Koers / winst aan het ${naam}`} bij={dag(z.datum)} status={z.status?.koers_winst}
       bedrag={z.koers_winst != null && percentage(Number(z.koers_winst), 2)}
       stappen={[z.koers_winst != null && `${perAandeel(koers[1], valuta, 8)} ÷ ${perAandeel(z.in_koersvaluta!, valuta, 4)}`]}
       reden={z.zonder}/>)}
-    <Rij tijdvak={tijdvak} naam="Verandering koers / winst" bij="(einde ÷ begin − 1) × 100%" status="berekend"
+    <Rij tijdvak={tijdvak} naam="Verandering koers / winst" bij="(einde ÷ begin − 1) × 100%" status={w.koers_winst.status}
       bedrag={w.koers_winst.reden === undefined && verschil(w.koers_winst.waarde, 2)} reden={w.koers_winst.reden}/>
-    {w.factoren && <Rij tijdvak={tijdvak} naam="Samen de koersfactor" bij={`winstfactor${w.winst_in_koersvaluta ? ` in ${valuta}` : ""} × factor koers / winst; elke factor is einde ÷ begin`} status="berekend"
+    {w.factoren && <Rij tijdvak={tijdvak} naam="Samen de koersfactor" bij={`winstfactor${w.winst_in_koersvaluta ? ` in ${valuta}` : ""} × factor koers / winst; elke factor is einde ÷ begin`} status={w.factoren.status}
       bedrag={maal(w.factoren.koers)} stappen={[`${maal(w.factoren.winst)} × ${maal(w.factoren.koers_winst)}`]}/>}
-    {strook.jaareinden.toReversed().map(j => <Rij key={j.eind} tijdvak={tijdvak} naam={`Koers / winst eind boekjaar ${j.jaar}`} bij={dag(j.eind)} status="berekend"
+    {strook.jaareinden.toReversed().map(j => <Rij key={j.eind} tijdvak={tijdvak} naam={`Koers / winst eind boekjaar ${j.jaar}`} bij={dag(j.eind)} status={j.status}
       bedrag={[j.ervoor != null && `${percentage(Number(j.ervoor), 2)} op winst ${j.jaar - 1}`, j.zelf != null && `${percentage(Number(j.zelf), 2)} op winst ${j.jaar}`].filter(Boolean).join(" · ")}/>)}
   </>;
 }
