@@ -1,6 +1,6 @@
 # Mijn aandelen: de winst per jaar naast koers / winst
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen: koers / winst in de lijst](../.archive/mijn-aandelen-koers-winst/spec.md)
 
 ## Resultaat
@@ -55,8 +55,8 @@ De voorbeelden zijn schetsen. Bij een verschil met de tegel op Prijs geldt de te
 - **Staafjes in de lijst.** Op een breed scherm staan ze rechts van het boekjaar, in de kolom
   Koers / winst. Eén staafje per boekjaar van de reeks, oud naar nieuw. Het laatste staat in
   `--text`, de eerdere in `--border-strong`. Elk aandeel heeft zijn eigen schaal vanaf nul.
-  Een verlies ligt onder de nullijn, en die lijn is er alleen bij een verliesjaar. Een bedrag
-  dat niet nul is, houdt een staafje van minstens 1 px.
+  De nullijn verschijnt alleen bij een verliesjaar. Elk bedrag dat niet nul is, blijft
+  minstens 1 px zichtbaar, bij verlies onder de nullijn.
 - **Een jaar dat niet meetelt** laat zijn plek open, zoals “open” in de tegel.
 - **Zonder reeks geen staafjes.** Geeft Prijs geen winst per aandeel van het laatste boekjaar,
   of heeft koers / winst geen getal, dan blijft de cel zoals nu.
@@ -64,8 +64,9 @@ De voorbeelden zijn schetsen. Bij een verschil met de tegel op Prijs geldt de te
   144 px. Elke rij zonder signaal blijft 44 px. Geen andere kolom verandert.
 - **Aanwijzen.** Wijs ik de staafjes aan, dan lees ik de naam van de tegel met de jaren en
   bedragen. Een schermlezer leest hetzelfde.
-- **Venster achter ⋮.** Onder de bestaande zin over koers / winst staan de staven van de tegel,
-  op de breedte van het venster: het bedrag bij elke staaf, het boekjaar eronder, het laatste
+- **Venster achter ⋮.** Heeft Prijs de reeks, dan staan de staven onder de toelichting op
+  koers / winst, ook als koers / winst geen getal heeft. De staven vullen de breedte van
+  het venster met het bedrag bij elke staaf, het boekjaar eronder, het laatste
   jaar donker, een verlies gearceerd onder de nullijn, `≈`, `≤` en `≥` zoals in de tegel.
   Eronder staan de naam van de tegel met de valuta, en de zin van Prijs over het verschil:
   “De winst over 2025 ligt ≈ 92,5% onder het gemiddelde over 2021–2025.” De streeplijn van het
@@ -138,7 +139,9 @@ erbij schuiven de boekjaren naar een eigen regel.
    één regel.
 2. Lees drie aandelen. Genuine Parts: vier hoge staafjes en een donker staafje dat nog net te
    zien is. Micron: het donkere staafje is veruit het hoogste en het tweede ligt onder de lijn.
-   Ahold Delhaize: vijf staafjes van vergelijkbare hoogte.
+   Ahold Delhaize: vijf staafjes van vergelijkbare hoogte. Wijs de staafjes van Genuine Parts
+   aan. Ik lees de naam van de tegel en de vijf boekjaren met de bedragen uit stap 4.
+   Klik op dezelfde plek. Verdienkracht van Genuine Parts opent. Ga terug naar de lijst.
 3. Sorteer op koers / winst, laag naar hoog. De volgorde is die van vóór deze stap: Micron
    bovenaan, Genuine Parts onderaan.
 4. Open ⋮ bij Genuine Parts. Onder koers / winst staan vijf staven met ≈ 6,45, ≈ 8,49, ≈ 9,45,
@@ -151,7 +154,8 @@ erbij schuiven de boekjaren naar een eigen regel.
    deze stap: geen staafjes, dezelfde hoogtes. Achter ⋮ staan de staven wel.
 7. Herlaad het overzicht een paar keer. “Laden…” staat er hoogstens een ogenblik; de bouwer
    meet dat de standen van twaalf aandelen binnen een halve seconde komen.
-8. Een jaar dat niet meetelt, een aandeel zonder aantal aandelen en een koers / winst zonder
-   getal kan ik niet zelf oproepen. Als bewijs volstaat een browserproef van de bouwer op
-   1280 × 800 met die drie toestanden. Die toont een open plek op de plaats van het jaar,
-   geen staafjes zonder reeks en de status zoals nu, steeds in een rij van 44 px.
+8. Voor drie gevallen die ik niet zelf kan oproepen volstaat een browserproef van de bouwer
+   op 1280 × 800. De rij blijft telkens 44 px hoog. Een jaar dat niet meetelt laat zijn plek
+   open. Zonder aantal aandelen is er geen reeks en zie ik geen staafjes. Bij een reeks met
+   verlies in het laatste jaar toont de cel van koers / winst de bestaande status zonder
+   staafjes. Achter ⋮ zie ik de staven met het laatste jaar onder de nullijn.
