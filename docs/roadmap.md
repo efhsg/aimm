@@ -203,7 +203,7 @@ Zij meldt wat nieuw of teruggekeerd is en noemt de regels waarmee de lijst bij t
 Geen audit vond een fout bedrag. Herstel is een keuze per regel: alleen wat het oordeel van de
 belegger raakt of de volgende stap blokkeert.
 
-**Audits.** 19 december 2026 op `ddaa8da`, 23 december op `7292dda`, 28 december op `c850031`.
+**Audits.** 19 december 2026 op `ddaa8da`, 23 december op `7292dda`, 28 december op `c850031`, 29 december op `7034c71`.
 
 **Hersteld.** Keert zo'n klasse terug, dan ligt de oorzaak bij de bron en niet bij het geval.
 
@@ -216,14 +216,15 @@ belegger raakt of de volgende stap blokkeert.
 
 | Afwijking van de Architectuur | Waar | Sinds | Stand |
 |---|---|---|---|
-| Rapportage legt betekenis vast: bankmaten, "vóór belasting", leasevoorbehoud, formules, aandelensoort uit een broncitaat | `frontend/app/vergelijking.tsx`, `verdienkracht/rapport.tsx`, `koersgrafiek.tsx` | 28 dec | open, teruggekeerd |
-| De regel "prijs past bij deze jaarcijfers" staat op drie plekken naast `prijs_verouderd` | `app.py`, `frontend/app/prijs.tsx` | 28 dec | open |
+| Rapportage legt betekenis vast: bankmaten, "vóór belasting", leasevoorbehoud, formules, aandelensoort uit een broncitaat, "verschil in de bron", de inhoud van Overig | `frontend/app/vergelijking.tsx`, `verdienkracht/rapport.tsx`, `koersgrafiek.tsx`, `verdienkracht/optelsom.tsx`, `verdienkracht/winstbrug.tsx`, `aandelenstand.tsx` | 28 dec | open, teruggekeerd en uitgebreid op 29 dec; [design.md](ontwerp/design.md) legt de optelregel met "verschil in de bron" bij Rapportage |
+| De regel "prijs past bij deze gegevens" staat op vijf plekken naast `prijs_verouderd`; `_bijgewerkte_prijskern` herhaalt de voorwaarden van `werk_bij` | `app.py`, `frontend/app/prijs.tsx` | 28 dec | open, uitgebreid op 29 dec |
 | De eerste koersdag van een notering begrenst de levering van de onderneming | `bronlevering.lever`, `Verdienkracht.koersbegin`, `voor_esef.bij_aanvang` | 28 dec | open |
 | Lezers beslissen over teller, leasebetaling en aandelensoort | `lezers/banktoelichting.py`, `lezers/toelichting.py`, `lezers/jaarverslag.py` | 28 dec | open |
-| Opslag leest velden uit uitkomsten van Normalisatie en Analyse | `Jaarcijfers.indelingen`, `Waarderingen.lijst` | 28 dec | open, teruggekeerd; A1 meldt een JSON-pad in SQL buiten de laatste functie |
+| Opslag leest velden uit uitkomsten van Normalisatie en Analyse | `Jaarcijfers.indelingen`, `Waarderingen.lijst` | 28 dec | open, teruggekeerd; A1 meldt een JSON-pad in SQL buiten de laatste functie. Het JSON-pad naar de koers in `Prijzen` is sinds 29 dec weg |
 | De applicatie beheert de tabel `opvragen` met eigen SQL | `app.py` | 28 dec | open; A1 meldt elke andere tabel en SQL in een andere module |
 | De indeling van het cacheregister lekt via `Vermelding.item` | `bronlevering.py`, `app.py`, `opruimen.py`, `scripts/broncache.py` | 28 dec | open |
-| De tabelindeling van `beurten` is de interface: de applicatie noemt de kolommen | `opslag.Gesprekken.voeg_toe`, `dialoog.py` | 28 dec | open |
+| De tabelindeling van Opslag is de interface: de applicatie noemt tabellen en kolommen | `opslag.Gesprekken.voeg_toe`, `dialoog.py`; `opslag.vul_kernen`, `app._KERNEN` | 28 dec | open, uitgebreid op 29 dec; A1 ziet dit niet, want in `app.py` staat geen SQL |
+| Normalisatie weet welke velden Prijs voor zijn herkomst leest | `normalisatie._KERN`, `analyse/prijs._herkomst` | 29 dec | open; faalt veilig: koers / winst verdwijnt dan uit Mijn aandelen. Bewaakt in `test_prijs` |
 | Opslag kent de bronnaam `EODHD` en de onderbrekingsregel van een beurt | `opslag.py` | 28 dec | open |
 | Het bankmodel mist de strategie-interface | `normalisatie/banken.py` | 28 dec | open |
 | De opdracht wordt op twee plekken opgesteld | `frontend/app/duiding.tsx`, `duidingsbestanden.ts`, `duiding/opdracht.py` | 28 dec | open |
@@ -232,21 +233,23 @@ belegger raakt of de volgende stap blokkeert.
 | A1 ziet de frontend (`frontend/app`, `frontend/pages/api`), `haal_prijsbron`, de gedeelde modules, SQL in `scripts/` en veldlezingen in Python niet | `scripts/architectuur/regels.toml` | 23 dec | open; SQL buiten Opslag en JSON-paden in de SQL van Opslag ziet A1 sinds 28 dec |
 | `proef_overgang.py` schrijft rechtstreeks in tabellen van Opslag | `scripts/proef_overgang.py` | 23 dec | open |
 | Aantal aandelen uit EODHD, ook als de publicatie het in XBRL meldt, en zonder standaardbegrip en peildatum | `normalisatie/per_aandeel.py` | 28 dec | open; sinds 29 dec algemene regel in `CLAUDE.md`: XBRL eerst, een andere bron alleen als het gegeven ontbreekt en dan genormaliseerd naar XBRL. Conceptspec [07m](../.ai/features/07m-aantal-aandelen-xbrl-eerst/spec.md) met [bronproef](../.ai/features/07m-aantal-aandelen-xbrl-eerst/bronproef.md) |
-| Onder dezelfde regel nog te toetsen: de dividendreeks van EODHD en de tussentijdse berichten | `normalisatie/` | 29 dec | te toetsen; niet onderzocht of XBRL deze gegevens passend meldt |
+| Onder dezelfde regel getoetst: de tussentijdse berichten en de dividendreeks van EODHD | `normalisatie/` | 29 dec | tussentijdse berichten afgerond: zij komen uit SEC/XBRL (audit 29 dec). Dividendreeks: de audit stelt voor af te sluiten. Zij dient alleen het koersrendement en vraagt ex-datums per notering; niet uitputtend onderzocht of XBRL die meldt |
 | Tekst telt als bewijs voor één aandelensoort | `normalisatie/per_aandeel.py`, `lezers/toelichting.py` | 28 dec | toegestaan op 29 dec en vastgelegd in `CLAUDE.md`: alleen waar XBRL het niet beslist, met citaat en vindplaats |
-| Vallen prijsbronnen onder "Eerst Opslag raadplegen"? | `app._haal_prijsbronnen` | 23 dec | besloten op 29 dec en vastgelegd in `CLAUDE.md`: erbuiten. Open blijft dat het ophalen op drie plekken in `app.py` start |
+| Vallen prijsbronnen onder "Eerst Opslag raadplegen"? | `app._haal_prijsbronnen` | 23 dec | besloten op 29 dec en vastgelegd in `CLAUDE.md`: erbuiten. Afgerond: twee routes gebruiken dezelfde regel (`_aan_de_beurt`) en dezelfde ophaalfunctie (audit 29 dec) |
 | Is een vaste lijst als terugval een proefselectie? | `Broncache._van` | 23 dec | toegestaan op 29 dec en vastgelegd in `CLAUDE.md`: het register gaat altijd voor; alleen een onbekende onderneming komt uit een vaste lijst |
 | `≈` bij het kasrendement gelijktrekken met het uitkeringsrendement | `analyse/prijs.py` | 23 dec | hersteld en live op 29 dec via [bugfixrapport](../.ai/bugfix/.archive/kasrendement-zonder-schattingsteken/report.md). Open uit de review: de afzonderlijke rendementen op dividend en inkoop tonen geen eigen `≈`; de tegel noemt de reden bij het totaal |
 | De leasebetaling uit tekst rust op één bewezen uitgever | `ondernemingen/leasebetalingen.py` | 28 dec | besloten op 29 dec: laten gelden. De toestemming van stap 09j blijft staan en de regel noemt geen onderneming. Hij slaat nu alleen bij Shell aan |
-| De afscherming van Codex rust op gereedschap dat Codex zelf uitzet; het werkproces in dezelfde container kent het databasewachtwoord | `duiding/codex.py`, `compose.yaml` | 28 dec | nagekeken op 29 dec: klopt. Het model krijgt een lege omgeving, geen broncache en geen sleutels van de API. Drie lagen van Codex houden ander gereedschap tegen en de versie staat vast. Faalt die afscherming, dan staan het wachtwoord en de aanmelding bij Codex in dezelfde container. Besluit Erwin |
+| De afscherming van Codex rust op gereedschap dat Codex zelf uitzet; het werkproces in dezelfde container kent het databasewachtwoord | `duiding/codex.py`, `compose.yaml` | 28 dec | nagekeken op 29 dec: klopt. Het model krijgt een lege omgeving, geen broncache en geen sleutels van de API. Drie lagen van Codex houden ander gereedschap tegen en de versie staat vast. Faalt die afscherming, dan staan het wachtwoord en de aanmelding bij Codex in dezelfde container. Risico aanvaard op 29 dec (besluit Erwin). Opnieuw toetsen bij een nieuwe versie van Codex en als Claude erbij komt |
 
 **Afwijkingen van principes, open sinds 28 december.**
 
-- Normalisatie heeft meer dan één taak: de applicatie gebruikt 36 publieke namen, waaronder bronplanning.
+- Normalisatie heeft meer dan één taak: de applicatie gebruikt 41 publieke namen, waaronder bronplanning
+  (36 op 28 december). `app.py` groeide van 1.303 naar 1.413 regels.
 - De applicatie en `opruimen.py` bevatten beslisregels: status, meldingen en bewaarregels.
 - Analyse verwijdert interne velden van Normalisatie met een uitsluitlijst.
-- Private namen dienen als interface tussen normalisatiemodules en in 20 van de 36 testbestanden.
-- Modelcode leidt de grondslag af uit het kanaal (`verslagperiode`).
+- Private namen dienen als interface tussen normalisatiemodules en in testbestanden: 12 van de 35 met directe imports en aanroepen
+  (telling audit 29 december; de eerdere 20 van de 36 is niet te bevestigen).
+- Modelcode leidt de grondslag af uit het kanaal (`verslagperiode`), sinds 29 december ook in `winstposten.py`.
 - `banken.py` vangt vier fouttypen en meldt dan "geen bruikbare jaarcijfers".
 - Waarschuwingen in de gespreksbasis komen uit het verzoek; een mislukte koersopvraag is nergens opgeslagen.
 - `scripts/vergelijk.py` speelt de volgorde van `verzamel` na met een eigen brontabel (sinds 23 december).
@@ -256,12 +259,16 @@ belegger raakt of de volgende stap blokkeert.
 - Dode code: `is_kop`, `rolnaam` en `laatste_paddeel` in `lezers/xbrl.py`, `_AS` in `aandeelhouders.py`,
   `leeg` in `verplichtingen.py`, het veld `schaal=1`, `Verdienkracht.onderneming` en de oude migratie in `opslag.py`.
 - `zet_klaar` is testgereedschap in `app.py`; `ANALYSES` is een register met één regel.
+- `vul_kernen` met `app._KERNEN`: volgens de audit van 29 december heeft elke rij nu een kern en laat een hogere versie de rij al
+  opnieuw berekenen. De bouwer toetst dat vóór het verwijderen.
 - Dubbel: `_STANDAARD`, de formuliersets, de afrondingsmarge, de schaalformule in de frontend
   en de grens van 1 tot en met 15 jaar in `app.py` en `waardering/model.ts`.
 - Tests: bij herlezing op 28 december bleef weinig over. De woordtelling in `test_gegevensbasis` en de koppentest in
   `test_verslagtekst` bewaken wel iets. `test_indeling` is op 29 december verwijderd: van de sector hangt geen bedrag
   of oordeel af. De procestest in `test_esef` blijft (besluit Erwin,
   29 december): alleen zij bewaakt de grens van drie verzoeken over alle ophaalprocessen samen.
+  De audit van 29 december adviseert `test_een_gebrek_in_de_uitkomst_verbergt_de_koers_in_de_lijst_niet` te verwijderen:
+  het scherm toont zo'n fout als "niet te lezen".
 
 ### Wat de normalisatie nog kan verbeteren
 
