@@ -9,7 +9,8 @@ goedgekeurd en welke omruil van één op één het verslag meldt; `normalisatie/
 van elk ander jaarverslag dat de SEC-levering kent: het geeft geen winst, maar bewijst wel dat er een verslag was. Welk bedrag bij een boekjaar hoort, beslist `normalisatie/historie.py`, dat ook de splitsingen kent. `boekjaren` geeft de winst per aandeel van
 elk getoond boekjaar op één aandelenbasis, alleen uit de jaarverslagen (`normalisatie/winstreeks.py`).
 
-Het aantal aandelen komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
+Het aantal aandelen komt bij ESEF uit XBRL als het laatste jaarverslag het op het verslageinde meldt (`_uitstaand`), en alleen anders
+van EODHD, met de reden. Het komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
 verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag die samen hetzelfde bewijzen. Zonder dat bewijs blijft `enige_soort` open.
 Daarnaast staan er twee gedateerde aantallen van EODHD bij: `jaarcijfer` over het laatste boekjaar en `controle`, het nieuwste
@@ -24,10 +25,11 @@ from . import koppeltabellen, winstreeks
 from .lezers import identificatie as eodhd_lezer
 from .lezers.sec import indieningen, regels, standaardfeiten, voorblad
 from .lezers.toelichting import enige_soort
-from .lezers.xbrl import DEI, US_GAAP, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
+from .lezers.xbrl import DEI, US_GAAP, beste_feit, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
 
 _IFRS = koppeltabellen.ifrs("gedeeld")["per_aandeel"]
 _US = koppeltabellen.us_gaap("gedeeld")["per_aandeel"]
+_VERMOGENSAS = koppeltabellen.ifrs("gedeeld")["boekwaarde"]["as"]
 TOELICHTING = _IFRS["toelichting_kapitaal"]
 _SOORTEN = {_IFRS["gewoon"]: "gewoon", _IFRS["preferent"]: "preferent"}
 # Elk SEC-begrip over preferente aandelen met de naam voor de belegger.
@@ -115,7 +117,7 @@ def _feit(bron, referentie, publicatie, bekend_op, periode, begrip, waarde, eenh
 
 
 def esef(publicaties, feiten, toelichtingen, bron, bestanden):
-    """Uit de publicatie(s) over het laatste boekjaar. `feiten`: per publicatie de feiten in valuta per aandeel."""
+    """Uit de publicatie(s) over het laatste boekjaar. `feiten`: per publicatie de feiten in valuta per aandeel en in aandelen."""
     # Naast de getoonde boekjaren het verslag ervoor: dat laat zien op welke aandelenbasis het oudste jaar staat.
     einden = sorted({p.verslagperiode for p in publicaties})[-MAX_BOEKJAREN - 1:]
     eind = einden[-1]
@@ -141,7 +143,7 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
     return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
             "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
-            "aantal": aantal({"bron": "EODHD", "enige_soort": _enige_soort(
+            "aantal": aantal({**_uitstaand(recent, feiten, bron), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
                 [(pub, v.klassen) for pub, v in verklaard.items() if pub in recent and v.klassen])}, bestanden["EODHD"], verslagen)}
 
@@ -168,7 +170,7 @@ def begrens(aandeel, onbereikbaar):
 def _opgaven(pub, feiten, bron):
     uit = []
     for f in feiten:
-        if not valuta(f.valuta_per_aandeel) or f.periode is None or not f.uitsplitsing.keys() <= {_IFRS["soortas"]}:
+        if not f.valuta_per_aandeel or not valuta(f.valuta_per_aandeel) or f.periode is None or not f.uitsplitsing.keys() <= {_IFRS["soortas"]}:
             continue
         start, dag = f.periode
         if not start or not _jaarlang(start, dag.isoformat()):
@@ -180,6 +182,82 @@ def _opgaven(pub, feiten, bron):
                     _feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (start, dag), f.begrip, f.waarde,
                           f.valuta_per_aandeel, f.id)))
     return uit
+
+
+def _uitstaand(publicaties, feiten, bron):
+    """Het aantal uitstaande aandelen op het verslageinde volgens alle indieningen van het jaarverslag samen: rechtstreeks gemeld en
+    anders uitgegeven min ingekocht. Meldt XBRL het niet eenduidig, dan levert EODHD het onder hetzelfde begrip, met de reden.
+    `methode` zegt hoe het aantal is vastgesteld. Bij `afgeleid` is het de som van de `bijdrage` van elke post, met haar `rol`."""
+    eind = publicaties[0].verslagperiode
+    verslag = f"jaarverslag over {boekjaar(date.fromisoformat(eind))}"
+    gelezen = [_standen(pub, feiten.get(pub, ()), bron) for pub in publicaties]
+    klassen = {(f["lid"], f["waarde"]): f for _, soorten, _ in gelezen for f in soorten}
+    per_soort = {"per_soort": list(klassen.values())} if klassen else {}
+    if standen := [s for s, *_ in gelezen if s]:
+        waarde, _ = beste_feit([s[:2] for s in standen])
+        if waarde is None:
+            anders = sorted({f"{s[0]:f}" for s in standen if s[0] is not None})
+            return {"bron": "ESEF", "opgaven": [], **per_soort, "reden": (
+                f"Meer indieningen van het {verslag} melden een verschillend aantal aandelen: {' en '.join(anders)}."
+                if len(anders) > 1 else f"Het {verslag} meldt tegenstrijdige aantallen aandelen.")}
+        waarde, _, bewijs = min(standen, key=lambda s: (s[2]["methode"] == "afgeleid", s[1]))
+        return {"bron": "ESEF", "opgaven": [{"waarde": f"{waarde:f}", "peildatum": eind, **bewijs}], **per_soort}
+    if per_soort:
+        return {"bron": "ESEF", "opgaven": [], **per_soort, "reden": f"Het {verslag} meldt het aantal per soort aandelen, zonder totaal."}
+    return {"bron": "EODHD", "begrip": _IFRS["uitstaand"], "eenheid": "aandelen", "ontbreekt": " ".join(
+        [f"Het {verslag} meldt het aantal uitstaande aandelen niet eenduidig in XBRL." if any("uitstaand" in g for *_, g in gelezen)
+         else f"Het {verslag} meldt het aantal uitstaande aandelen niet in XBRL.",
+         *(["Het meldt wel uitgegeven aandelen, maar geen ingekochte aandelen die er eenduidig bij horen."]
+           if any("uitgegeven" in g for *_, g in gelezen) else [])])}
+
+
+def _standen(pub, feiten, bron):
+    """(stand, per soort, gemeld) uit één indiening. `stand`: (aantal, afronding, bewijs), met None als aantal bij tegenspraak, of None.
+    `gemeld`: van welke begrippen er een aantal op het verslageinde staat."""
+    eind, kapitaal, ingekocht = pub.verslagperiode, _IFRS["geplaatst_lid"], _IFRS["ingekocht_lid"]
+    standen, onderdelen = {"uitstaand": {}, "uitgegeven": {}}, {"uitstaand": set(), "uitgegeven": set()}
+    for f in feiten:
+        soort = next((s for s in standen if f.begrip == _IFRS[s]), None)
+        if (soort is None or not f.in_aandelen or f.periode is None or f.periode[0] or (waarde := _getal(f.waarde)) is None
+                or not f.uitsplitsing.keys() <= {_VERMOGENSAS, _IFRS["soortas"]}):
+            continue
+        # Ook een onderdeel dat alleen bij een eerder jaar staat, zegt dat een ander onderdeel niet het geheel is.
+        onderdelen[soort].add(onderdeel := f.uitsplitsing.get(_VERMOGENSAS))
+        if f.periode[1].isoformat() == eind:
+            standen[soort].setdefault((onderdeel, f.uitsplitsing.get(_IFRS["soortas"])), []).append((waarde, f.marge, f.id))
+
+    def lees(soort, onderdeel, klasse=None):
+        """(aantal, afronding, feit) van één post."""
+        opgaven = standen[soort][onderdeel, klasse]
+        waarde, marge = beste_feit([o[:2] for o in opgaven])
+        if waarde is None:
+            return None, None, None
+        # Een heel getal zonder de decimalen die de omzetting naar JSON soms toevoegt.
+        waarde = waarde.quantize(Decimal(1)) if waarde == waarde.to_integral_value() else waarde
+        feit = _feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (None, eind), _IFRS[soort], f"{waarde:f}", "aandelen",
+                     next(id for w, m, id in opgaven if (w, m) == (waarde, marge)))
+        return waarde, marge, {**feit, "lid": klasse or onderdeel} if klasse or onderdeel else feit
+
+    uitstaand, uitgegeven = standen["uitstaand"], standen["uitgegeven"]
+    gemeld = {soort for soort, posten in standen.items() if posten}
+    plek = None if (None, None) in uitstaand or onderdelen["uitstaand"] - {None} != {kapitaal} else kapitaal
+    per_soort = [f for k in uitstaand if k[1] and k[0] in (None, kapitaal) and (f := lees("uitstaand", *k)[2])]
+    if (plek, None) in uitstaand:
+        waarde, marge, feit = lees("uitstaand", plek)
+        return (waarde, marge, {"methode": "gerapporteerd", "feit": feit}) if waarde is None or waarde > 0 else None, per_soort, gemeld
+    if per_soort:
+        return None, per_soort, gemeld
+    if onderdelen["uitgegeven"] - {None} == {kapitaal, ingekocht} and {(kapitaal, None), (ingekocht, None)} <= uitgegeven.keys():
+        (geheel, marge, plus), (eigen, ruimte, min_) = lees("uitgegeven", kapitaal), lees("uitgegeven", ingekocht)
+        if geheel is None or eigen is None:
+            return (None, None, {}), [], gemeld
+        # De kolom zegt al dat het ingekochte aandelen zijn; een verslag kan ze met of zonder minteken melden.
+        posten = [{"rol": "uitgegeven", "bijdrage": geheel, "feit": plus}, {"rol": "ingekocht", "bijdrage": -abs(eigen), "feit": min_}]
+        saldo = sum(p["bijdrage"] for p in posten)
+        totaal = {w for w, *_ in uitgegeven.get((None, None), ())}
+        if saldo > 0 and totaal <= {geheel, saldo}:
+            return (saldo, marge + ruimte, {"methode": "afgeleid", "posten": [{**p, "bijdrage": f"{p['bijdrage']:f}"} for p in posten]}), [], gemeld
+    return None, [], gemeld
 
 
 def _controle(pub, eind, bestanden):
@@ -251,7 +329,7 @@ def _enige_soort(publicaties, toelichtingen, bron, jaar, soorten, oordelen):
 
 def aantal(stand, bestand, verslagen):
     """De stand met wat dit EODHD-bestand er nu over zegt, in plaats van een eerder bestand. Het hoort bij het effect waarvoor de levering
-    is opgehaald. Noemt de SEC het aantal, dan geeft EODHD alleen de controlecijfers."""
+    is opgehaald. Meldt de publicatie het aantal, dan geeft EODHD alleen de controlecijfers."""
     # Een onbereikbaar verslag heeft geen referentie en telt niet als laatste boekjaar.
     nu = _eodhd(bestand, max(v["eind"] for v in verslagen if any("referentie" in versie for versie in v["versies"])))
     if stand["bron"] != "EODHD":

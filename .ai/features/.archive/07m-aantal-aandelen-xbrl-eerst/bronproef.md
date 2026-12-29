@@ -5,7 +5,7 @@ opgehaald. De proef hoort bij de [spec](spec.md).
 
 ## Aanleiding
 
-De spec van [stap 07](../.archive/07-huidige-prijs/spec.md) schreef voor: bij SEC het voorblad en
+De spec van [stap 07](../07-huidige-prijs/spec.md) schreef voor: bij SEC het voorblad en
 "gebruik anders EODHD". Haar bronproef onderzocht niet of een ESEF-verslag het aantal in XBRL meldt. De
 koppeltabel voor IFRS kent daardoor geen begrip voor het aantal uitstaande aandelen, alleen het
 verwaterde gewogen gemiddelde.

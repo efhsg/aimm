@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import { dag, groot, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, punt, terugvalzin } from "./verdienkracht/notatie";
-import { Aantalbron, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
+import { Aantalrij, Koersbron, Prijsbedragen, Rij, WINST, Winstbron, aandelen, aantalverschil, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
 import { useTekstvorm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -72,7 +72,7 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
         : `Zonder goodwill en immateriële activa ${zonder.niet_zinvol ? "niet zinvol" : "open"}. ${reden(zonder)}`,
       status: [
         ...(b.aftrek ?? []).map(p => `${p.preferent ? "preferente aandelen" : "andere eigenvermogensinstrumenten"} van ${bedrag(p.waarde)} tellen niet mee`),
-        kb.waarde != null && (aantal.peildatum ? `het aantal aandelen is van ${dag(aantal.peildatum)}` : "het aantal aandelen heeft geen peildatum"),
+        kb.waarde != null && `het aantal aandelen ${aantal.peildatum ? `is van ${dag(aantal.peildatum)}` : "heeft geen peildatum"}${aantalverschil(aantal)}`,
         b.grens && `boekwaarde ${metGrens(b, bedrag(b.waarde!))}. ${zonderPunt(b.grens_reden!)}`, terugval, achterstand] }],
     ["Rendement op boekwaarde", { periode: b.boekjaar && `winst ${b.boekjaar}`,
       link,
@@ -122,10 +122,7 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
       bedrag={(bw.wisselkoers ?? kw.wisselkoers) && `${miljoenen.format(Number(bw.wisselkoers ?? kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`}>
       {wissel.opgehaald_op && <p>Slotkoers van {wissel.van}{wissel.naar} bij EODHD, opgehaald op {ophaaldatum(wissel.opgehaald_op, "short")}.</p>}
     </Rij>}
-    <Rij grondslag naam="Aantal aandelen" bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}` : "peildatum onbekend")}
-      reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}>
-      {aantal.bron && <Aantalbron a={a}/>}
-    </Rij>
+    <Aantalrij a={a} grondslag/>
     <Rij grondslag status="berekend" naam="Beurswaarde van de gewone aandelen" reden={bw.reden} bij={bw.terugval && `laatst berekenbaar op ${dag(bw.datum!)}`}
       bedrag={bw.waarde && `${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
       {bw.controle && <p>Koers × aantal aandelen, met onafgeronde bedragen.
