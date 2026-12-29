@@ -235,8 +235,8 @@ belegger raakt of de volgende stap blokkeert.
 | Tekst telt als bewijs voor één aandelensoort | `normalisatie/per_aandeel.py`, `lezers/toelichting.py` | 28 dec | toegestaan op 29 dec en vastgelegd in `CLAUDE.md`: alleen waar XBRL het niet beslist, met citaat en vindplaats |
 | Vallen prijsbronnen onder "Eerst Opslag raadplegen"? | `app._haal_prijsbronnen` | 23 dec | besloten op 29 dec en vastgelegd in `CLAUDE.md`: erbuiten. Open blijft dat het ophalen op drie plekken in `app.py` start |
 | Is een vaste lijst als terugval een proefselectie? | `Broncache._van` | 23 dec | toegestaan op 29 dec en vastgelegd in `CLAUDE.md`: het register gaat altijd voor; alleen een onbekende onderneming komt uit een vaste lijst |
-| `≈` bij het kasrendement gelijktrekken met het uitkeringsrendement | `analyse/prijs.py` | 23 dec | besloten op 29 dec: gelijktrekken. In herstel via [bugfixrapport](../.ai/bugfix/.archive/kasrendement-zonder-schattingsteken/report.md) |
-| De leasebetaling uit tekst rust op één bewezen uitgever | `ondernemingen/leasebetalingen.py` | 28 dec | besluit Erwin |
+| `≈` bij het kasrendement gelijktrekken met het uitkeringsrendement | `analyse/prijs.py` | 23 dec | hersteld en live op 29 dec via [bugfixrapport](../.ai/bugfix/.archive/kasrendement-zonder-schattingsteken/report.md). Open uit de review: de afzonderlijke rendementen op dividend en inkoop tonen geen eigen `≈`; de tegel noemt de reden bij het totaal |
+| De leasebetaling uit tekst rust op één bewezen uitgever | `ondernemingen/leasebetalingen.py` | 28 dec | besloten op 29 dec: laten gelden. De toestemming van stap 09j blijft staan en de regel noemt geen onderneming. Hij slaat nu alleen bij Shell aan |
 | De afscherming van Codex rust op gereedschapsvlaggen; de container kent het databasewachtwoord | `duiding/codex.py`, `compose.yaml` | 28 dec | onzeker |
 
 **Afwijkingen van principes, open sinds 28 december.**
