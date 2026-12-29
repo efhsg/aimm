@@ -1,6 +1,7 @@
 import type { Jaar, Uitkomst } from "./model";
 import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst } from "./notatie";
 import { kasbedrag } from "./kasmaat";
+import { formuleVan } from "./namen";
 import { Afgeleid, Herkomst } from "./herkomst";
 import { Sluiting, bedragsom } from "./optelsom";
 import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
@@ -40,6 +41,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       .filter(([veld]) => status[veld] === tekst).map(([, naam], i) => i ? naam.toLowerCase() : naam))} · ${tekst}`] as [string, string]);
   }));
   const metStatus = jarenreeks(reeks.filter(r => waarde(r, "vervanging") != null).map(r => r.jaar));
+  const formule = formuleVan(reeks, ["herinvestering", "verschil"]) ?? `${namen.investeringen} − ${klein(namen.vervanging!)}`;
   const { gemiddelden, jaren, valuta } = selectie;
   const gemiddeld = Number(gemiddelden?.verschil);
   // Per jaar en gemiddeld: investeringen min vervanging is het verschil.
@@ -64,8 +66,8 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       <Sluiting sommen={sommen}/>
       {gemiddelden && <p><strong>Wat vaststaat:</strong> over {jarenreeks(jaren)} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
         : `${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
-      {gemiddelden && <p>≈ is geschat: de vervangingsbehoefte, uit de afschrijvingen. Dat geldt ook voor het verschil.</p>}
-      {(selectie.voorbehoud || kolommen.some(k => k.verschil != null)) && <p><strong>Let op:</strong> het verschil bewijst geen
+      {gemiddelden && <p>≈ staat bij de {klein(namen.vervanging!)}, die uit de afschrijvingen komt, en bij het {klein(namen.verschil!)}.</p>}
+      {(selectie.voorbehoud || kolommen.some(k => k.verschil != null)) && <p><strong>Let op:</strong> het {klein(namen.verschil!)} bewijst geen
         groei of onderinvestering. Een positief verschil kan ook duurdere vervanging zijn en een tekort kan tijdelijk
         zijn.{selectie.voorbehoud && ` ${selectie.voorbehoud}`}</p>}
       {selectie.grens_uitleg && <p>{selectie.grens_uitleg}</p>}
@@ -80,13 +82,12 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
       <div className="card-b">
-        <p className="muted">{namen.vervanging} = afschrijvingen op dezelfde soorten activa als de {klein(namen.investeringen!)}, zonder bijzondere waardeverminderingen. {namen.verschil} = {klein(namen.investeringen!)} −{" "}
-          {klein(namen.vervanging!)}. Door inflatie en veroudering is dit een ruwe schatting: vervanging kan meer kosten dan de
+        <p className="muted">{namen.vervanging} = afschrijvingen op dezelfde soorten activa als de {klein(namen.investeringen!)}, zonder bijzondere waardeverminderingen. {namen.verschil} = {klein(formule)}. Door inflatie en veroudering is dit een ruwe schatting: vervanging kan meer kosten dan de
           afschrijving. De aankoop van hele ondernemingen telt niet mee.</p>
         {reeks.toReversed().map(rij => <section key={rij.jaar} className={styles.kasbron}>
           <h3>{[rij.jaar, ...(rij.kas?.bedragen ? [rij.kas.basis, rij.kas.valuta, `${rij.kas.start} t/m ${rij.kas.datum}`] : [])].join(" · ")}</h3>
           <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, veld === "investeringen" ? {} : { status: waarde(rij, veld) != null && "geschat", geschat: waarde(rij, veld) != null,
-            voorbehoud: ["De vervangingsbehoefte is geschat uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.",
+            voorbehoud: [`De ${klein(namen.vervanging!)} komt uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.`,
               selectie.voorbehoud].filter(Boolean).join(" ") })}>{naam} · {waarde(rij, veld) == null ? "—"
             : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}
             <Herkomst rij={rij} pad={veld === "verschil" ? ["herinvestering", veld] : ["kas", veld]} naam={`${naam} ${rij.jaar}`}

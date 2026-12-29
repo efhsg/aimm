@@ -4,7 +4,7 @@ import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, o
   perJaar as jarenPerOordeel, periodeontvangsten, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
-import { kasPerWinstnaam } from "./namen";
+import { formuleVan, kasPerWinstnaam } from "./namen";
 import { Sluiting, bedragsom, procentsom, type Optelsom } from "./optelsom";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
@@ -24,6 +24,13 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
     ...Object.values(selectie.totalen ?? {})]);
   const dekking = analyse.kerncijfers?.perioden[periode]?.kas_per_winst;
   const nieuwste = reeks.at(-1);
+  // De formules van de uitkomst zelf; zonder berekend jaar de opbouw van de maat.
+  const formules = ["vrij", "na_investeringen", "saldo_rente"].flatMap(veld => {
+    const formule = formuleVan(reeks, ["kas", veld]);
+    return formule ? [`${namen[veld]} = ${klein(formule)}.`] : [];
+  });
+  const opbouw = formuleVan(reeks, ["kas", "vrij"]) ? formules.join(" ")
+    : `${namen.vrij} = ${naam("operationeel")} − ${naam("investeringen")} − ${naam("leases")} − ${naam("rente")} + ${naam("rente_ontvangen")} + ${naam("dividend_ontvangen")}.`;
   const getoond = reeks.filter(r => jaaroordeel(r, selectie.operationeel));
   // De vraag staat er alleen als minstens één getoond jaar haar beantwoordt.
   const beantwoord = !!dekking && getoond.some(r => r.kas?.kasmaat?.conclusie !== "open");
@@ -48,11 +55,10 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">
-      <p className="muted">{namen.vrij} = {naam("operationeel")} − {naam("investeringen")} − {naam("leases")} − {naam("rente")} +{" "}
-        {naam("rente_ontvangen")} + {naam("dividend_ontvangen")}. Wat al in de {naam("operationeel")} zit, telt niet opnieuw mee. Ontbreekt
-        een betaling, dan is het getal de som van de bekende posten, vóór die betaling. Niet in te delen ontvangsten tellen
+      <p className="muted">{opbouw} Wat al in de {naam("operationeel")} zit, telt niet opnieuw mee. Ontbreekt
+        een betaling, dan is het getal de som van de bekende posten, vóór die betaling. {namen.overige_ontvangsten} tellen
         niet mee; ze bepalen alleen of een conclusie standhoudt. Desinvesteringen en financiële beleggingen tellen niet mee.
-        Aandelenbeloning kan het verschil met de {naam("groepswinst")} deels verklaren en wordt niet opnieuw afgetrokken. De cijfers
+        {namen.beloning} kan het verschil met de {naam("groepswinst")} deels verklaren en wordt niet opnieuw afgetrokken. De cijfers
         laten niet zien welk deel van de investeringen voor groei is.</p>
       {dekking?.totalen && <p>Opgeteld over {jarenreeks(dekking.jaren ?? [])}, in miljoenen {dekking.valuta}: {regels
         .filter(([veld]) => dekking.totalen?.[veld] != null).map(([veld, naam]) => {
@@ -207,7 +213,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
   const stand = kas?.na_aankopen;
   const maat = kas?.kasmaat;
   const beloning = b.beloning != null && <p className={styles.beloning}>
-    <strong>Aandelenbeloning {miljoen(b.beloning)} miljoen {kas?.valuta}</strong>
+    <strong>{namen.beloning} {miljoen(b.beloning)} miljoen {kas?.valuta}</strong>
     {" "}drukt de winst zonder dezelfde kasuitgave. Dit bedrag is niet opnieuw afgetrokken.</p>;
   if (!stand) return null;
   if (stand.status === "onbekend") return <div>

@@ -2,7 +2,7 @@ import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model"
 import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status, vind } from "./herkomst";
-import { maatnaam } from "./namen";
+import { invoernaam, maatnaam, postnamen } from "./namen";
 import { Sluiting, procentsom } from "./optelsom";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
@@ -24,12 +24,16 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
     ...[r.begin, r.eind, r.omloopbasis?.begin, r.omloopbasis?.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
       Object.values(bron?.bronposten ?? {}).filter(v => Number.isFinite(Number(v))))),
   ]));
+  // Hoe de uitkomst de standen en hun posten noemt in haar eigen berekening.
+  const standnaam = { begin: invoernaam(reeks, ["kapitaal", "gemiddeld"], "begin", "Beginstand"), eind: invoernaam(reeks, ["kapitaal", "gemiddeld"], "eind", "Eindstand") };
+  const [activa, kortlopend, vermogen] = ([["activa", "Totale activa"], ["kortlopend", "Kortlopende verplichtingen"], ["vermogen", "Eigen vermogen"]] as const)
+    .map(([veld, anders]) => invoernaam(reeks, ["kapitaal", "eind"], veld, anders)) as [string, string, string];
   function balans(r: Jaar, kant: "begin" | "eind", omloop = false) {
     const stand = omloop ? r.omloopbasis?.[kant] : r[kant];
     const cijfers = omloop ? r.kapitaal?.omloopbasis : r.kapitaal;
     // Ook een volledig ontbrekende stand toont de reden uit de analyse.
     if (!stand) return <>—<Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
-      naam={`${kant === "begin" ? "Beginstand" : "Eindstand"} ${basisnaam}`}/></>;
+      naam={`${standnaam[kant]} ${basisnaam}`}/></>;
     const deel = stand.voortgezet;
     const segment = stand.segmentactiva;
     const toelichting = cijfers?.toelichting?.[kant];
@@ -40,31 +44,31 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
     return <>
       <strong>{omloop && "Omloop · "}{bedrag(cijfers?.[kant])} {stand.valuta}</strong>
       <Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
-        naam={`${kant === "begin" ? "Beginstand" : "Eindstand"} ${basisnaam}`} eenheid={eenheid}/>
+        naam={`${standnaam[kant]} ${basisnaam}`} eenheid={eenheid}/>
       <small className={styles.herkomst}>{stand.datum}</small>
-      {stand.vermogen != null && <><small className={styles.herkomst}>Eigen vermogen {bedrag(stand.vermogen)}</small>
-        {post("vermogen", "Eigen vermogen")}</>}
+      {stand.vermogen != null && <><small className={styles.herkomst}>{vermogen} {bedrag(stand.vermogen)}</small>
+        {post("vermogen", vermogen)}</>}
       {deel ? <small className={styles.herkomst}>
         Voortgezette activiteiten · groep min afgestoten activiteiten
         <br/>Activa {bedrag(stand.activa)} − {bedrag(deel.afgestoten.activa)} = {bedrag(deel.activa)}
         {post("voortgezet.activa", "Activa voortgezette activiteiten")}
-        Kortlopende verplichtingen {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
-        {post("voortgezet.kortlopend", "Kortlopende verplichtingen voortgezette activiteiten")}
+        {kortlopend} {bedrag(stand.kortlopend)} − {bedrag(deel.afgestoten.kortlopend)} = {bedrag(deel.kortlopend)}
+        {post("voortgezet.kortlopend", `${kortlopend} voortgezette activiteiten`)}
         {toelichting?.uitsplitsing} · {deel.referentie}
       </small> : segment ? <small className={styles.herkomst}>
         Activa voortgezette activiteiten · {segment.valuta}
         <br/>Groep − afgestoten activiteiten
         <br/>{bedrag(segment.groep)} − {bedrag(segment.afgestoten)} = {bedrag(segment.voortgezet)}
         {post("segmentactiva.voortgezet", "Activa voortgezette activiteiten")}
-        Kortlopende verplichtingen onbekend
+        {kortlopend} onbekend
         <br/>{toelichting?.uitsplitsing}
         <br/>{segment.referentie}
       </small> : deel === null ? <small className={styles.herkomst}>Geen bevestigde uitsplitsing voor de voortgezette activiteiten</small> : <>
-        {stand.activa != null && <><small className={styles.herkomst}>Totale activa {bedrag(stand.activa)}</small>
-          {post("activa", "Totale activa")}</>}
-        {stand.kortlopend != null && <><small className={styles.herkomst}>Kortlopende verplichtingen {bedrag(stand.kortlopend)}
+        {stand.activa != null && <><small className={styles.herkomst}>{activa} {bedrag(stand.activa)}</small>
+          {post("activa", activa)}</>}
+        {stand.kortlopend != null && <><small className={styles.herkomst}>{kortlopend} {bedrag(stand.kortlopend)}
           {toelichting?.kortlopend && ` · ${toelichting.kortlopend}`}
-        </small>{post("kortlopend", "Kortlopende verplichtingen")}</>}
+        </small>{post("kortlopend", kortlopend)}</>}
       </>}
       {stand.leaseverschil && <small className={styles.herkomst}>Leasegrondslag wijkt af · buiten het gemiddelde</small>}
       {stand.kwartaal && <small className={styles.herkomst}>
@@ -85,12 +89,12 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   }
   // Met een ontleding staan deze bedragen al per jaar bij de marge.
   const kolommen: Kolom[] = posten.map(([veld, naam]) => {
-    const [kop, cel, tekst] = postkolom(veld, naam, bedrag);
+    const [kop, cel, tekst] = postkolom(veld, naam, bedrag, postnamen(analyse).inkomsten);
     return ontleding ? [kop, cel] : [kop, cel, tekst];
   });
   kolommen.push(
-    ["Beginstand", r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
-    ["Eindstand", r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
+    [standnaam.begin, r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
+    [standnaam.eind, r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
     ["Gemiddelde", r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
       <Herkomst rij={r} pad={["kapitaal", "gemiddeld"]} naam={`Gemiddeld ${basisnaam}`} eenheid={`miljoenen ${r.valuta ?? ""}`}/>
       {r.omloopbasis && <div>Omloop · {bedrag(r.kapitaal?.omloopbasis?.gemiddeld)} {r.omloopbasis.valuta}
@@ -132,7 +136,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
       })}</>}
     </div>
     <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
-      uitleg={"posten" in kaart ? kaart.uitleg : [...([[`Gemiddeld ${kaart.basis}`, "gemiddeld"], ["Rendement", "rendement"]] as const).flatMap(([naam, veld]) => {
+      uitleg={"posten" in kaart ? kaart.uitleg : [...([[`Gemiddeld ${kaart.basis}`, "gemiddeld"], [maatnaam(analyse, "rendement"), "rendement"]] as const).flatMap(([naam, veld]) => {
         const berekening = reeks.map(r => vind(r, ["kapitaal", veld])?.formule).findLast(f => f);
         return berekening ? `${naam} = ${berekening}.` : [];
       }), "Beide factoren geven het bedrag per 100."].join(" ")}/>

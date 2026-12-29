@@ -3,7 +3,7 @@ import type { Jaar, Uitkomst, Winstbrug as Verschillen, Winstbrugpost, Winstbrug
 import { MIN, bedragNotatie, groot, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
 import { useBreedte } from "./grafieken";
 import { Herkomst, vind } from "./herkomst";
-import { postnamen } from "./namen";
+import { invoernaam, postnamen } from "./namen";
 import { Sluiting, bedragsom, sluitzin } from "./optelsom";
 import { Bespreek } from "../dialoog/kaarten";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
@@ -20,18 +20,21 @@ const BIJDRAGEN = ["deelnemingen", "overig", "belasting", "rente"] as const;
 const UITSPLITSINGEN = ["deelnemingen", "rente"] as const;
 type Uiteinden = Pick<ReturnType<typeof postnamen>, "resultaat" | "groepswinst">;
 /** Met de namen van beide uiteinden uit de uitkomst. */
-type Brugjaar = Jaar & Required<Pick<Jaar, "winstbrug">> & { namen: Uiteinden };
+type Brugjaar = Jaar & Required<Pick<Jaar, "winstbrug">> & { namen: ReturnType<typeof brugnamen> };
 type Getal = (waarde: string) => string;
 
 /** Alleen een jaar met de bedragen van de stroom; een oudere vastgelegde uitkomst heeft ze niet. */
-const brugjaren = (analyse?: Uitkomst["analyse"]): Brugjaar[] => (analyse?.jaren ?? []).flatMap(r => r.winstbrug?.overig ? [{ ...r, winstbrug: r.winstbrug, namen: postnamen(analyse) }] : []);
+const brugjaren = (analyse?: Uitkomst["analyse"], namen = brugnamen(analyse)): Brugjaar[] => (analyse?.jaren ?? []).flatMap(r => r.winstbrug?.overig ? [{ ...r, winstbrug: r.winstbrug, namen }] : []);
 export const winstbrugvraag = ({ groepswinst, resultaat }: Uiteinden) => `Waardoor verschilt de ${klein(groepswinst)} van het ${klein(resultaat)}?`;
 const per100naam = ({ groepswinst, resultaat }: Uiteinden) => `${groepswinst} per 100 ${klein(resultaat)}`;
 const muntVan = (rijen: Brugjaar[]) => rijen.flatMap(r => POSTEN.flatMap(([veld]) => r.winstbrug[veld].valuta ?? [])).at(-1);
 
-/** Voor deze posten levert de uitkomst geen naam. */
-const NAMEN = { deelnemingen: "Deelnemingen", overig: "Overig", belasting: "Winstbelasting" };
-const naamVan = (veld: Winstbrugpost, { namen, winstbrug }: Pick<Brugjaar, "namen" | "winstbrug">) => veld !== "rente" ? { ...NAMEN, ...namen }[veld]
+const REST = ["winstbrug", "overig"];
+/** De namen van de brug. De uitkomst noemt deelnemingen en belasting alleen in de berekening van de rest, en de rest zelf niet. */
+const brugnamen = (analyse?: Uitkomst["analyse"]) => ({ ...postnamen(analyse), overig: "Overig",
+  deelnemingen: invoernaam(analyse?.jaren ?? [], REST, "winstposten.deelnemingen", "Deelnemingen"),
+  belasting: invoernaam(analyse?.jaren ?? [], REST, "winstbelasting.bedrag", "Winstbelasting") });
+const naamVan = (veld: Winstbrugpost, { namen, winstbrug }: Pick<Brugjaar, "namen" | "winstbrug">) => veld !== "rente" ? namen[veld]
   : winstbrug.rente.soort === "financieringslasten" ? "Financieringslasten" : "Rentelasten";
 
 /** Een bijdrage krijgt een teken; bedrijfsresultaat en groepswinst zijn stand en geen bijdrage. */
@@ -176,10 +179,10 @@ function winstbasis(rijen: Brugjaar[]) {
   const bases = rijen.flatMap(({ jaar, winstbrug: { groepswinst: { basis } } }) => basis ? [{ jaar, voortgezet: basis === VOORTGEZET }] : []);
   const winst = klein(rijen[0]!.namen.groepswinst);
   const voortgezet = bases.filter(b => b.voortgezet).map(b => b.jaar);
-  return ["De winstbelasting betreft de voortgezette activiteiten.",
+  return [`De ${klein(rijen[0]!.namen.belasting)} betreft de ${klein(VOORTGEZET)}.`,
     voortgezet.length > 0 && `In ${jarenreeks(voortgezet)} betreft ook de ${winst} alleen die activiteiten.`,
     voortgezet.length < bases.length && `${voortgezet.length ? `In de andere jaren betreft de ${winst}` : `De ${winst} betreft`
-      } de hele groep; een resultaat uit beëindigde activiteiten zit dan in Overig.`].filter(Boolean).join(" ");
+      } de hele groep; een resultaat uit beëindigde activiteiten zit dan in ${rijen[0]!.namen.overig}.`].filter(Boolean).join(" ");
 }
 
 /** Waarin de jaren verder verschillen: de lengte van het boekjaar en hoe het bedrijfsresultaat is vastgesteld. */
@@ -219,7 +222,7 @@ const renteuitleg = (rijen: Brugjaar[]) => perTekst(rijen.flatMap(r => r.winstbr
 /** De bijdragen per jaar zoals de tabel ze toont, voor de vergelijking na verversen. Resultaat en groepswinst vergelijkt die al. Elk
     bedrag houdt zijn eigen decimalen, zodat een wijziging elders het niet anders laat lijken. */
 export const bijdragen = (analyse: Uitkomst["analyse"]) => BIJDRAGEN.map(veld => [
-  `${veld === "rente" ? "Rentelasten of financieringslasten" : NAMEN[veld]}, bijdrage aan de ${klein(postnamen(analyse).groepswinst)}`,
+  `${veld === "rente" ? "Rentelasten of financieringslasten" : brugnamen(analyse)[veld]}, bijdrage aan de ${klein(postnamen(analyse).groepswinst)}`,
   new Map(analyse.jaren.map(({ jaar, winstbrug }) => {
     const p = winstbrug?.[veld];
     return [jaar, p?.bedrag == null ? undefined : tekst(veld, p, bedragNotatie([p.bedrag]))];

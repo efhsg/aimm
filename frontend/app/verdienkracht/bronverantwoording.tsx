@@ -1,5 +1,6 @@
 import type { Jaar, Post, Uitkomst } from "./model";
 import { bedragNotatie, klein, miljoen, opsomming, procent } from "./notatie";
+import { postnamen } from "./namen";
 import { Herkomst, Status, uitPosten } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { BEWIJS, cijfer } from "../cijferkenmerk";
@@ -16,9 +17,9 @@ export function Breuken({ reeks }: { reeks: Pick<Jaar, "jaar" | "breuk" | "waars
 /** `tekst` geeft de waarde zonder herkomst; een kolom zonder `tekst` is alleen bewijs. */
 export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string];
 
-/** Een bedrag uit het verslag met zijn herkomst. */
-export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string): Kolom {
-  return [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam}/></>, (r, valuta) => {
+/** Een bedrag uit het verslag met zijn herkomst. `omzetnaam` staat in de rekenwijze van het resultaat. */
+export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string, omzetnaam = ""): Kolom {
+  return [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam} omzetnaam={omzetnaam}/></>, (r, valuta) => {
     const h = r.herkomst?.[veld];
     const { reden, voorbehoud } = h ?? {};
     // De reden bij het jaar staat al bij de maatstaf.
@@ -30,7 +31,7 @@ export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | 
 }
 type Bedragveld = Post | "kostprijs" | "brutowinst" | "rente" | "overig" | "kosten";
 
-export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: string }) {
+export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: string; naam: string; omzetnaam: string }) {
   const periode = rij.perioden?.[veld];
   const herkomst = <><Status tekst={rij.herkomst?.[veld]?.voorbehoud && "met voorbehoud"}/>
     <Herkomst rij={rij} pad={[veld]} naam={naam} eenheid={`miljoenen ${periode?.valuta ?? rij.valuta ?? ""}`}/></>;
@@ -64,9 +65,9 @@ export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: s
           <br/>Geen afzonderlijk {klein(naam)} gerapporteerd. AIMM laat in {rij.jaar} {opsomming.format(
             (keuze.buiten ?? []).map(tag => `${begripnaam(tag)} van ${bedrag(keuze.posten?.[tag])} miljoen ${rij.valuta ?? ""}`))} buiten
           de berekening.
-          <br/>Netto-omzet − totale lasten + uitgesloten lasten
+          <br/>{omzetnaam} − totale lasten + uitgesloten lasten
           <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
-          <br/>Vóór belasting + uitgesloten lasten − baten buiten de netto-omzet
+          <br/>Vóór belasting + uitgesloten lasten − baten buiten de {klein(omzetnaam)}
           <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
         </> : <>
           <br/>Brutowinst − operationele lasten
@@ -125,7 +126,7 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
         <tbody>{reeks.toReversed().map(r => <tr key={r.jaar}>
           <th scope="row">{r.jaar} {r.afwijkende_perioden && "Groep · "}{r.valuta}
             {r.start && <small className={`muted ${styles.herkomst}`}>{r.start} t/m {r.datum}</small>}
-            {r.omloopbasis && r.omzet != null && <small className={styles.herkomst}>Omzet · {r.omloopbasis.valuta} ·
+            {r.omloopbasis && r.omzet != null && <small className={styles.herkomst}>{postnamen(analyse).inkomsten} · {r.omloopbasis.valuta} ·
               {" "}{r.omloopbasis.start} t/m {r.omloopbasis.datum}</small>}
             {r.afwijkende_perioden?.ratio && <small className={styles.herkomst}>Inkomsten en kosten · {r.afwijkende_perioden.ratio.valuta} ·
               {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}

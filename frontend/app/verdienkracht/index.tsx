@@ -17,7 +17,7 @@ import { Aandeelhouderstegel, Kapitaalallocatie } from "./kapitaalallocatie";
 import { Kerncijfers } from "./kerncijfers";
 import { Winstkwaliteit } from "./winstkwaliteit";
 import { Kasbrug } from "./kasbrug";
-import { Klant, MAAT, per100 } from "./klant";
+import { Klant, kostprijsnamen, per100 } from "./klant";
 import { Herinvestering } from "./herinvestering";
 import { Rentetegel, Weerbaarheidskaart, dekkingtekst, kasdekkingtekst } from "./weerbaarheid";
 import styles from "../verdienkracht.module.css";
@@ -193,7 +193,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     maten.set(`${postnamen(analyse).inkomsten} in miljoenen`, new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
     for (const [naam, perJaar] of bijdragen(analyse)) maten.set(naam, perJaar);
-    maten.set(MAAT, new Map(analyse.jaren.map(r => [r.jaar, per100(r)])));
+    maten.set(kostprijsnamen(analyse).maat, new Map(analyse.jaren.map(r => [r.jaar, per100(r)])));
     maten.set("Winst per aandeel", new Map(analyse.jaren.map(({ jaar }) => {
       const winst = analyse.groei?.winst_per_aandeel[jaar];
       return [jaar, winst?.bedrag == null ? undefined : perAandeel(winst.bedrag, winst.valuta!, 3)];

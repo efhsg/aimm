@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { adres, type Aandeel } from "./aandeel";
 import { boekmaatstaven } from "./boekwaarde";
 import { Melding } from "./melding";
-import { KASRENDEMENT_GRENS, prijsmaatstaven, usePrijs, type Prijsuitkomst } from "./prijs";
+import { kasrendementgrens, prijsmaatstaven, usePrijs, type Prijsuitkomst } from "./prijs";
 import { Vergelijkkeuze } from "./vergelijkkeuze";
 import { Ophaalmelding, Verslagmelding } from "./verslagmelding";
 import { overPeriode, rendementsvoorbehoud } from "./verdienkracht";
@@ -145,7 +145,7 @@ function maatstaven(analyses: Analyse[]): Groep[] {
       } }]],
     ["Groei", reeksnamen(eerste).map(([veld, naam]) => ({ naam, bron: "verdienkracht", kaart: "groei", lees: a => groeimaatstaf(a, PERIODE, veld) }))],
     ["Prijs", ([["jaarwinst", "Koers / winst op de jaarwinst"], ["gemiddelde", "Koers / winst op de gemiddelde winst"],
-      ["kasrendement", "Kasrendement", KASRENDEMENT_GRENS]] as const).map(([veld, naam, uitleg]) => ({ naam, uitleg, bron: "prijs",
+      ["kasrendement", "Kasrendement", kasrendementgrens(kasnamen(eerste).beloning)]] as const).map(([veld, naam, uitleg]) => ({ naam, uitleg, bron: "prijs",
       lees: a => prijsmaatstaven(a as Prijsanalyse)[veld] }))],
   ];
   const bank = eerste.model === "bank";

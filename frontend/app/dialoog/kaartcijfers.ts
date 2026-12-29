@@ -9,7 +9,7 @@ import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
 import { ONZEKER, basisverschillen, beperkt, groeitekst, reeksnamen } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, rendementteken, voorbehoud } from "../verdienkracht/kasmaat";
-import { MAAT, per100 } from "../verdienkracht/klant";
+import { kostprijsnamen, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
 import { kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
@@ -74,7 +74,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   },
   klant({ analyse }) {
     const r = analyse?.jaren.findLast(j => per100(j)) ?? analyse?.jaren.at(-1);
-    return [[`${klein(MAAT)} ${r?.jaar ?? ""}`, met(r && per100(r), r?.kostprijs_per_100?.voorbehoud && "met voorbehoud")]];
+    return [[`${klein(kostprijsnamen(analyse).maat)} ${r?.jaar ?? ""}`, met(r && per100(r), r?.kostprijs_per_100?.voorbehoud && "met voorbehoud")]];
   },
   rendement(bron) {
     const { analyse } = bron;

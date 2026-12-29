@@ -163,7 +163,7 @@ export function prijskaarten({ a, analyse, naam, achterstand, verdienkracht }: M
     maatstaven(<Tegels a={a} kasnaam={kasnaam} achterstand={melding} verdienkracht={verdienkracht}/>, null),
     ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam} kasnaam={kasnaam}/>],
     ...a.vereiste_groei ? [["vereistegroei", <VereisteGroeikaart a={a} analyse={analyse} v={a.vereiste_groei}/>] as [Kaart, ReactNode]] : [],
-    ["prijshistorie", <Perspectief a={a} achterstand={achterstand !== undefined}/>],
+    ["prijshistorie", <Perspectief a={a} beloning={kasnamen(analyse).beloning} achterstand={achterstand !== undefined}/>],
   ];
 }
 
@@ -318,11 +318,11 @@ function kasrendement(k: Prijsanalyse["kasrendement"], koersdag?: string): Tegel
       k.geschat && `≈: ${k.geschat}`, geschat(markeringen) && `≈: ${k.geschat ? "ook de kas is " : ""}geschat`, afleiding(markeringen), betalingen, ...overig, k.grens_reden && klein(k.grens_reden)] };
 }
 
-/** Wat een kasrendement niet laat zien. */
-export const KASRENDEMENT_GRENS = "De kas is van de hele groep, dus ook van aandeelhouders in deels eigen dochters. Aandelenbeloning is er niet van afgetrokken.";
+/** Wat een kasrendement niet laat zien, met de naam van de beloning uit de uitkomst. */
+export const kasrendementgrens = (beloning?: string) => `De kas is van de hele groep, dus ook van aandeelhouders in deels eigen dochters. ${beloning} is er niet van afgetrokken.`;
 
 /** Koers / winst aan het eind van de laatste boekjaren op twee winsten, naast de laatste. Zonder oordeel: dat volgt pas bij de waardering. */
-function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean }) {
+function Perspectief({ a, beloning, achterstand }: { a: Prijsanalyse; beloning?: string; achterstand: boolean }) {
   const { koers, historie: h, koers_winst: kw, twaalf_maanden: t, winst, kasrendement: kas } = a;
   const datum = kw.datum ?? t?.koers_winst?.datum;
   const actueel: Actueel | undefined = datum == null ? undefined : { datum,
@@ -351,7 +351,7 @@ function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean
           niet bevestigd; oudere koersen kunnen bij een voorganger horen.</p>}
         <p className="muted">Een hoge waarde kan ook door een lage winst komen. De eigen historie bewijst niet dat een prijs terecht is.</p>
       </>}
-      {kas.waarde != null && <p className="muted">Kasrendement: {klein(KASRENDEMENT_GRENS)}</p>}
+      {kas.waarde != null && <p className="muted">Kasrendement: {klein(kasrendementgrens(beloning))}</p>}
     </div>
     {h.reden === undefined && <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> per boekjaar</span></summary>
       <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>

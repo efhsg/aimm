@@ -238,3 +238,106 @@ De proef vulde de cijfers niet in de vraag in. Zij is hersteld en opnieuw gedaan
   de methodebeschrijving in de bronverantwoording en de korte uitleg dat de vervangingsbehoefte is geschat uit de afschrijvingen.
 - Voor deel 2: het teken `≈` bij herinvestering en de status per jaar die bij "Resultaat" op andere kaarten hoort. De uitkomst levert die niet voor de hele maat.
 - "Aandelenbeloning" in de kaszin. De uitkomst noemt haar "Aandelenbeloning (toelichting)"; overnemen zou het cijferpakket verder wijzigen dan de acceptatie toestaat.
+
+### Vierde herstelronde: R3-F1 en R3-F2
+
+**Gedeelde oorzaak.** Drie aannames lieten steeds een deel van dezelfde fout staan:
+
+- Een naam in een lopende zin, titel of korte vorm gold als vaste uitleg.
+- Ontbrak een formule in één geval, zoals de kostprijs bij Shell, dan bleef de eigen tekst overal staan.
+- Het cijferpakket zou helemaal gelijk moeten blijven. De acceptatie staat gewijzigde namen juist toe.
+
+**Aanpak.** Elke tekst in de uitkomsten van Ahold Delhaize, Disney, Bank of America en Shell kreeg in een kopie een merkteken.
+Wat zonder merkteken op het scherm komt, schrijft de schermcode zelf. Daarnaast zijn 119 namen en 23 formules uit
+de uitkomsten in de broncode opgezocht, ook als korte vorm. De vier vondsten uit het bericht van de monitor zaten daarin.
+
+**R3-F1 · namen.** Groei, marge, kostprijs, kaswaterval, kasbrug, winstbrug, rendement, prijs, vereiste groei, bronverantwoording en
+vergelijking lezen de namen nu uit de uitkomst, ook in zinnen, legenda's en schermlezerteksten. Sommige namen
+staan alleen in de invoer van een berekening. `invoernaam` in [namen.ts](../../../frontend/app/verdienkracht/namen.ts) leest ze daar.
+
+**R3-F2 · formules.** `formuleVan` in hetzelfde bestand leest de formule van het laatste berekende jaar. Dat geldt voor de kostprijs, het
+verschil bij herinvestering en de kas na leases en rente. Alleen als geen enkel jaar is berekend, blijft de bestaande uitleg staan.
+
+**Correctie op eerdere rondes.** De eerste ronde liet beide formules staan, en de derde liet "Aandelenbeloning" staan.
+De redenen daarvoor klopten niet; beide zijn nu hersteld.
+
+**Bewijs van deze ronde**, tegen het scherm van `main` (`e94f1da`):
+
+- **Pakket en scherm.** Twaalf aandelen en vijftien gespreksbases, over 5 en 10 jaar: 224 bestanden met 18.570 cijfers, waarvan 558
+  geschat. Alle getallen en alle schattingsstatussen zijn gelijk, op één bekend geval na: het voorbehoud met jaartallen in
+  één oud gesprek over Shell. De naam "per 100 netto-omzet" staat nu ook in een open gespreksvraag bij Bank of America. Het scherm
+  toont die kaart bij een bank niet. Overige tekst verschilt alleen in de namen hieronder.
+- **Merkproef.** Verwijzingen tussen cijfers volgen de gewijzigde naam. Bij Ahold Delhaize over 5 jaar zijn het er 5.879 met en zonder merkteken;
+  op `main` braken er 504. Over 10 jaar telt de gemerkte kopie er 6.197 en de gewone 6.195. Dat verschil van twee is niet verklaard.
+- **Browser, 375 px.** De pagina's van Ahold Delhaize, Shell en Bank of America blijven 375 px breed. De nieuwe namen op de kostprijskaart en
+  kasbrug breken niet binnen een woord. Lange postnamen uit XBRL worden afgekapt met een beletselteken, zoals voorheen.
+  De laatste wijziging, de omzetnaam in de rekenwijze van het bedrijfsresultaat, is daarna niet in de browser bekeken.
+- De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er zijn geen tests toegevoegd.
+
+**Zichtbaar anders door deze ronde:**
+
+| Was | Is |
+|---|---|
+| "omzet" in titel, streeplijn, conclusie en voorbehoud van groei | "netto-omzet" |
+| "Omzet in miljoenen", "Omzetgroei" bij de marge en "Omzet" in de bronverantwoording | "Netto-omzet …", "Groei van de netto-omzet" |
+| "marge" in zinnen op de margekaart | "operationele marge" |
+| "Kostprijs per 100 omzet", "Kosten per 100 omzet" | "… per 100 netto-omzet" |
+| "Aandelenbeloning" in de kaswaterval en bij het kasrendement | "Aandelenbeloning (toelichting)" |
+| "Operationele kas min winst", "Meer operationele kas dan winst" | "Operationele kasstroom min groepswinst", "Meer operationele kasstroom dan groepswinst" |
+| eigen definitie van kas na leases en rente | de formules uit de uitkomst |
+| eigen formules van kostprijs en herinvesteringsverschil | de formules uit de uitkomst |
+| rendement in de uitleg zonder volledige naam | "Rendement op aangewend kapitaal = …" |
+| uitleg bij `≈` en voorbehoud bij herinvestering | met "geschatte vervangingsbehoefte", de naam uit de uitkomst |
+
+**Buiten het scherm gezien.** De analyse zelf schrijft in één breuktekst nog "kostprijs per 100 omzet". Die tekst komt in de huidige opgeslagen
+uitkomsten niet voor.
+
+**Wat de schermcode nog zelf schrijft.** De lijst telt 43 regels: 25 waarvoor de uitkomst niets levert, 14 waarvoor zij alleen een code
+levert en 4 met vaste uitleg. Een regel bundelt plekken met dezelfde tekst en dezelfde reden. Paden zijn vanaf `frontend/app`; een bestand zonder
+map na een puntkomma staat in dezelfde map als het vorige, behalve de prijsbestanden, die direct in `frontend/app` staan.
+
+| # | Bestand | Wat er staat | Waarom het blijft |
+|---|---|---|---|
+| 1 | verdienkracht/groei.tsx:18; kapitaalallocatie.tsx:95,133; index.tsx:197 | naam "Winst per aandeel" | Deel 2: uitkomst levert het niet |
+| 2 | verdienkracht/rapport.tsx:40,68,69 | namen "Brutowinst", "Netto rentebaten", "Overige baten" | Deel 2: uitkomst levert het niet |
+| 3 | verdienkracht/rapport.tsx:138-148 | "Blijft over", "Overige kosten per saldo", "Sluit niet aan" | Deel 2: uitkomst levert het niet |
+| 4 | verdienkracht/winstbrug.tsx:34,52,115 | naam "Overig" en "berekende rest" | Deel 2: uitkomst levert het niet |
+| 5 | verdienkracht/winstbrug.tsx:37-38,225 | "Rentelasten" of "Financieringslasten". De uitkomst noemt de post alleen "Rente" en geeft de soort als code | Deel 2: uitkomst levert het niet |
+| 6 | verdienkracht/winstbrug.tsx:29 | samengestelde naam "… per 100 …"; beide delen komen uit de uitkomst, de samenstelling niet | Deel 2: uitkomst levert het niet |
+| 7 | verdienkracht/rendement.tsx:52-66 | "Voortgezette activiteiten · groep min afgestoten activiteiten", "Activa voortgezette activiteiten" | Deel 2: uitkomst levert het niet |
+| 8 | verdienkracht/rendement.tsx:98,100,142,147,293,303 | "Gemiddelde", de korte grafieklabels Rendement, Marge en Omloop, en "Rendement = marge × omloop / 100" | Deel 2: uitkomst levert het niet |
+| 9 | verdienkracht/rendement.tsx:120 | zin dat rendementen van banken en ondernemingen niet vergelijkbaar zijn, gekozen op rekenmodel | Deel 2: uitkomst levert het niet |
+| 10 | verdienkracht/verschilgrafiek.tsx:11; herinvestering.tsx:57,58,69,89 | "gerapporteerd", "geschat uit afschrijvingen", `≈` en "geschat". De uitkomst kent hier alleen "afgeleid uit tabel" | Deel 2: uitkomst levert het niet |
+| 11 | verdienkracht/herinvestering.tsx:70,85,90 | definitie van de geschatte vervangingsbehoefte en het voorbehoud dat vervanging meer kan kosten | Deel 2: uitkomst levert het niet |
+| 12 | verdienkracht/weerbaarheid.tsx:90,95,229,407; index.tsx:206; dialoog/kaartcijfers.ts, `weerbaarheid` | namen "Resultaat gedeeld door rente", "Kas gedeeld door wat binnen een jaar vervalt", "Rente", "Kas" en verwante | Deel 2: uitkomst levert het niet |
+| 13 | verdienkracht/weerbaarheid.tsx:76-81,364,396 | reden van een grens, uitgeschreven per code, en de zin over leaserente onder US GAAP | Deel 2: uitkomst levert het niet |
+| 14 | verdienkracht/kapitaalallocatie.tsx:64-69,91,148,283-285,301-318 | "Mijn deel per aandeel", "Aantal aandelen", "Inkoop als deel van de winst" met hun formules | Deel 2: uitkomst levert het niet |
+| 15 | prijs.tsx:235-260,299,354,384-456,477-554; prijstabel.tsx:77; aandelenstand.tsx:240,281 | "Koers / winst", "Beurswaarde", "Kasrendement", "Verwaterde winst per aandeel" en hun formules | Deel 2: uitkomst levert het niet |
+| 16 | boekwaarde.tsx:67-87,113-168 | "Koers / boekwaarde", "Rendement op boekwaarde", "Rendement op de koers", "Boekwaarde" en hun formules | Deel 2: uitkomst levert het niet |
+| 17 | uitkering.tsx:38,54,63,99,100,279-312 | "Uitkeringsrendement", "Kas min uitkering", "Uitgekeerd deel van de kas" en het voorbehoud over minderheidsaandeelhouders | Deel 2: uitkomst levert het niet |
+| 18 | koerswinst.tsx:248,393-419; koersgrafiek.tsx:102-126; prijshistorie.tsx:85,177; winstschaal.tsx:46 | rijen en schermlezerteksten bij koers, dividend en koers / winst | Deel 2: uitkomst levert het niet |
+| 19 | vereistegroei.tsx:49-51,114,137,153,167,185 | "Vereiste groei", "Eigen groei per jaar" en hun formules | Deel 2: uitkomst levert het niet |
+| 20 | vergelijking.tsx:147-159 | dezelfde prijsnamen in de vergelijking | Deel 2: uitkomst levert het niet |
+| 21 | vergelijking.tsx:29,49 | naam van het rekenmodel en de zin over IFRS en US GAAP | Deel 2: uitkomst levert het niet |
+| 22 | waardering/, alle namen: model.ts:13-37; invoer.tsx:54-81; positie.tsx:63-99; prijsgrenzen.tsx:187; uitkomst.tsx:38-58,111,178-181,219-222,246,266,289-314 | "Operationele marge", "Omzet", "Investeringen" en de andere aannames. De waardering is een eigen uitkomst zonder namen | Deel 2: uitkomst levert het niet |
+| 23 | verdienkracht/klant.tsx:15; rapport.tsx:64; rendement.tsx:28-29; winstbrug.tsx:35-36 | terugvalnamen "Kostprijs", "Bedrijfskosten", "Beginstand", "Eindstand", "Totale activa", "Kortlopende verplichtingen", "Eigen vermogen", "Deelnemingen", "Winstbelasting". Zij verschijnen alleen als geen enkel jaar een berekening heeft | Deel 2: uitkomst levert het niet |
+| 24 | verdienkracht/herinvestering.tsx:44; winstkwaliteit.tsx:33; klant.tsx, uitleg | terugvalformules voor hetzelfde geval, zoals de kostprijs bij Shell en de kas bij Sligro | Deel 2: uitkomst levert het niet |
+| 25 | prijs.tsx:322 | voorbehoud bij het kasrendement over de hele groep; alleen de naam van de aandelenbeloning komt uit de uitkomst | Deel 2: uitkomst levert het niet |
+| 26 | verdienkracht/bronverantwoording.tsx:56; groei.tsx:71; kasbrug.tsx:22; kerncijfers.tsx:97; notatie.ts:94; rapport.tsx:33; weerbaarheid.tsx:394,395,445; winstbrug.tsx:54,67,114,193,250; dialoog/kaartcijfers.ts:28 | "afgeleid volgens AIMM", vertaald uit de statuscode `afgeleid` | Deel 2: uitkomst levert een code, geen tekst |
+| 27 | verdienkracht/herkomst.tsx:23; winstbrug.tsx:53-54; kapitaalallocatie.tsx:305,318; weerbaarheid.tsx:464; boekwaarde.tsx:131,147,150; prijs.tsx:522; prijstabel.tsx:176; uitkering.tsx:293; vereistegroei.tsx:68; vergelijking.tsx:173 | "gerapporteerd", "opgeteld uit …", "afgeleid uit meerdere posten", "afgeleid uit tabel", afgeleid uit het aantal bronposten | Deel 2: uitkomst levert een code, geen tekst |
+| 28 | prijs.tsx, boekwaarde.tsx, uitkering.tsx, koerswinst.tsx, weerbaarheid.tsx:451,458: elke `status="berekend"` | status "berekend" | Deel 2: uitkomst levert een code, geen tekst |
+| 29 | verdienkracht/groei.tsx:95,96,114,144; kerncijfers.tsx:86,115,226; kapitaalallocatie.tsx:145; rapport.tsx:49,155; vereistegroei.tsx:67; dialoog/kaartcijfers.ts:55 | "beperkt vergelijkbaar", uit een lengte of breuk | Deel 2: uitkomst levert een code, geen tekst |
+| 30 | verdienkracht/groei.tsx:102,135; vereistegroei.tsx:42,66; uitkering.tsx:75,156; kasmaat.ts:56,58; weerbaarheid.tsx:15,43 | `≈` en de zin over schatting of afronding, uit een markering | Deel 2: uitkomst levert een code, geen tekst |
+| 31 | verdienkracht/bronverantwoording.tsx:36; rendement.tsx:110; dialoog/kaartcijfers.ts:32,42,73,77,85 | "met voorbehoud" als korte verwijzing; de tekst zelf komt uit de uitkomst | Deel 2: uitkomst levert een code, geen tekst |
+| 32 | verdienkracht/kasmaat.ts:4-8,27,32-34,71,81; winstkwaliteit.tsx:152 | "Meer kas dan winst" en de reden van een open conclusie, uit een code | Deel 2: uitkomst levert een code, geen tekst |
+| 33 | vereistegroei.tsx:27 | oordeel "Meer dan de rente" en verwante, uit een code | Deel 2: uitkomst levert een code, geen tekst |
+| 34 | verdienkracht/winstbrug.tsx:14; groei.tsx, vergelijking van `basis`; vereistegroei.tsx:69 | "Voortgezette activiteiten" als waarde waarop de code vergelijkt | Deel 2: uitkomst levert een code, geen tekst |
+| 35 | prijs.tsx:273,390,411,415,529; boekwaarde.tsx:93,157; koerswinst.tsx:363,394; vereistegroei.tsx:117; dialoog/kaartcijfers.ts:178 | "voortgezette activiteiten" uit een ja/nee-veld van de prijsuitkomst | Deel 2: uitkomst levert een code, geen tekst |
+| 36 | verdienkracht/bronverantwoording.tsx:58-75 | rekenwijze van het bedrijfsresultaat per methodecode, zoals "Brutowinst − operationele lasten"; de omzetnaam erin komt uit de uitkomst | Deel 2: uitkomst levert een code, geen tekst |
+| 37 | verdienkracht/winstbrug.tsx:180-187; groei.tsx:208 | zinnen over welke activiteiten een bedrag omvat, uit de waarde van `basis` | Deel 2: uitkomst levert een code, geen tekst |
+| 38 | prijs.tsx:350; koersgrafiek.tsx:62; dialoog/kaartcijfers.ts, `prijshistorie` | voorbehoud "Het begin van deze notering is niet bevestigd", uit de code `onbevestigd` | Deel 2: uitkomst levert een code, geen tekst |
+| 39 | verdienkracht/rendement.tsx:373-374 | inleiding en slotzin rond de beperking; jaren en uitleg komen uit de uitkomst | Deel 2: uitkomst levert een code, geen tekst |
+| 40 | dialoog/kaarten.tsx:8-24 | kaartnamen in de keuzelijst, zoals "Groei van omzet tot winst". Er is daar nog geen uitkomst geladen | Vaste uitleg |
+| 41 | verdienkracht/groei.tsx:202,245; kapitaalallocatie.tsx:234 | wat tussen omzet en winst ligt, de uitleg van groei en van de streeplijn | Vaste uitleg |
+| 42 | verdienkracht/winstkwaliteit.tsx:58-62; weerbaarheid.tsx:400-402; klant.tsx, "Let op" | leesuitleg en "Let op"; de namen erin komen uit de uitkomst | Vaste uitleg |
+| 43 | verdienkracht/kasbrug.tsx:52,78 | "Dit verklaart de cijfers, niet de oorzaken" en "vóór investeringen, leases en rente" | Vaste uitleg |

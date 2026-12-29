@@ -30,7 +30,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
   const { van, tot, reeksen } = groei;
   const namen = reeksnamen(analyse);
   return <div className="card" id="groei">
-    <div className="card-h"><h2>Groeit de winst mee met de omzet?</h2><Bespreek kaart="groei"/></div>
+    <div className="card-h"><h2>Groeit de winst mee met de {naamIn(namen, "omzet")}?</h2><Bespreek kaart="groei"/></div>
     <div className="card-b">
       {!reeksen || van == null || tot == null ? <><div className={styles.ontbreekt}>Ontbreekt</div><p>{groei.reden}</p></> : <>
         <Periode groei={groei} van={van} tot={tot} reeksen={reeksen} namen={namen}/>
@@ -94,7 +94,7 @@ export function groeimaatstaf(analyse: Uitkomst["analyse"], periode: number, vel
       g.geschat && AFRONDING,
       g.lengte && `beperkt vergelijkbaar: ${lengtezin(van, tot, g.lengte)}`,
       g.vaststelling && `beperkt vergelijkbaar: ${vaststellingzin(van, tot, g.vaststelling)}`,
-      g.voorbehoud && `voorbehoud bij de omzet van ${jarenreeks(g.voorbehoud.jaren)}: ${g.voorbehoud.tekst}`,
+      g.voorbehoud && `voorbehoud bij de ${naamIn(reeksnamen(analyse), "omzet")} van ${jarenreeks(g.voorbehoud.jaren)}: ${g.voorbehoud.tekst}`,
       ...redenen.length ? redenen.map(([jaren, reden]) => `${jaren}: ${reden}`) : [g.groei == null && !g.woorden && g.reden],
       ...veld === "per_aandeel" ? basisverschillen(groei!, reeksnamen(analyse)) : []] };
 }
@@ -128,7 +128,7 @@ function Periode({ groei: alles, van, tot, reeksen, namen }: { namen: Reeksnaam[
   const plaats = (w: number) => `${(w - laag) / (hoog - laag || 1) * 100}%`;
   const omzet = reeksen.omzet.groei.groei;
   return <>
-    <p className="muted">Groei van {van} naar {tot}, door AIMM berekend uit de jaarbedragen{omzet != null && " · de streeplijn is de groei van de omzet"}</p>
+    <p className="muted">Groei van {van} naar {tot}, door AIMM berekend uit de jaarbedragen{omzet != null && ` · de streeplijn is de groei van de ${naamIn(namen, "omzet")}`}</p>
     <ul className={styles.groeirijen}>{rijen.map(({ veld, naam, groei, ...r }) => {
       const w = groei.groei == null ? undefined : Number(groei.groei);
       return <li key={veld} {...cijfer(`Groei van ${r.lidwoord} ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]], tekst: groeiregel(groei, r.bedragen, r.status, "open"), geschat: groei.geschat,
@@ -196,7 +196,7 @@ function Toelichting({ groei, van, tot, reeksen, namen, metBrug }: { namen: Reek
     {vaststelling.map(([jaren, s]) => { const [was, nu] = s.split("-"); return <p key={s}><strong>{groot(naamIn(namen, "resultaat"))} beperkt vergelijkbaar:</strong>{" "}
       {vaststellingzin(van, jaren, { van: was!, tot: nu! })}</p>; })}
     {punten.some(p => p.geschat) && <p>{AFRONDING}</p>}
-    {voorbehoud && <p><strong>Voorbehoud</strong> bij de omzet van {jarenreeks(voorbehoud.jaren)} · {voorbehoud.tekst}.</p>}
+    {voorbehoud && <p><strong>Voorbehoud</strong> bij de {naamIn(namen, "omzet")} van {jarenreeks(voorbehoud.jaren)} · {voorbehoud.tekst}.</p>}
     {redenen.length > 0 && <ul>{redenen.map(r => <li key={r}>{r}</li>)}</ul>}
     <p><strong>Let op:</strong> deze kaart verklaart het verschil in groei niet. Tussen {naamIn(namen, "resultaat")} en {naamIn(namen, "groepswinst")} staan rente, belasting en
       overige posten.{metBrug && <>{" "}Wat zij deden, staat in <a href="#winstbrug">{winstbrugvraag({ resultaat: naamIn(namen, "resultaat"), groepswinst: naamIn(namen, "groepswinst") })}</a></>} Wat het aantal aandelen met de winst per aandeel deed, staat
@@ -214,7 +214,7 @@ export const basisverschillen = (groei: Periodegroei, namen: Reeksnaam[]) => per
 
 /** Welke reeks harder ging dan de omzet en welke achterbleef, in één zin. */
 function vaststaat(namen: Reeksnaam[], van: number, tot: number, reeksen: NonNullable<Periodegroei["reeksen"]>) {
-  const omzet = reeksen.omzet.groei;
+  const omzet = reeksen.omzet.groei, omzetnaam = naamIn(namen, "omzet");
   const beweging = (g: Uitkomstgroei) => Number(g.groei) === 0 ? "bleef gelijk"
     : `${Number(g.groei) > 0 ? "groeide" : "daalde"} met ${g.geschat ? "≈ " : ""}${punt(Math.abs(Number(g.groei)))}%`;
   const winst = namen.slice(1).map(([veld, naam, lid]) => ({ naam: `${lid} ${klein(naam)}`, groei: reeksen[veld].groei }));
@@ -224,7 +224,7 @@ function vaststaat(namen: Reeksnaam[], van: number, tot: number, reeksen: NonNul
   };
   const open = winst.filter(w => w.groei.groei == null && !w.groei.woorden);
   return `van ${van} naar ${tot} ${[
-    omzet.groei == null ? `blijft de groei van de omzet open${omzet.woorden ? ` (${omzet.woorden})` : ""}` : beweging(omzet).replace(/^\S+/, "$& de omzet"),
+    omzet.groei == null ? `blijft de groei van de ${omzetnaam} open${omzet.woorden ? ` (${omzet.woorden})` : ""}` : beweging(omzet).replace(/^\S+/, `$& de ${omzetnaam}`),
     ...plaats("harder", "lag daarboven", "lagen daarboven"),
     ...plaats("gelijk", "ging ongeveer gelijk op", "gingen ongeveer gelijk op"),
     ...plaats("minder", "lag daaronder", "lagen daaronder"),
