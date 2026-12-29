@@ -177,7 +177,8 @@ Waar het apparaat kan aanwijzen, staat er een stippellijn onder. Zonder reden is
 | 5 | “Afgeleid volgens AIMM” of “Deels afgeleid volgens AIMM” | `--text` |
 
 - **Kaartje.** Aanwijzen toont bij het getal een kaartje van 320 px: de regel als kop, de uitleg in `--text-2` en “Meer achter ⋮.” De uitleg is elke reden die de regel bepaalt, elk op een eigen
-  regel en met de jaren ervoor als zij niet voor alle jaren geldt. Het staat onder het getal, of erboven als het daar niet past, altijd binnen het venster. Het verdwijnt bij verlaten en met Esc.
+  regel en met de jaren ervoor als zij niet voor alle jaren geldt. Het staat onder het getal, of erboven als het daar niet past, altijd binnen het venster. Is het venster te laag,
+  dan wordt het breder en de tekst 12 px; wat dan nog niet past, schuift met het muiswiel. Het verdwijnt bij verlaten en met Esc.
 - **Zonder muis.** Op een aanraakscherm en bij de pijltjestoetsen is er geen kaartje, en het getal is geen extra stop voor Tab. Achter ⋮ staat dezelfde uitleg: de voorbehouden, en bij een andere maat
   of een afleiding een aanvulling van Analyse. Een schermlezer leest de kop na het percentage.
 - **Klikken** op het getal opent Verdienkracht, zoals de rest van de rij of het vlak.

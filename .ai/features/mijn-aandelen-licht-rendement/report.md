@@ -14,6 +14,23 @@ haar uitleg en “Meer achter ⋮.” De regel onder het rendement is weg en de 
 - **Esc sluit eerst het kaartje.** Een zoekterm blijft dan staan.
 - **Geen nieuwe analyseversie.** De uitkomst van Verdienkracht is ongewijzigd; het korte deel voor de lijst maakt de API bij elke start opnieuw.
 
+## Herstel: het kaartje past niet altijd (R1-F1)
+
+De aanname was dat het kaartje altijd in het venster past. Zij besliste in de vaste breedte en onbegrensde hoogte van `.kaartje`, in `zetBij`, dat alleen de bovenrand begrenst,
+en in de muis die door het kaartje heen gaat, zodat schuiven niet kon. Nu begrenst het kaartje zijn hoogte op het venster. Past de gewone vorm niet, dan wordt het tot 640 px breed met tekst
+van 12 px. Wat dan nog te lang is, schuift met het muiswiel terwijl het getal aangewezen blijft. Bij een ander vensterformaat bepaalt het vorm en plaats opnieuw. `zetBij` en ⋮ zijn ongewijzigd.
+
+Chromium met zichtbare schuifbalken, 29 december 2026. “Heel”: binnen het venster en alle tekst zichtbaar zonder schuiven.
+
+| Proef | Uitkomst |
+|---|---|
+| Shell, 320 × 200 | 289 × 158 px, heel; Esc en verlaten sluiten |
+| Twee overgangen (Genuine Parts, 2023 gerapporteerd), 1000 × 250 en 427 × 230 | 640 × 130 en 396 × 195 px, beide heel |
+| Walt Disney, 1000 × 500 | Gewone vorm, 320 × 192 px, heel |
+| Shell, 1280 × 800 | Gewone vorm; een klik opent Verdienkracht |
+| Vier overgangen en een herziening, 427 × 230 en 320 × 200 | Binnen het venster; het muiswiel bereikt het einde zonder dat de pagina schuift |
+| ⋮ bij Shell op 1280 × 800, 1000 × 500 en 320 × 200 | Opent, schuift, sluit met Esc en geeft de focus terug |
+
 ## Bewijs
 
 Op 29 december 2026 in de testomgeving, met de twaalf aandelen uit de spec en Airbus uit de gedeelde broncache.
@@ -42,6 +59,7 @@ per paar 3,9 ms verschil. Dat valt ruim binnen de spreiding en is niet merkbaar.
 
 ## Grenzen
 
+- Bij meer dan twee voorbehouden in een zeer laag venster is schuiven met het muiswiel nodig. Alle voorbehouden staan ook achter ⋮.
 - Op de telefoon waren ASML en Micron hier 104 px en Ahold Delhaize 107 px, omdat industrie of naam over twee regels loopt. Zij hebben geen opmerking en hun opbouw is ongewijzigd; de spec mat live 84 of 85 px.
 - De schermlezer is getoetst via de toegankelijke naam in Chromium, niet met een echt voorleesprogramma.
 - Een sessiecookie van de wegwerptestomgeving kwam door een fout in een proefscript in het logboek. De API-sleutel niet. De cookie geldt alleen voor die omgeving.

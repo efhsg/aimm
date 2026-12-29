@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { adres } from "./aandeel";
 import { zetBij } from "./aandeelmenu";
@@ -85,24 +85,43 @@ const redentekst = ({ tekst, jaren, overgang }: Voorbehoud) => `${jaren ? `${ove
     staat buiten de lijst, die anders zijn rand afsnijdt. Bij aanraken of met het toetsenbord staat de uitleg achter ⋮. */
 function Rendement({ waarde, regel }: { waarde?: string; regel?: Regel | null }) {
   const [open, zetOpen] = useState(false);
-  const getal = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!open) return;
+  const getal = useRef<HTMLSpanElement>(null), kaartje = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const anker = getal.current, kaart = kaartje.current;
+    if (!open || !anker || !kaart) return;
+    // Past het niet in de hoogte, zoals na inzoomen, dan wordt het breder en compacter. Wat dan nog te lang is, schuift met het muiswiel.
+    const plaats = () => {
+      kaart.classList.remove(styles.krap!);
+      kaart.classList.toggle(styles.krap!, kaart.scrollHeight > kaart.clientHeight);
+      zetBij(kaart, anker);
+    };
+    const wiel = (event: WheelEvent) => {
+      const was = kaart.scrollTop;
+      if (!event.ctrlKey) kaart.scrollTop += event.deltaY;
+      if (kaart.scrollTop !== was) event.preventDefault();
+    };
     // Vóór het zoekveld: Escape sluit eerst het kaartje en wist de zoekterm niet.
     const toets = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       zetOpen(false);
     };
+    plaats();
+    window.addEventListener("resize", plaats);
+    anker.addEventListener("wheel", wiel, { passive: false });
     document.addEventListener("keydown", toets, true);
-    return () => document.removeEventListener("keydown", toets, true);
-  }, [open]);
+    return () => {
+      window.removeEventListener("resize", plaats);
+      anker.removeEventListener("wheel", wiel);
+      document.removeEventListener("keydown", toets, true);
+    };
+  }, [open, regel]);
   if (!regel) return <strong>{waarde}</strong>;
   const kop = `${regel.tekst}${regel.waarde ? ` ${punt(regel.waarde)}%` : ""}`;
   return <>
     <span ref={getal} className={styles.licht} onPointerEnter={event => { if (event.pointerType !== "touch") zetOpen(true); }}
       onPointerLeave={() => zetOpen(false)}>{waarde}</span><span className="visually-hidden"> {kop}</span>
-    {open && createPortal(<div ref={kaart => { if (kaart && getal.current) zetBij(kaart, getal.current); }} role="tooltip" className={styles.kaartje}>
+    {open && createPortal(<div ref={kaartje} role="tooltip" className={styles.kaartje}>
       <strong className={regel.let_op && styles.let}>{kop}</strong>
       {regel.uitleg.map(redentekst).map(tekst => <p key={tekst}>{tekst}</p>)}
       <p>Meer achter ⋮.</p>
