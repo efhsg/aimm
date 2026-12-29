@@ -15,12 +15,11 @@ rendement zonder en met deelnemingen. Onder de lijst staat de uitleg ingeklapt.
 - **Geen nieuwe analyseversie.** De uitkomst van Verdienkracht is ongewijzigd. Het korte deel voor de lijst maakt de API bij elke start opnieuw.
 - **Korte namen.** Is de bank de gewone maat, dan heet de afwijkende “Rendement op kapitaal (ROCE)”; “Rendement op aangewend kapitaal” past niet op één regel. Bij een verzekeraar is het “Groepsrendement”.
 
-## Afwijking van de acceptatietest
+## Herstel: geen regel zonder gemiddelde
 
-Punt 6 verwacht bij een lijst met alleen Ahold Delhaize en Bank of America dat de bank de afwijkende maat is, omdat Ahold op naam eerst zou staan. In de live app
-heet het aandeel “Koninklijke Ahold Delhaize NV”, en dat komt ná Bank of America. Volgens de afspraak “het eerste aandeel op naam” is de bank daar dus de gewone maat
-en krijgt Ahold in oranje “Rendement op kapitaal (ROCE)”. Dat volgt de afspraak en is dezelfde indeling als vóór deze stap. De regel zelf is bewezen met Airbus en Bank of America:
-de bank is eerder toegevoegd, Airbus staat op naam eerst, en de bank is de afwijkende maat in regel, groep en uitleg, ook na filteren op de bank.
+De aanname was dat er bij een voorbehoud altijd een gemiddelde staat. Zij besliste op één plek, in `kwaliteit`: die koos de regel ook als geen enkel jaar meetelde.
+Bij een ongecontroleerde herziening en alleen open rendementen stond daardoor “Met voorbehoud” onder een streep. Nu levert `kwaliteit` het gemiddelde, het rendement met
+deelnemingen en de regel samen, of geen van drieën. Het voorbehoud blijft los daarvan achter ⋮ staan. `vergelijk_maten` gaf een andere maat al alleen bij een gemiddelde.
 
 ## Bewijs
 
@@ -39,11 +38,29 @@ Op 29 december 2026 in de testomgeving, met de twaalf aandelen uit de spec en Ai
 | Genuine Parts, deels afgeleid met een open jaar ertussen | “Deels afgeleid volgens AIMM” |
 | Nike met een overgang 2023–2024 | “Met voorbehoud” in oranje |
 | Shell met een ongecontroleerde herziening | “Met voorbehoud” in oranje; achter ⋮ alle redenen en de tabel met 12,4% |
+| Micron zonder bekende rendementen, met een ongecontroleerde herziening | Streep met “2026 · staat niet vast”, geen regel, rij 44 px; achter ⋮ de volledige waarschuwing |
+| Lijst met alleen Airbus en Bank of America, de bank eerst toegevoegd | De bank is de afwijkende maat in regel, groep en uitleg, ook na filteren op de bank |
 | Verdienkracht bij Shell | 9,5% over 2025 met hetzelfde voorbehoud |
-| Snelheid, dertien aandelen | De standen kwamen op een drukke machine in 155 tot 380 ms in de browser |
 
 De bewerkte gevallen zijn gemaakt in een kopie van de testdatabase, die daarna is teruggezet. Een test in `test_verdienkracht.py` bewaakt dat het tweede gemiddelde
 er alleen staat als elk meegeteld jaar bewijs én bedrag heeft: een onterecht getal zou op het scherm niet opvallen.
+
+### Snelheid
+
+`main` (31d5959) en deze versie lazen om en om de standen van dezelfde twaalf aandelen, in dezelfde container en elk op een eigen kopie van dezelfde database.
+Gemeten is `lees_standen` zelf, op 29 december 2026 rond 17:09 UTC.
+
+| Reeks van 40 paren | main, mediaan (min–max) | deze versie | verschil per paar, mediaan | load, 1 minuut |
+|---|---|---|---|---|
+| 1 | 78 ms (57–147) | 86 ms (51–134) | 6 ms | 5,6–5,8 |
+| 2 | 89 ms (62–154) | 92 ms (70–143) | 0 ms | 5,0–5,1 |
+
+De wijziging maakt het overzicht dus niet merkbaar trager. Geen van de 160 lezingen duurde langer dan 500 ms.
+
+Acht gewone herladingen in de browser met de twaalf echte aandelen, bij load 5,1–5,2, gaven voor de standen 149, 115, 64, 84, 63, 102, 101 en 103 ms.
+
+Bij zware belasting haalt ook `main` de halve seconde niet: de eigenaar mat daar bij load 5 tot 35 medianen van 598, 1.164 en 1.522 ms. In een profiel van de opvraag gaat
+de meeste tijd naar wachten op ongeveer 170 korte databasevragen (850 in vijf lezingen, dertien aandelen). De sortering en de telling vallen daarbij weg. Er is niets aan opslag of caching toegevoegd.
 
 ## Grenzen
 

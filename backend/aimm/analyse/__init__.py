@@ -120,8 +120,9 @@ def kwaliteit(analyse: dict | None) -> dict | None:
     mee = {jaar: punten[jaar] for jaar in bekend}
     voorbehoud, erbij = _voorbehouden(analyse.get("waarschuwing"), mee), _met_deelnemingen(model, mee)
     return {"naam": naam, "afkorting": afkorting, "kort": model.RENDEMENT_KORT, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
-            "jaar": jaar, **{k: laatste[k] for k in ("waarde", "reden") if k in laatste}, **(gemiddelde(bekend) if bekend else {}),
-            "voorbehoud": voorbehoud, "met_deelnemingen": erbij, "regel": _regel(voorbehoud, mee, erbij)}
+            "jaar": jaar, **{k: laatste[k] for k in ("waarde", "reden") if k in laatste}, "voorbehoud": voorbehoud,
+            # Zonder gemiddelde is er niets om naast een ander te leggen; het voorbehoud blijft dan wel staan.
+            **({**gemiddelde(bekend), "met_deelnemingen": erbij, "regel": _regel(voorbehoud, mee, erbij)} if bekend else {})}
 
 
 def _met_deelnemingen(model, punten):
