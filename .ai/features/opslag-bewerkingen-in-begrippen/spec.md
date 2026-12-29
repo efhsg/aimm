@@ -16,8 +16,8 @@ Op drie plekken hangt wat ik zie nu af van tabelnamen of velden van een andere m
 | `vul_kernen` in Opslag met `_KERNEN` in de applicatie | de applicatie noemt per tabel van Opslag wie de kern van een rij maakt |
 
 Straks hoeft de applicatie voor de stand van een ophaalactie en de kernen geen tabel of kolom te kennen.
-Voor de lijst met bewaarde berekeningen geeft de eigenaar van de berekening
-de samenvatting mee. Zo kan ik ook mijn eerdere berekeningen blijven herkennen en openen.
+Voor de lijst met bewaarde berekeningen bepaalt de eigenaar van de berekening
+de samenvatting. Zo kan ik ook mijn eerdere berekeningen blijven herkennen en openen.
 
 De architectuurcontrole bewaakt de SQL op de eerste twee plekken zodra de uitzonderingen
 `eigen_tabellen` en `bekende_velden` uit [regels.toml](../../../scripts/architectuur/regels.toml) weg zijn.
@@ -41,8 +41,9 @@ Dit berust op de [bronproef](bronproef.md), met de toets aan de vier criteria.
   vullen, af te sluiten, te lezen en te vergeten. Welke melding bij een mislukte of onderbroken ophaalactie hoort,
   blijft de applicatie beslissen. Opslag bewaart de tekst. De gezondheidscontrole toetst de bereikbaarheid
   van de database voortaan via Opslag.
-- **De eigenaar van de berekening** levert de samenvatting bij het bewaren en bepaalt die ook voor eerdere
-  berekeningen. Opslag leest daarvoor geen veld uit invoer, uitkomst of grondslag.
+- **De eigenaar van de berekening** bepaalt de samenvatting, ook voor eerdere berekeningen. Opslag leest daarvoor
+  geen veld uit invoer, uitkomst of grondslag. De bouwer kiest of dat bij het bewaren of bij het tonen gebeurt; de
+  eenvoudigste weg die een bestaande rij ongewijzigd laat, heeft de voorkeur.
 - **Mijn aandelen blijft juist na herstel of een gewijzigde bepaling van de kern.** Ook bij gelijke versie
   en een onleesbaar bronbestand volstaan de bewaarde reeks en uitkomst om hun kernen te bepalen.
   Alleen als dit zonder vullen bij de start gewaarborgd is, kan dat vullen vervallen. Anders vraagt Opslag
