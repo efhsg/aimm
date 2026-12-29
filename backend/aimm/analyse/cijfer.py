@@ -3,7 +3,7 @@ kiezen er niets bij. De vorm kent geen kaart en geen rekenmodel."""
 
 
 def cijfer(*, begrip=None, voluit=None, periode=None, peildatum=None, basis=None, waarde=None, eenheid=None, per=None, woorden=None,
-           grens=None, reden=None, status=None, geschat=None, betekenis=None, herkomst=None, voorbehoud=None):
+           grens=None, reden=None, status=None, geschat=None, opbouw=None, betekenis=None, herkomst=None, voorbehoud=None):
     """Alleen wat bekend is, staat erin.
 
     `begrip`: de naam op de kaart; `voluit`: de naam waar de kaart er niet omheen staat.
@@ -12,9 +12,10 @@ def cijfer(*, begrip=None, voluit=None, periode=None, peildatum=None, basis=None
     `waarde` met `eenheid` en zo nodig `per` (jaar of aandeel), onafgerond, of een uitkomst in `woorden`. Zonder beide is het cijfer open.
     `grens`: minstens of hoogstens. `reden`: waarom het een grens is, openblijft of geen getal heeft.
     `status`: hoe het is vastgesteld. `geschat`: het woord dat erbij hoort als het een schatting is. Zegt alleen dat iets, dan ontbreekt de status.
+    `opbouw`: hoe AIMM het bedrag uit posten samenstelde; `True` als de status dat al zegt.
     `betekenis`: wat de waarde bewijst. `voorbehoud`: wat haar begrenst.
     `herkomst`: de bronposten, of de formule met in `invoer` de cijfers waaruit het volgt (zie `herkomst.py`).
-    Een status in dat blok gaat over de bronposten; hoe het cijfer zelf is vastgesteld, zegt alleen `status` hier."""
+    Een status of opbouw in dat blok gaat over de bronposten; wat voor het cijfer zelf geldt, staat alleen hier."""
     return {naam: deel for naam, deel in locals().items() if deel is not None}
 
 

@@ -50,6 +50,11 @@ def als_schatting(blok):
     return {"status": (blok or {}).get("status"), "geschat": GESCHAT}
 
 
+def opbouw_van(blok, status=None):
+    """Hoe AIMM een bedrag met deze herkomst uit posten samenstelde, of `True` als zijn status dat al zegt."""
+    return None if len(termen(blok)) < 2 else True if status == UIT_POSTEN else UIT_POSTEN
+
+
 def van_reeks(statussen):
     """De ene status die voor elk punt van een reeks geldt. Verschillen zij, dan zegt zij wat voor een deel geldt."""
     soorten = list(dict.fromkeys(statussen))

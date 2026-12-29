@@ -7,7 +7,7 @@ export type Periode = { jaar?: number; start?: string; eind?: string; jaren?: nu
 export type Uitkomstcijfer = {
   begrip: string; voluit?: string; periode: Periode; peildatum?: string; basis?: string;
   waarde?: string; eenheid?: string; per?: string; woorden?: string; grens?: string; reden?: string;
-  status?: string; geschat?: string; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string;
+  status?: string; geschat?: string; opbouw?: string | true; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string;
 };
 /** Wat voor elk punt van een reeks geldt. `status` gaat over de reeks als geheel. */
 export type Reeks = { begrip: string; eenheid?: string; status?: string; formule?: string; voorbehoud?: string };
@@ -23,6 +23,8 @@ export const grenswoord = ({ grens }: Pick<Uitkomstcijfer, "grens">) => grens ? 
 /** Een bedrag in miljoenen met zijn eenheid. De kaart kiest alleen hoeveel cijfers zij toont. */
 export const inMiljoenen = (bedrag: string, { eenheid, per }: Pick<Uitkomstcijfer, "eenheid" | "per">) =>
   `${bedrag} miljoen ${eenheid}${per ? ` per ${per}` : ""}`;
+/** Hoe AIMM het bedrag uit posten samenstelde, in de woorden van het cijfer. */
+export const samenstelling = ({ opbouw, status }: Pick<Uitkomstcijfer, "opbouw" | "status">) => opbouw === true ? status : opbouw;
 /** De waarde met hoe zij is vastgesteld. */
 export const metStatus = (waarde: string, { status, geschat }: Pick<Uitkomstcijfer, "status" | "geschat">) =>
   [waarde, status, geschat].filter(Boolean).join(" · ");

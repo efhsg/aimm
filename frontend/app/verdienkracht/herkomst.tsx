@@ -4,14 +4,25 @@ import { ONBENOEMD } from "./namen";
 import { MIN, groot, ongeveer, opsomming, perTekst } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
+import { samenstelling, type Punt } from "../cijfer";
 import styles from "../verdienkracht.module.css";
 
+const [OPEN, GRENS] = ["Open", "Alleen een grens bekend"];
+/** `kop`: wat vóór de reden staat, als het cijfer dat zelf zegt. */
+type Blok = Bron & { kop?: string | false };
+/** De herkomst van een cijfer. Wat het cijfer over zichzelf zegt, geldt; de bronposten zeggen daar niets over. */
+export function herkomstVan(c: Punt): Blok | undefined {
+  const opbouw = samenstelling(c);
+  return c.herkomst && { ...c.herkomst, status: c.status, opbouw, uit_posten: opbouw && c.herkomst.uit_posten, kop: c.waarde == null ? OPEN : !!c.grens && GRENS };
+}
+
 /** De herkomst waar een pad in de jaarrij naar wijst: het laatste deel is de sleutel binnen `herkomst`, of een cijfer met een eigen herkomst. */
-export function vind(rij: Jaar, pad: string[]): Bron | undefined {
+export function vind(rij: Jaar, pad: string[]): Blok | undefined {
   let deel: unknown = rij;
   for (const stap of pad.slice(0, -1)) deel = (deel as Record<string, unknown> | undefined)?.[stap];
-  const houder = deel as Record<string, { herkomst?: Bron } | undefined> & { herkomst?: Record<string, Bron> } | undefined;
-  return houder?.herkomst?.[pad.at(-1)!] ?? houder?.[pad.at(-1)!]?.herkomst;
+  const houder = deel as Record<string, Punt | undefined> & { herkomst?: Record<string, Bron> } | undefined;
+  const cijfer = houder?.[pad.at(-1)!];
+  return houder?.herkomst?.[pad.at(-1)!] ?? (cijfer && herkomstVan(cijfer));
 }
 
 /** Welke bedragen AIMM zelf samenstelde en in welke jaren: per opbouw uit de uitkomst één zin. */
@@ -46,7 +57,7 @@ function eenheidVan(rij: Jaar, h?: Bron, diepte = 0): string | undefined {
 
 /** Eén bedrag uitgeklapt tot zijn herkomst: begrip, vaststelling, feiten en links. */
 export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, geschat, verslag }: {
-  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string; /** Of `uitkomst` een schatting is. */ geschat?: boolean; verslag?: string;
+  rij: Jaar; pad?: string[]; bron?: Blok; naam: string; eenheid?: string; uitkomst?: string; /** Of `uitkomst` een schatting is. */ geschat?: boolean; verslag?: string;
 }) {
   const h = bron ?? (pad && vind(rij, pad));
   if (!h) return null;
@@ -72,7 +83,8 @@ function koppeling(naam: string, { feiten = [], uit_posten }: Bron, verslag: str
 }
 
 const VERSLAG = "jaarverslag";
-const redenregel = (h: Bron) => `${rekentermen(h.feiten ?? []).length ? "Alleen een grens bekend" : "Open"} · ${h.reden}`;
+const telt = (h: Bron) => rekentermen(h.feiten ?? []).length > 0;
+const redenregel = ({ kop, ...h }: Blok) => [kop ?? (telt(h) ? GRENS : OPEN), h.reden].filter(Boolean).join(" · ");
 const voorbehoudregel = ({ tekst, posten }: NonNullable<Bron["voorbehoud"]>) => ` · ${tekst}: ${opsomming.format(posten)}.`;
 const [ZELFDE, CONTROLE] = ["Elk begrip meldt hetzelfde bedrag.", "Controle vanuit de gerapporteerde winst"];
 const [IN_BEDRAG, NIET_GEBRUIKT] = ["Zit al in dit bedrag", "Gemeld, niet gebruikt"];
@@ -80,7 +92,7 @@ const samen = ({ feiten = [] }: Bron) => feiten.length > 1 && feiten.every(f => 
 
 /** Hetzelfde blok als regels tekst, zonder technisch bewijs: hoe het bedrag volgens de vastgelegde herkomst tot stand kwam. Van een
     gebruikt bedrag telt hoe AIMM het vaststelde; een rechtstreeks gemeld bedrag spreekt voor zich. */
-export function toelichting(rij: Jaar, h: Bron, naam: string, eenheid?: string): string[] {
+export function toelichting(rij: Jaar, h: Blok, naam: string, eenheid?: string): string[] {
   const uit = koppeling(naam, h, VERSLAG);
   const posten = (kop: string, feiten: Feit[] = []) => feiten.length ? [`${kop}: ${feiten.map(f => [`${postnaam(f)} · ${postbedrag(f)}`, f.reden && `${f.reden}.`]
     .filter(Boolean).join(" · ")).join("; ")}`] : [];
@@ -90,7 +102,7 @@ export function toelichting(rij: Jaar, h: Bron, naam: string, eenheid?: string):
     ...h.voorbehoud ? [`Voorbehoud${voorbehoudregel(h.voorbehoud)}`] : [],
     ...h.formule ? [`Berekening · ${h.formule}`, ...h.invoer?.flatMap(i => {
       const [post, invoer] = [i.naam || ONBENOEMD, vind(rij, i.pad)];
-      return !invoer?.status || invoer.rechtstreeks ? [] : toelichting(rij, invoer, post, eenheidVan(rij, invoer)).map(regel => `${post} · ${regel}`);
+      return !invoer || invoer.rechtstreeks || !(telt(invoer) || invoer.reden != null || invoer.formule) ? [] : toelichting(rij, invoer, post, eenheidVan(rij, invoer)).map(regel => `${post} · ${regel}`);
     }) ?? []] : [],
     ...h.strategie ? [[`Strategie · ${h.strategie}`, ...berekening(h.feiten ?? [])].join("; ")] : [],
     ...h.uitleg ? [`Toelichting · ${h.uitleg}`] : [],
@@ -101,7 +113,7 @@ export function toelichting(rij: Jaar, h: Bron, naam: string, eenheid?: string):
 }
 
 function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = VERSLAG }: {
-  rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string; geschat?: boolean; verslag?: string;
+  rij: Jaar; h: Blok; naam: string; eenheid?: string; uitkomst?: string; geschat?: boolean; verslag?: string;
 }) {
   const feiten = h.feiten ?? [];
   return <div className={styles.herkomstblok} data-status={h.status} data-rechtstreeks={h.rechtstreeks && ""} data-eenheid={eenheid}>

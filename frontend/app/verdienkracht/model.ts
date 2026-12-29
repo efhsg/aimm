@@ -24,7 +24,7 @@ export type Herkomst = {
   tegenproef?: { uitkomst: string; feiten: Feit[] };
   /** Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de gemelde posten die niet meetellen. */
   voorbehoud?: { tekst: string; posten: string[] }; onderdelen?: Feit[]; niet_gebruikt?: Feit[];
-  formule?: string; /** `jaar`: de jaarrij van het pad, als dat niet dezelfde is. */ invoer?: { naam: string; pad: string[]; jaar?: number }[];
+  formule?: string; /** `jaar`: de jaarrij van het pad, als dat niet dezelfde is. `teken`: 1 of -1 als de invoer optelt tot de uitkomst. */ invoer?: { naam: string; pad: string[]; jaar?: number; teken?: number }[];
 };
 /** Een grens telt nooit als volledig bedrag: `minstens` of `hoogstens`, met de reden. */
 export type Grens = { soort: "minstens" | "hoogstens"; bedrag: string; reden: string };
