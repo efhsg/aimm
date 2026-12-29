@@ -15,7 +15,7 @@ import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
-import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
+import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, rendementteken, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ophaaldatum, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
@@ -306,13 +306,13 @@ function kasrendement(k: Prijsanalyse["kasrendement"], koersdag?: string): Tegel
     ...vergeleken ? (gem.kasmaat?.onzeker ?? []).filter(t => !maat?.onzeker.includes(t)).map(t => `gemiddelde: ${klein(t)}`) : []];
   return { periode: k.jaar && `kas ${k.jaar}`,
     getal: k.waarde == null ? ontbreekt
-      : <strong>{k.grens && <small>{k.grens} </small>}{circa(maat?.markeringen)}{punt(k.waarde)}%</strong>,
+      : <strong>{k.grens && <small>{k.grens} </small>}{rendementteken(k.geschat, maat)}{punt(k.waarde)}%</strong>,
     vergelijking: k.waarde == null ? k.reden : vergeleken
-      ? `${gem.kasmaat?.grens ? `${groot(gem.kasmaat.grens)} ` : ""}${circa(gem.kasmaat?.markeringen)}${punt(gem.waarde!)}% met de gemiddelde kas over ${jarenreeks(gem.jaren!)}`
+      ? `${gem.kasmaat?.grens ? `${groot(gem.kasmaat.grens)} ` : ""}${rendementteken(k.geschat, gem.kasmaat)}${punt(gem.waarde!)}% met de gemiddelde kas over ${jarenreeks(gem.jaren!)}`
       : gem?.reden,
     status: k.waarde == null ? [] : [
       k.terugval && terugvalzin(k.datum!, koersdag!),
-      geschat(markeringen) && "≈: geschat", afleiding(markeringen), betalingen, ...overig, k.grens_reden && klein(k.grens_reden)] };
+      k.geschat && `≈: ${k.geschat}`, geschat(markeringen) && `≈: ${k.geschat ? "ook de kas is " : ""}geschat`, afleiding(markeringen), betalingen, ...overig, k.grens_reden && klein(k.grens_reden)] };
 }
 
 /** Wat een kasrendement niet laat zien. */
@@ -455,9 +455,9 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
       valuta={kas.valuta ?? (uitkering.reden === undefined ? uitkering.jaren.at(-1)!.valuta : undefined)}/>
     <Rij status="berekend" naam="Kasrendement" uit={[["prijsmaatstaven", `Kas na leases en rente ${kas.jaar}`],
       ...kas.gemiddeld?.waarde ? [["prijsmaatstaven", `Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`] as const] : [], BEURSWAARDE]} reden={kas.reden ?? kas.gemiddeld?.reden} bij={kas.terugval && `berekend op ${dag(kas.datum!)}`}
-      bedrag={kas.waarde && `${kas.grens ? `${kas.grens} ` : ""}${punt(kas.waarde, 2)}%`}
+      bedrag={kas.waarde && `${kas.grens ? `${kas.grens} ` : ""}${rendementteken(kas.geschat, kas.kasmaat)}${punt(kas.waarde, 2)}%`}
       stappen={[kas.gemiddeld?.waarde && `${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${
-        punt(kas.gemiddeld.waarde, 2)}% met de gemiddelde kas`]}>
+        rendementteken(kas.geschat, kas.gemiddeld.kasmaat)}${punt(kas.gemiddeld.waarde, 2)}% met de gemiddelde kas`, kas.geschat && `≈: ${kas.geschat}`]}>
       {kas.waarde && <p>Kas{kas.wisselkoers && " ÷ wisselkoers"} ÷ beurswaarde × 100%, met onafgeronde bedragen.</p>}
     </Rij>
     <Uitkeringsrijen u={uitkering}/>

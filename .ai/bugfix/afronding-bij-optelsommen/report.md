@@ -206,3 +206,13 @@ gebruikt. Bij de kasbrug telden alleen de losse posten van het nieuwste jaar mee
 Op de kaarten binnen het bereik is geen som gevonden die niet sluit zonder melding. De aantallen meldingen per kaart zijn gelijk aan die in de telling
 hierboven. De typecontrole is groen. Voor dit herstel is geen nieuwe browserproef gedaan; de tekst komt uit dezelfde functie als het
 cijferpakket.
+
+### Samenvoegen met `main` (77293ce)
+
+`main` bracht het herstel van het kasrendement zonder schattingsteken. Het enige conflict stond in de meldingen van de tegel
+*Uitkeringsrendement* in [uitkering.tsx](../../../frontend/app/uitkering.tsx). Beide kanten zijn behouden: de reden bij `≈` staat er
+alleen als het rendement een waarde heeft, zoals op `main`, en daarna volgt de melding van dit herstel.
+
+De typecontrole is groen. De samengevoegde tegel is weergegeven met vier bedachte gevallen: geschat en niet sluitend geeft beide
+meldingen, alleen geschat of alleen niet sluitend geeft die ene, en een open rendement geeft geen van beide. De tellingen hierboven zijn
+na de merge niet opnieuw gedaan, en de backendtests zijn in deze stap niet gedraaid.

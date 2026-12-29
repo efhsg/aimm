@@ -1,7 +1,7 @@
 import { Rij, Winstbron, miljoenbedrag, uitPosten, type Feit } from "./prijstabel";
 import { useBreedte } from "./verdienkracht/grafieken";
 import { Tegel } from "./verdienkracht/kerncijfers";
-import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
+import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, rendementteken, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, opsomming, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
 import { Sluiting, bedragsom, procentsom, sluitzin } from "./verdienkracht/optelsom";
@@ -21,17 +21,18 @@ type Jaar = {
   /** Kas min uitkering. Zonder `bewijst` staat geen overschot en geen tekort vast. */
   verschil: Uitkomst & { bewijst?: "overschot" | "tekort" }; van_de_kas: Aandeel;
 };
-export type Rekendag = { datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string };
+export type Rekendag = { datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string;
+  /** Waarom de beurswaarde, en dus elk rendement erop, een schatting is. */
+  geschat?: string };
 export type Uitkering = { reden: string } | {
   reden?: undefined; jaren: Jaar[];
-  /** `geschat`: waarom een rendement met een waarde een schatting is. */
-  rendement: Uitkomst & Rekendag & { dividend?: Uitkomst; inkoop?: Uitkomst; geschat?: string };
+  rendement: Uitkomst & Rekendag & { dividend?: Uitkomst; inkoop?: Uitkomst };
   /** `apart`: jaren met alleen een bovengrens voor de kas, naast jaren met een bedrag. */
   periode: Aandeel & { jaren: number[]; apart: number[]; uitgesloten: Record<string, string>; kas?: Kas; som?: Uitkomst };
   /** De jaren waarin vaststaat dat de uitkering groter was dan de kas. */
   groter: number[];
 };
-type Kasrendement = { waarde?: string; jaar?: number; grens?: string; kasmaat?: Kasmaat; gemiddeld?: { waarde?: string; kasmaat?: Kasmaat } };
+type Kasrendement = { waarde?: string; geschat?: string; jaar?: number; grens?: string; kasmaat?: Kasmaat; gemiddeld?: { waarde?: string; kasmaat?: Kasmaat } };
 
 const SOORTEN = ["dividend", "inkoop"] as const;
 const GROEP = "Kas van de hele groep; dividend aan minderheidsaandeelhouders is er niet van afgetrokken";
@@ -68,7 +69,7 @@ export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas
       {[r.waarde == null ? bedragen : percentages, tegenKas].filter(Boolean).join(" · ")}</>}
     status={[
       r.waarde != null && r.terugval && terugvalzin(r.datum!, koersdag!),
-      r.geschat && `≈: ${r.geschat}`,
+      r.waarde != null && r.geschat && `≈: ${r.geschat}`,
       r.waarde != null && sluitzin([procentsom(r.waarde, SOORTEN.flatMap(s => r[s]?.waarde ?? []))]),
       ...deelredenen(j),
       ...tegenKas ? [geschat(maat?.markeringen) && "≈ van de kas: geschat", afleiding(maat?.markeringen), ...voorbehoud(maat, j.kas.valuta),
@@ -98,7 +99,7 @@ function Balk({ r, kas: k }: { r: { dividend?: Uitkomst; inkoop?: Uitkomst; waar
     { naam: `kas ${k.jaar}`, waarde: k.waarde, grens: k.grens, maat: k.kasmaat, y: 14 },
     { naam: "gemiddelde kas", waarde: k.gemiddeld?.waarde, grens: k.gemiddeld?.kasmaat?.grens, maat: k.gemiddeld?.kasmaat, y: 82 },
   ].flatMap(l => Number(l.waarde ?? 0) > 0 ? [{ ...l, waarde: Number(l.waarde),
-    tekst: `${l.naam} ${met(l.grens, `${circa(l.maat?.markeringen)}${punt(l.waarde!)}%`)}` }] : []);
+    tekst: `${l.naam} ${met(l.grens, `${rendementteken(k.geschat, l.maat)}${punt(l.waarde!)}%`)}` }] : []);
   const max = Math.max(...vlakken.map((_, i) => vlakken.slice(0, i + 1).reduce((s, v) => s + v.waarde, 0)), ...lijnen.map(l => l.waarde));
   if (!(max > 0)) return null;
   const x = (w: number) => 1 + w / max * (breed - 4);
@@ -309,7 +310,8 @@ export function Uitkeringsrijen({ u }: { u: Uitkering }) {
   return <>
     <Jaarrijen j={u.jaren.at(-1)!}/>
     <Rij status="berekend" uit={[["uitkering", `Uitgekeerd ${u.jaren.at(-1)!.jaar}`], BEURSWAARDE]} naam="Uitkeringsrendement" reden={r.waarde == null ? r.reden : undefined} bij={r.terugval && `berekend op ${dag(r.datum!)}`}
-      bedrag={r.waarde && tekst(r)} stappen={r.dividend && r.inkoop ? [`dividend ${tekst(r.dividend)}`, `inkoop ${tekst(r.inkoop)}`] : []}>
+      bedrag={r.waarde && met(r.grens, `${r.geschat ? "≈ " : ""}${punt(r.waarde, 2)}%`)} stappen={[...r.dividend && r.inkoop ? [`dividend ${tekst(r.dividend)}`, `inkoop ${tekst(r.inkoop)}`] : [],
+        r.waarde && r.geschat && `≈: ${r.geschat}`]}>
       {r.waarde && <p>Uitgekeerd{r.wisselkoers && " ÷ wisselkoers"} ÷ beurswaarde × 100%, met onafgeronde bedragen.</p>}
     </Rij>
   </>;
