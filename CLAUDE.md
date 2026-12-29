@@ -41,6 +41,8 @@ financiële bronleveringen in `backend/aimm/bronlevering.py`, de gespreksroutes 
 **Eén eigenaar per beslissing.** Wijzig een regel alleen bij de module die erover beslist.
 De rekenkern kent geen database, webframework of netwerk. Rapportage toont de opgeslagen
 analyse-uitkomst in gedeelde grafieken en tabellen met de betekenis en eenheden uit de analyse.
+Vaste uitleg mag in Rapportage staan zolang zij niet afhangt van cijfers, rekenmodel, grondslag of
+brontekst (akkoord Erwin, 29 december 2026). Rapportage rekent, kiest en concludeert niet zelf.
 
 **Eén gegevensbasis per rapporterende onderneming.** Normaliseer elk financieel begrip
 eenmaal per publicatie en periode. Alle analyses gebruiken dezelfde opgeslagen jaarcijfers
