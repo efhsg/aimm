@@ -421,6 +421,8 @@ andere gegevensversie of periode. Wat de specialist doorhaalde en wat AIMM toevo
 alleen tussen gekozen cellen van dezelfde rij.
 De keuzelijst voor cijfers komt uit de kaarten zelf: een kaart wijst een cijfer aan met `cijfer(…)` uit
 [cijferkenmerk.ts](frontend/app/cijferkenmerk.ts) en [cijfers.tsx](frontend/app/dialoog/cijfers.tsx) leest er waarde, eenheid, status en herkomst uit.
+De kaart Herinvestering levert haar cijfers rechtstreeks uit de uitkomst, in de vorm van [cijfer.py](backend/aimm/analyse/cijfer.py). Daar wijst `plaats(…)`
+alleen aan waar elk cijfer op de kaart staat.
 Staat de uitleg bij een ander cijfer, dan noemt de kaart dat cijfer met `uit`; zijn uitleg en voorbehoud gaan dan mee.
 
 De browser stuurt alleen verwijzingen. De API vraagt het gesprekspakket bij de vastgelegde cijfers op bij Rapportage

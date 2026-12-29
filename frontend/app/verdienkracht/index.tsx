@@ -1,13 +1,14 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Bespreek, Kaartvak, Kwaliteitsoordeel, type Kaart } from "../dialoog/kaarten";
+import { grenswoord } from "../cijfer";
 import { Melding } from "../melding";
 import { AlleenScherm } from "../tekstvorm";
 import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
-import { herinvesteringsnamen, kasnamen, metNamen, postnamen } from "./namen";
+import { kasnamen, metNamen, postnamen } from "./namen";
 import { afgerond, klein, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
@@ -218,9 +219,11 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         return [jaar, waarde == null ? undefined : `${grens ? `${grens} ` : ""}${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
       })));
     }
-    if (analyse.herinvestering) maten.set(`${herinvesteringsnamen(analyse).vervanging} in miljoenen`, new Map(analyse.jaren.map(
-      ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
-        : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${ongeveer({ geschat: herinvestering?.geschat?.vervanging })}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
+    const vervanging = analyse.herinvestering?.perioden[periode]?.reeksen.vervanging;
+    if (vervanging) maten.set(`${vervanging.begrip} in miljoenen`, new Map(analyse.jaren.map(({ jaar, herinvestering }) => {
+      const c = herinvestering?.vervanging;
+      return [jaar, c?.waarde == null ? undefined : `${grenswoord(c)}${ongeveer(c)}${miljoenen.format(Number(c.waarde) / 1e6)} ${c.eenheid}`];
+    })));
     maten.set(`Vergelijking winst en ${klein(kasnamen(analyse).vrij)}`, new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? selectie?.grensjaren?.[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }

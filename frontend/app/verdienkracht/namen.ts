@@ -8,6 +8,10 @@ type Analyse = Uitkomst["analyse"];
 export const ONBENOEMD = "Onbenoemd bedrag";
 const ONBENOEMDE_MAAT = "Onbenoemde maat";
 
+const mapWaarden = <K extends PropertyKey, V, W>(deel: Record<K, V>, maak: (waarde: V) => W) =>
+  Object.fromEntries(Object.entries<V>(deel).map(([sleutel, waarde]) => [sleutel, maak(waarde)])) as Record<K, W>;
+const metNaam = <C extends { begrip: string }>(c: C): C => ({ ...c, begrip: c.begrip || ONBENOEMD });
+
 /** De uitkomst met een tekst op elke plek waar zij een veld meldt zonder naam. Elke kaart leest de uitkomst na deze stap,
     ook als zij de regels zelf doorloopt. */
 export function metNamen(analyse: Analyse): Analyse {
@@ -20,7 +24,8 @@ export function metNamen(analyse: Analyse): Analyse {
   return { ...analyse, ..."maat" in analyse && { maat: analyse.maat || ONBENOEMDE_MAAT },
     jaren: analyse.jaren.map(r => r.kas?.na_aankopen ? { ...r, kas: { ...r.kas, na_aankopen: waterval(r.kas.na_aankopen) } } : r),
     ...kas && { winstkwaliteit: { ...kas, regels: benoem(kas.regels) } },
-    ...herinvestering && { herinvestering: { ...herinvestering, regels: benoem(herinvestering.regels) } },
+    ...herinvestering && { herinvestering: { perioden: mapWaarden(herinvestering.perioden, p => ({ ...p,
+      reeksen: mapWaarden(p.reeksen, metNaam), gemiddelden: mapWaarden(p.gemiddelden, metNaam) })) } },
     ...kapitaal && { kapitaal: { ...kapitaal, basis: kapitaal.basis || klein(ONBENOEMD), maten: benoem(kapitaal.maten, ONBENOEMDE_MAAT),
       ..."posten" in kapitaal && { posten: benoem(kapitaal.posten), titel: kapitaal.titel || ONBENOEMDE_MAAT } } } };
 }
@@ -37,9 +42,6 @@ const benoemd = <V extends string>(velden: readonly V[], regels: [string, string
 export const kasnamen = (analyse?: Analyse) => benoemd(["groepswinst", "operationeel", "investeringen", "na_investeringen", "leases", "rente", "rente_ontvangen",
   "dividend_ontvangen", "saldo_rente", "vrij", "overige_ontvangsten", "beloning"], analyse?.winstkwaliteit?.regels);
 export type Kasnamen = ReturnType<typeof kasnamen>;
-
-/** Hoe de uitkomst de investeringen, de vervanging en hun verschil noemt. */
-export const herinvesteringsnamen = (analyse?: Analyse) => benoemd(["investeringen", "vervanging", "verschil"], analyse?.herinvestering?.regels);
 
 /** De maat die de kas tegenover de winst zet, met de namen van beide bedragen. */
 export const kasPerWinstnaam = (namen: Kasnamen) => `${namen.vrij} / ${klein(namen.groepswinst)}`;

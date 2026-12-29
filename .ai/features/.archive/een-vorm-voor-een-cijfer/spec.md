@@ -1,8 +1,8 @@
 # Eén vorm voor een getoond cijfer
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
-herstelt de klasse "Rapportage legt betekenis vast" uit de [architectuur](../../../CLAUDE.md#architectuur) bij de bron ·
-schermen volgens [design.md](../../../docs/ontwerp/design.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+herstelt de klasse "Rapportage legt betekenis vast" uit de [architectuur](../../../../CLAUDE.md#architectuur) bij de bron ·
+schermen volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -117,7 +117,7 @@ reeksstatus mag zichtbaar afwijken van de startversie.
    Delhaize, Shell, Disney en Sligro, inclusief de drie gemiddelden waar die worden getoond.
    Het bouwverslag noemt per richting het aantal getoetste cijfers.
 9. Het bouwverslag toont de ingevulde vorm voor de omzetgroei van Ahold Delhaize met begin- en
-   eindperiode, de [winstomslag van Shell](../.archive/07l-winst-voor-esef/report.md) over vijf
+   eindperiode, de [winstomslag van Shell](../07l-winst-voor-esef/report.md) over vijf
    jaar (−2,78 naar 3,00 USD per aandeel, “van verlies naar winst” zonder percentage), koers / winst
    van Bank of America met zowel koersdag als winstjaar 2025 en één koersdag van Shell met koers
    en koers / winst (“niet zinvol” bij verlies). De kaarten zelf blijven ongewijzigd.

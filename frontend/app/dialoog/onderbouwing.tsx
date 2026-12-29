@@ -6,7 +6,7 @@ import { Melding } from "../melding";
 import { Koersverloop, type Prijsuitkomst } from "../prijs";
 import paginastijl from "../verdienkracht.module.css";
 import { afwijking, bestek, opScherm, peildatum } from "./basis";
-import { cijfernaam, isGeschat, leesCijfers, vasteKaarten, waardetekst, type Cijfer, type Gegeven } from "./cijfers";
+import { cijfernaam, isGeschat, vasteKaarten, vindCijfers, waardetekst, type Cijfer, type Gegeven } from "./cijfers";
 import type { Scherm, Vast } from "./gegevens";
 import type { Kaart } from "./kaarten";
 import styles from "./dialoog.module.css";
@@ -177,10 +177,10 @@ function wijsAan(wortel: HTMLElement, { nummer, doel, doelen, kies }: Controle, 
   const kaart = doel.gegeven?.kaart;
   const delen = [...wortel.querySelectorAll(`[data-bewijs="${kaart}"]`)];
   if (!kaart || !delen.length) return undefined;
-  const opDeKaart = new Map(leesCijfers(delen, kaart).map(([c, element]) => [c.id, { c, element }]));
+  const opDeKaart = new Map(vindCijfers(delen, kaart).map(c => [c.id, c]));
   const zoek = ({ cijfer }: Doel): Element | undefined => {
     const gevonden = opDeKaart.get(cijfer.id);
-    if (!gevonden || waardetekst(gevonden.c) !== waardetekst(cijfer)) return undefined;
+    if (!gevonden || gevonden.waarde !== waardetekst(cijfer)) return undefined;
     const naam = CSS.escape(`${cijfer.begrip}|${cijfer.jaar}`);
     return delen.map(d => d.querySelector(`[data-beeld="${naam}"]`)).find(Boolean) ?? gevonden.element;
   };
