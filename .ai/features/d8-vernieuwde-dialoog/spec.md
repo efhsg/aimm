@@ -1,6 +1,6 @@
 # D8 — De vernieuwde dialoog
 
-**Status:** concept · vervolg op [D7](../.archive/d7-claude-als-dienst/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
+**Status:** accepted · vervolg op [D7](../.archive/d7-claude-als-dienst/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
 [klikproef](../../../docs/ontwerp/dialoog-vernieuwd/voorbeeld.html) · [bronproef](bronproef.md) · [huisstijl](../../../docs/ontwerp/design.md)
 
 ## Resultaat
@@ -45,6 +45,7 @@ Spreekt zij deze spec tegen, dan geldt de spec.
 
 - **Een ronde is mijn vraag met het antwoord.** De nieuwste staat bovenaan. Bij het openen van een gesprek staat alleen de nieuwste open.
   Een ingeklapte ronde toont mijn vraag en de eerste zin van het antwoord, volgens [D4.5](../.archive/d4-5-gesprek-overzien/spec.md).
+  Ook als de ronde waarin ik overstapte is ingeklapt, zie ik welke rondes op de oude cijfers rusten en welke op de nieuwe.
   Bij een lang antwoord blijft de vraag in beeld. *Alles inklappen* sluit alle rondes, behalve een lopende en een met een open tegenvraag.
 - **Een bevestigd cijfer** heeft een lichte stippellijn. Een klik toont direct eronder de waarde, status en berekening, en de jaarreeks als die er is.
   Vandaar open ik de herkomst en de kaart. Staat de kaart ernaast, dan wijst AIMM het cijfer daar ook aan, zoals nu.
@@ -52,6 +53,8 @@ Spreekt zij deze spec tegen, dan geldt de spec.
   jaarreeksen bij de open ronde groot naast het antwoord.
 - **Cijfers en bronnen** is één rustige regel onder het antwoord. Daarachter staan de gebruikte cijfers, de geopende pagina's, de verslagtekst, het model
   en de denktijd. Kopiëren staat ernaast. Kon AIMM iets niet controleren, dan staat het aantal wel op die regel.
+  Onder elk voltooid antwoord met tekst lees ik zonder klikken wat de stippellijn en het teken betekenen en dat AIMM
+  getallen zonder streep of teken niet heeft gecontroleerd, ook als er geen aantal staat.
 
 ### Statusbalk en gesprekken
 
@@ -68,6 +71,8 @@ Spreekt zij deze spec tegen, dan geldt de spec.
 2. **Twijfel gaat voor rust.** Het teken *niet te controleren* blijft direct bij het getal staan, met de reden op verzoek zoals in
    [D4.6](../.archive/d4-6-twijfel-naast-het-getal/spec.md). Alleen cijfers die kloppen, worden onopvallender.
 3. **Een jaarreeks bestaat uit vastgelegde cijfers van deze beurt.** Het zijn de waarden met dezelfde naam op dezelfde kaart, per boekjaar, met hun eigen status.
+   Zijn jaren volgens de kaart van die beurt beperkt of niet vergelijkbaar, dan zie ik bij de geopende reeks voor welke jaren dat geldt en waarom.
+   Bij de grote reeksen in *Vergroot* zie ik dit al zonder op een cijfer te klikken.
    Een open jaar blijft zichtbaar open en is geen nul. Een verlies staat onder de nullijn. Een cijfer dat bij een periode of dag hoort,
    krijgt geen reeks. Dat geldt ook voor *Koers / winst*, waar de klikproef wel een reeks tekent.
 4. **Een vervolgvraag is een voorstel van de specialist, geen bevinding van AIMM.** De vragen staan los van het antwoord. Zij verschijnen er tijdens het binnenkomen niet
@@ -115,13 +120,20 @@ Er is geen echte beurt nodig. Gebruik 1280 px, *Vergroot* en 390 px.
    onder het geopende schrijfvlak. De kopie bevat ze niet.
 3. Schrijf een halve zin en klik een vraag van de Tegenstem aan. De zin blijft staan, de vraag volgt en de rol is Tegenstem. Er is niets verstuurd.
 4. Laat de dienst een onbekende rol, een regel zonder reden, vijf vragen en een onleesbaar blok geven. Het antwoord blijft steeds heel. Er staan nooit meer dan drie vragen.
-5. Klik op de groepswinst van 2025, 2.264 miljoen EUR. De reeks over 2021–2025 begint met 2.246 en elk bedrag is gelijk aan dat op de kaart. Doe hetzelfde bij 10 jaar.
+5. Klik in het antwoord op de groepswinst van 2025 uit de groeikaart, 2.264 miljoen EUR.
+   De reeks over 2021–2025 begint met 2.246 en elk bedrag is gelijk aan dat op de kaart.
+   Kies 10 jaar en laat de testdienst de groepswinst in een tabel tonen. In *Vergroot* lees ik vóór de eerste klik op een cijfer
+   bij de grote reeks dat de vergelijking met 2020 beperkt is omdat dat boekjaar 53 weken telt.
+   Klik op de groepswinst van 2025. Bij de geopende reeks lees ik hetzelfde voorbehoud en elk bedrag klopt met de kaart.
    Laat ook een reeks zien met een open jaar en een met een verlies; die mogen zijn nagebootst.
 6. Klik op een koersverandering over een periode. Ik zie waarde, status en berekening, zonder jaarreeks.
 7. Laat Codex het verbruik uit de bronproef melden. De balk toont Week 6% en Context 27%, niet 407%. Laat Claude 53% melden. De balk toont 53% en niet de 74%
    van de onbekende limiet. Zet het herstartmoment in het verleden: het oude percentage geldt niet meer.
 8. Doorloop een antwoord met een niet te controleren getal, een open tegenvraag, een mislukte beurt, een wissel van dienst met citaat en een
    overstap op andere cijfers. Alles werkt zoals vóór deze stap en elke waarschuwing is zichtbaar.
+   Stap in ronde 2 van 3 over. Ook met ronde 2 dicht zie ik dat ronde 1 de oude cijfers gebruikt en rondes 2 en 3 de nieuwe.
+   Stel een vraag met *zonder links* en stuur geen verslagtekst mee. Er staat geen aantal *niet te controleren*.
+   Toch lees ik direct dat AIMM getallen zonder streep of teken niet heeft gecontroleerd.
 9. Doorloop schrijven, rol zoeken, doorvragen en versturen met alleen het toetsenbord.
 
 Voeg alleen een automatische test toe als de bouwer een ernstig risico ziet dat deze proef mist.
