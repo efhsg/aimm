@@ -1,13 +1,14 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { adres } from "./aandeel";
 import styles from "./aandelen.module.css";
 import { KorteStand, type Kort } from "./beslissing/stand";
-import { gemiddeldgetal, kwstatus, metStatus, type Gemiddeldekw } from "./gemiddeldewinst";
+import { gemiddeldgetal, kwstatus, metStatus, staafnaam, staventekst, verschilzin, type Gemiddeldekw, type Winstreeks } from "./gemiddeldewinst";
 import type { Aandeel } from "./overzicht";
 import type { Uitkomst } from "./verdienkracht/model";
 import { dag, groot, isDag, isMoment, jarenreeks, klein, opsomming, ophaaldatum, perAandeel, percentage, punt, terugvalzin } from "./verdienkracht/notatie";
 import { achterstand } from "./verslagmelding";
+import { Winststaven, staafruimte } from "./winststaven";
 
 export const NIEUWER = "Mogelijk niet de nieuwste indeling.";
 
@@ -22,8 +23,9 @@ type Cijfer = {
   gemiddeld?: string; gemiddeld_jaren?: number[]; jaar?: number; waarde?: string; reden?: string; voorbehoud?: Voorbehoud[];
 };
 type Kwaliteit = { status: "gereed" | "bezig" | "mislukt"; fout: string | null; jaarverslag?: Uitkomst["analyse"]["jaarverslag"]; cijfer: Cijfer | null };
-/** Koers / winst op de winst van het laatste boekjaar volgens Prijs, met `waarde` of `reden`, en als Prijs die geeft ook op de gemiddelde winst. */
-export type Koerswinst = { jaar: number | null; waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; terugval?: string; gemiddeld?: Gemiddeldekw };
+/** Koers / winst op de winst van het laatste boekjaar volgens Prijs, met `waarde` of `reden`, en als Prijs die geeft ook op de gemiddelde winst
+    en de winst per jaar. */
+export type Koerswinst = { jaar: number | null; waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; terugval?: string; gemiddeld?: Gemiddeldekw; reeks?: Winstreeks };
 /** Wat voor één notering is opgeslagen. `fouten`: de velden die de server niet kon lezen; null is anders: er is niets opgeslagen. */
 type Stand = Omit<Notering, "id"> & {
   koers: Koers | null; /** Of de koers volgens de ophaalregel van Prijs aan een opvraag toe is. */ koersopvraag: boolean;
@@ -138,6 +140,24 @@ export function Aandeelvlak({ lijst, ...vlak }: Vlak & { lijst?: boolean }) {
   </>;
 }
 
+/** Eén staafje per boekjaar op de eigen schaal van het aandeel, in hele pixels. Alleen bij verlies is er een nullijn, van 1 px. De staafjes
+    liggen boven de link van de rij, zodat aanwijzen de bedragen toont, en openen daarom zelf dezelfde pagina. */
+function Staafjes({ reeks, id }: { reeks: Winstreeks; id: number }) {
+  const waarden = reeks.jaren.map(j => Number(j.waarde ?? 0));
+  const [laag, hoog] = [Math.min(0, ...waarden), Math.max(0, ...waarden)];
+  // Bij verlies gaan er 2 px af: de nullijn, en wat naar boven afronden aan beide kanten kan vragen.
+  const lengte = (w: number) => w && Math.max(1, Math.round(Math.abs(w) / (hoog - laag) * (laag < 0 ? 13 : 15)));
+  const nul = laag < 0 ? lengte(hoog) : 15;
+  const tekst = staventekst(reeks);
+  return <Link href={adres("verdienkracht", id)} tabIndex={-1} title={tekst} className={styles.staafjes}>
+    <svg width={waarden.length * 5 - 1} height={15} role="img" aria-label={tekst}>
+      {waarden.map((w, i) => <rect key={i} x={i * 5} width={4} y={w < 0 ? nul + 1 : nul - lengte(w)} height={lengte(w)}
+        className={i === waarden.length - 1 ? styles.laatste : undefined}/>)}
+      {laag < 0 && <rect y={nul} width="100%" height={1}/>}
+    </svg>
+  </Link>;
+}
+
 /** Eén aandeel als regel van de lijst, met dezelfde velden als het vlak. De link vult de hele rij. */
 export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: boolean; children: ReactNode }) {
   const { aandeel: { id, naam, ticker, indeling }, stand } = vlak;
@@ -154,7 +174,7 @@ export function Aandeelrij({ treffer, children, ...vlak }: Vlak & { treffer?: bo
     <td className={styles.stil}>{cijferstand ? groot(cijferstand) : eronder}</td>
     {prijs?.waarde != null ? <>
       <td className={styles.getal}><strong>{percentage(Number(prijs.waarde))}</strong></td>
-      <td className={styles.stil}>{prijs.jaar}</td>
+      <td className={`${styles.stil} ${styles.winstjaar}`}>{prijs.jaar}{prijs.reeks && <Staafjes reeks={prijs.reeks} id={id}/>}</td>
     </> : <td colSpan={2} className={styles.stil}>{prijsstand ? groot(prijsstand) : geenKoerswinst(stand!)}</td>}
     <td>{besluitstand ? <span className={styles.stil}>{groot(besluitstand)}</span> : stand?.besluit && <Besluit s={stand.besluit} naam={naam} id={id} kort/>}</td>
     <td>{children}</td>
@@ -211,13 +231,14 @@ export function Koersregel({ rijen }: { rijen: Rij[] }) {
       : mislukt > 0 && <span className={styles.let}>{mislukt} {mislukt === 1 ? "koers" : "koersen"} niet bijgewerkt.</span>}</p>;
 }
 
-/** Welke rendementsmaten de lijst toont, en wat het sterretje en koers / winst betekenen. */
-export function Voetregel({ rijen, inBeeld }: { rijen: Rij[]; inBeeld: Rij[] }) {
+/** Welke rendementsmaten de lijst toont, en wat het sterretje, koers / winst en in de `tabel` de staafjes betekenen. */
+export function Voetregel({ rijen, inBeeld, tabel }: { rijen: Rij[]; inBeeld: Rij[]; tabel: boolean }) {
   const [eerste, ...andere] = maten(rijen);
   const zinnen = [eerste && `Gemiddeld ${klein(eerste[0])} over de genoemde boekjaren.`,
     ...andere.map(([maat, namen]) => `Bij ${opsomming.format(namen)}: ${klein(maat)}.`),
     inBeeld.some(({ stand }) => heeftVoorbehoud(stand)) && "* Met voorbehoud: zie het venster achter ⋮.",
-    "Koers / winst: de slotkoers gedeeld door de winst per aandeel over het genoemde boekjaar."].filter(Boolean);
+    "Koers / winst: de slotkoers gedeeld door de winst per aandeel over het genoemde boekjaar.",
+    tabel && "Staafjes: de winst per jaar over vijf boekjaren; het donkere staafje is het jaar van koers / winst."].filter(Boolean);
   return <p>{zinnen.join(" ")}</p>;
 }
 
@@ -233,6 +254,19 @@ function Prijstoelichting({ stand: { koers, prijs, aanvullen } }: { stand: Stand
   </>;
 }
 
+/** De winst per jaar met de staven van de tegel op Prijs, en hoe ver het laatste jaar van het gemiddelde afwijkt. Het beeld schaalt mee
+    met het venster; vragen de bedragen meer dan de 258 px naast de koppen, dan wordt het geheel kleiner. */
+function Winstperjaar({ reeks }: { reeks: Winstreeks }) {
+  const verschil = verschilzin(reeks);
+  return <>
+    <figure className={styles.winstperjaar}>
+      <Winststaven id={useId()} staven={reeks.jaren} breed={Math.max(258, staafruimte(reeks.jaren))} plot={44} label={staventekst(reeks)}/>
+      <figcaption className={styles.stil}>{staafnaam(reeks)}, in {reeks.valuta}.</figcaption>
+    </figure>
+    {verschil && <p>{verschil}</p>}
+  </>;
+}
+
 /** Wat het vlak kort meldt, voluit: waar het getal voor staat, wat het begrenst en waarom iets ontbreekt. */
 export function Toelichting({ stand }: { stand?: Stand }) {
   if (!stand) return null;
@@ -244,7 +278,8 @@ export function Toelichting({ stand }: { stand?: Stand }) {
       : koers ? koersgebrek(koers) ?? `Slotkoers ${perAandeel(koers.waarde!, koers.valuta!)} van ${dag(koers.datum!)}${isMoment(koers.opgehaald_op) ? `, bijgewerkt ${bijgewerkt(koers.opgehaald_op)}` : ""}.`
       : "Nog niet opgehaald voor deze notering."}
       {koersfout && <p>Bijwerken mislukt: {koersfout.replace(/\.$/, "")}.</p>}</dd>
-    <dt>Koers / winst</dt><dd>{fouten.includes("prijs") ? leesfout("de opgeslagen koers / winst", "Prijs") : <Prijstoelichting stand={stand}/>}</dd>
+    <dt>Koers / winst</dt><dd>{fouten.includes("prijs") ? leesfout("de opgeslagen koers / winst", "Prijs") : <>
+      <Prijstoelichting stand={stand}/>{stand.prijs?.reeks && <Winstperjaar reeks={stand.prijs.reeks}/>}</>}</dd>
     <dt>Rendement</dt><dd>
       {fouten.includes("kwaliteit") && leesfout("de opgeslagen jaarcijfers", "Verdienkracht")}
       {cijfer?.gemiddeld && <p>{cijfer.gemiddeld_jaren!.length > 1 ? "Gemiddeld" : "Eén bekend jaar:"} {punt(cijfer.gemiddeld)}% over {jarenreeks(cijfer.gemiddeld_jaren!)}.

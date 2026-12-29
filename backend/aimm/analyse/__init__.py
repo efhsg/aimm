@@ -127,19 +127,26 @@ def kern(analyse: dict) -> dict:
         return uit
 
 
+# Wat Mijn aandelen van de winst per jaar toont: per boekjaar het bedrag met zijn status, en het verschil met het gemiddelde.
+_REEKS = {**dict.fromkeys(("basisjaar", "valuta", "mee", "verschil")), "jaren": dict.fromkeys(("jaar", "waarde", "geschat", "grens"))}
+
+
 def prijskern(uitkomst: dict) -> dict:
     """Het korte deel van Prijs waarop `prijsindicator` en `prijs_verouderd` hetzelfde antwoord geven als op de hele uitkomst, met de koers."""
-    return kies(uitkomst, {**dict.fromkeys(("basis", "koers", "winst", "koers_winst")), "gemiddelde_winst": dict.fromkeys(("basisjaar", "mee", "koers_winst"))})
+    return kies(uitkomst, {**dict.fromkeys(("basis", "koers", "winst", "koers_winst")),
+                           "gemiddelde_winst": {**_REEKS, "koers_winst": None}})
 
 
 def prijsindicator(uitkomst: dict | None) -> dict | None:
     """De ene indicator voor prijs in Mijn aandelen: koers / winst op de winst van het laatste boekjaar zoals Prijs haar geeft, met haar koersdag of
-    de reden waarom zij openblijft, en als Prijs die heeft ook koers / winst op de gemiddelde winst. None zonder opgeslagen uitkomst."""
+    de reden waarom zij openblijft, en als Prijs die heeft ook koers / winst op de gemiddelde winst en de `reeks`: de winst per jaar, per aandeel van
+    het laatste boekjaar, met het verschil tussen de laatste winst en het gemiddelde. None zonder opgeslagen uitkomst."""
     if not uitkomst:
         return None
     verhouding, gemiddeld = uitkomst["koers_winst"], uitkomst.get("gemiddelde_winst") or {}
     return {"jaar": uitkomst["winst"].get("boekjaar"), **{k: verhouding[k] for k in ("waarde", "reden", "niet_zinvol", "datum", "terugval") if k in verhouding},
-            **({"gemiddeld": {k: gemiddeld[k] for k in ("basisjaar", "mee", "koers_winst")}} if "waarde" in gemiddeld.get("koers_winst", {}) else {})}
+            **({"gemiddeld": {k: gemiddeld[k] for k in ("basisjaar", "mee", "koers_winst")}} if "waarde" in gemiddeld.get("koers_winst", {}) else {}),
+            **({"reeks": kies(gemiddeld, _REEKS)} if gemiddeld.get("mee") else {})}
 
 
 def _voorbehouden(waarschuwing, punten):
