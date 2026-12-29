@@ -165,3 +165,37 @@ In de eerste twee proeven zijn alleen de volgorde, de ophaalmomenten en de mislu
 toegevoegd.
 
 **Grens.** Via HTTP duurde `GET /standen` nu rond 400 ms, op een machine met een belasting van 20. Daarom is de tijd om en om met de startversie gemeten.
+
+### Herstel van R2-F1: Prijs toonde een koers / winst op vorige jaarcijfers
+
+**Wat er misging.** Kreeg het scherm nieuwe jaarcijfers van Netflix en mislukte daarna de prijsvraag, dan bleef op Prijs de koers / winst op de vorige
+jaarcijfers staan. Het cijferpakket liet haar terecht weg. De startversie deed dit ook. Hierboven staat het ten onrechte als aanvaarde grens.
+
+**Gedeelde aanname.** R1-F1 en R2-F1 hebben één oorzaak: Prijs las het bewaarde antwoord en het pakket las `passend`. Zolang dat twee waarden zijn,
+kan één ervan achterlopen als een vraag mislukt. Het bewaarde antwoord wissen loste dat niet op: na verversen in een ander venster verschilden zij nog.
+
+**Herstel**, alleen in Rapportage
+
+- `usePrijs` geeft het bewaarde antwoord niet meer af. Prijs, het cijferpakket, de vergelijking, de gespreksbasis en de waardering lezen `passend`.
+- Zonder passende prijs toont Prijs alleen de slotkoers met datum en bron, wat er ontbreekt en een eventuele foutmelding.
+- De grondslag van de waardering vervalt dan ook. Wat de belegger zelf invulde of bewaarde, blijft staan.
+- Past een net gelezen prijs niet, dan loopt het scherm achter, bijvoorbeeld na verversen in een ander venster. Het leest de opgeslagen
+  jaarcijfers dan opnieuw, zonder bronvraag en niet tijdens een ophaalbeurt.
+
+**Bewijs**, Netflix in de browser met de ophaalmomenten van 27 en 29 december; alleen volgorde, momenten en mislukking zijn nagebootst
+
+| Proef | Prijs | Pakket | Waardering |
+|---|---|---|---|
+| Prijs op vorige jaarcijfers, daarna mislukt de vraag | geen 25,5, wel koers 64,60 USD en "Prijs laden mislukt." | geen 25,5 | weg |
+| Daarna **Opnieuw proberen** | 25,5 | niet apart gelezen | terug |
+| Prijs op vorige jaarcijfers, vraag lukt | eerst alleen de koers, dan 25,5 | 25,5 | terug |
+| Prijs op nieuwe jaarcijfers, daarna mislukt de vraag (R1-F1) | 25,5 met "Prijs bijwerken mislukt." | 25,5 | staat er |
+| Ander venster ververste | 25,5 na opnieuw lezen | 25,5 | staat er |
+| Jaarcijfers blijven achterlopen, 375 px breed | alleen de koers; past in de breedte; geen herhaald lezen | niet apart gelezen | niet apart gelezen |
+
+Ook gecontroleerd: AD (14,6), BAC (12,4) en Sligro (reden) zijn op Prijs en in het pakket gelijk, een nieuw gesprek legt de prijs vast en de vergelijking
+van AD en Netflix toont 14,6 en 25,5. `check.sh` (497 tests en types) en `architectuur.sh` zijn groen. De server is in deze stap niet gewijzigd; daarvoor
+geldt het eerdere bewijs. Er is geen test toegevoegd.
+
+**Wijziging op het scherm.** De startversie toonde in deze toestand de oude uitkomsten. Nu staat daar alleen de koers met een korte uitleg. Dat volgt uit
+acceptatiepunt 3 en gaat voor op "geen schermbeeld wijzigt". Dit vervangt beide eerdere grenzen over een prijs op oude jaarcijfers.

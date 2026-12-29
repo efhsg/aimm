@@ -43,7 +43,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   // Bijwerken hoort bij het tabblad Prijs. Het pakket en een gesprek lezen alleen de opgeslagen prijs, ook als het gesprek
   // mij naar dat tabblad brengt.
   const prijs = usePrijs(aandeel, cijfers, tabblad === "prijs" && !alleenLezen ? "bijwerken" : tabblad === "prijs" || pakket || inGesprek ? "lezen" : undefined);
-  const waardering = useWaardering(aandeel, prijs.antwoord?.versie, tabblad === "prijs");
+  const waardering = useWaardering(aandeel, prijs.passend?.versie, tabblad === "prijs");
   const beslissing = useBeslissing(aandeel, cijfers, tabblad === "beslissing");
   useEffect(() => { if (tabblad !== "prijs") zetAlleenLezen(false); }, [tabblad]);
   const afsluitmaand = cijfers.volledig?.kerncijfers?.afsluitmaand;
@@ -58,13 +58,13 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
     kaart.querySelector(":scope > details")?.setAttribute("open", "");
     // Pas na de eerste weergave hebben de grafieken erboven hun echte hoogte.
     requestAnimationFrame(() => kaart.scrollIntoView({ block: "start" }));
-  }, [cijfers.volledig, prijs.antwoord]);
+  }, [cijfers.volledig, prijs.passend]);
 
   const scherm: Scherm = {
     klaar: cijfers.status !== "controleren" && prijs.gelezen && !prijs.werkt, periode,
-    versie: { verdienkracht: cijfers.versie, prijs: prijs.antwoord?.versie ?? null },
-    inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.antwoord?.analyse ?? null, prijs_past: !!prijs.passend, status: cijfers.status,
-      fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.antwoord?.fouten ?? {} } };
+    versie: { verdienkracht: cijfers.versie, prijs: prijs.passend?.versie ?? null },
+    inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.passend?.analyse ?? null, prijs_past: !!prijs.passend, status: cijfers.status,
+      fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.passend?.fouten ?? {} } };
 
   /** Het cijfer uit een antwoord dat hier tijdelijk wordt aangewezen, of de vermelding die AIMM niet bevestigt, en waar ik toen was. */
   const [getoond, zetGetoond] = useState<Controle | Afwijzing>();
@@ -100,7 +100,7 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   const paste = useRef(false);
   paste.current = !!controle?.vast.basis && !!kaart && (!scherm.klaar ? paste.current
     : !afwijking({ id: kaart, naam: "" }, controle.vast.basis, controle.periode, scherm)
-      && (kaart !== "koers" || koersperiodeVan(prijs.antwoord!.analyse!.verloop, controle.doel.cijfer.jaar) === koersperiode[0]));
+      && (kaart !== "koers" || koersperiodeVan(prijs.passend!.analyse!.verloop, controle.doel.cijfer.jaar) === koersperiode[0]));
   const huidig = paste.current, doeltab = kaart && KAARTEN[kaart][0];
   useEffect(() => {
     if (!huidig || !doeltab || doeltab === nu.current.tabblad) return;

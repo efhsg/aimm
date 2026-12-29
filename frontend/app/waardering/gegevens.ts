@@ -12,7 +12,7 @@ type Concept = {
 export type Waarderingsstand = ReturnType<typeof useWaardering>;
 
 /** De berekening van de belegger bij één notering. Hoort bij de pagina van het aandeel, zodat een ander tabblad haar niet wist.
-    `prijsversie`: de getoonde prijs; een nieuwe prijs geeft een nieuwe grondslag naast de berekening, niet erin. */
+    `prijsversie`: de prijs die bij de getoonde jaarcijfers past; een nieuwe prijs geeft een nieuwe grondslag naast de berekening, niet erin. */
 export function useWaardering({ id, code }: { id: number; code: string }, prijsversie: string | null | undefined, actief: boolean) {
   const [nu, zetNu] = useState<{ grondslag: Grondslag; basis: Basis }>();
   const [reden, zetReden] = useState<string>();
@@ -45,7 +45,13 @@ export function useWaardering({ id, code }: { id: number; code: string }, prijsv
   }
 
   useEffect(() => {
-    if (!actief || !prijsversie) return;
+    if (!actief) return;
+    if (!prijsversie) {
+      // Zonder prijs die bij de jaarcijfers past, vervalt ook haar grondslag. Wat ik invulde of bewaarde, blijft staan.
+      zetNu(undefined);
+      if (!heeft.current) zet(undefined);
+      return;
+    }
     let weg = false;
     vraag("").then(async data => {
       if (weg) return;

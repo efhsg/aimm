@@ -9,7 +9,7 @@ import { Historiegrafiek, berekend, historiebanden, historiezin, oud, splitsstap
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
 import { Jaarstaven, buitenGemiddelde, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, kwstatus, metStatus, staafnaam, verschilgetal, verschilzin, type Gemiddeldewinst, type Winstjaar } from "./gemiddeldewinst";
 import { Koppelbewijs, Tussenwinst, tussenregel, tussentijds, twaalfregels, twaalfTot, zoekdatum, type Twaalfmaanden } from "./twaalfmaanden";
-import { Aantalrij, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, aantalverschil, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit } from "./prijstabel";
+import { Aantalrij, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, aantalverschil, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit, type Koersdeel } from "./prijstabel";
 import { BEURSWAARDE, Rekendagrij, Uitkeringskaart, Uitkeringsrendement, Uitkeringsrijen, type Rekendag, type Uitkering } from "./uitkering";
 import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
@@ -60,6 +60,10 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
   // Verdienkracht werkt bij het openen de opgeslagen jaarcijfers bij; daarna volgt één berekening.
   const gereed = cijfers.status !== "controleren";
   const stand = cijfers.volledig?.opgehaald_op ?? null;
+  const passend: Antwoord | undefined = antwoord?.analyse && antwoord.past_bij === cijfers.kenmerk ? antwoord : undefined;
+
+  // Een net gelezen prijs die niet past, rust op nieuwere jaarcijfers dan het scherm toont, bijvoorbeeld na verversen in een ander venster.
+  useEffect(() => { if (antwoord?.analyse && !passend && !cijfers.bezig) cijfers.herlees(); }, [antwoord]);
 
   useEffect(() => {
     if (!gereed || !modus) return;
@@ -101,15 +105,17 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
     };
   }, [id, code, gereed, stand, poging, modus]);
 
-  return { antwoord, fout: fout?.tekst ?? "", werkt, opnieuw: () => opnieuw(n => n + 1),
+  return { fout: fout?.tekst ?? "", werkt, opnieuw: () => opnieuw(n => n + 1),
     /** Of de opgeslagen prijs bij deze jaarcijfers is opgevraagd. */
     gelezen: gereed && gelezen === stand,
-    /** De prijs als de server haar bij precies deze jaarcijfers laat horen. */
-    passend: antwoord?.analyse && antwoord.past_bij === cijfers.kenmerk ? antwoord as Antwoord : undefined };
+    /** De prijs die volgens de server bij precies deze jaarcijfers past. Alles wat op jaarcijfers rust, komt hieruit. */
+    passend,
+    /** De laatst gelezen koers. Die rust niet op jaarcijfers en blijft dus staan als er geen passende prijs is. */
+    koers: antwoord?.analyse as Koersdeel | undefined };
 }
 
 /** De prijs op de laatste slotkoers. */
-export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, werkt, gelezen }, waardering, werkBij, alleenLezen, koersperiode, verdienkracht }: {
+export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fout, werkt, gelezen }, waardering, werkBij, alleenLezen, koersperiode, verdienkracht }: {
   aandeel: { naam: string }; cijfers: Jaarcijfers; prijs: Prijsstand; waardering: Waarderingsstand; werkBij: () => void; koersperiode: Koerskeuze;
   /** Ik kwam hier vanuit een gesprek; dat vraagt niets op bij een bron. */
   alleenLezen: boolean;
@@ -117,15 +123,20 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, wer
   verdienkracht: string;
 }) {
   const { bezig } = cijfers;
-  const a = antwoord?.analyse;
+  const a = passend?.analyse;
   return <section className={styles.pagina}>
     {fout && <Melding soort="fout" kop={a ? "Prijs bijwerken mislukt." : "Prijs laden mislukt."}
       knop={<button onClick={werkBij}>Opnieuw proberen</button>}>{fout}</Melding>}
-    {alleenLezen && gelezen && !fout && <Melding soort="info" kop={a ? "Opgeslagen koers." : "Er is nog geen opgeslagen prijs."}
+    {alleenLezen && gelezen && !fout && <Melding soort="info" kop={koers ? "Opgeslagen koers." : "Er is nog geen opgeslagen prijs."}
       knop={<button onClick={werkBij}>Koers bijwerken</button>}>Een gesprek haalt geen nieuwe koers op.</Melding>}
-    {!fout && (alleenLezen ? !gelezen : !a || werkt) && <p role="status">{a ? "Koers bijwerken…" : "Koers laden…"}</p>}
+    {!fout && (alleenLezen ? !gelezen : !koers || werkt) && <p role="status">{koers ? "Koers bijwerken…" : "Koers laden…"}</p>}
+    {!a && koers && <div className="card"><div className="card-b">
+      <p>{koers.koers.waarde ? <>Slotkoers <strong>{perAandeel(koers.koers.waarde, koers.koers.valuta!)}</strong> van {dag(koers.koers.datum!)}</> : koers.koers.reden}</p>
+      <Slotkoersbron a={koers}/>
+      <p>De uitkomsten op de jaarcijfers, zoals koers / winst, ontbreken tot de prijs met de jaarcijfers van nu is berekend.</p>
+    </div></div>}
     {a && <>
-      <Mislukt fouten={antwoord!.fouten} a={a} knop={<button disabled={werkt} onClick={werkBij}>Opnieuw proberen</button>}/>
+      <Mislukt fouten={passend!.fouten} a={a} knop={<button disabled={werkt} onClick={werkBij}>Opnieuw proberen</button>}/>
       <Kaartvak kaart="koers"><Koersverloop a={a} periode={koersperiode}/></Kaartvak>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
       <Ophaalmelding cijfers={cijfers} getroffen={`${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
