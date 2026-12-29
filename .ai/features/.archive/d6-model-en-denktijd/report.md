@@ -21,11 +21,11 @@ en cijfers, in een nieuw bericht. **Opnieuw proberen** noemt vooraf waarmee het 
 
 | Beslissing | Plek |
 |---|---|
-| Aangeboden modellen, toegestane denktijden, omleiding en weigering | [codex.py](../../../backend/aimm/duiding/codex.py) |
-| Standaarddenktijd `high`, voor scherm en server | [denktijd.md](../../../duiding/denktijd.md) |
-| Wanneer de lijst opnieuw wordt gevraagd | [werkproces.py](../../../backend/aimm/werkproces.py): elk uur, na een fout elke minuut |
-| Wat is gevraagd en wat de dienst meldde | `gevraagd_model`, `gevraagde_denktijd` en `model` in [opslag.py](../../../backend/aimm/opslag.py) |
-| Laatste keuze, vervangende denktijd en de vermelding | [modelkeuze.tsx](../../../frontend/app/dialoog/modelkeuze.tsx) |
+| Aangeboden modellen, toegestane denktijden, omleiding en weigering | [codex.py](../../../../backend/aimm/duiding/codex.py) |
+| Standaarddenktijd `high`, voor scherm en server | [denktijd.md](../../../../duiding/denktijd.md) |
+| Wanneer de lijst opnieuw wordt gevraagd | [werkproces.py](../../../../backend/aimm/werkproces.py): elk uur, na een fout elke minuut |
+| Wat is gevraagd en wat de dienst meldde | `gevraagd_model`, `gevraagde_denktijd` en `model` in [opslag.py](../../../../backend/aimm/opslag.py) |
+| Laatste keuze, vervangende denktijd en de vermelding | [modelkeuze.tsx](../../../../frontend/app/dialoog/modelkeuze.tsx) |
 
 - Het werkproces haalt de lijst op, omdat alleen dat de aanmelding kent. Zonder aanmelding geeft Codex een ingebouwde lijst van twaalf modellen; AIMM toont
   dan de reden en niet die lijst.
@@ -46,7 +46,7 @@ en cijfers, in een nieuw bericht. **Opnieuw proberen** noemt vooraf waarmee het 
 
 De lijst gaf negen modellen, zonder `ultra` en `persistent`. Voor geen beurt bevestigde Codex model of denktijd.
 
-**Scherm.** Echte Codex-software met de nagebootste modeldienst van [proef_dialoog.py](../../../scripts/proef_dialoog.py), op Shell en Ahold Delhaize. De waarden komen uit het verzoek dat die dienst ontving.
+**Scherm.** Echte Codex-software met de nagebootste modeldienst van [proef_dialoog.py](../../../../scripts/proef_dialoog.py), op Shell en Ahold Delhaize. De waarden komen uit het verzoek dat die dienst ontving.
 
 | Handeling | Verstuurd | Vermelding |
 |---|---|---|
@@ -71,7 +71,7 @@ De oude beurten, de ontbrekende lijst en het verdwenen model zijn nagebootst in 
 | Aanname die niet klopte | Waar zij besliste | Herstel |
 |---|---|---|
 | Het verzoek naar de modellenlijst lukt altijd (R1-F1) | De foutmelding, de standaard bij versturen, bij **Opnieuw proberen** op een oude beurt en in **Wat stuur ik mee?** | De standaard staat in `duiding/denktijd.md`, dat scherm en server zonder verzoek lezen. Een mislukt verzoek geeft dezelfde melding als een ontbrekende lijst. |
-| Een antwoord met HTTP 200 is altijd leesbaar (R2-F1, zelfde aanname als R1-F1, een laag dieper) | `vraag()` in [gegevens.ts](../../../frontend/app/dialoog/gegevens.ts), en daardoor elke aanroeper: modellenlijst, verzending, actie op een beurt, gesprek, cijferpakket en vastgelegde cijfers | `vraag()` geeft bij een onleesbaar antwoord een fout in plaats van niets. Elke aanroeper gebruikt zijn bestaande foutmelding en terugval. |
+| Een antwoord met HTTP 200 is altijd leesbaar (R2-F1, zelfde aanname als R1-F1, een laag dieper) | `vraag()` in [gegevens.ts](../../../../frontend/app/dialoog/gegevens.ts), en daardoor elke aanroeper: modellenlijst, verzending, actie op een beurt, gesprek, cijferpakket en vastgelegde cijfers | `vraag()` geeft bij een onleesbaar antwoord een fout in plaats van niets. Elke aanroeper gebruikt zijn bestaande foutmelding en terugval. |
 | Wat niet in de lijst staat, kan niet worden verstuurd (R1-F2) | Alleen het filter op de lijst; een bewaarde voorkeur of een rechtstreeks verzoek kwam erlangs | `voer_uit` in Duiding weigert `ultra` en `persistent` vóór Codex start, met de reden en zonder vervanging. |
 
 Proef op dezelfde versie, met de echte Codex-software en de nagebootste modeldienst:
