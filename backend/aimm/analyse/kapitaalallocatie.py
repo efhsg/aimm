@@ -68,7 +68,7 @@ def _boekjaar(rij, winst, bron, uitkering):
     per_aandeel = _per_aandeel(winst.get("bedragen", {}))
     terugval = _terugval(rij, bron)
     marge = _marge(teller, terugval)
-    context = {"valuta": bron.get("valuta"), "start": bron.get("start"), "datum": bron.get("eind"), "status": "gerapporteerd"}
+    context = {"valuta": bron.get("valuta"), "start": bron.get("start"), "datum": bron.get("eind")}
     aandeel = voor_soort(winst.get("bedragen", {}), "gewoon") or {}
     return {"moeder": {**context, "bedrag": moeder["waarde"], "afronding": _marge(moeder, terugval), "opgegeven": _marge(moeder)} if "waarde" in moeder else {"reden": moeder["reden"]},
             "teller": {**context, "bedrag": teller["waarde"], "afronding": marge, "opgegeven": _marge(teller),

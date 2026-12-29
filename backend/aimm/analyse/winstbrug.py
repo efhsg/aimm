@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from .groei import gemiste_jaren, groepswinstpunt, open_bedrag, resultaatpunt
 from .herkomst import formule
+from .vaststelling import GERAPPORTEERD, OPGETELD, REST, rest as reststatus
 from .vergelijking import weken
 
 # Per uitsplitsing: de naam in de berekening en waar haar herkomst staat.
@@ -35,13 +36,15 @@ def _jaar(rij, gemist):
         open_ = {"reden": " ".join(redenen)}
         return {**punten, **{veld: open_ for veld in (*_UITSPLITSINGEN, "overig", "per_100")},
                 "herkomst": {"overig": {**open_, "feiten": []}}}
+    if opbouw := rij.get("onderbouwing", {}).get("resultaat", {}).get("opbouw"):
+        punten["resultaat"]["opbouw"] = opbouw
     for veld in _UITSPLITSINGEN:
         punten[veld] = _uitsplitsing(posten[veld], posten["valuta"])
     resultaat, belasting, winst = (Decimal(punten[veld]["bedrag"]) for veld in _HOOFD)
     apart = [veld for veld in _UITSPLITSINGEN if "bedrag" in punten[veld]]
     rest = winst - resultaat - belasting - sum(Decimal(punten[veld]["bedrag"]) for veld in apart)
-    afgeleid = {"afgeleid": True} if "afgeleid" in (punten["resultaat"]["status"], punten["groepswinst"]["status"]) else {}
-    punten["overig"] = {"bedrag": str(rest), "valuta": posten["valuta"], "status": "berekend", **afgeleid}
+    punten["overig"] = {"bedrag": str(rest), "valuta": posten["valuta"], "opbouw": REST,
+                        "status": reststatus(punten["resultaat"]["status"], punten["groepswinst"]["status"])}
     per_100 = {"verlies": True} if min(resultaat, winst) <= 0 else {
         "waarde": str(100 * winst / resultaat), "status": punten["resultaat"]["status"]}
     namen = {veld: _UITSPLITSINGEN[veld] for veld in apart}
@@ -58,14 +61,14 @@ def _belasting(rij, gemist):
     if "bedrag" not in belasting:
         return open_bedrag(rij, gemist, belasting.get("reden"))
     return {"bedrag": str(0 - Decimal(belasting["bedrag"])), **{k: belasting[k] for k in ("valuta", "start", "datum")},
-            "status": "gerapporteerd"}
+            "status": GERAPPORTEERD}
 
 
 def _uitsplitsing(post, valuta):
     """Een apart bewezen post. `minstens`: ernaast staat een last die ook rente kan zijn."""
     if "reden" in post:
         return {"reden": post["reden"]}
-    return {"bedrag": post["bedrag"], "valuta": valuta, "status": "opgeteld" if len(post["posten"]) > 1 else "gerapporteerd",
+    return {"bedrag": post["bedrag"], "valuta": valuta, **({"status": OPGETELD, "opbouw": OPGETELD} if len(post["posten"]) > 1 else {"status": GERAPPORTEERD}),
             **{k: post[k] for k in ("soort", "uitleg") if k in post}, **({"minstens": True} if "onbewezen" in post else {})}
 
 

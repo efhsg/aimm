@@ -25,7 +25,7 @@ type Bij = string | false | null | undefined;
 const met = (tekst: string | undefined, ...bij: Bij[]) => tekst && [tekst, ...bij.filter(Boolean)].join(", ");
 const begrensd = (v: { grens?: string }, tekst: string) => v.grens ? `${v.grens} ${tekst}` : tekst;
 const resultaatstatus = (analyse: Bron["analyse"], jaar?: number) =>
-  analyse?.jaren.find(r => r.jaar === jaar)?.onderbouwing?.resultaat?.status === "afgeleid" && "afgeleid volgens AIMM";
+  analyse?.jaren.find(r => r.jaar === jaar)?.onderbouwing?.resultaat?.opbouw;
 /** Het voorbehoud van de kaart gaat alleen over het rendement, niet over marge of omloop. */
 function rendementstatus({ analyse, periode }: Bron, jaar?: number) {
   const v = analyse && rendementsvoorbehoud(analyse, periode);

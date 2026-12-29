@@ -68,11 +68,9 @@ function bedragen(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
 
 /** Hoe beide bedragen zijn vastgesteld en waarover zij gaan. */
 function status(veld: Groeireeks, begin: Groeipunt, eind: Groeipunt) {
-  const naam: Record<string, string> = { gerapporteerd: "gerapporteerd", afgeleid: veld === "resultaat" ? "afgeleid volgens AIMM" : "afgeleid uit meerdere posten",
-    omgerekend: "omgerekend voor een splitsing" };
   const per = (tekst: (p: Groeipunt) => string | undefined) =>
     samenOfPerJaar([begin, eind].filter(p => p.bedrag != null).map(p => [p.jaar, tekst(p)]));
-  return [veld === "per_aandeel" && `verwaterd${begin.soort || eind.soort ? ", gewoon aandeel" : ""}`, per(p => naam[p.status ?? ""]), per(p => p.basis?.toLowerCase()),
+  return [veld === "per_aandeel" && `verwaterd${begin.soort || eind.soort ? ", gewoon aandeel" : ""}`, per(p => p.status), per(p => p.basis?.toLowerCase()),
     per(p => p.basis_onzeker && ONZEKER)]
     .filter(Boolean).join(" · ");
 }

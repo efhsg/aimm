@@ -9,7 +9,7 @@ import { Historiegrafiek, berekend, historiebanden, historiezin, oud, splitsstap
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
 import { Jaarstaven, buitenGemiddelde, gemiddeldgetal, gemiddeldpunt, gemiddeldregel, jaarregels, kwstatus, metStatus, staafnaam, verschilgetal, verschilzin, type Gemiddeldewinst, type Winstjaar } from "./gemiddeldewinst";
 import { Koppelbewijs, Tussenwinst, tussenregel, tussentijds, twaalfregels, twaalfTot, zoekdatum, type Twaalfmaanden } from "./twaalfmaanden";
-import { Aantalrij, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, aantalverschil, miljoenbedrag, uitPosten, type Aandeeldeel, type Feit, type Koersdeel } from "./prijstabel";
+import { Aantalrij, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbron, aandelen, aantalverschil, miljoenbedrag, type Aandeeldeel, type Feit, type Koersdeel } from "./prijstabel";
 import { BEURSWAARDE, Rekendagrij, Uitkeringskaart, Uitkeringsrendement, Uitkeringsrijen, type Rekendag, type Uitkering } from "./uitkering";
 import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
@@ -34,8 +34,9 @@ export type Prijsanalyse = Aandeeldeel & {
   vereiste_groei?: VereisteGroei;
   kasrendement: Rekendag & {
     waarde?: string; reden?: string;
+    /** Geldt voor de kas, de beurswaarde en het rendement. */ status?: string;
     jaar?: number; bedrag?: string; valuta?: string; grens?: string; grens_reden?: string; kasmaat?: Kasmaat;
-    gemiddeld?: { waarde?: string; jaren?: number[]; bedrag?: string; kasmaat?: Kasmaat; reden?: string; uitgesloten: Record<string, string> };
+    gemiddeld?: { waarde?: string; status?: string; jaren?: number[]; bedrag?: string; kasmaat?: Kasmaat; reden?: string; uitgesloten: Record<string, string> };
   };
 };
 export type Prijsuitkomst = Prijsanalyse | Boekanalyse;
@@ -246,7 +247,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     ...kw.waarde ? [{ waarde: kw.waarde, naam: `jaarwinst ${winst.boekjaar}`, leeftijd: oud(kw.leeftijd!), soort: "jaar" as const }] : [],
     ...gemiddeldpunt(gem),
     ...twaalf?.koers_winst?.waarde ? [{ waarde: twaalf.koers_winst.waarde, naam: twaalfTot(twaalf.eind!), leeftijd: oud(twaalf.leeftijd!),
-      soort: "twaalf" as const, geschat: true }] : []];
+      soort: "twaalf" as const, geschat: twaalf.koers_winst.geschat }] : []];
   const deel = tussentijds(twaalf);
   return <ul className={`${styles.kerncijfers} ${styles.prijstegels}`} id="prijsmaatstaven" aria-label="Prijsmaatstaven">
     <Tegel naam={punten.length > 1 ? `Koers / winst, op ${punten.length > 2 ? "drie" : "twee"} winsten` : "Koers / winst"}
@@ -392,7 +393,7 @@ function Teken({ soort }: { soort: "open" | "dicht" | "geschat" | "pijl" }) {
 function Jaarrij({ j, v, winstjaar }: { j: Boekjaar<Feit>; v: Verhouding<Feit>; winstjaar: number }) {
   const { koers } = j;
   const { winst, wisselkoers: wissel } = v;
-  return <Rij status="berekend" naam={`Koers / winst ${j.jaar}, op de winst over ${winstjaar}`} bij={j.eind && `boekjaar tot en met ${dag(j.eind)}`} reden={v.reden}
+  return <Rij status={v.status} naam={`Koers / winst ${j.jaar}, op de winst over ${winstjaar}`} bij={j.eind && `boekjaar tot en met ${dag(j.eind)}`} reden={v.reden}
     bedrag={v.waarde && percentage(Number(v.waarde))} stappen={[
       koers && `slotkoers ${dag(koers.datum)}: ${perAandeel(koers.waarde, koers.valuta, 8)}`,
       ...splitsstappen(v.splitsingen),
@@ -419,10 +420,10 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
       <Koersbron a={a}/>
     </Rij>
     {gem.jaren.length === 0 && <Rij naam={WINST} reden={gem.reden}/>}
-    {apart && <Rij status="gerapporteerd" naam={`${WINST} ${apart.jaar}`} bij={`${winst.voortgezet ? "voortgezette activiteiten, " : ""}gebruikt voor koers / winst`}
+    {apart && <Rij status={apart.status} naam={`${WINST} ${apart.jaar}`} bij={`${winst.voortgezet ? "voortgezette activiteiten, " : ""}gebruikt voor koers / winst`}
       bedrag={perAandeel(apart.waarde!, winst.valuta!, 8)} reden={laatste?.gemeld == null ? laatste && aandeelreden(gem, laatste) : undefined}>
       {apart.feit && <Winstbron feit={apart.feit}/>}</Rij>}
-    {gem.jaren.toReversed().filter(j => !apart || j !== laatste || j.gemeld != null).map(j => <Rij key={j.jaar} status="gerapporteerd" naam={`${WINST} ${j.jaar}`}
+    {gem.jaren.toReversed().filter(j => !apart || j !== laatste || j.gemeld != null).map(j => <Rij key={j.jaar} status={j.status?.gemeld} naam={`${WINST} ${j.jaar}`}
       bij={[j.voortgezet && "voortgezette activiteiten", apart && j === laatste && "volgens de historie"].filter(Boolean).join(", ")}
       bedrag={j.gemeld != null && perAandeel(j.gemeld, j.valuta!, 8)} reden={aandeelreden(gem, j)}
       stappen={!gem.basisjaar && j.waarde != null && j.splitsingen?.length ? [...splitsstappen(j.splitsingen), `= ${perAandeel(j.waarde, gem.valuta!, 8)} op de aandelenbasis van de koers`] : []}>
@@ -436,9 +437,9 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
       bedrag={kw.wisselkoers && `${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`}>
       {wissel.opgehaald_op && <p>Slotkoers van {wissel.van}{wissel.naar} bij EODHD, opgehaald op {ophaaldatum(wissel.opgehaald_op, "short")}.</p>}
     </Rij>}
-    {wissel && kw.winst && <Rij status="berekend" naam={`${WINST} in ${kw.valuta}`} bedrag={perAandeel(kw.winst, kw.valuta!, 4)}>
+    {wissel && kw.winst && <Rij status={kw.status} naam={`${WINST} in ${kw.valuta}`} bedrag={perAandeel(kw.winst, kw.valuta!, 4)}>
       <p>{WINST} ÷ wisselkoers.</p></Rij>}
-    <Rij status="berekend" naam="Koers / winst" reden={kw.reden} bij={kw.terugval && `laatst berekenbaar op ${dag(kw.datum!)}`}
+    <Rij status={kw.status} naam="Koers / winst" reden={kw.reden} bij={kw.terugval && `laatst berekenbaar op ${dag(kw.datum!)}`}
       bedrag={kw.waarde && percentage(Number(kw.waarde))}>
       {kw.waarde && <p>Koers{wissel && " × wisselkoers"} ÷ verwaterde winst per aandeel, met onafgeronde bedragen.</p>}
       {kw.controle && <p>Geen splitsing bij EODHD van{" "}
@@ -448,23 +449,23 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
     <Twaalfrijen a={a}/>
     <Gemiddelderijen a={a}/>
     <Aantalrij a={a}/>
-    <Rij status="berekend" naam="Beurswaarde van de gewone aandelen" reden={bw.reden}
+    <Rij status={bw.status} naam="Beurswaarde van de gewone aandelen" reden={bw.reden}
       bedrag={bw.waarde && `${miljoenbedrag(bw.waarde)} ${bw.valuta}`}>
       {bw.controle && <p>Koers × aantal gewone aandelen, met onafgeronde bedragen.
         <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
     </Rij>
-    {kas.bedrag && <Rij grondslag status="berekend" naam={`Kas na leases en rente ${kas.jaar}`} uit={[["kas", "Kas na leases en rente", kas.jaar!]]} bij={markering(kas.kasmaat?.markeringen)} geschat={geschat(kas.kasmaat?.markeringen)}
+    {kas.bedrag && <Rij grondslag status={kas.status} naam={`Kas na leases en rente ${kas.jaar}`} uit={[["kas", "Kas na leases en rente", kas.jaar!]]} bij={markering(kas.kasmaat?.markeringen)} geschat={geschat(kas.kasmaat?.markeringen)}
       bedrag={`${kas.grens ? `${kas.grens} ` : ""}${miljoenbedrag(kas.bedrag)} ${kas.valuta}`}
       stappen={[...voorbehoud(kas.kasmaat, kas.valuta), kas.grens_reden]}>
       <p>Hetzelfde bedrag als op Verdienkracht. <a href={`${verdienkracht}#kasjaren`}>Bekijk de kas per jaar</a></p>
     </Rij>}
-    {kas.gemiddeld?.bedrag && <Rij grondslag status="berekend" naam={`Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`} uit={kas.gemiddeld.jaren!.map(j => ["kas", "Kas na leases en rente", j])} bij={markering(kas.gemiddeld.kasmaat?.markeringen)} geschat={geschat(kas.gemiddeld.kasmaat?.markeringen)}
+    {kas.gemiddeld?.bedrag && <Rij grondslag status={kas.gemiddeld.status} naam={`Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`} uit={kas.gemiddeld.jaren!.map(j => ["kas", "Kas na leases en rente", j])} bij={markering(kas.gemiddeld.kasmaat?.markeringen)} geschat={geschat(kas.gemiddeld.kasmaat?.markeringen)}
       bedrag={`${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${miljoenbedrag(kas.gemiddeld.bedrag)} ${kas.valuta}`}
       stappen={[ontbrekendeBetalingen(kas.gemiddeld.kasmaat, kas.gemiddeld.jaren!.length),
         ...buitenKas(kas)]}/>}
     <Rekendagrij r={kas.beurswaarde || uitkering.reden !== undefined ? kas : uitkering.rendement}
       valuta={kas.valuta ?? (uitkering.reden === undefined ? uitkering.jaren.at(-1)!.valuta : undefined)}/>
-    <Rij status="berekend" naam="Kasrendement" geschat={!!kas.geschat || [kas, kas.gemiddeld].some(k => geschat(k?.kasmaat?.markeringen))} uit={[["prijsmaatstaven", `Kas na leases en rente ${kas.jaar}`],
+    <Rij status={kas.status} naam="Kasrendement" geschat={!!kas.geschat || [kas, kas.gemiddeld].some(k => geschat(k?.kasmaat?.markeringen))} uit={[["prijsmaatstaven", `Kas na leases en rente ${kas.jaar}`],
       ...kas.gemiddeld?.waarde ? [["prijsmaatstaven", `Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`] as const] : [], BEURSWAARDE]} reden={kas.reden ?? kas.gemiddeld?.reden} bij={kas.terugval && `berekend op ${dag(kas.datum!)}`}
       bedrag={kas.waarde && `${kas.grens ? `${kas.grens} ` : ""}${rendementteken(kas.geschat, kas.kasmaat)}${punt(kas.waarde, 2)}%`}
       stappen={[kas.gemiddeld?.waarde && `${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${
@@ -485,7 +486,7 @@ function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel
     {(["lopend", "vorig"] as const).map(welk => {
       const term = t.termen?.[welk];
       const naam = deel ? `${deel.naam} ${deel[welk].jaar}` : welk === "lopend" ? "lopend boekjaar" : "zelfde periode een jaar eerder";
-      return term && <Rij key={welk} status="gerapporteerd" naam={`${WINST}, ${naam}`} bij={dagen(term.start, term.eind)}
+      return term && <Rij key={welk} status={term.status} naam={`${WINST}, ${naam}`} bij={dagen(term.start, term.eind)}
         bedrag={term.waarde != null && perAandeel(term.waarde, t.valuta!, 8)}
         stappen={[term.waarde != null && t.bericht && `${t.bericht.soort} van ${dag(t.bericht.bekend_op)}${welk === "vorig" ? ", vergelijkend cijfer" : ""}`]}>
         {term.feit && <Winstbron feit={term.feit}/>}</Rij>;
@@ -493,7 +494,7 @@ function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel
     {koppeling && <Rij naam="Koppeling aan de SEC" bij={koppeling.referentie && `${koppeling.soort} over ${koppeling.jaar}`}
       bedrag={koppeling.bedragen && "Bevestigd"} reden={koppeling.bedragen ? undefined : t.reden}>
       {(koppeling.bedragen || koppeling.referentie) && <Koppelbewijs koppeling={koppeling}/>}</Rij>}
-    <Rij naam="Winst per aandeel over twaalf maanden" geschat bij={t.eind && `tot en met ${dag(t.eind)}`} reden={t.reden}
+    <Rij naam="Winst per aandeel over twaalf maanden" geschat={t.geschat} bij={t.eind && `tot en met ${dag(t.eind)}`} reden={t.reden}
       bedrag={t.waarde != null && `≈ ${perAandeel(t.waarde, t.valuta!, 8)}`}
       stappen={t.waarde == null ? [] : [
         `jaarwinst ${winst.boekjaar}: ${perAandeel(winst.jaar!.waarde!, winst.valuta!, 8)}`,
@@ -501,7 +502,7 @@ function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel
         `+ ${perAandeel(t.termen!.lopend!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.lopend.jaar}`,
         `${MIN} ${perAandeel(t.termen!.vorig!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.vorig.jaar}`]}>
       {t.waarde != null ? <><p>Geschat: elke periode heeft een eigen gemiddeld aantal aandelen.</p>{gezocht}</> : gezocht}</Rij>
-    {kw && <Rij naam="Koers / winst op twaalf maanden" geschat reden={kw.reden} bedrag={kw.waarde && `≈ ${percentage(Number(kw.waarde))}`}
+    {kw && <Rij naam="Koers / winst op twaalf maanden" geschat={kw.geschat} reden={kw.reden} bedrag={kw.waarde && `≈ ${percentage(Number(kw.waarde))}`}
       stappen={kw.waarde ? [
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`, ...splitsstappen(kw.splitsingen),
         wissel && kw.wisselkoers && `× wisselkoers ${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`,
@@ -515,7 +516,7 @@ const aandeelreden = (g: Gemiddeldewinst, j: Winstjaar) => j.aandeelreden
 
 const winstrij = (jaar: number) => `Winst voor gewone aandeelhouders ${jaar}`;
 const deelrij = (jaar: number, basisjaar: number) => `Winst ${jaar} per aandeel van ${basisjaar}`;
-const WINSTSTATUS = { bewezen: undefined, onzeker: "Een vergoeding op andere instrumenten is niet uitgesloten.", hoogstens: "Bovengrens: het verslag wijst op andere eigenvermogensinstrumenten." };
+const ZEKERHEID = { bewezen: undefined, onzeker: "Een vergoeding op andere instrumenten is niet uitgesloten.", hoogstens: "Bovengrens: het verslag wijst op andere eigenvermogensinstrumenten." };
 
 /** Per boekjaar de winst voor gewone aandeelhouders, het ene aantal aandelen en hun deling, dan het gemiddelde, het verschil en koers / winst. */
 function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wissel } }: { a: Prijsanalyse }) {
@@ -525,14 +526,14 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
   const waarden = gem.jaren.flatMap(j => j.waarde == null ? [] : [j.waarde]).toSorted((x, y) => Number(x) - Number(y));
   const gemiddeld = `Gemiddelde winst per aandeel${basisjaar ? ` van ${basisjaar}` : ""}`;
   const aantalrij = `Gemiddeld aantal aandelen ${basisjaar}`;
-  const aantalstatus = { grens: aantal?.grens, geschat: aantal?.onzeker || aantal?.ruim };
+  const aantalstatus = { grens: aantal?.grens, geschat: aantal?.geschat };
   const aantaltekst = aantal?.waarde && metStatus(aantalstatus, aandelen(String(Math.round(Number(aantal.waarde)))));
   const laatste = gem.jaren.at(-1);
   return <>
-    {jaren.map(({ jaar, winst }) => winst && <Rij key={jaar} naam={winstrij(jaar)} reden={winst.reden} geschat={winst.status === "onzeker"}
-      status={uitPosten(winst.feiten) ? "afgeleid uit meerdere posten" : "gerapporteerd"}
-      bedrag={winst.waarde != null && `${winst.status === "hoogstens" ? "hoogstens " : winst.status === "onzeker" ? "≈ " : ""}${miljoenbedrag(winst.waarde)} ${winst.valuta}`}
-      stappen={[winst.waarde != null && WINSTSTATUS[winst.status!]]}>
+    {jaren.map(({ jaar, winst }) => winst && <Rij key={jaar} naam={winstrij(jaar)} reden={winst.reden} geschat={winst.geschat}
+      status={winst.status}
+      bedrag={winst.waarde != null && `${winst.zekerheid === "hoogstens" ? "hoogstens " : winst.geschat ? "≈ " : ""}${miljoenbedrag(winst.waarde)} ${winst.valuta}`}
+      stappen={[winst.waarde != null && ZEKERHEID[winst.zekerheid!]]}>
       {!!winst.feiten?.length && <>
         {winst.verslag != null && winst.verslag !== jaar && <p>Vergelijkend cijfer uit het jaarverslag over {winst.verslag}.</p>}
         {winst.feiten.map((f, i) => <Fragment key={i}>{f.teken === -1 && <p>Daarvan afgetrokken:</p>}<Winstbron feit={f}/></Fragment>)}
@@ -540,29 +541,29 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
         {winst.voortgezet && <><p>Alleen voortgezette activiteiten, zoals de winst per aandeel. Dat volgt uit:</p>
           {winst.voortgezet.feiten.map((f, i) => <Fragment key={i}>{f.teken === -1 && <p>Daarvan afgetrokken:</p>}<Winstbron feit={f}/></Fragment>)}</>}</>}
     </Rij>)}
-    {basisjaar && laatste && aantal && <Rij naam={aantalrij} bij="gewogen gemiddelde, verwaterd" status={aantal.methode === "gemeld" ? "gerapporteerd" : "berekend"}
+    {basisjaar && laatste && aantal && <Rij naam={aantalrij} bij="gewogen gemiddelde, verwaterd" status={aantal.status}
       geschat={aantalstatus.geschat} bedrag={aantaltekst} uit={aantal.methode === "afgeleid" ? [["prijsmaatstaven", winstrij(basisjaar)], ["prijsmaatstaven", `${WINST} ${basisjaar}`]] : undefined}
       stappen={[aantal.methode === "afgeleid" && `${miljoenbedrag(laatste.winst!.waarde!)} ${valuta} ÷ ${perAandeel(laatste.gemeld!, valuta, 8)}`,
         ...splitsstappen(aantal.splitsingen?.map(s => ({ ...s, terug: !s.terug }))),
         aantal.verlies && "Bij verlies tellen mogelijke aandelen niet mee."]}>
       {aantal.feit ? <Winstbron feit={aantal.feit}/> : <p>Het verslag meldt geen totaal. Afgeleid: winst voor gewone aandeelhouders ÷ verwaterde winst per aandeel over {basisjaar},
         met onafgeronde bedragen.</p>}</Rij>}
-    {basisjaar && jaren.map(j => <Rij key={j.jaar} status="berekend" naam={deelrij(j.jaar, basisjaar)} geschat={j.waarde != null && !!(j.geschat || aantalstatus.geschat)}
+    {basisjaar && jaren.map(j => <Rij key={j.jaar} status={j.status?.waarde} naam={deelrij(j.jaar, basisjaar)} geschat={j.waarde != null && !!(j.geschat || aantalstatus.geschat)}
       reden={j.waarde == null ? "Telt niet mee in het gemiddelde." : undefined} bedrag={j.waarde != null && metStatus(j, perAandeel(j.waarde, valuta, 4))}
       uit={j.waarde == null ? undefined : [["prijsmaatstaven", winstrij(j.jaar)], ["prijsmaatstaven", aantalrij]]}
       stappen={[j.waarde != null && `${miljoenbedrag(j.winst!.waarde!)} ${valuta} ÷ ${aantaltekst} aandelen`]}>
       {j.waarde != null && <p>Winst voor gewone aandeelhouders over {j.jaar} ÷ gemiddeld aantal aandelen over {basisjaar}, met onafgeronde bedragen.</p>}</Rij>)}
-    <Rij status="berekend" naam={gemiddeld} geschat={gem.geschat} bij={mee.length > 0 && jarenreeks(mee)} reden={gem.reden}
+    <Rij status={gem.status} naam={gemiddeld} geschat={gem.geschat} bij={mee.length > 0 && jarenreeks(mee)} reden={gem.reden}
       uit={waarde != null && basisjaar ? mee.map(j => ["prijsmaatstaven", deelrij(j, basisjaar)]) : undefined}
       bedrag={waarde != null && metStatus(gem, perAandeel(waarde, valuta, 4))} stappen={waarde == null ? [] : [
         `(${gem.jaren.flatMap(({ waarde: w }) => w == null ? [] : [perAandeel(w, "", 4).trim()]).map(w => w.startsWith(MIN) ? `(${w})` : w).join(" + ")}) ÷ ${waarden.length}`,
         `laagste ${perAandeel(waarden[0]!, valuta, 4)}, hoogste ${perAandeel(waarden.at(-1)!, valuta, 4)}`]}/>
-    {verschil?.waarde != null && <Rij status="berekend" naam={`Winst ${verschil.jaar} tegenover het gemiddelde`} geschat={verschil.geschat} bij={jarenreeks(mee)}
+    {verschil?.waarde != null && <Rij status={verschil.status} naam={`Winst ${verschil.jaar} tegenover het gemiddelde`} geschat={verschil.geschat} bij={jarenreeks(mee)}
       uit={mee.map(j => ["prijsmaatstaven", winstrij(j)])}
       reden={verschil.onbeslist ? verschilzin(gem) : undefined}
       bedrag={!verschil.onbeslist && metStatus(verschil, `${metTeken(/[1-9]/.test(verschilgetal(verschil.waarde)) ? Number(verschil.waarde) : 0, verschilgetal(verschil.waarde))}%`)}>
       <p>Winst voor gewone aandeelhouders over {verschil.jaar} ÷ gemiddelde winst over {jarenreeks(mee)} − 1. Het aantal aandelen valt weg.</p></Rij>}
-    {kw && <Rij status="berekend" naam="Koers / gemiddelde winst" geschat={kwstatus(gem).geschat} bij={kw.niet_zinvol && "Niet zinvol"} reden={kw.reden}
+    {kw && <Rij status={kw.status} naam="Koers / gemiddelde winst" geschat={kwstatus(gem).geschat} bij={kw.niet_zinvol && "Niet zinvol"} reden={kw.reden}
       uit={kw.waarde ? [["prijsmaatstaven", gemiddeld]] : undefined}
       bedrag={kw.waarde && metStatus(kwstatus(gem), gemiddeldgetal(gem))} stappen={kw.waarde ? [
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`,

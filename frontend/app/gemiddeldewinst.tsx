@@ -8,13 +8,16 @@ import styles from "./verdienkracht.module.css";
 
 /** Hoe zeker een berekend bedrag is: `ruim` als afronding het met meer dan 1% kan veranderen. */
 type Status = { geschat?: boolean; ruim?: boolean; grens?: "minstens" | "hoogstens" };
-export type Jaarwinst<Feit = unknown> = { waarde?: string; valuta?: string; status?: "bewezen" | "onzeker" | "hoogstens"; reden?: string;
+export type Jaarwinst<Feit = unknown> = { waarde?: string; valuta?: string; reden?: string;
+  /** Hoe het bedrag is vastgesteld, en of vaststaat dat het de hele winst voor gewone aandeelhouders is. */
+  status?: string; zekerheid?: "bewezen" | "onzeker" | "hoogstens"; geschat?: true;
   feiten?: (Feit & { teken?: number })[]; aanwijzing?: Feit;
   /** Wat bewijst dat de winst alleen voortgezette activiteiten omvat, zoals de winst per aandeel. */
   voortgezet?: { feiten: (Feit & { teken?: number })[] };
   /** Het verslag dat de winst als vergelijkend cijfer meldt. */
   verslag?: number };
 export type Winstjaar<Feit = unknown> = Status & { jaar: number;
+  /** Per bedrag hoe het is vastgesteld. */ status?: { gemeld?: string; waarde?: string };
   /** De winst per aandeel zoals gemeld, ook als het jaar niet meetelt, en op de aandelenbasis van de koers. */
   gemeld?: string; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit; omgerekend?: string; splitsingen?: Splitsing[];
   /** Waarom de gemelde winst per aandeel ontbreekt of haar aandelenbasis onzeker is. */
@@ -24,17 +27,17 @@ export type Winstjaar<Feit = unknown> = Status & { jaar: number;
   waarde?: string; reden?: string };
 /** De winst van de laatste boekjaren, hun gemiddelde per aandeel van het laatste boekjaar en koers / winst daarop. */
 export type Gemiddeldewinst<Feit = unknown> = Status & {
-  valuta?: string; jaren: Winstjaar<Feit>[]; mee?: number[]; waarde?: string; reden?: string;
+  status?: string; valuta?: string; jaren: Winstjaar<Feit>[]; mee?: number[]; waarde?: string; reden?: string;
   /** Het boekjaar waarvan het aantal aandelen voor elk jaar geldt. Ontbreekt bij een open aantal en in een gesprek van vóór deze maat. */
   basisjaar?: number;
   /** Het gewogen gemiddelde aantal verwaterde aandelen van dat boekjaar. */
-  aantal?: Status & { waarde?: string; methode?: "gemeld" | "afgeleid"; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
+  aantal?: Status & { waarde?: string; status?: string; methode?: "gemeld" | "afgeleid"; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
   /** De laatste winst tegenover het gemiddelde, in procenten. */
-  verschil?: (Status & { jaar: number; waarde?: string; onbeslist?: boolean; zonder_winst?: string;
+  verschil?: (Status & { jaar: number; status?: string; waarde?: string; onbeslist?: boolean; zonder_winst?: string;
     /** Wat het verschil bewijst; `grens` geldt voor de afstand en `ook` is de kant die zij openlaat. Ontbreekt in een ouder gesprek. */
     conclusie?: { plaats: "boven" | "onder" | "gelijk"; grens?: Status["grens"]; ook?: "erboven" | "eronder" } }) | null;
   voorbehoud?: string[];
-  koers_winst?: Status & { waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null };
+  koers_winst?: Status & { waarde?: string; status?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null };
 };
 
 const zin = (tekst: string) => klein(tekst).replace(/\.$/, "");

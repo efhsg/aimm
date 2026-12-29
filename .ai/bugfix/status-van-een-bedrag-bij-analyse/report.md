@@ -108,3 +108,75 @@ dat de belegger hetzelfde ziet als op de startversie.
 8. Open een gesprek van vóór deze wijziging, bijvoorbeeld bij Ahold Delhaize. Het toont de vastgelegde
    cijfers met dezelfde status, of de bestaande melding dat deze versie ze niet meer leest. Het crasht
    niet.
+
+## Reparatie
+
+**Oorzaak.** Analyse gaf bij een deel van de bedragen een code of alleen de bronposten door. Elk scherm
+maakte daar zelf woorden van. Daardoor stond dezelfde regel op 21 plaatsen en betekende "afgeleid" per
+veld iets anders.
+
+**Herstel.** `backend/aimm/analyse/vaststelling.py` is de enige plek die de status kiest, in de woorden
+die het scherm afdrukt. Elke uitkomst van Verdienkracht en Prijs draagt nu:
+
+- `status` bij het bedrag, met overal dezelfde betekenis;
+- `opbouw` als AIMM het bedrag zelf uit posten samenstelde, `merk` als kort woord daarvoor en
+  `rechtstreeks` als het bedrag zo in het verslag staat;
+- `geschat` alleen waar de uitkomst zegt dat het bedrag een schatting is;
+- `zekerheid` bij de winst voor gewone aandeelhouders. Die heette ook `status`, maar betekende iets anders.
+
+De schermen drukken deze velden af. De analyseversie ging van 43 naar 44 en de prijsversie van 38 naar 39,
+zodat de app opgeslagen uitkomsten bij openen opnieuw berekent.
+
+**Eerdere gesprekken.** Een basis van vóór versie 44 mist deze velden. `dialoog.py` geeft daarvoor de
+bestaande melding "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers
+van nu of begin een nieuw gesprek." Dat geldt voor het bekijken van een beurt, de vastgelegde basis en het
+cijferpakket. Vraag, antwoord en verstuurde modelinvoer blijven leesbaar.
+
+**Fout tijdens de bouw.** De geschatte vervangingsbehoefte verloor eerst haar merk "geschat". Bij Disney en
+Nike stond er toen "gerapporteerd". Dat bedrag staat bij de kas en niet bij het verschil, en de regel zocht
+alleen bij het verschil. Dezelfde vergelijking vond de fout en is na het herstel gelijk. Omdat zo'n fout
+onterechte zekerheid geeft en stil is, bewaakt één kleine test haar (`test_verdienkracht.py`).
+
+### Nagelopen routes
+
+De startversie `9c15140` en de werkmap zijn elk doorgerekend en gerenderd met dezelfde invoer.
+
+| Route | Uitkomst |
+|---|---|
+| Cijferpakket, kaarten, openingsvragen en vergelijking van de 12 aandelen in de app, 5 en 10 jaar | 7.455 en 9.716 cijfers, geen verschil in tekst, merk, toelichting of kaart |
+| Verdienkracht van de leveringen in de gedeelde broncache, 5 en 10 jaar | 4.157 en 6.160 cijfers, geen verschil |
+| Opgeslagen uitkomst zelf | alleen de velden voor status en versie verschillen, geen bedrag |
+| 15 vastgelegde gespreksbases uit de app, versies 30 tot en met 42 | alle 15 geven de bestaande melding (422) |
+| De drie leesroutes van een gesprek, met een oude basis | beurt: melding in `fout`; basis en pakket: 422 met dezelfde melding |
+
+De kaarten verschillen in de HTML alleen door het nieuwe kenmerk `data-rechtstreeks`, dat niet zichtbaar is.
+
+### Acceptatie
+
+1. `AD.AS`: "2.186 miljoen EUR · afgeleid uit tabel · geschat" en "−518 miljoen EUR · opgeteld uit
+   gerapporteerde posten". Het pakket is woord voor woord gelijk.
+2. `SHELL.AS`: "+7.056 miljoen USD · berekende rest, rust op een afgeleid bedrag" en "4.790 miljoen USD ·
+   afgeleid uit toelichting · geschat".
+3. Aantal aandelen: `TTE.PA` "afgeleid uit meerdere posten", `ASML.AS` "gerapporteerd".
+4. `BAC.US`: "113.097 miljoen USD · afgeleid uit meerdere posten".
+5. `SLIGR.AS`: "Kas na leases en rente / groepswinst" blijft open, met "Geen vergelijkbare jaren."
+6. Alle twaalf aandelen: elke tekst gelijk. Eigen telling over 5 jaar, in beide versies: 2.632
+   "gerapporteerd", 264 "geschat", 167 "afgeleid volgens AIMM", 65 "afgeleid uit meerdere posten",
+   50 "berekende rest", 35 "afgeleid uit toelichting", 18 "afgeleid uit tabel" en 5 "opgeteld uit
+   gerapporteerde posten". "Berekend" en "open" telt deze telling anders dan het houvast hierboven.
+7. De zoekopdracht geeft nul regels.
+8. Een oud gesprek geeft de bestaande melding. Dit is bewezen op de serverroutes, niet in een browser.
+
+`scripts/check.sh`, `scripts/architectuur.sh` (geen schendingen) en `scripts/opslagcontrole.sh`
+(37 van 37 leveringen) zijn groen.
+
+### Blijft voor stap 2b of 2c
+
+- Het teken `≈` en de woorden "minstens" en "hoogstens" die het scherm bij een grens of schatting zet.
+- Teksten die het scherm kiest op `methode === "afgeleid"`: de herkomst van het aantal aandelen op
+  Verdienkracht en bij de gemiddelde winst, en het woord "afgeleid" bij groei in een openingsvraag.
+- De keuze van de symbolen ◇ en △ per soort post in de kasbrug.
+- "belastingbate" bij een positieve belasting, "beperkt vergelijkbaar" en de zinnen over wat een grens betekent.
+- Het samenvoegen van status en tekst in het cijferpakket: `dialoog/cijfers.tsx` zoekt nog in de tekst of er al
+  een status staat.
+- `kas.na_aankopen.status` zegt hoe volledig een tussenstand is, niet hoe een bedrag is vastgesteld.

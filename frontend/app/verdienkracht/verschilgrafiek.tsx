@@ -8,7 +8,6 @@ export type Verschiljaar = { jaar: number; grenzen: Record<string, string | unde
   & Partial<Record<Reeks | "verschil", number>>;
 
 const REEKSEN = ["investeringen", "vervanging"] as const;
-const BASIS = { investeringen: "gerapporteerd", vervanging: "geschat uit afschrijvingen" };
 /** Ruimte tussen punt en verschil, breedte van de namen rechts, hoogte van een regel op een smal scherm. */
 const [AF, NAAM, RIJ] = [10, 190, 52];
 
@@ -16,8 +15,8 @@ const [AF, NAAM, RIJ] = [10, 190, 52];
 export const verschiltekst = (w: number, grens?: string) => grens ? miljoen(w) : metTeken(w, afgerond(String(w)));
 
 /** Twee lijnen op dezelfde jaren met de band ertussen als verschil. Te smal voor kolommen: elk jaar op een eigen regel. */
-export function Verschilgrafiek({ kolommen, namen, label }: {
-  kolommen: Verschiljaar[]; namen: Record<string, string>; label: string;
+export function Verschilgrafiek({ kolommen, namen, basis, label }: {
+  kolommen: Verschiljaar[]; namen: Record<string, string>; /** Hoe elke reeks is vastgesteld. */ basis: Record<Reeks, string>; label: string;
 }) {
   const [svg, breed] = useBreedte(760);
   const laatste = kolommen.length - 1;
@@ -239,7 +238,7 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
   return <>
     {liggend && <AlleenScherm><ul className={styles.indexlegenda}>
       {getoond.map(r => <li key={r}><svg width="28" height="12" aria-hidden="true" className={styles[`lijn_${r}`]}>
-        <polyline points="1,6 27,6"/><circle cx="14" cy="6" r="4"/></svg> {namen[r]} <small className="muted">{BASIS[r]}</small></li>)}
+        <polyline points="1,6 27,6"/><circle cx="14" cy="6" r="4"/></svg> {namen[r]} <small className="muted">{basis[r]}</small></li>)}
       {metBand && <li><i className={`${styles.blokje} ${styles.bandkleur}`}/> {namen.verschil}</li>}
       {(["hoogstens", "minstens"] as const).filter(g => kolommen.some(k => REEKSEN.some(r => k.grenzen[r] === g)))
         .map(g => <li key={g}>{g === "hoogstens" ? "≤" : "≥"} {g}</li>)}
@@ -273,7 +272,7 @@ export function Verschilgrafiek({ kolommen, namen, label }: {
       {kolommen.map(verschil)}
       {!liggend && eind.map(({ r, y }) => <text key={r} x={naamx} y={y + 1}>
         <tspan className={styles.reeksnaam}>{namen[r]} </tspan>{eindwaarde(r) && <tspan x={naamx} y={y + 15} className={styles.nu}>{eindwaarde(r)} </tspan>}
-        <tspan x={naamx} y={y + (eindwaarde(r) ? 29 : 15)}>{BASIS[r]}</tspan></text>)}
+        <tspan x={naamx} y={y + (eindwaarde(r) ? 29 : 15)}>{basis[r]}</tspan></text>)}
       {!liggend && metBand && eind[1] && <text x={naamx} y={(eind[0]!.y + eind[1].y) / 2 + 15}>{namen.verschil?.toLowerCase()}</text>}
     </svg>
   </>;

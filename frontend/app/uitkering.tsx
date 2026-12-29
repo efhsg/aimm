@@ -1,4 +1,4 @@
-import { Rij, Winstbron, miljoenbedrag, uitPosten, type Feit } from "./prijstabel";
+import { Rij, Winstbron, miljoenbedrag, type Feit } from "./prijstabel";
 import { useBreedte } from "./verdienkracht/grafieken";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import { afleiding, circa, geschat, markering, ontbrekendeBetalingen, rendementteken, voorbehoud } from "./verdienkracht/kasmaat";
@@ -11,17 +11,17 @@ import styles from "./verdienkracht.module.css";
 
 type Grens = "minstens" | "hoogstens";
 /** Een uitkomst met zo nodig de kant waarnaar zij begrensd is, of waarom zij open is. */
-type Uitkomst = { waarde?: string; grens?: Grens; grens_reden?: string; reden?: string };
+type Uitkomst = { waarde?: string; status?: string; grens?: Grens; grens_reden?: string; reden?: string };
 type Kas = Uitkomst & { valuta?: string; kasmaat?: Kasmaat };
 type Aandeel = Uitkomst & { niet_zinvol?: boolean };
 /** Een betaald bedrag. `mogelijk`: posten waarin een niet gemelde betaling kan zitten. */
-type Deel = Uitkomst & { feiten?: (Feit & { teken?: number })[]; bevestiging?: Feit[]; mogelijk?: Feit[]; uitleg?: string; verslag?: string };
+type Deel = Uitkomst & { opbouw?: string; feiten?: (Feit & { teken?: number })[]; bevestiging?: Feit[]; mogelijk?: Feit[]; uitleg?: string; verslag?: string };
 type Jaar = {
   jaar: number; eind?: string; valuta?: string; dividend: Deel; inkoop: Deel; som: Uitkomst; kas: Kas;
   /** Kas min uitkering. Zonder `bewijst` staat geen overschot en geen tekort vast. */
   verschil: Uitkomst & { bewijst?: "overschot" | "tekort" }; van_de_kas: Aandeel;
 };
-export type Rekendag = { datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string;
+export type Rekendag = { status?: string; datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string;
   /** Waarom de beurswaarde, en dus elk rendement erop, een schatting is. */
   geschat?: string };
 export type Uitkering = { reden: string } | {
@@ -150,8 +150,8 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
   });
   const stil = Object.keys(p.uitgesloten).filter(jaar => !buiten.some(([b]) => b === jaar));
   const afgeleid = SOORTEN.flatMap(s => {
-    const welke = jaren.filter(j => uitPosten(j[s].feiten)).map(j => j.jaar);
-    return welke.length ? [`${s} (${jarenreeks(welke)})`] : [];
+    const welke = jaren.filter(j => j[s].opbouw);
+    return welke.length ? [{ opbouw: welke[0]![s].opbouw!, tekst: `${s} (${jarenreeks(welke.map(j => j.jaar))})` }] : [];
   });
   const kasregels = maat ? [geschat(maat.markeringen) && "≈: de kas is geschat", afleiding(maat.markeringen),
     p.kas ? ontbrekendeBetalingen(maat, p.jaren.length) : ontbrekendeBetalingen(maat, 1), ...voorbehoud({ ...maat, voor: [] }, valuta)].filter(Boolean) : [];
@@ -183,7 +183,7 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
       {valuta && stil.length > 0 && p.jaren.length > 0 && <p><strong>{jarenreeks(stil)}</strong> · {stil.length > 1 ? "tellen" : "telt"} niet mee in de som.</p>}
       {perTekst(buiten).map(([welke, reden]) => <p key={reden}><strong>{welke}</strong> · telt niet mee in de som: {klein(reden)}</p>)}
       {regels.map(([welke, reden]) => <p key={reden} className="muted"><strong>{welke}</strong> · {reden}</p>)}
-      {afgeleid.length > 0 && <AlleenTekst><p>Afgeleid uit meerdere posten van het verslag: {afgeleid.join("; ")}.</p></AlleenTekst>}
+      {afgeleid.length > 0 && <AlleenTekst><p>{groot(afgeleid[0]!.opbouw)} van het verslag: {afgeleid.map(a => a.tekst).join("; ")}.</p></AlleenTekst>}
       <p className="muted">{[...kasregels.map(t => groot(t as string)), GROEP, "AIMM meldt het verschil, niet waar het vandaan kwam"].join(". ")}.</p>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van kas en uitkering per jaar</span></summary>
@@ -276,21 +276,21 @@ export function Jaarrijen({ j, compleet }: { j: Jaar; compleet?: boolean }) {
   return <>
     {SOORTEN.map(s => <Deelrij key={s} naam={deelnaam(s, j.jaar)} d={j[s]} bedrag={bedrag(j[s])}
       bij={s === "dividend" ? "aan aandeelhouders van de moedermaatschappij" : "vóór verrekening van uitgifte"}/>)}
-    <Rij status="berekend" naam={uitgekeerd} uit={SOORTEN.map(s => ["uitkering", deelnaam(s, j.jaar)])} bij="dividend + inkoop" bedrag={bedrag(j.som)} reden={j.som.waarde == null ? "Geen bruikbare som: zie dividend en inkoop." : undefined}/>
+    <Rij status={j.som.status} naam={uitgekeerd} uit={SOORTEN.map(s => ["uitkering", deelnaam(s, j.jaar)])} bij="dividend + inkoop" bedrag={bedrag(j.som)} reden={j.som.waarde == null ? "Geen bruikbare som: zie dividend en inkoop." : undefined}/>
     {compleet && <>
-      <Rij status="berekend" naam={kas} uit={[["kas", "Kas na leases en rente", j.jaar]]} bij={markering(j.kas.kasmaat?.markeringen)} geschat={geschat(j.kas.kasmaat?.markeringen)} bedrag={bedrag(j.kas, j.kas.valuta)} reden={j.kas.reden}
+      <Rij status={j.kas.status} naam={kas} uit={[["kas", "Kas na leases en rente", j.jaar]]} bij={markering(j.kas.kasmaat?.markeringen)} geschat={geschat(j.kas.kasmaat?.markeringen)} bedrag={bedrag(j.kas, j.kas.valuta)} reden={j.kas.reden}
         stappen={[...voorbehoud(j.kas.kasmaat, j.kas.valuta), j.kas.grens_reden]}/>
-      <Rij status="berekend" naam={`Kas min uitkering ${j.jaar}`} uit={[["uitkering", kas], ["uitkering", uitgekeerd]]} bedrag={bedrag(j.verschil)} reden={j.verschil.waarde == null ? "Open: zie de bedragen hierboven." : undefined}
+      <Rij status={j.verschil.status} naam={`Kas min uitkering ${j.jaar}`} uit={[["uitkering", kas], ["uitkering", uitgekeerd]]} bedrag={bedrag(j.verschil)} reden={j.verschil.waarde == null ? "Open: zie de bedragen hierboven." : undefined}
         stappen={[j.kas.grens && j.som.grens === "hoogstens" && j.verschil.waarde != null && "Bovengrens van de kas min alleen het deel van de uitkering dat vaststaat."]}/>
     </>}
-    <Rij status="berekend" naam={`Uitgekeerd deel van de kas ${j.jaar}`} uit={[["uitkering", uitgekeerd], ["uitkering", kas]]} reden={j.van_de_kas.reden} geschat={geschat(j.kas.kasmaat?.markeringen)}
+    <Rij status={j.van_de_kas.status} naam={`Uitgekeerd deel van de kas ${j.jaar}`} uit={[["uitkering", uitgekeerd], ["uitkering", kas]]} reden={j.van_de_kas.reden} geschat={geschat(j.kas.kasmaat?.markeringen)}
       bedrag={j.van_de_kas.waarde && met(j.van_de_kas.grens, `${circa(j.kas.kasmaat?.markeringen)}${punt(j.van_de_kas.waarde, 2)}%`)}/>
   </>;
 }
 
 function Deelrij({ naam, bij, d, bedrag }: { naam: string; bij: string; d: Deel; bedrag: string | false }) {
   const bronnen = [["", d.feiten], ["Bevestigd door", d.bevestiging], ["Kan deze betaling bevatten", d.mogelijk]] as const;
-  return <Rij status={uitPosten(d.feiten) ? "afgeleid uit meerdere posten" : "gerapporteerd"} naam={naam} bij={bij} bedrag={bedrag} reden={d.reden} stappen={[d.grens_reden, d.uitleg]}>
+  return <Rij status={d.status} naam={naam} bij={bij} bedrag={bedrag} reden={d.reden} stappen={[d.grens_reden, d.uitleg]}>
     {(d.verslag || bronnen.some(([, feiten]) => feiten?.length)) && <>
       {d.verslag && <p>Volgens {d.verslag}.</p>}
       {bronnen.flatMap(([kop, feiten]) => (feiten ?? []).map((f, i) => <div key={kop + f.begrip + f.referentie + i}>
@@ -309,7 +309,7 @@ export function Uitkeringsrijen({ u }: { u: Uitkering }) {
   const tekst = (d: Uitkomst) => d.waarde == null ? "open" : met(d.grens, `${punt(d.waarde, 2)}%`);
   return <>
     <Jaarrijen j={u.jaren.at(-1)!}/>
-    <Rij status="berekend" uit={[["uitkering", `Uitgekeerd ${u.jaren.at(-1)!.jaar}`], BEURSWAARDE]} naam="Uitkeringsrendement" geschat={!!r.geschat} reden={r.waarde == null ? r.reden : undefined} bij={r.terugval && `berekend op ${dag(r.datum!)}`}
+    <Rij status={r.status} uit={[["uitkering", `Uitgekeerd ${u.jaren.at(-1)!.jaar}`], BEURSWAARDE]} naam="Uitkeringsrendement" geschat={!!r.geschat} reden={r.waarde == null ? r.reden : undefined} bij={r.terugval && `berekend op ${dag(r.datum!)}`}
       bedrag={r.waarde && met(r.grens, `${r.geschat ? "≈ " : ""}${punt(r.waarde, 2)}%`)} stappen={[...r.dividend && r.inkoop ? [`dividend ${tekst(r.dividend)}`, `inkoop ${tekst(r.inkoop)}`] : [],
         r.waarde && r.geschat && `≈: ${r.geschat}`]}>
       {r.waarde && <p>Uitgekeerd{r.wisselkoers && " ÷ wisselkoers"} ÷ beurswaarde × 100%, met onafgeronde bedragen.</p>}
@@ -319,7 +319,7 @@ export function Uitkeringsrijen({ u }: { u: Uitkering }) {
 
 /** De beurswaarde waartegen kasrendement en uitkeringsrendement zijn berekend. */
 export function Rekendagrij({ r, valuta }: { r: Rekendag; valuta?: string }) {
-  return r.beurswaarde && <Rij grondslag status="berekend" naam={BEURSWAARDE[1]} bij={`slotkoers en rekendatum ${dag(r.datum!)}`}
+  return r.beurswaarde && <Rij grondslag status={r.status} naam={BEURSWAARDE[1]} bij={`slotkoers en rekendatum ${dag(r.datum!)}`}
     bedrag={`${miljoenbedrag(r.beurswaarde)} ${r.koersvaluta}`} stappen={[
       `slotkoers ${perAandeel(r.koers!, r.koersvaluta!, 8)}`,
       r.wisselkoers && `wisselkoers ${miljoenen.format(Number(r.wisselkoers))} ${valuta} per ${r.koersvaluta}`]}/>;

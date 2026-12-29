@@ -22,6 +22,7 @@ from .opslag import Gesprekken
 
 ACTIEF = ("wacht", "bezig")
 OPNIEUW = ("gestopt", "mislukt", "onderbroken")
+ONLEESBAAR = "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek."
 
 
 class Kaart(BaseModel):
@@ -67,7 +68,7 @@ def rapporteer(basis, periode, antwoorden=None):
     except HTTPError as fout:
         if fout.code != 422:
             raise HTTPException(503, "AIMM kan de cijfers voor dit bericht nu niet opstellen. Er is niets verstuurd.") from None
-        raise HTTPException(422, "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek.") from None
+        raise HTTPException(422, ONLEESBAAR) from None
     except (OSError, ValueError):
         raise HTTPException(503, "AIMM kan de cijfers voor dit bericht nu niet opstellen. Er is niets verstuurd.") from None
 
@@ -84,8 +85,10 @@ def versie(uitkomst):
 
 def _inhoud(tekst):
     """De vastgelegde cijfers, met het antwoord van Analyse of de prijs bij de jaarcijfers past. Dat antwoord ligt niet vast: zo geldt het ook
-    voor eerdere gesprekken en verandert hun kenmerk niet."""
+    voor eerdere gesprekken en verandert hun kenmerk niet. Cijfers die Analyse niet meer leesbaar noemt, krijgen nooit een andere betekenis."""
     inhoud = json.loads(tekst)
+    if not analyse.leesbaar(inhoud["verdienkracht"], inhoud["prijs"]):
+        raise HTTPException(422, ONLEESBAAR)
     return {**inhoud, "prijs_past": analyse.prijs_past(inhoud["prijs"], inhoud["verdienkracht"])}
 
 
@@ -295,6 +298,8 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             try:
                 tekst = gesprekken.basis(beurt["basis"])
                 basis = tekst and _toon_basis(tekst)
+            except HTTPException as reden:
+                fout = reden.detail
             except ValueError as reden:
                 fout = str(reden)
             return {"basis": basis, "fout": fout, "modelinvoer": beurt["modelinvoer"], "instructieversie": beurt["instructieversie"]}

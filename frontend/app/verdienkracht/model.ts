@@ -15,6 +15,9 @@ export type Feit = {
 };
 /** De herkomst van één bedrag: feiten uit de jaarcijfers, of een formule met de plaats van haar invoer. */
 export type Herkomst = {
+  /** Hoe het bedrag is vastgesteld, in de woorden van Analyse. `rechtstreeks`: het staat zo in het verslag. `opbouw`: hoe AIMM het uit
+      posten samenstelde, ook als het bedrag zelf openblijft. `merk`: hetzelfde in één woord. */
+  status?: string; rechtstreeks?: true; opbouw?: string; merk?: string;
   reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
   tegenproef?: { uitkomst: string; feiten: Feit[] };
   /** Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de gemelde posten die niet meetellen. */
@@ -68,7 +71,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     grenzen?: Record<string, Grens>;
   };
   /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. `betekenis`: wat het verschil bewijst; een ondergrens onder nul geen tekort. `grenzen` noemt per regel of het bedrag een grens is. `status` per regel. */
-  herinvestering?: MetHerkomst & { verschil?: string; betekenis?: "overschot" | "ondergrens" | "tekort"; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string> };
+  herinvestering?: MetHerkomst & { verschil?: string; betekenis?: "overschot" | "ondergrens" | "tekort"; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string>;
+    /** Per regel die op een schatting rust het woord daarvoor. */ geschat?: Record<string, string> };
   /** De stroom van bedrijfsresultaat naar groepswinst, elk bedrag als bijdrage aan de winst: een last is negatief. Samen sluiten ze. */
   winstbrug?: MetHerkomst & Record<Winstbrugpost, Winstbrugpunt> & {
     per_100: { waarde?: string; status?: string; verlies?: true; reden?: string } };
@@ -98,7 +102,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   publicatie?: string;
   referentie?: string;
   onderbouwing?: { resultaat?: {
-    status: string; reden?: string; rol?: string; controle?: string; posten?: Record<string, string>;
+    /** Ontbreekt als niet vaststaat hoe het verslag aan het bedrag komt. `opbouw`: AIMM leidde het af. */
+    status?: string; opbouw?: string; reden?: string; rol?: string; controle?: string; posten?: Record<string, string>;
     herindeling?: Record<string, string>; van?: string;
     methode?: "omzet_min_lasten_exclusief_rente" | "uitsplitsing";
     berekening?: [string, number][];
@@ -177,18 +182,19 @@ export type Groei = {
   }>;
 };
 export type Winstbrugpost = "resultaat" | "deelnemingen" | "overig" | "belasting" | "rente" | "groepswinst";
-/** `afgeleid`: het berekende bedrag rust op een afgeleid bedrag. `soort`: welke rentelast de publicatie meldt. `minstens`: ernaast
+/** `opbouw`: hoe AIMM het bedrag samenstelde. `soort`: welke rentelast de publicatie meldt. `minstens`: ernaast
     staat een last die ook rente kan zijn; `uitleg` zegt waarom. */
-export type Winstbrugpunt = { bedrag?: string; valuta?: string; basis?: string; status?: string; afgeleid?: boolean; reden?: string;
+export type Winstbrugpunt = { bedrag?: string; valuta?: string; basis?: string; status?: string; opbouw?: string; reden?: string;
   soort?: "bruto" | "financieringslasten"; uitleg?: string; minstens?: true };
 /** Waarin de bevestigde jaren van de periode verschillen: per lengte in weken en per vaststelling de jaren. */
 export type Winstbrug = { weken?: Record<string, number[]>; vaststelling?: Record<string, number[]> };
 type Groeiuitkomst = NonNullable<Groei["reeksen"]>[Groeireeks]["groei"];
 /** Een bronbedrag met zijn feiten, of de reden waarom het openblijft. */
-type Bronbedrag = { waarde?: string; reden?: string; feiten?: (Aandeelfeit & { teken?: number })[] };
+type Bronbedrag = { waarde?: string; reden?: string; status?: string; opbouw?: string; feiten?: (Aandeelfeit & { teken?: number })[] };
 /** De verandering van het deel van het bedrijf per aandeel in procenten, met die van het aantal aandelen. */
 export type Deelgroei = {
-  groei?: string; aantal?: string; reden?: string;
+  groei?: string; aantal?: string; reden?: string; status?: string;
+  /** Volgt uit `onzeker` en `ruim`. */ geschat?: true;
   /** Rust op de aanname dat er geen vergoeding op andere instrumenten is. */
   onzeker?: boolean;
   /** De afronding kan de uitkomst merkbaar veranderen (`ruim`), of zelfs haar richting (`onbeslist`). */
@@ -196,7 +202,7 @@ export type Deelgroei = {
 };
 export type Aandeelhoudersjaar = {
   jaar: number;
-  aantal: { waarde?: string; laag?: string; hoog?: string; reden?: string; grens?: "hoogstens"; onzeker?: boolean; ruim?: boolean; verlies?: boolean };
+  aantal: { waarde?: string; laag?: string; hoog?: string; reden?: string; grens?: "hoogstens"; geschat?: true; onzeker?: boolean; ruim?: boolean; verlies?: boolean };
   deel: Deelgroei; inkoop: Muntbedrag; winst: Muntbedrag; maat: Inkoopmaat;
 };
 /** Een bedrag in zijn eigen valuta, of de reden waarom het openblijft. */
@@ -204,7 +210,7 @@ type Muntbedrag = { waarde?: string; valuta?: string; reden?: string };
 type Inkoopmaat = { waarde?: string; reden?: string; verlies?: boolean; grens?: "minstens" };
 export type Kapitaalallocatie = {
   reden?: string; van?: number; tot?: number; methode?: "gemeld" | "afgeleid";
-  keten?: { soort: "moeder" | "gewoon"; winst: Groeiuitkomst; moederwinst?: Groeiuitkomst; deel: Deelgroei; per_aandeel: Groeiuitkomst;
+  keten?: { soort: "moeder" | "gewoon"; winst: Groeiuitkomst & { status?: string }; moederwinst?: Groeiuitkomst; deel: Deelgroei; per_aandeel: Groeiuitkomst & { status?: string };
     /** Waarom de verklaring openblijft, en het verschil in groei in procentpunt. */
     reden?: string; verschil?: string };
   jaren?: Aandeelhoudersjaar[];
@@ -215,7 +221,7 @@ export type Kapitaalallocatie = {
 /** Wat de jaarverslagen over één boekjaar melden. */
 export type Aandeelhoudersbron = {
   start?: string; eind?: string; valuta?: string; alle_soorten?: boolean; moederwinst: Bronbedrag & { groepswinst?: boolean };
-  teller?: Bronbedrag & { status?: "bewezen" | "onzeker" | "hoogstens"; aanwijzing?: Aandeelfeit;
+  teller?: Bronbedrag & { zekerheid?: "bewezen" | "onzeker" | "hoogstens"; aanwijzing?: Aandeelfeit;
     /** Bewijs dat het eigen vermogen het hele jaar alleen gewoon kapitaal en reserves bevatte. */
     verloop?: { kolommen: string[]; feiten: Aandeelfeit[] } };
   aantal?: { waarde: string; feit: Aandeelfeit }; inkoop: Bronbedrag & { valuta?: string; uitleg?: string; bevestiging?: Aandeelfeit[]; mogelijk?: Aandeelfeit[]; verslag?: string };
@@ -240,7 +246,7 @@ export type Periodecijfers = {
   marge: Gemiddelde;
   rendement: Gemiddelde;
   kas_per_winst: Partial<Kasvergelijking> & {
-    verhouding?: string; reden?: string; verliesjaren?: number[]; kasmaat?: Kasmaat;
+    verhouding?: string; status?: string; reden?: string; verliesjaren?: number[]; kasmaat?: Kasmaat;
     /** De meegetelde jaren per oordeel, alleen als een jaar met een vast oordeel afwijkt van het totaal. */
     per_jaar?: Partial<Record<NonNullable<Kasmaat["conclusie"]>, number[]>>;
     /** Delen per 100 van de operationele kasstroom plus een positief saldo van rente en dividend. */
@@ -275,6 +281,7 @@ export type Periodecijfers = {
 };
 /** Een post tussen winst en operationele kasstroom, met haar effect op de kas per jaar. `naam` is alleen leeg in een oudere uitkomst. */
 export type Brugregel = {
+  /** Alleen bij een eigen post en een bedrag dat AIMM afleidde. */ status?: string;
   soort: "standaard" | "eigen" | "afgeleid" | "overig"; begrip?: string; naam: string | null; aantal?: number;
   totaal: string; bedragen: Record<string, string>;
 };
@@ -299,22 +306,23 @@ type Open = { reden: string };
 export type Verplichting = (Open & { zeker?: undefined }) | {
   reden?: undefined; laag: string | null; hoog: string | null; zeker: Balanspost[]; mogelijk: Balanspost[]; niet_geteld: Balanspost[];
   /** Wat het verslag binnen een post aftrekt. */ aftrek?: Balanspost[]; /** Het gemelde totaal min zijn onderdelen, als die niet gelijk zijn. */ verschil?: Balanspost[];
-  uitleg?: string; /** De leases zitten volgens de afleiding van AIMM in de leningen. */ leases_in_leningen?: boolean;
+  uitleg?: string; status: string; /** Hoe is vastgesteld dat de leases in de leningen zitten. */ leases_in_leningen?: string;
 };
 /** Resultaat gedeeld door rente. Een verlies heeft geen verhouding. */
-export type Rentedekking = { waarde?: string; grens?: "minstens" | "hoogstens" | "ongeveer"; verlies?: true; reden?: string };
+export type Rentedekking = { waarde?: string; grens?: "minstens" | "hoogstens" | "ongeveer"; verlies?: true; reden?: string; status?: string; geschat?: true };
 export type Weerbaarjaar = {
   jaar: number; eind?: string; valuta?: string; verslag?: string; vergelijkend?: true; verkoopgroep?: string;
   /** De schuld is per bedrijfsonderdeel gemeld; een deel van de rente kan dan in de bedrijfslasten zitten. */
   per_onderdeel?: true;
-  resultaat: { waarde?: string; status?: string; herkomst?: Herkomst; reden?: string };
+  resultaat: { waarde?: string; status?: string; opbouw?: string; herkomst?: Herkomst; reden?: string };
   rente: { waarde?: string; soort?: "bruto" | "financieringslasten" | "betaald"; verslag?: string; posten?: Balanspost[]; uitleg?: string; reden?: string;
+    status?: string; geschat?: true;
     /** Lasten in hetzelfde saldo die rente kunnen zijn. De rente is dan minstens `waarde`. */ onbewezen?: Balanspost[] };
   dekking: Rentedekking;
-  kas: { waarde?: string; posten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
+  kas: { waarde?: string; status?: string; posten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
   kort: Verplichting; totaal: Verplichting;
   /** `laag` en `hoog`: de kas gedeeld door de hoogste en de laagste verplichting. `niets`: er vervalt niets. */
-  kasdekking: { oordeel?: "tekort" | "onzeker" | "genoeg" | "overschot" | "niets"; laag?: string | null; hoog?: string | null; reden?: string };
+  kasdekking: { oordeel?: "tekort" | "onzeker" | "genoeg" | "overschot" | "niets"; laag?: string | null; hoog?: string | null; reden?: string; status?: string };
 };
 /** Over alle beschikbare jaren, los van de gekozen periode. `zonder`: de jaren die in een vergelijking ontbreken. */
 export type Weerbaarheid = {
@@ -334,6 +342,7 @@ export type Uitkomst = { analyse: {
   };
   herinvestering?: {
     regels: [string, string][];
+    /** Hoe de investeringen en de vervanging zijn vastgesteld. */ basis: Record<"investeringen" | "vervanging", string>;
     perioden: Record<number, {
       /** Of minstens één jaar zegt of het bedrijf meer investeert dan vervanging vraagt. */
       beantwoord: boolean;

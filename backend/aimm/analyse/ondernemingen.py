@@ -12,6 +12,7 @@ from .kerncijfers import kerncijfers, omzetgroei, omzetperiode
 from .ontbrekend import ontbrekend_boekjaar, reden as open_reden, verwijzing
 from .rendement import met_rendement
 from .toetscijfer import per_jaar, punt
+from .vaststelling import GERAPPORTEERD, VOLGENS_AIMM, onderbouwd
 from .vergelijking import breuken, jaarcontext, markeer_breuken, procent
 from .weerbaarheid import weerbaarheid
 from .winstbrug import winstbrug
@@ -127,12 +128,11 @@ def _status(rij):
 
 def _markeer_overgang(jaren):
     """Een gerapporteerd en een afgeleid bedrijfsresultaat in opeenvolgende jaren: marge en ROCE beperkt vergelijkbaar."""
-    label = {"gerapporteerd": "gerapporteerd", "afgeleid": "afgeleid volgens AIMM"}
     for vorige, huidige in zip(jaren, jaren[1:]):
         was, nu = _status(vorige), _status(huidige)
-        if {was, nu} != {"gerapporteerd", "afgeleid"} or huidige.get("jaar") != vorige.get("jaar", 0) + 1:
+        if {was, nu} != {GERAPPORTEERD, VOLGENS_AIMM} or huidige.get("jaar") != vorige.get("jaar", 0) + 1:
             continue
-        uitleg = (f"Het bedrijfsresultaat is in {vorige['jaar']} {label[was]} en in {huidige['jaar']} {label[nu]}. "
+        uitleg = (f"Het bedrijfsresultaat is in {vorige['jaar']} {was} en in {huidige['jaar']} {nu}. "
                   "Beide kunnen andere baten en lasten omvatten. De jaren zijn daardoor beperkt vergelijkbaar.")
         if "marge" in vorige and "marge" in huidige:
             _voeg_toe(huidige, vorige, huidige, uitleg)
@@ -182,7 +182,7 @@ def _miljoenen(bedrag, valuta):
 def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens=()) -> dict:
     """Per boekjaar uit de jaarverslagen: `winsten` de verwaterde winst per aandeel, `aandeelhouders` de winst en het aantal aandelen
     die daarbij horen, `uitkering` het betaalde dividend en de inkoop, en `gegevens` de rente, kas en verplichtingen."""
-    jaren = reeks["jaren"]
+    jaren = [onderbouwd(rij) for rij in reeks["jaren"]]
     if not any(r.get("kas") or r.get("onzeker") or r.get("omzet") is not None or r.get("resultaat") is not None for r in jaren):
         return {**reeks, "jaren": [], "berekend": False,
                 "reden": "Geen bruikbare omzet of bedrijfsresultaat in de beschikbare boekjaren."}
@@ -312,4 +312,4 @@ def toetscijfers(analyse):
 
 
 def _vaststelling(rij):
-    return "Het bedrijfsresultaat is afgeleid volgens AIMM." if _status(rij) == "afgeleid" else None
+    return f"Het bedrijfsresultaat is {VOLGENS_AIMM}." if _status(rij) == VOLGENS_AIMM else None

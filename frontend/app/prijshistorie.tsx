@@ -11,7 +11,7 @@ export type Verhouding<Feit = unknown> = {
   wisselkoers?: { van: string; naar: string; waarde: string };
   /** Waarvoor de koers is omgerekend. */
   splitsingen?: Splitsing[];
-  waarde?: string; reden?: string; niet_zinvol?: boolean;
+  waarde?: string; status?: string; reden?: string; niet_zinvol?: boolean;
 };
 /** De verhouding op de winst van het jaar zelf, met in `voor` die op de winst van het jaar ervoor. */
 export type Boekjaar<Feit = unknown> = Verhouding<Feit> & {

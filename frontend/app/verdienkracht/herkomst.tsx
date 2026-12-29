@@ -1,6 +1,6 @@
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
 import { ONBENOEMD } from "./namen";
-import { MIN, jarenreeks, opsomming } from "./notatie";
+import { MIN, groot, jarenreeks, opsomming } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
@@ -12,25 +12,13 @@ export function vind(rij: Jaar, pad: string[]): Bron | undefined {
   return (deel as { herkomst?: Record<string, Bron> } | undefined)?.herkomst?.[pad.at(-1)!];
 }
 
-/** Of AIMM dit bedrag of deze grens uit meer dan één post berekende. Alleen de meetellende posten beslissen: een bevestiging
-    telt niet mee, en bij een open bedrag geen enkele bekende post. Een reden begrenst de uitkomst en zegt niets over de berekening. */
-export const uitPosten = (h?: Bron) => rekentermen(h?.feiten ?? []).length > 1;
-
-/** Hoe een bedrag met deze herkomst is vastgesteld, in één woord of zinsdeel. */
-function bronstatus(h: Bron) {
-  const telt = rekentermen(h.feiten ?? []);
-  if (h.formule) return "berekend";
-  if (!telt.length) return h.reden == null ? undefined : "open";
-  return telt.some(f => f.tabel) ? "afgeleid uit tabel" : telt.length > 1 ? "afgeleid uit meerdere posten" : "gerapporteerd";
-}
-
 /** Wat het scherm bij de herkomst van kasposten uitklapt: welke bedragen zijn afgeleid en in welke jaren. */
 export function Afgeleid({ reeks, posten }: { reeks: Jaar[]; posten: (readonly [veld: string, naam: string])[] }) {
   const afgeleid = posten.flatMap(([veld, naam]) => {
-    const jaren = reeks.filter(r => uitPosten(r.kas?.herkomst?.[veld])).map(r => r.jaar);
-    return jaren.length ? [`${naam} (${jarenreeks(jaren)})`] : [];
+    const rijen = reeks.filter(r => r.kas?.herkomst?.[veld]?.opbouw);
+    return rijen.length ? [{ opbouw: rijen[0]!.kas!.herkomst![veld]!.opbouw!, tekst: `${naam} (${jarenreeks(rijen.map(r => r.jaar))})` }] : [];
   });
-  return afgeleid.length > 0 && <AlleenTekst><p>Afgeleid uit meerdere posten van het verslag: {afgeleid.join("; ")}.</p></AlleenTekst>;
+  return afgeleid.length > 0 && <AlleenTekst><p>{groot(afgeleid[0]!.opbouw)} van het verslag: {afgeleid.map(a => a.tekst).join("; ")}.</p></AlleenTekst>;
 }
 
 /** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */
@@ -80,7 +68,7 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
 }) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
-  return <div className={styles.herkomstblok} data-status={bronstatus(h)} data-eenheid={eenheid}>
+  return <div className={styles.herkomstblok} data-status={h.status} data-rechtstreeks={h.rechtstreeks && ""} data-eenheid={eenheid}>
     <p><strong>{naam}</strong> {koppeling(naam, feiten, verslag)}{eenheid && <> · {eenheid}</>}</p>
     {h.reden != null && <p>{rekentermen(feiten).length ? "Alleen een grens bekend" : "Open"} · {h.reden}</p>}
     {h.voorbehoud && <p><strong>Voorbehoud</strong> · {h.voorbehoud.tekst}: {opsomming.format(h.voorbehoud.posten)}.</p>}

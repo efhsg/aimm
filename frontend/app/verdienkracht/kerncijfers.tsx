@@ -93,8 +93,8 @@ const kengetal = (waarde?: string) => waarde ? <strong>{punt(waarde)}%</strong> 
 /** Rust maar een deel van het verloop op een afgeleid bedrijfsresultaat, dan staan die jaren erbij. */
 function afgeleid(waarden: Record<string, string | null>, reeks: Jaar[]) {
   const bekend = reeks.filter(r => waarden[r.jaar] != null);
-  const jaren = bekend.filter(r => r.onderbouwing?.resultaat?.status === "afgeleid").map(r => r.jaar);
-  return jaren.length > 0 && `afgeleid volgens AIMM${jaren.length < bekend.length ? ` (${jarenreeks(jaren)})` : ""}`;
+  const rijen = bekend.filter(r => r.onderbouwing?.resultaat?.opbouw), jaren = rijen.map(r => r.jaar);
+  return jaren.length > 0 && `${rijen[0]!.onderbouwing!.resultaat!.opbouw}${jaren.length < bekend.length ? ` (${jarenreeks(jaren)})` : ""}`;
 }
 
 /** Marge of rendement zonder beeld en zonder kaart eronder: het gemiddelde als getal en elke reden voluit.
@@ -125,7 +125,7 @@ function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst
   // Als tekst staan de jaren bij ‘Kas en groepswinst per jaar’ en is er geen punt om te duiden.
   const { mee, jaren, verloop, perJaarTekst, inhoud } = kasPerWinst(kas, reeks, namen, useTekstvorm() ? "tekst" : "tegel");
   return <Tegel naam={naam} {...inhoud}
-    kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij, j]), status: kas.verhouding ? "berekend" : "open",
+    kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij, j]), status: kas.status ?? "open",
       geschat: geschat(kas.kasmaat?.markeringen),
       voorbehoud: `Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
         kas.totalen ? `: ${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}. ${

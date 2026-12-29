@@ -5,7 +5,7 @@ import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 /** `jaar`: het boekjaar waarin de periode valt. */
-type Term<Feit> = { start: string; eind: string; waarde?: string | null; jaar?: number; feit?: Feit };
+type Term<Feit> = { start: string; eind: string; waarde?: string | null; status?: string; jaar?: number; feit?: Feit };
 type Verslagbewijs = { begrip: string; per_aandeel: boolean; jaar: number; valuta: string; esef: string; sec: string };
 /** De winst per aandeel sinds het jaarverslag, uit het laatste tussentijdse bericht bij de SEC. */
 export type Twaalfmaanden<Feit = unknown> = {
@@ -17,8 +17,8 @@ export type Twaalfmaanden<Feit = unknown> = {
   periode?: string;
   eind?: string; valuta?: string; termen?: { lopend?: Term<Feit>; vorig?: Term<Feit> };
   /** De som, met de jaarwinst op de aandelenbasis van het bericht. */
-  waarde?: string; jaarwinst?: string; splitsingen?: Splitsing[]; leeftijd?: number;
-  koers_winst?: { waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null;
+  waarde?: string; geschat?: true; jaarwinst?: string; splitsingen?: Splitsing[]; leeftijd?: number;
+  koers_winst?: { waarde?: string; geschat?: true; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null;
     splitsingen?: Splitsing[] };
   /** Waarom de som ontbreekt. */
   reden?: string;

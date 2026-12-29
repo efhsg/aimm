@@ -29,8 +29,7 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
     ...(groei?.periode?.lengte ? [lengtetekst(groei.periode.van, groei.periode.tot, groei.periode.lengte)] : [])])];
   const status = perTekst(reeks.flatMap(r => {
     const keuze = r.onderbouwing?.resultaat?.status;
-    return keuze && keuze !== "onbekend"
-      ? [[String(r.jaar), `${klein(resultaatnaam)} ${keuze === "afgeleid" ? "afgeleid volgens AIMM" : keuze}`] as [string, string]] : [];
+    return keuze ? [[String(r.jaar), `${klein(resultaatnaam)} ${keuze}`] as [string, string]] : [];
   }));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.kostprijs, r.brutowinst, r.resultaat]));
   const kolommen: Kolom[] = [

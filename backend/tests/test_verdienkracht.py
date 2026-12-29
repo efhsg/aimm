@@ -7,6 +7,7 @@ from aimm import normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.lezers.xbrl import beste_feit
 from aimm.analyse import analyseer
+from aimm.analyse.vaststelling import bij_verdienkracht
 
 
 def normaliseer(bestanden):
@@ -990,3 +991,10 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     # Alleen het nieuwste jaar bekend: geen historische vergelijking.
     eenmalig = kerncijfers(reeks[-1:], None)["perioden"]["5"]["marge"]
     assert "gemiddeld" not in eenmalig and eenmalig["vergelijking_reden"]
+
+
+def test_vervanging_blijft_een_schatting_als_het_verschil_openblijft():
+    """De vervanging staat bij de kas en het merk bij de herinvestering. Zonder merk lijkt zij rechtstreeks gemeld."""
+    jaar = {"jaar": 2025, "kas": {"bedragen": {"vervanging": "717"}}, "herinvestering": {"reden": "open"}}
+    [uit] = bij_verdienkracht({"jaren": [jaar]})["jaren"]
+    assert uit["herinvestering"]["geschat"] == {"vervanging": "geschat"}

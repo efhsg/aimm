@@ -90,10 +90,8 @@ export const lengtetekst = (van: number, tot: number | string, lengte: Lengte) =
   `${van} telt ${lengte.van} weken, ${tot} ${/^\d+$/.test(String(tot)) ? "telt" : "tellen"} er ${lengte.tot}`;
 
 /** Hoe het bedrijfsresultaat van twee boekjaren verschillend is vastgesteld. */
-export const vaststellingzin = (van: number, tot: number | string, { van: was, tot: nu }: NonNullable<Vergeleken["vaststelling"]>) => {
-  const naam = (s: string) => s === "afgeleid" ? "afgeleid volgens AIMM" : s;
-  return `${van} is ${naam(was)}, ${tot} ${naam(nu)}. Andere baten en lasten kunnen meetellen.`;
-};
+export const vaststellingzin = (van: number, tot: number | string, { van: was, tot: nu }: NonNullable<Vergeleken["vaststelling"]>) =>
+  `${van} is ${was}, ${tot} ${nu}. Andere baten en lasten kunnen meetellen.`;
 
 /** De eerste letter klein of groot, voor een tekst uit de analyse binnen of aan het begin van een zin. */
 export const klein = (tekst: string) => tekst.charAt(0).toLowerCase() + tekst.slice(1);
