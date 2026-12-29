@@ -5,6 +5,7 @@ import { createContext, useContext } from "react";
 export type Rol = { naam: string; focus: string[]; tekst: string };
 /** De inhoud van de map duiding, gekeurd bij de build. */
 export type Duiding = { rollen: Rol[]; sjabloon: string; openingsvraag: string;
+  /** De denktijd zolang ik er geen koos. */ denktijd: string;
   /** De openingsvraag bij een kaart: met al haar cijfers bekend, of met een cijfer dat openblijft. `oordeel` vraagt het kwaliteitsoordeel. */
   kaartvraag: { bekend: string; open: string; oordeel: string };
   /** Vraagteksten om in te voegen; daarna zijn zij gewone tekst van de belegger. */

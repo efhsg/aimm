@@ -3,6 +3,7 @@ import { vervang } from "./antwoord";
 import { bestek } from "./basis";
 import { cijfernaam, waardetekst, type Cijfer } from "./cijfers";
 import type { Beurt, Vast } from "./gegevens";
+import { uitvoering } from "./modelkeuze";
 import { herkomstVan, paginaVan } from "./raadpleging";
 
 /** Een intern adres dat geen link werd, zoals in een vraag, een codeblok of een afgebroken antwoord. */
@@ -25,7 +26,7 @@ export function antwoordkopie({ beurt: b, dienst, tegenvraag, antwoord, stand, v
       ...basis && gelezen ? [`Bedrijf: ${basis.aandeel.naam}`, `Notering: ${basis.aandeel.ticker} · ${basis.aandeel.beursnaam ?? basis.aandeel.beurs}`,
         `Periode: ${gelezen.periode}`, `Peildata: ${gelezen.peildata}`]
         : [`Periode: ${b.periode} jaar`, `Ontbreekt: bedrijf, notering, boekjaren, ophaaldatum van de jaarcijfers en koersdatum. Reden: ${reden}`],
-      `AI-rol: ${b.rol}`, `Dienst: ${dienst} · ${b.model ? `model ${b.model}` : "model niet vastgelegd"}`, `Datum van het antwoord: ${ophaaldatum(b.gewijzigd_op, "short")}`,
+      `AI-rol: ${b.rol}`, `Dienst: ${dienst} · ${uitvoering(b, dienst)}`, `Datum van het antwoord: ${ophaaldatum(b.gewijzigd_op, "short")}`,
     ].map(regel => `- ${regel}`).join("\n"),
     "## Mijn vraag",
     tegenvraag && `Antwoord op de tegenvraag “${tegenvraag}”`,

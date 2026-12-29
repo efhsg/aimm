@@ -15,7 +15,9 @@ export type Status = "wacht" | "bezig" | "klaar" | "gestopt" | "mislukt" | "onde
 export type Beurt = {
   id: string; nummer: number; poging_van: string | null; antwoord_op: string | null; inhoud: JSONContent; rol: string;
   /** Mijn vraag zoals de specialist haar kreeg. */ vraag: string;
-  kaarten: Gekozen[]; basis: number; periode: number; status: Status; stoppen: boolean; model: string | null;
+  kaarten: Gekozen[]; basis: number; periode: number; status: Status; stoppen: boolean;
+  /** Het model dat de dienst zelf meldde. */ model: string | null;
+  /** Wat AIMM vroeg. Zonder denktijd is de beurt van vóór de keuze; zonder model is het standaardmodel gevraagd. */ gevraagd_model: string | null; gevraagde_denktijd: string | null;
   antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gewijzigd_op: string;
   /** Per link die de specialist kreeg en in dit antwoord gebruikt: het cijfer zoals het bij het versturen is vastgelegd. */
   verwijzingen: Record<string, Cijfer>;
@@ -35,9 +37,12 @@ export class Weigering extends Error {
 export async function vraag<T>(url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const antwoord = await haal(url, { signal, ...(body !== undefined && {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
-  const data = await antwoord.json().catch(() => undefined);
-  if (!antwoord.ok) throw new Weigering(antwoord.status, typeof data?.detail === "string" ? data.detail : `De server gaf een fout (${antwoord.status}).`);
-  return data;
+  if (!antwoord.ok) {
+    const detail = await antwoord.json().then(data => data?.detail, () => undefined);
+    throw new Weigering(antwoord.status, typeof detail === "string" ? detail : `De server gaf een fout (${antwoord.status}).`);
+  }
+  // Valt de verbinding tijdens het antwoord weg, dan is dit een mislukte vraag en geen leeg antwoord.
+  return antwoord.json();
 }
 
 export const reden = (fout: unknown) => fout instanceof Weigering ? fout.message : "Geen verbinding met AIMM.";

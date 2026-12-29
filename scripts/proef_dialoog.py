@@ -2,8 +2,8 @@
 
 Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan` laat Codex in het werkproces de dienst
 op poort 18777 gebruiken in plaats van het abonnement; `uit` haalt dat weg. De dienst bewaart elke modelinvoer; `invoer`
-toont de laatste. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
-een tegenvraag. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
+toont de laatste, met het gevraagde model en de denktijd. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
+een tegenvraag; een vraag met "weiger" krijgt een fout alsof het model niet bestaat. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
 staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. Gaat er verslagtekst mee, dan verwijst het
 ook naar twee passages en naar een plaats die niet bestaat. `nieuwe-versie` vervangt de levering van
 Ahold Delhaize door een herkenbaar afwijkende en verwijdert de oude met haar uitkomsten uit de proefdatabase. De
@@ -76,6 +76,12 @@ class Dienst(BaseHTTPRequestHandler):
             bestand.write(json.dumps(verzoek) + "\n")
         berichten = ["".join(d.get("text", "") for d in i["content"]) for i in verzoek["input"] if i.get("role") == "user"]
         tekst, wacht = antwoord([b for b in berichten if "===== VRAAG VAN DE BELEGGER =====" in b])
+        if "weiger" in re.findall(r"VRAAG VAN DE BELEGGER =====\n\n(.*?)\n\n===== EINDE VRAAG", "".join(berichten), re.S)[-1].lower():
+            self.send_response(404)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"error": {"code": "model_not_found", "message": f"The model '{verzoek['model']}' does not exist."}}).encode())
+            return
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -122,7 +128,7 @@ def invoer():
     if not regels:
         sys.exit("Er is nog geen modelinvoer.")
     verzoek = json.loads(regels[-1])
-    print(f"Beurt {len(regels)} · gereedschap: {[t.get('name') or t['type'] for t in verzoek.get('tools', [])]}")
+    print(f"Beurt {len(regels)} · model {verzoek['model']} · denktijd {(verzoek.get('reasoning') or {}).get('effort')} · gereedschap: {[t.get('name') or t['type'] for t in verzoek.get('tools', [])]}")
     print("".join(d.get("text", "") for d in verzoek["input"][-1]["content"]))
 
 

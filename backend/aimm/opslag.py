@@ -1504,6 +1504,12 @@ class Gesprekken:
                 ALTER TABLE beurten ADD COLUMN IF NOT EXISTS verwijzingen jsonb;
                 -- Waarop de specialist zocht en welke pagina's zij opende. Leeg bij beurten van vóór het raadplegen van bronnen.
                 ALTER TABLE beurten ADD COLUMN IF NOT EXISTS raadpleging jsonb;
+                -- Wat AIMM de dienst vroeg. Leeg bij beurten van vóór de keuze; een leeg model bij een denktijd is het standaardmodel, tot de
+                -- beurt begint. `model` is alleen wat de dienst zelf meldde.
+                ALTER TABLE beurten ADD COLUMN IF NOT EXISTS gevraagd_model text;
+                ALTER TABLE beurten ADD COLUMN IF NOT EXISTS gevraagde_denktijd text;
+                -- De laatst opgehaalde modellenlijst per dienst, of waarom die er niet is.
+                CREATE TABLE IF NOT EXISTS modellenlijsten (dienst text PRIMARY KEY, modellen jsonb, fout text);
                 CREATE UNIQUE INDEX IF NOT EXISTS een_actieve_beurt ON beurten (gesprek) WHERE status IN ('wacht', 'bezig');
             """)
 
@@ -1578,6 +1584,10 @@ class Gesprekken:
             SELECT status, length(antwoord) AS lengte, substr(antwoord, %s + 1) AS tekst, raadpleging FROM beurten WHERE id = %s
         """, (vanaf, id)).fetchone()
 
+    def modellen(self, dienst):
+        """De modellenlijst van de dienst met een eventuele fout, of None als zij nog nooit is gevraagd."""
+        return self.db.execute("SELECT modellen, fout FROM modellenlijsten WHERE dienst = %s", (dienst,)).fetchone()
+
     # ------------------------------------------------------------ uitvoering door het werkproces
 
     def neem_volgende(self):
@@ -1585,14 +1595,25 @@ class Gesprekken:
         return self.db.execute("""
             UPDATE beurten b SET status = 'bezig', gewijzigd_op = now() FROM gesprekken g
             WHERE g.id = b.gesprek AND b.id = (SELECT id FROM beurten WHERE status = 'wacht' ORDER BY gemaakt_op LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING b.id, b.gesprek, b.modelinvoer, g.sessie
+            RETURNING b.id, b.gesprek, b.modelinvoer, b.gevraagd_model, b.gevraagde_denktijd, g.sessie
         """).fetchone()
 
-    def koppel_sessie(self, beurt, sessie, model):
+    def koppel_sessie(self, beurt, sessie, gevraagd_model, gevraagde_denktijd):
+        """De sessie van de beurt en wat er werkelijk aan de dienst is gevraagd."""
         self.db.execute("""
-            WITH b AS (UPDATE beurten SET sessie = %s, model = %s WHERE id = %s RETURNING gesprek)
+            WITH b AS (UPDATE beurten SET sessie = %s, gevraagd_model = %s, gevraagde_denktijd = %s WHERE id = %s RETURNING gesprek)
             UPDATE gesprekken SET sessie = %s FROM b WHERE id = b.gesprek
-        """, (sessie, model, beurt, sessie))
+        """, (sessie, gevraagd_model, gevraagde_denktijd, beurt, sessie))
+
+    def leg_model_vast(self, beurt, model):
+        """Het model dat volgens de dienst zelf antwoordt."""
+        self.db.execute("UPDATE beurten SET model = %s WHERE id = %s", (model, beurt))
+
+    def bewaar_modellen(self, dienst, modellen, fout):
+        self.db.execute("""
+            INSERT INTO modellenlijsten (dienst, modellen, fout) VALUES (%s, %s, %s)
+            ON CONFLICT (dienst) DO UPDATE SET modellen = EXCLUDED.modellen, fout = EXCLUDED.fout
+        """, (dienst, modellen and Jsonb(modellen), fout))
 
     def vul_aan(self, beurt, tekst):
         """Voeg tekst toe als teken van leven. False als de beurt moet stoppen of niet meer van het werkproces is."""

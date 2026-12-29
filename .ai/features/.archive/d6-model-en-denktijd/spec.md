@@ -1,6 +1,6 @@
 # D6 — Model en denktijd kiezen
 
-**Status:** accepted · vervolg op D5 op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op D5 op de [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 
@@ -11,7 +11,7 @@ het model en de denktijd. Een korte vervolgvraag kan dan snel, een vraag die mij
 grondig. Zo kan ik antwoorden vergelijken op basis van het model en de denktijd die de dienst
 voor die beurt bevestigt. Zonder bevestiging zie ik voor dat onderdeel wat AIMM heeft gevraagd.
 
-Dit is de eerste van twee stappen. [D7](../d7-claude-als-dienst/spec.md) voegt Claude toe als
+Dit is de eerste van twee stappen. [D7](../../d7-claude-als-dienst/spec.md) voegt Claude toe als
 tweede dienst, met dezelfde keuze.
 
 ## Wat ik zie
@@ -26,7 +26,7 @@ tweede dienst, met dezelfde keuze.
   (standaardmodel van de dienst of `high`). Dat geldt ook zonder modellenlijst en bij een nieuwe
   poging voor een oude beurt.
 - **Wat stuur ik mee?** toont vooraf de gekozen dienst, het model en de denktijd. Bij elk antwoord
-  en in de [kopie](../.archive/d4-4-antwoord-meenemen/spec.md) zie ik die gegevens voor die beurt.
+  en in de [kopie](../d4-4-antwoord-meenemen/spec.md) zie ik die gegevens voor die beurt.
   Een afwijking van mijn keuze is zichtbaar en onbevestigde waarden herken ik als aangevraagd.
   Bij oude antwoorden is de denktijd niet vastgelegd en vult AIMM haar niet achteraf in.
 
@@ -39,13 +39,13 @@ tweede dienst, met dezelfde keuze.
   met een model dat ik zelf kies.
 - Lukt het ophalen van de lijst niet, dan zie ik dat en kan ik verder met mijn laatste keuze.
 - Een niveau waarbij de dienst hulpagenten inzet of doorwerkt buiten de beurt, staat niet in de lijst.
-  De specialist zoekt en leest zelf, zoals in [D5](../.archive/d5-specialist-raadpleegt-bronnen/spec.md).
+  De specialist zoekt en leest zelf, zoals in [D5](../d5-specialist-raadpleegt-bronnen/spec.md).
   Nu zijn dat `ultra` en `persistent`.
-- De keuze past in het [gesprekspaneel](../../../docs/ontwerp/design.md), ook op de telefoon en met het
+- De keuze past in het [gesprekspaneel](../../../../docs/ontwerp/design.md), ook op de telefoon en met het
   toetsenbord, zonder dat het schrijfvlak wegvalt.
 
 De bouwer beslist hoe de lijst van de dienst bij het scherm komt, binnen de
-[architectuur](../../../CLAUDE.md#architectuur). Er verandert geen architectuurregel.
+[architectuur](../../../../CLAUDE.md#architectuur). Er verandert geen architectuurregel.
 
 ## Bronproef
 
@@ -84,12 +84,12 @@ geeft, is niet onderzocht; AIMM doet daar geen uitspraak over.
 Toon in het bouwverslag voor de eerste beurt, de wissel en **Opnieuw proberen** welke waarden
 voor model en denktijd werkelijk zijn verstuurd en wat de dienst per beurt bevestigde. De eerste
 twee verzoeken volgen de keuzes uit stap 2 en 3, de nieuwe poging herhaalt de oorspronkelijke keuze.
-De relevante velden uit de bestaande [dialoogproef](../../../scripts/proef_dialoog.py) volstaan
+De relevante velden uit de bestaande [dialoogproef](../../../../scripts/proef_dialoog.py) volstaan
 voor het verzoek.
 
 ## Buiten deze stap
 
-- Claude; dat is [D7](../d7-claude-als-dienst/spec.md).
+- Claude; dat is [D7](../../d7-claude-als-dienst/spec.md).
 - Een advies welk model of niveau bij een vraag past.
 - Kosten of verbruik van het abonnement tonen.
 - Dezelfde vraag tegelijk aan meer modellen stellen.
