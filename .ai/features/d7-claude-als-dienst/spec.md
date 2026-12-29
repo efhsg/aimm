@@ -111,8 +111,11 @@ De hele pdf in één keer lezen lukte wel. Of dat bij een lang jaarverslag ook l
 ## Acceptatietest eigenaar
 
 In de worktree mag de bouwer Claude nabootsen en de echte beurten in het bouwverslag openlaten.
-In mijn eigen AIMM doe ik proef 1 zonder token. Daarna maak ik het token volgens de README,
-zet ik het in de lokale `.env` en voer ik de overige proeven uit. Ik accepteer D7 pas als het
+Slagen de proeven met nabootsing, dan gaat D7 live (akkoord Erwin, 29 december 2026). De echte beurten
+houden die livegang niet tegen: zonder token werkt Codex gewoon door.
+
+Na de livegang doe ik in mijn eigen AIMM proef 1 zonder token. Daarna maak ik het token volgens de README,
+zet ik het in de lokale `.env` en voer ik de overige proeven uit. D7 geldt pas als geslaagd als het
 bouwverslag voor proef 2 en 3 de echte beurten met vraag, antwoord en geopende pagina's bevat,
 inclusief het leesbewijs uit proef 3.
 
