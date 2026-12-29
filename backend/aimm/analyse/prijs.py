@@ -21,6 +21,7 @@ from . import gemiddeldewinst
 from .boekwaarde import verhoudingen
 from .kasstroom import gemiddelde
 from .kerncijfers import dagtekst as _dag
+from .koerskaart import koerskaart
 from .koerswinst import koers_en_winst
 from .uitkering import uitkering
 from .vaststelling import beurs_geschat, bij_prijs
@@ -30,7 +31,7 @@ from .vereistegroei import vereiste_groei
 # reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 40
+PRIJSVERSIE = 41
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -113,13 +114,15 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     if (vak := next(iter(verloop["winst"]["vakken"][-1:]), None)) and vak["jaar"] > winst.get("boekjaar", vak["jaar"]) and "reden" in vak:
         # De tegel houdt de laatst gelezen jaarwinst; dat er al een nieuwer verslag is, staat erbij.
         koers_winst["nieuwer_verslag"] = vak["reden"]
+    getoond = koerskaart(verloop, gegevens)
+    del gegevens["wisselbronnen"]
     wissel = gegevens["wisselkoers"] and {k: v for k, v in gegevens["wisselkoers"].items() if k != "eerder"}
     if op_boekwaarde:
         boekwaarde = _boekwaarde(reeks.get("boekwaarde") or zonder, aantal, koers, eenheid, gegevens, verloop["punten"])
         if {"waarde", "datum"} <= koers_winst.keys() and "waarde" in boekwaarde["op_de_koers"] and koers_winst["datum"] == boekwaarde["beurswaarde"]["datum"]:
             boekwaarde["op_de_koers"]["omgekeerd"] = str(100 / Decimal(koers_winst["waarde"]))
         return {"model": model, **{k: gegevens[k] for k in ("notering", "koers", "begin", "eenheid", "splitsingen")}, "wisselkoers": wissel,
-                "verloop": verloop, "winst": winst, "koers_winst": koers_winst, **boekwaarde}
+                "verloop": getoond, "winst": winst, "koers_winst": koers_winst, **boekwaarde}
     aantal = _nagerekend(aantal, aandeelhouders and {"jaar": aandeelhouders["jaar"], **aandeelhouders["afgeleid"]})
     beurswaarde = _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
     kas = _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"])
@@ -129,7 +132,7 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     gemiddeld = _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, verloop["punten"], aandeelhouders)
     gegevens["wisselkoers"] = wissel
     vereist = vereiste_groei(kas, gegevens.pop("rente", None), koers_winst, winst.get("boekjaar"), winstgroei or zonder)
-    return {"model": model, **gegevens, "verloop": verloop, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
+    return {"model": model, **gegevens, "verloop": getoond, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
             "aantal": aantal, "beurswaarde": beurswaarde, "historie": historie, "kasrendement": kas, "uitkering": uitgekeerd,
             "vereiste_groei": vereist}
 
@@ -204,7 +207,7 @@ def _met_dividend(dividend, begin, eind, valuta):
     if dividend["tot"] < eind[0]:
         return {"reden": f"De dividendreeks loopt tot {_dag(dividend['tot'])} en reikt niet tot {_dag(eind[0])}."}
     if ander := sorted({d["valuta"] for d in lijst} - {valuta}):
-        return {"reden": f"EODHD noemt dividend in {' en '.join(ander)}, de koers staat in {valuta}."}
+        return {"reden": f"{dividend['bron']} noemt dividend in {' en '.join(ander)}, de koers staat in {valuta}."}
     if onzeker := [_dag(d["datum"]) for d in lijst if d.get("onzeker")]:
         return {"reden": f"Niet vast te stellen op welke aandelenbasis het dividend van {onzeker[0]} staat."}
     # Elke periode loopt tot de laatste koersdag; alleen het begin bepaalt dus of de koers haar bevestigt.

@@ -97,13 +97,13 @@ def _periode(jaren):
     punten = {veld: [rij["herinvestering"][veld] for rij in jaren] for veld in (*_INVOER, "verschil")}
     immaterieel = _IMMATERIEEL if any(r["kas"].get("met_immaterieel") for r in jaren) else None
     bekend = any("waarde" in c for c in punten["verschil"])
-    voorbehoud = " ".join(filter(None, (_SCHATTING, immaterieel)))
+    voorbehoud = [_SCHATTING, *([immaterieel] if immaterieel else [])]
     return {
         "reeksen": {
             "investeringen": reeks(begrip=_INVESTERINGEN, status=van_reeks(c.get("status") for c in punten["investeringen"] if "waarde" in c)),
             "vervanging": reeks(begrip=_VERVANGING, status=UIT_AFSCHRIJVINGEN, formule=_FORMULES["vervanging"], voorbehoud=voorbehoud),
             "verschil": reeks(begrip="Verschil", formule=_FORMULES["verschil"], voorbehoud=voorbehoud)},
-        "gemiddelden": _gemiddelden(dict(sorted(paren.items())), immaterieel),
+        "gemiddelden": _gemiddelden(dict(sorted(paren.items())), [immaterieel] if immaterieel else None),
         "uitgesloten": uitgesloten, "beantwoord": any(map(_beantwoordt, punten["verschil"])),
         # Wat de kaart als geheel bij deze cijfers uitlegt.
         **({"merk_uitleg": _MERK} if len(paren) > 1 else {}),

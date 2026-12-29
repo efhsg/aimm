@@ -37,7 +37,7 @@ volgt uit de begin- en einddatum van het bedrag zelf en geldt voor elk bedrag ov
 De grenzen die alleen een onderneming kent, staan in [ondernemingsgrenzen.py](../../../backend/aimm/analyse/ondernemingsgrenzen.py). Rapportage koppelt het cijfer en toont de tekst.
 
 - Het voorbehoud staat nu bij het afwijkende jaar zelf: *2020 telt 53 weken, de andere boekjaren 52*. Eerder stond het bij beide jaren van een vergelijking.
-- De analyseversie is 47. Een gesprek op een oudere uitkomst volgt de bestaande weg: *De cijfers van dit gesprek zijn niet te lezen*, met *Overstappen*. Het toont dus geen reeks zonder voorbehoud.
+- De analyseversie is 48 (zie [Samenvoeging](#samenvoeging-met-main)). Een gesprek op een oudere uitkomst volgt de bestaande weg: *De cijfers van dit gesprek zijn niet te lezen*, met *Overstappen*. Het toont dus geen reeks zonder voorbehoud.
 
 **Overig.** Alle vervolgblokken gaan uit het antwoord; een blok zonder afsluiting eindigt vóór elk volgend blok. Een meting met een andere vorm geeft *onbekend*, ook bij Codex en bij de weeklimiet.
 De rondegrens noemt aan beide kanten precies de rondes met hun periode. Een nieuwe poging toont ook een lange vraag weer voluit.
@@ -100,3 +100,20 @@ de types zijn daarna opnieuw gecontroleerd.
 
 Beide imports zijn weg en beide wijzigingen staan erin. `opslag.py` en de roadmap voegde Git zelf samen; de wijzigingen raken verschillende delen.
 Na de samenvoeging slaagden de typecontrole van de frontend en `scripts/architectuur.sh`. De backendtests en de browserproef zijn in deze stap niet herhaald.
+
+### Tweede samenvoeging, 30 december 2026
+
+`main` (`dfee86f`) bracht Koers en jaarwinst op het cijfercontract. Twee conflicten:
+
+- **Analyseversie.** Beide kanten gaven hun eigen wijziging versie 47. Een uitkomst van `main` mist de jaargrenzen, een van D8 de nieuwe vorm van Koers en jaarwinst.
+  Versie en leesgrens zijn daarom 48. Met 47 zou een gesprek van de ene kant als leesbaar gelden terwijl een deel ontbreekt, zoals het voorbehoud over 53 weken.
+- **Imports in `aandeel.tsx`.** `koersperiode` komt uit `koerscijfers.ts`, zoals op `main`. `Reden` en `Afwijzing` blijven weg, want D8 toont de reden in het antwoord zelf.
+
+| Proef op het samengevoegde geheel, Ahold Delhaize, 10 jaar | Uitkomst |
+|---|---|
+| Klik op een koersverandering in een antwoord | +4,44% met status en berekening, zonder reeks, en aangewezen op de kaart |
+| Klik op de groepswinst van 2025 | 2020–2025 met 1.397, 2.246, 2.546, 1.874, 1.764 en 2.264 en het voorbehoud dat 2020 53 weken telt; een klein beeld in de tabelrij |
+| Eerder gesprek op versie 47 van D8 | Melding en *Overstappen*; geen reeks |
+| 390 px na deze klikken | Niets schuift zijwaarts |
+
+499 backendtests, de typecontrole en `scripts/architectuur.sh` slaagden. De overige proeven uit de spec zijn in deze stap niet herhaald.

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Kopiemelding, useKopie } from "../kopieren";
 import { Melding } from "../melding";
 import { Antwoord, duid, leesAntwoord, Teken, Zin, type Betekenis, type Omgeving } from "./antwoord";
-import { cijfernaam, waardetekst, type Cijferverwijzing } from "./cijfers";
+import { cijfernaam, noemtWaarde, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht, berichtregel } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
 import { Jaarreeks, jaarreeks, type Reeks } from "./jaarreeks";
@@ -25,7 +25,7 @@ function controleer(vindplaats: Vindplaats, vindplaatsen: Vindplaats[], { verwij
   const cijfer = verwijzingen[vindplaats.sleutel];
   if (!cijfer) return { reden: "geen gegeven uit het pakket van deze vraag" };
   const gegeven = gegevens?.get(cijfer.id);
-  if (gegeven && waardetekst(gegeven.cijfer) !== waardetekst(cijfer)) return { reden: "de vastgelegde uitkomst bevestigt dit gegeven niet" };
+  if (gegeven && !noemtWaarde(cijfer, waardetekst(gegeven.cijfer))) return { reden: "de vastgelegde uitkomst bevestigt dit gegeven niet" };
   const basis = [...gegevens?.values().map(g => g.cijfer) ?? []];
   const reden = afwijkendeWeergave(vindplaats, cijfer, { vindplaatsen, cijferVan: sleutel => verwijzingen[sleutel],
     begrippen: [...basis, ...Object.values(verwijzingen)].map(c => c.begrip), basis });
