@@ -62,8 +62,8 @@ afspraken hieronder gelden de afspraken.
   onder het rendement en zijn boekjaren één korte regel. Analyse levert de tekst en kiest welke
   regel geldt als er meer redenen zijn. Zonder reden staat er niets.
 - **Andere maat.** De applicatie brengt de indicatoren van de hele lijst bijeen. Analyse bepaalt
-  eenmaal welke maat het vaakst voorkomt. Bij gelijke aantallen geldt zoals nu de eerste van
-  die maten in de oorspronkelijke lijst, vóór filteren en sorteren. De regel, de sorteergroep
+  eenmaal welke maat het vaakst voorkomt. Bij gelijke aantallen geldt zoals nu de maat van
+  het eerste aandeel op naam. Filteren, sorteren en de volgorde van toevoegen veranderen dat niet. De regel, de sorteergroep
   en de uitleg gebruiken diezelfde indeling. Dit vervangt de telling in Rapportage (`maten`).
 - **De regels.** In deze volgorde van voorrang:
   1. `Rendement op eigen vermogen`: de korte naam van de afwijkende maat.
@@ -97,7 +97,7 @@ afspraken hieronder gelden de afspraken.
   de bestaande regel over indeling en herkomst. De zinnen over de maten, koers / winst en de
   staafjes verhuizen ongewijzigd naar de uitleg. De zin over het sterretje vervalt. Erbij komt:
   “Regel onder een rendement: wat ik moet weten voor ik het getal naast de andere leg. Oranje:
-  niet te vergelijken. Voluit achter ⋮.”
+  niet zonder meer te vergelijken. Voluit achter ⋮.”
 - **Venster achter ⋮.** Als het tweede gemiddelde vaststaat, ook bij voorrang van een
   waarschuwing, staat onder de bestaande tekst “Met het resultaat uit deelnemingen is het
   gemiddelde 12,4%.” Analyse voegt toe “Het bedrijfsresultaat is vóór belasting, het resultaat
@@ -232,8 +232,9 @@ telt alleen als beide jaren meetellen.
    als nu.
 6. Sorteer op Gem. rendement. De volgorde is die van vóór deze stap, met Bank of America in zijn
    eigen groep “Andere maat”. Bij een lijst met alleen Ahold Delhaize en Bank of America
-   in die volgorde blijft de bank ook bij gelijke aantallen de afwijkende maat in regel,
-   groep en uitleg, ook als ik op de bank filter.
+   blijft de bank bij gelijke aantallen de afwijkende maat in regel, groep en uitleg: Ahold
+   Delhaize staat op naam eerst. Dat geldt ook als ik de bank het eerst toevoegde en als ik op
+   de bank filter.
 7. Open het overzicht op 375 × 812 en in Per sector op 1280 × 800. De regel staat rechts onder de
    boekjaren. Een blok met een regel is één regel hoger dan nu, een blok zonder regel even
    hoog. Er is geen schuifbalk opzij.
