@@ -141,8 +141,12 @@ gevolgen aan Erwin voor. Laat het resultaat onafhankelijk beoordelen.
 Bij review wegen bronproeven met echte publicaties en het effect op het oordeel
 het zwaarst. Een bedacht voorbeeld helpt als het een aannemelijk risico blootlegt.
 
-**Gebruik bij elke bug de bugfixloop van PromptManager**, ook als Erwin daar
-niet expliciet om vraagt. Start de bugfixloop vóór je de reparatie uitvoert.
+**Gebruik de bugfixloop van PromptManager voor elke bug die de belegger raakt**, ook als
+Erwin daar niet expliciet om vraagt. Start haar vóór je de reparatie uitvoert. Dat geldt voor
+een fout bij echte gegevens of gewoon gebruik. Het geldt ook voor een nagebootste fout die een
+verkeerd bedrag, onterechte zekerheid of gegevensverlies kan geven. Elk ander nagebootst geval
+blijft een open punt bij de Loop die het vond. Doet het zich later echt voor, start dan alsnog
+en verwijs naar dat punt.
 
 In een Loop bepaalt PromptManager de werkmap voor elke stap.
 Buiten een Loop controleer en meld je werkmap en branch vóór bewerking.
@@ -153,7 +157,10 @@ Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
 kan en waarop dat berust. Een bronproef onderbouwt de uitkomst. De bouwer beslist
 welke bewerking de software daarvoor nodig heeft. Geef onder `## Acceptatietest eigenaar`
 een korte proef met een controleerbare uitkomst, te bewijzen met de leveringen in de
-gedeelde broncache. Vraagt een stap nieuwe brongegevens, noem dan welk bewijs volstaat.
+gedeelde broncache. Neem ook het geval op waarin het gewijzigde onderdeel het eerst misgaat.
+Denk aan een onderneming met een andere opbouw of een ontbrekend bedrag, de langste periode
+of de smalste schermbreedte. Kies alleen wat de wijziging raakt.
+Vraagt een stap nieuwe brongegevens, noem dan welk bewijs volstaat.
 
 Volg de [testinstructies](README.md#testen-in-de-worktree). Houd geheimen uit Git,
 logs en testbestanden. Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
