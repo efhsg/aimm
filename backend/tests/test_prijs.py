@@ -548,6 +548,18 @@ def test_het_gemiddelde_krijgt_alleen_een_grens_als_elke_winst_dezelfde_kant_op_
     assert [uit["geschat"], zin["geschat"]] == ["hoogstens" in statussen and g is None for g in (per_aandeel, verschil)]
 
 
+@pytest.mark.parametrize("statussen, conclusie", [
+    (("bewezen", "bewezen"), {"plaats": "gelijk"}),
+    (("bewezen", "hoogstens"), {"plaats": "gelijk", "grens": "hoogstens", "ook": "eronder"}),
+    (("hoogstens", "bewezen"), {"plaats": "gelijk", "grens": "minstens", "ook": "erboven"}),
+])
+def test_een_grens_bij_een_klein_verschil_wordt_geen_gelijke_winst(statussen, conclusie):
+    """Anders leest de belegger een jaar waarvan de winst veel lager kan zijn als een gewoon jaar."""
+    winsten = {jaar: gemiddeldewinst.Winst(Decimal(w), Decimal(0), s) for jaar, w, s in zip(
+        range(2021, 2026), (100, 100, 100, 100, "100.05"), ("bewezen",) * 3 + statussen)}
+    assert gemiddeldewinst.verschil(winsten, list(winsten), 2025)["conclusie"] == conclusie
+
+
 @pytest.mark.parametrize("begin, gemeld, vergelijkend, verwacht", [
     # Shell: hetzelfde bedrag na de vervanging, dus dezelfde aandelenbasis.
     ("2021-03-01", True, ["4.00", "2.00"], "20.0"),

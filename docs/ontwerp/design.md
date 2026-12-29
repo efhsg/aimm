@@ -316,7 +316,8 @@ Zie [winstschaal.tsx](../../frontend/app/winstschaal.tsx).
   veranderen; bij zo’n afronding vervalt vanaf 100 de decimaal. “Minstens” of “hoogstens” staat er alleen als elke onzekere winst het getal
   dezelfde kant op duwt. Is het gemiddelde nul of negatief, dan zegt de statusregel “Niet zinvol” met het gemiddelde.
 - Eén zin onder de schaal zegt hoeveel procent de winst van het laatste boekjaar boven of onder het gemiddelde ligt. Vanaf 100% vervalt de decimaal.
-  Bij verlies in dat jaar staat er geen percentage.
+  Bij verlies in dat jaar staat er geen percentage. Onder 0,05% heet de winst “vrijwel gelijk”. Bij een grens blijft “minstens” of “hoogstens” altijd staan, en laat
+  zij een kant open, dan staat dat erbij: “en kan ook eronder liggen”. Analyse beslist dit; Mijn aandelen toont dezelfde zin.
 - De naam telt de punten: “Koers / winst, op drie winsten”, bij één punt “Koers / winst”. De statusregel legt elke `≈` uit met de waarde ervoor.
 - Waarden boven punten die dicht bijeen liggen, wijken opzij uit. Raken de namen eronder elkaar, dan zakt een naam tot hij vrij staat.
 - Bij verlies of een ontbrekend gegeven vervalt het punt en blijft de band staan. Een reeks met minder dan drie berekende

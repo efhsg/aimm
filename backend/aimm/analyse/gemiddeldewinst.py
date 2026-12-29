@@ -10,6 +10,8 @@ from itertools import product
 from typing import NamedTuple
 
 VERGOEDING = "Een vergoeding op andere instrumenten is niet uitgesloten."
+# Een kleiner verschil, in procenten, heet vrijwel gelijk: op één decimaal is het 0,0.
+_GELIJK = Decimal("0.05")
 _OMGEKEERD = {"minstens": "hoogstens", "hoogstens": "minstens"}
 
 
@@ -49,7 +51,7 @@ def per_aandeel(winsten, jaren, laatste, aantal):
 
 def verschil(winsten, jaren, laatste):
     """Hoeveel procent de winst van het laatste boekjaar van het gemiddelde afwijkt, rechtstreeks uit de winsten. None als dat jaar niet
-    meetelt of het gemiddelde niet positief is; zonder winst in het laatste jaar zegt een percentage niets."""
+    meetelt of het gemiddelde niet positief is; zonder winst in het laatste jaar zegt een percentage niets. `conclusie` zegt wat dit bewijst."""
     if laatste not in jaren or sum(winsten[j].waarde for j in jaren) <= 0:
         return None
     andere, rest, eigen = _verdeling(winsten, jaren, laatste)
@@ -64,7 +66,19 @@ def verschil(winsten, jaren, laatste):
     uit = _uitkomst(verhouding, hoeken, [*((w.status, 1) for w in andere), (eigen.status, -_teken(rest[0]))])
     # Laat de afronding beide kanten toe, dan staat niet vast of de winst boven of onder het gemiddelde ligt.
     onbeslist = None in hoeken or min(hoeken) < 1 < max(hoeken)
-    return {"jaar": laatste, **uit, "waarde": str((verhouding - 1) * 100), **({"onbeslist": True} if onbeslist else {})}
+    procent = (verhouding - 1) * 100
+    return {"jaar": laatste, **uit, "waarde": str(procent), **({"onbeslist": True} if onbeslist else {"conclusie": _conclusie(procent, uit.get("grens"))})}
+
+
+def _conclusie(procent, grens):
+    """Waar de laatste winst tegenover het gemiddelde ligt: `boven`, `onder` of `gelijk`. `grens` geldt voor de afstand, dus onder het gemiddelde
+    is zij omgekeerd. Bewijst zij de kant niet, dan noemt `ook` de kant waar de winst evengoed kan liggen."""
+    plaats = "gelijk" if abs(procent) < _GELIJK else "boven" if procent > 0 else "onder"
+    if not grens:
+        return {"plaats": plaats}
+    bewezen = plaats == ("boven" if grens == "minstens" else "onder")
+    return {"plaats": plaats, "grens": _OMGEKEERD[grens] if plaats == "onder" else grens,
+            **({} if bewezen else {"ook": "erboven" if grens == "minstens" else "eronder"})}
 
 
 def omgekeerd(uitkomst):

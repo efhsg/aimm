@@ -30,7 +30,9 @@ export type Gemiddeldewinst<Feit = unknown> = Status & {
   /** Het gewogen gemiddelde aantal verwaterde aandelen van dat boekjaar. */
   aantal?: Status & { waarde?: string; methode?: "gemeld" | "afgeleid"; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
   /** De laatste winst tegenover het gemiddelde, in procenten. */
-  verschil?: (Status & { jaar: number; waarde?: string; onbeslist?: boolean; zonder_winst?: string }) | null;
+  verschil?: (Status & { jaar: number; waarde?: string; onbeslist?: boolean; zonder_winst?: string;
+    /** Wat het verschil bewijst; `grens` geldt voor de afstand en `ook` is de kant die zij openlaat. Ontbreekt in een ouder gesprek. */
+    conclusie?: { plaats: "boven" | "onder" | "gelijk"; grens?: Status["grens"]; ook?: "erboven" | "eronder" } }) | null;
   voorbehoud?: string[];
   koers_winst?: Status & { waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null };
 };
@@ -72,11 +74,10 @@ export function verschilzin({ verschil: v, mee = [] }: Gemiddeldewinst) {
   const gemiddelde = `het gemiddelde over ${jarenreeks(mee)}`;
   if (v.zonder_winst) return `Over ${v.jaar} is er ${v.zonder_winst}; gemiddeld is er winst over ${jarenreeks(mee)}.`;
   if (v.onbeslist) return `Of de winst over ${v.jaar} boven of onder ${gemiddelde} ligt, is door afronding niet vast te stellen.`;
-  const onder = Number(v.waarde) < 0, tekst = verschilgetal(v.waarde!);
-  if (!/[1-9]/.test(tekst)) return `De winst over ${v.jaar} is vrijwel gelijk aan ${gemiddelde}.`;
-  // Een ondergrens van een negatief verschil is een bovengrens van hoever de winst eronder ligt.
-  const grens = onder && v.grens ? v.grens === "minstens" ? "hoogstens" : "minstens" : v.grens;
-  return `De winst over ${v.jaar} ligt ${metStatus({ ...v, grens }, `${tekst}%`)} ${onder ? "onder" : "boven"} ${gemiddelde}.`;
+  if (!v.conclusie) return undefined;
+  const { plaats, grens, ook } = v.conclusie, slot = `${gemiddelde}${ook ? ` en kan ook ${ook} liggen` : ""}.`;
+  if (plaats === "gelijk") return `De winst over ${v.jaar} is ${grens ? `${grens} ` : ""}${v.geschat ? "naar schatting " : ""}vrijwel gelijk aan ${slot}`;
+  return `De winst over ${v.jaar} ligt ${metStatus({ grens, geschat: v.geschat }, `${verschilgetal(v.waarde!)}%`)} ${plaats} ${slot}`;
 }
 /** Zonder teken; vanaf 100 zegt een decimaal niets meer. */
 export const verschilgetal = (waarde: string) => percentage(Math.abs(Number(waarde)), Math.abs(Number(waarde)) >= 100 ? 0 : 1);

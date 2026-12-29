@@ -36,9 +36,35 @@ staafjes en geen staven; bij verlies in het laatste jaar staat er “niet zinvol
 
 `sh scripts/architectuur.sh` geeft geen schendingen en de webbouw met typecontrole slaagt. De backendtests zijn hier niet gedraaid. Er is geen test bijgekomen.
 
+## Herstel van R1-F1
+
+**De aanname:** wat op één decimaal 0,0% is, betekent vrijwel gelijke winst. Zij besliste in `verschilzin` in
+[gemiddeldewinst.tsx](../../../../frontend/app/gemiddeldewinst.tsx) en werkte door in de tegel koers / winst op Prijs, de tekstvorm van die tegel en het venster achter ⋮.
+Dezelfde functie leidde ook de kant en de grensrichting uit het teken af. Daardoor las “hoogstens 36,4% boven” alsof de winst zeker boven het gemiddelde lag.
+
+**Het herstel:** `verschil` in [gemiddeldewinst.py](../../../../backend/aimm/analyse/gemiddeldewinst.py) bewaart nu een `conclusie`: boven, onder of gelijk, de grens van
+de afstand, en de kant die de grens openlaat. `verschilzin` zet die alleen in woorden. Bedragen en berekeningen zijn gelijk gebleven. `PRIJSVERSIE` is 35, zodat de
+opgeslagen uitkomsten zonder bronvraag opnieuw worden gemaakt; dat gebeurde in de testomgeving bij alle twaalf.
+
+Browserproef met uitkomsten die Analyse zelf berekende, in het antwoord van de server gezet. Vier jaren van 100 en een laatste jaar zoals genoemd, in miljoenen.
+De zin was op Prijs en achter ⋮ telkens dezelfde.
+
+| Laatste jaar, en wat onzeker is | Zin | Bedrag in Prijs |
+|---|---|---|
+| Hoogstens 100,05 (reviewvoorbeeld) | is hoogstens vrijwel gelijk aan het gemiddelde … en kan ook eronder liggen | hoogstens 0,0% |
+| 99,95, een eerder jaar is hoogstens 100 | is minstens vrijwel gelijk aan het gemiddelde … en kan ook erboven liggen | minstens 0,0% |
+| Hoogstens 150 | ligt hoogstens 36,4% boven het gemiddelde … en kan ook eronder liggen | hoogstens +36,4% |
+| 80, een eerder jaar is hoogstens 100 | ligt hoogstens 16,7% onder het gemiddelde … en kan ook erboven liggen | minstens −16,7% |
+| 100,05, alles bewezen | is vrijwel gelijk aan het gemiddelde | 0,0% |
+| Alphabet, echte cijfers | ligt ≈ 49,5% boven het gemiddelde | ≈ +49,5% |
+
+Van de twaalf echte aandelen heeft geen enkel verschil een grens; hun waarden en zinnen zijn die van de bronproef. Eén kleine test bewaakt de drie gevallen rond 0,0%,
+omdat een fout daar op het scherm niet opvalt. De elf betrokken backendtests slagen.
+
 ## Grenzen
 
 - Sligro 2020 is precies −1,575. Tegel en lijst ronden af op −1,58; de bronproef in de spec noemt −1,57.
 - Boven 999,9 steekt koers / winst uit in de witruimte vóór het boekjaar. “1.254,3” raakt het jaar niet en de rij blijft 44 px.
 - De staven achter ⋮ schalen met het venster mee. Op 375 px zijn hun bedragen daardoor ongeveer 10,5 px in plaats van 12 px, en bij bedragen boven duizend nog kleiner.
 - Met vier browsers tegelijk op de testomgeving duurde het lezen van de standen 0,3 tot 1,8 seconde.
+- Een gesprek van vóór dit herstel bewaart nog geen `conclusie`. Het verschil blijft daar in de bedragtabel staan, maar de zin vervalt.
