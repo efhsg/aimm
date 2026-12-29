@@ -11,7 +11,7 @@ import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, rendementteken, voorbehoud } from "../verdienkracht/kasmaat";
 import { kostprijsnamen, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
-import { kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
+import { herinvesteringsnamen, kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
@@ -97,14 +97,14 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const b = analyse?.kasbrug?.perioden[periode];
     const bedrag = (w?: string) => b && `${miljoen(w)} miljoen ${b.valuta}`;
     const namen = kasnamen(analyse);
-    return [[`${klein(namen.groepswinst ?? "")} ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], [klein(namen.operationeel ?? ""), bedrag(b?.totalen.operationeel)]];
+    return [[`${klein(namen.groepswinst)} ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], [klein(namen.operationeel), bedrag(b?.totalen.operationeel)]];
   },
   herinvestering({ analyse, periode }) {
     const h = analyse?.herinvestering;
     const p = h?.perioden[periode];
     const w = p?.gemiddelden?.verschil;
-    const namen = Object.fromEntries(h?.regels ?? []);
-    return [[`gemiddeld ${klein(namen.verschil ?? "")} tussen ${klein(namen.investeringen ?? "")} en ${klein(namen.vervanging ?? "")} ${p ? jarenreeks(p.jaren) : ""}`,
+    const namen = herinvesteringsnamen(analyse);
+    return [[`gemiddeld ${klein(namen.verschil)} tussen ${klein(namen.investeringen)} en ${klein(namen.vervanging)} ${p ? jarenreeks(p.jaren) : ""}`,
       met(w && `≈ ${metTeken(Number(w), miljoen(w).replace(/^\u2212/, ""))} miljoen ${p!.valuta} per jaar`, p?.status?.verschil)]];
   },
   weerbaarheid({ analyse }) {

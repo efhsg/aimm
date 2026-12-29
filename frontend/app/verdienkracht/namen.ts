@@ -1,17 +1,30 @@
 import { vind } from "./herkomst";
-import type { Jaar, Maat, Uitkomst } from "./model";
+import type { Jaar, Kaart, Maat, Uitkomst } from "./model";
 import { klein } from "./notatie";
 
 type Analyse = Uitkomst["analyse"];
 
-/** Hoe de uitkomst een maat van het kapitaal noemt. */
-export const maatnaam = (analyse: Analyse | undefined, maat: Maat) => analyse?.kapitaal?.maten.find(([veld]) => veld === maat)?.[1] ?? "";
+/** Noemt de uitkomst een bedrag niet, dan blijft het staan en is zichtbaar dat de naam ontbreekt. */
+const ONBENOEMD = "Onbenoemd bedrag";
+
+/** Hoe de uitkomst een maat van het kapitaal noemt, met haar eenheid. */
+export const maatregel = (kaart: Kaart | undefined, maat: Maat) => kaart?.maten.find(([veld]) => veld === maat) ?? [maat, "Onbenoemde maat", ""] as const;
+export const maatnaam = (analyse: Analyse | undefined, maat: Maat) => maatregel(analyse?.kapitaal, maat)[1];
+
+/** De namen uit de regels van een kaart. Elk veld dat de kaart zelf noemt, heeft altijd een tekst. */
+const benoemd = <V extends string>(velden: readonly V[], regels: [string, string][] = []) =>
+  Object.fromEntries([...velden.map(veld => [veld, ONBENOEMD]), ...regels]) as Record<V, string> & Record<string, string>;
 
 /** Hoe de uitkomst elk bedrag van winst en kas noemt. */
-export const kasnamen = (analyse?: Analyse): Record<string, string> => Object.fromEntries(analyse?.winstkwaliteit?.regels ?? []);
+export const kasnamen = (analyse?: Analyse) => benoemd(["groepswinst", "operationeel", "investeringen", "na_investeringen", "leases", "rente", "rente_ontvangen",
+  "dividend_ontvangen", "saldo_rente", "vrij", "overige_ontvangsten", "beloning"], analyse?.winstkwaliteit?.regels);
+export type Kasnamen = ReturnType<typeof kasnamen>;
+
+/** Hoe de uitkomst de investeringen, de vervanging en hun verschil noemt. */
+export const herinvesteringsnamen = (analyse?: Analyse) => benoemd(["investeringen", "vervanging", "verschil"], analyse?.herinvestering?.regels);
 
 /** De maat die de kas tegenover de winst zet, met de namen van beide bedragen. */
-export const kasPerWinstnaam = (namen: Record<string, string>) => `${namen.vrij} / ${klein(namen.groepswinst ?? "")}`;
+export const kasPerWinstnaam = (namen: Kasnamen) => `${namen.vrij} / ${klein(namen.groepswinst)}`;
 
 /** De berekening achter een uitkomst in het recentste jaar dat haar heeft; een open jaar heeft er geen. */
 const berekening = (reeks: Jaar[], pad: string[]) => reeks.map(r => vind(r, pad)).findLast(h => h?.formule);
@@ -24,5 +37,5 @@ export const invoernaam = (reeks: Jaar[], pad: string[], plek: string, anders: s
 /** Hoe de uitkomst de inkomsten, het resultaat en de groepswinst noemt, op elke kaart die ze toont. Een verzekeraar heeft eigen posten. */
 export function postnamen(analyse?: Analyse) {
   const kaart = analyse?.kapitaal && "teller" in analyse.kapitaal ? analyse.kapitaal : undefined;
-  return { inkomsten: kaart?.inkomsten ?? "", resultaat: kaart?.teller ?? "", groepswinst: kasnamen(analyse).groepswinst ?? "" };
+  return { inkomsten: kaart?.inkomsten ?? ONBENOEMD, resultaat: kaart?.teller ?? ONBENOEMD, groepswinst: kasnamen(analyse).groepswinst };
 }

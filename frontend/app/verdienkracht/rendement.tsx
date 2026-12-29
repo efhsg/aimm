@@ -2,7 +2,7 @@ import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model"
 import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status, vind } from "./herkomst";
-import { invoernaam, maatnaam, postnamen } from "./namen";
+import { invoernaam, maatnaam, maatregel, postnamen } from "./namen";
 import { Sluiting, procentsom } from "./optelsom";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
@@ -15,8 +15,8 @@ import styles from "../verdienkracht.module.css";
 export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"]; voorbehoud?: string }) {
   const reeks = analyse.jaren;
   const basisnaam = kaart.basis;
-  const posten: [Post, string][] = "posten" in kaart ? kaart.posten :
-    [[kaart.resultaat, kaart.teller], [kaart.baten, kaart.inkomsten]];
+  const { resultaat, inkomsten } = postnamen(analyse);
+  const posten: [Post, string][] = "posten" in kaart ? kaart.posten : [[kaart.resultaat, resultaat], [kaart.baten, inkomsten]];
   const bedrag = bedragNotatie(reeks.flatMap(r => [
     ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
     ...Object.values(r.begin?.kwartaal?.bronposten ?? {}),
@@ -90,7 +90,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   }
   // Met een ontleding staan deze bedragen al per jaar bij de marge.
   const kolommen: Kolom[] = posten.map(([veld, naam]) => {
-    const [kop, cel, tekst] = postkolom(veld, naam, bedrag, postnamen(analyse).inkomsten);
+    const [kop, cel, tekst] = postkolom(veld, naam, bedrag, inkomsten);
     return ontleding ? [kop, cel] : [kop, cel, tekst];
   });
   kolommen.push(
@@ -174,9 +174,8 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
   const [oHoog, oLaag] = [Math.max(100, ...omlopen), Math.min(100, ...omlopen)];
   const oRand = (oHoog - oLaag) * 0.15 || 10;
   const omloop = (w: number) => (oHoog + oRand - w) / (oHoog - oLaag + 2 * oRand) * oPlot;
-  const maat = Object.fromEntries(kaart.maten.map(([veld, naam, eenheid]) => [veld, { naam, eenheid }])) as Record<Maat, { naam: string; eenheid: string }>;
-  const naam = (m: Maat) => maat[m].naam;
-  const waarde = (m: Maat, w: number) => punt(w) + maat[m].eenheid;
+  const naam = (m: Maat) => maatregel(kaart, m)[1];
+  const waarde = (m: Maat, w: number) => punt(w) + maatregel(kaart, m)[2];
   const waarschuwingen = (["rendement", "marge", "omloop"] as const).flatMap(m => maten[m].waarschuwingen.map(w => ({ ...w, maat: m })));
   // Een beperking die voor meer maten in dezelfde jaren geldt, staat één keer.
   const beperkingen = new Map<string, Maat[]>();

@@ -431,3 +431,41 @@ Een gespreksvraag over een kaart van Verdienkracht zonder jaarcijfers zegt nu "d
 | 51 | prijs.tsx:318; vergelijking.tsx:148 | "Aandelenbeloning is er niet van afgetrokken" | Deel 2: uitkomst van Prijs levert het niet |
 
 **Gevolg voor deel 2.** De verwijzing van een prijs naar zijn kasbedrag loopt op naam. Wijzigt Analyse de naam "Kas na leases en rente", dan breekt die verwijzing, zoals op `main`.
+
+### Zevende herstelronde: A1-F1
+
+**Oorzaak.** De bevinding klopt. De namen kwamen uit lijsten van de uitkomst die ook een naam konden missen. Elke kaart loste dat zelf op: soms met een leeg woord, soms met de
+aanname dat de naam er is. Bij een ontbrekende naam gaf dat een paginafout of "undefined". Dezelfde aanname zat in de namen van herinvestering, resultaat, inkomsten, rendement en marge.
+
+**Herstel op één plek.** `verdienkracht/namen.ts` geeft voor elke naam die een kaart zelf gebruikt altijd een tekst. Levert de uitkomst haar niet, dan staat er "Onbenoemd bedrag" of
+"Onbenoemde maat". Het bedrag blijft staan en zichtbaar is wat ontbreekt. De tekst geeft geen eigen definitie van het bedrag, dus Rapportage kiest niet alsnog zelf een naam.
+Winst en kas, herinvestering, kasbrug, rendement, kerncijfers, gespreksvragen en de vergelijking na verversen lezen nu daar.
+
+**Dezelfde tegenproef**, met steeds één naam uit de uitkomst verwijderd:
+
+| Weggelaten bij Ahold Delhaize 2021–2025 | Vóór dit herstel | Nu |
+|---|---|---|
+| `groepswinst` | paginafout, geen cijferpakket | pagina en cijferpakket openen: "Kas na leases en rente / onbenoemd bedrag" |
+| `vrij` | "undefined / groepswinst" | "Onbenoemd bedrag / groepswinst" |
+
+- **Browser, 375 px.** Beide gevallen, en ook zonder de naam van de vervanging of de marge: geen paginafout, geen "undefined", 375 px breed en het cijferpakket opent. Zonder `groepswinst`
+  of `vrij` staan alle getallen die eerst op de pagina en in het pakket stonden er nog.
+- **Alle namen.** Bij Ahold Delhaize, Shell, Disney, Bank of America en Sligro over 5 en 10 jaar en bij Nike en TotalEnergies over 5 jaar is telkens één regel van winst en kas, één regel van herinvestering,
+  één kapitaalmaat of de naam van resultaat of inkomsten weggelaten. In 232 weergaven, waarvan 12 ongewijzigd, crasht niets en komt er geen "undefined" bij.
+  De startversie crasht in deze proef zonder de naam van de leases of van het resultaat.
+- **Grens.** Een detailtabel toont één rij per regel van de uitkomst. Ontbreekt de regel, dan ontbreekt ook die rij, net als op de startversie. Daardoor kan in het pakket een detailbedrag wegvallen, zoals bij
+  de vervanging. Over 5 jaar is voor de zeven aandelen nagegaan dat er geen bedrag meer wegvalt dan op de startversie, voor zover die niet crasht. Een kapitaalmaat zonder regel heeft ook geen eenheid.
+- **Echte gegevens ongewijzigd.** Twaalf aandelen en vijftien gespreksbases over 5 en 10 jaar: scherm en pakket zijn letterlijk gelijk aan de versie vóór deze ronde. Alleen gespreksvragen bij Bank of America over
+  kaarten die een bank niet heeft, noemen nu "onbenoemd bedrag" in plaats van een lege naam of "undefined". Tegenover `main` (`e94f1da`) zijn de 17.629 cijfers en 558 schattingsstatussen gelijk,
+  op de eerder beschreven afwijking in het oude gesprek over Shell na.
+- De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er zijn geen tests toegevoegd.
+
+**Zichtbaar anders door deze ronde:** niets bij de huidige gegevens.
+
+**Aanvulling op de lijst.** Met deze regel telt de lijst er 52. De regelnummers van eerdere plekken in de gewijzigde bestanden kunnen enkele regels verschoven zijn.
+
+| # | Bestand | Wat er staat | Waarom het blijft |
+|---|---|---|---|
+| 52 | verdienkracht/namen.ts:8,11 | "Onbenoemd bedrag" en "Onbenoemde maat" | Vaste uitleg: staat er alleen als de uitkomst een naam mist |
+
+**Eerder al aanwezig, niet hersteld.** Het "miljoenen undefined" bij Sligro en bij Micron over 5 jaar uit de vijfde ronde staat er nog, net als op `main`. Daar ontbreekt een valuta en geen naam.

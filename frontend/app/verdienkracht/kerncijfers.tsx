@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Gemiddelde, Jaar, Periodecijfers, Uitkomst } from "./model";
-import { kasPerWinstnaam, kasnamen, maatnaam } from "./namen";
+import { kasPerWinstnaam, kasnamen, maatnaam, type Kasnamen } from "./namen";
 import { bereik, groot, jarenreeks, klein, lengtetekst, metTeken, miljoen, opsomming, percentage, perTekst, punt } from "./notatie";
 import { afleiding, begrenzing, circa, conclusie, geschat, openReden, perJaar, periodeontvangsten } from "./kasmaat";
 import { Minigrafiek, heeftVerloop, type Minijaar } from "./minigrafiek";
@@ -39,7 +39,7 @@ export function Kerncijfers({ analyse, cijfers, voorbehoud, children }: Uitkomst
     <Kengetal naam={maatnaam(analyse, "rendement")} cijfer={rendement} waarden={cijfers.ontleding.maten.rendement.waarden} reeks={reeks}
       link={["#rendement", "Rendement per jaar"]} bij={voorbehoud && `voorbehoud, zie ${alsTekst ? "‘Let op’ hieronder" : "de kaart"}`}/>
     <KasPerWinst kas={cijfers.kas_per_winst} reeks={reeks} namen={namen}/>
-    <KasNaLeases vrij={cijfers.kas_na_leases} reeks={reeks} naam={namen.vrij!}/>
+    <KasNaLeases vrij={cijfers.kas_na_leases} reeks={reeks} naam={namen.vrij}/>
     {children}
   </ul></div></>;
 }
@@ -120,14 +120,14 @@ export function kengetalVoluit(cijfers: Periodecijfers, maat: "marge" | "rendeme
 }
 
 /** De kas tegenover de groepswinst over de vergelijkbare jaren, met per jaar beide bedragen. */
-function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst"]; reeks: Jaar[]; namen: Record<string, string> }) {
+function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst"]; reeks: Jaar[]; namen: Kasnamen }) {
   const naam = kasPerWinstnaam(namen);
   // Als tekst staan de jaren bij ‘Kas en groepswinst per jaar’ en is er geen punt om te duiden.
   const { mee, jaren, verloop, perJaarTekst, inhoud } = kasPerWinst(kas, reeks, namen, useTekstvorm() ? "tekst" : "tegel");
   return <Tegel naam={naam} {...inhoud}
-    kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij!, j]), status: kas.verhouding ? "berekend" : "open",
+    kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij, j]), status: kas.verhouding ? "berekend" : "open",
       geschat: geschat(kas.kasmaat?.markeringen),
-      voorbehoud: `Som van de kas gedeeld door de som van de ${klein(namen.groepswinst!)} over de jaren die meetellen${
+      voorbehoud: `Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
         kas.totalen ? `: ${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}. ${
         [periodeontvangsten(kas.kasmaat, kas.valuta, jarenreeks(mee)), perJaarTekst].filter(Boolean).join(" ")}` })}
     beeld={verloop && <AlleenScherm>
@@ -137,7 +137,7 @@ function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst
 }
 
 /** `voluit` noemt, zonder beeld en zonder kaart eronder, ook de redenen die anders alleen op de kaart staan. */
-export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[], namen: Record<string, string>, vorm: "tegel" | "tekst" | "voluit") {
+export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[], namen: Kasnamen, vorm: "tegel" | "tekst" | "voluit") {
   const { jaren: mee = [], kasmaat } = kas;
   const voluit = vorm === "voluit";
   const markeringen = kasmaat?.markeringen;
@@ -153,7 +153,7 @@ export function kasPerWinst(kas: Periodecijfers["kas_per_winst"], reeks: Jaar[],
   const verloop = heeftVerloop(jaren);
   const oordeel = [kas.reden, conclusie(kasmaat)].filter(Boolean).join(" ");
   const grensreden = kasmaat?.reden === "grens";
-  const perJaarTekst = `${namen.vrij} tegenover ${klein(namen.groepswinst!)} per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
+  const perJaarTekst = `${namen.vrij} tegenover ${klein(namen.groepswinst)} per jaar in miljoenen ${kas.valuta}. ${jaren.map(j =>
     `${j.jaar}: ${j.waarde == null ? "niet in beeld" : `kas ${miljoen(j.waarde)}${j.bij ? " (geschat)" : ""}, winst ${miljoen(j.winst)}${
       j.open ? ", conclusie open" : ""}`}`).join(". ")}.`;
   // Per reden de jaren waarvan het oordeel open is; de reden voor de hele periode staat er al.

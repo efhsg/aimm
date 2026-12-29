@@ -7,7 +7,7 @@ import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmel
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
-import { kasnamen, postnamen } from "./namen";
+import { herinvesteringsnamen, kasnamen, postnamen } from "./namen";
 import { afgerond, klein, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
@@ -218,10 +218,10 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
         return [jaar, waarde == null ? undefined : `${grens ? `${grens} ` : ""}${miljoenen.format(Number(waarde) / 1e6)} ${munt}${bij ? ` (${bij})` : ""}`];
       })));
     }
-    if (analyse.herinvestering) maten.set(`${Object.fromEntries(analyse.herinvestering.regels).vervanging} in miljoenen`, new Map(analyse.jaren.map(
+    if (analyse.herinvestering) maten.set(`${herinvesteringsnamen(analyse).vervanging} in miljoenen`, new Map(analyse.jaren.map(
       ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
         : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
-    maten.set(`Vergelijking winst en ${klein(kasnamen(analyse).vrij!)}`, new Map(analyse.jaren.map(({ jaar }) =>
+    maten.set(`Vergelijking winst en ${klein(kasnamen(analyse).vrij)}`, new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? selectie?.grensjaren?.[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }
   return maten;
