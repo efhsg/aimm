@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Afwijking van de [Architectuur](../../../CLAUDE.md#architectuur), vastgesteld in de architectuuraudit
+Afwijking van de [Architectuur](../../../../CLAUDE.md#architectuur), vastgesteld in de architectuuraudit
 van 29 december 2026 op `main` (`7034c71`) en daarna nagelezen in de code. Er is geen fout bedrag
 gevonden en niets afwijkends op het scherm gezien.
 
@@ -10,23 +10,23 @@ De afspraak: "Eén eigenaar per beslissing. Wijzig een regel alleen bij de modul
 
 De beslissing is: **rust deze opgeslagen uitkomst van Prijs nog op de jaarcijfers en de prijsgegevens
 van nu?** Analyse is de eigenaar. Zij bewaart bij elke uitkomst waarop die rust en vergelijkt dat in
-`prijs_verouderd` ([analyse/prijs.py](../../../backend/aimm/analyse/prijs.py), `verouderd` en `_herkomst`).
+`prijs_verouderd` ([analyse/prijs.py](../../../../backend/aimm/analyse/prijs.py), `verouderd` en `_herkomst`).
 
 Zes andere plekken nemen dezelfde beslissing opnieuw, elk op een deel van die herkomst:
 
 | Plek | Wat zij zelf vergelijkt |
 |---|---|
-| `lees_gespreksbasis` in [app.py](../../../backend/aimm/app.py) | `prijs["basis"]["jaarcijfers"]` met het ophaalmoment van Verdienkracht |
+| `lees_gespreksbasis` in [app.py](../../../../backend/aimm/app.py) | `prijs["basis"]["jaarcijfers"]` met het ophaalmoment van Verdienkracht |
 | de waarderingsroute in `app.py` | dezelfde vergelijking, opnieuw uitgeschreven |
 | `_bijgewerkte_prijskern` in `app.py` | het ophaalmoment van de koers in de uitkomst met dat van het koersbestand |
 | `_werk_prijs_bij` in `app.py` | dezelfde vergelijking van de koers |
-| `passend` in [prijs.tsx](../../../frontend/app/prijs.tsx) | `basis.jaarcijfers` met het ophaalmoment van de jaarcijfers |
-| [cijferpakket.tsx](../../../frontend/app/cijferpakket.tsx) | gebruikt `passend` voor het pakket van de dialoog |
+| `passend` in [prijs.tsx](../../../../frontend/app/prijs.tsx) | `basis.jaarcijfers` met het ophaalmoment van de jaarcijfers |
+| [cijferpakket.tsx](../../../../frontend/app/cijferpakket.tsx) | gebruikt `passend` voor het pakket van de dialoog |
 
 Daarnaast herhaalt `_bijgewerkte_prijskern` de voorwaarden waaronder `werk_bij` iets te doen heeft:
 verouderde reeksen, een andere gegevensbasis en verouderde uitkomsten.
 
-De klasse stond al op de [roadmap](../../../docs/roadmap.md) met drie plekken. Op 29 december kwamen er
+De klasse stond al op de [roadmap](../../../../docs/roadmap.md) met drie plekken. Op 29 december kwamen er
 twee bij, met het herstel van de trage lijst.
 
 ## Oorzaak
@@ -58,7 +58,7 @@ Geen bedrag, melding of schermbeeld wijzigt. De bouwer kiest de bewerking.
    is, in plaats van de voorwaarden te herhalen.
 3. **De lijst blijft snel.** Het antwoord blijft te geven op de kern, zonder de volledige uitkomsten
    en bestanden te lezen. De maat staat in
-   [standen-lezen-traag](../.archive/standen-lezen-traag/report.md).
+   [standen-lezen-traag](../standen-lezen-traag/report.md).
 4. **Zoek verwante gevallen.** De zes plekken zijn voorbeelden. Meld elke andere plek buiten Analyse
    die velden van `basis` leest, en herstel haar of noem waarom zij blijft.
 
@@ -288,3 +288,65 @@ afhangt. De waarschuwing over een ontbrekend jaarverslag is niet apart nagespeel
 
 **Grens.** Leest het scherm een andere opgeslagen prijs, dan vervalt de storing tot Prijs weer bijwerkt. Buiten het tabblad Prijs kan het pakket haar dan missen. De
 startversie doet dat ook.
+
+<!-- promptmanager-loop-run-trace run=889 -->
+### Runspoor AIMM #294
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #294 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #294
+- Keten: `Bugfix`
+- Branch: `delivery/run-889-prijs-past-op-een-plek` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `6767daec08d5`, spec `aeae5a7479d0`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-29 12:49:04 na een positieve acceptatieproef (item #15277).
+- Releasecommit: `369dfb2dfe6d`
+- Mergecommit: `71256bc472ab`
+- Gedeployde commit: `71256bc472ab`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6767daec08d5`, spec `aeae5a7479d0`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6767daec08d5`, spec `aeae5a7479d0`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6767daec08d5`, spec `aeae5a7479d0`
+- Eerdere controlerondes: 4
+
+#### Hoofdbranch
+
+- Hoofdbranch `e94f1da8908b` samengevoegd vóór de review: merge `ed0f05f7e29d`
+- Controles op het samengevoegde resultaat (item #15210): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `8f261bdc8905`, spec `aeae5a7479d0`, bevindingen: 2
+  - hoog: Met de twee opgeslagen Netflix-leveringen van 27 en 29 december en een nagebootste mislukte GET nadat de nieuwe jaarcijfers binnenkomen, toont Prijs nog de correcte koers / winst van 25,5 terwijl het kopieerbare pakket die weglaat doordat 'antwoord.stand' achterblijft, waar de startversie dezelfde …
+  - middel: '\_openstaand' bepaalt bij elke nog te normaliseren levering al de gegevensbasis en een eventuele wissel, hoewel beide aanroepers die uitkomsten dan negeren en na normalisatie opnieuw bepalen, waardoor bij meerdere leveringen vermijdbaar werk overblijft zonder effect op het beleggersoordeel.
+  - Tegelijk met de controles (item #15210): controles green in 271 s, review in 78 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `c7115306f335`, spec `aeae5a7479d0`, bevindingen: 1
+  - hoog: Bij een nagebootste verbindingsfout nadat Netflix nieuwe jaarcijfers heeft ontvangen, sluit 'passend' de oude prijs terecht uit het cijferpakket uit, maar toont Prijs via 'antwoord' blijvend de koers / winst op de vorige jaarcijfers, waardoor de belegger ondanks de foutmelding een achterhaald winst…
+  - Tegelijk met de controles (item #15217): controles green in 245 s, review in 43 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `8b740a6c9a3a`, spec `aeae5a7479d0`, bevindingen: 1
+  - hoog: Bij een browserproef met de twee Netflix-ophaalmomenten, verversen op Verdienkracht, het cijferpakket openen en teruggaan naar Prijs bleef na een mislukte waarderingsopvraag de ongewijzigde rekenproef op 27 december staan terwijl Prijs en het pakket al 29 december gebruikten, doordat de vorige gron…
+  - Tegelijk met de controles (item #15230): controles green in 133 s, review in 115 s
+- Reviewronde 4: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `be0192c37c87`, spec `aeae5a7479d0`, bevindingen: 1
+  - hoog: In een browserproef met de opgeslagen Netflix-koers van 64,60 USD, achterlopende jaarcijfers en een nagebootste EODHD-storing verdween de bronfout doordat 'Mislukt' alleen bij een passende prijs wordt getoond, waardoor de belegger de bewaarde slotkoers zonder waarschuwing over de mislukte actualise…
+  - Tegelijk met de controles (item #15239): controles green in 260 s, review in 130 s
+- Reviewronde 5: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `6767daec08d5`, spec `aeae5a7479d0`, bevindingen: 1
+  - middel: Bij de browserproef met de opgeslagen Netflix-koers en blijvend achterlopende jaarcijfers veroorzaakten GET en POST van dezelfde prijs elk een nieuwe lezing van Verdienkracht, waardoor één keer openen drie aanvragen voor de volledige jaarcijfers opleverde zonder verschil voor het beleggersoordeel.
+  - Tegelijk met de controles (item #15272): controles green in 442 s, review in 157 s
+
+#### Acceptatieproeven
+
+- Versie `369dfb2dfe6d`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
