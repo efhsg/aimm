@@ -15,9 +15,9 @@ marktbericht van NielsenIQ. In de live gesprekken sinds 28 december mislukte gee
 
 ## Oorzaak en bronproef
 
-Duiding heeft één plek voor wat niet is gelezen: `miste` in [raadpleging.py](../../../backend/aimm/duiding/raadpleging.py).
-Die kwam er met [D7](../../features/.archive/d7-claude-als-dienst/report.md), maar alleen Claude meldt daar iets.
-[codex.py](../../../backend/aimm/duiding/codex.py) slaat in `_neem_op` elk resultaat zonder adres over. Dat was juist zolang
+Duiding heeft één plek voor wat niet is gelezen: `miste` in [raadpleging.py](../../../../backend/aimm/duiding/raadpleging.py).
+Die kwam er met [D7](../../../features/.archive/d7-claude-als-dienst/report.md), maar alleen Claude meldt daar iets.
+[codex.py](../../../../backend/aimm/duiding/codex.py) slaat in `_neem_op` elk resultaat zonder adres over. Dat was juist zolang
 AIMM alleen geopende pagina's kende: een mislukte opening is geen geopende pagina. Zij is wel een gemiste.
 
 Dit ontvangt AIMM van Codex, ingekort:
@@ -79,17 +79,17 @@ Codex ze gaf, met de lezer van Codex.
    **Kopieer antwoord** noemt het ook.
 
 Al bewaarde antwoorden blijven zoals ze zijn. Een nieuwe automatische test is niet nodig volgens
-[CLAUDE.md](../../../CLAUDE.md#automatische-tests).
+[CLAUDE.md](../../../../CLAUDE.md#automatische-tests).
 
 ## Reparatie
 
-**Oorzaak.** `_neem_op` in [codex.py](../../../backend/aimm/duiding/codex.py) sloeg een opening zonder adres over en keek niet naar het
+**Oorzaak.** `_neem_op` in [codex.py](../../../../backend/aimm/duiding/codex.py) sloeg een opening zonder adres over en keek niet naar het
 adres in de opdracht.
 
 **Herstel.** De lezer van Codex bekijkt nu alle openingen van een stap samen, dus alle resultaten met `view` in hun kenmerk:
 
 - Heeft geen enkele opening een adres, dan is het adres uit de opdracht gemist (`miste`).
-- Lukte elke opening, dan is het adres uit de opdracht gelezen. `bereikte` in [raadpleging.py](../../../backend/aimm/duiding/raadpleging.py)
+- Lukte elke opening, dan is het adres uit de opdracht gelezen. `bereikte` in [raadpleging.py](../../../../backend/aimm/duiding/raadpleging.py)
   onthoudt dat, ook als de pagina zelf een ander adres noemt. Dat komt voor: Codex vroeg bij EUR-Lex `CELEX:32017R0585` op en kreeg
   `CELEX%3A32017R0585` terug. Zonder deze regel bleef zo'n pagina na een eerdere mislukking als niet gelezen staan.
 - Lukte een deel, dan blijft onvermeld wat mislukte.
@@ -122,7 +122,7 @@ geen adres en blijft onvermeld.
 Duiding niet. In de achtergebleven container stond `oom_kill 1`: Linux had één deelproces afgebroken. De overige processen deden niets meer.
 `multiprocessing.Pool` meldt zo'n afgebroken proces niet. De levering was kwijt en het script bleef erop wachten.
 
-**Herstel.** [opslagcontrole.py](../../../scripts/opslagcontrole.py) verwerkt elke levering nu in een eigen proces en merkt het als dat wegvalt.
+**Herstel.** [opslagcontrole.py](../../../../scripts/opslagcontrole.py) verwerkt elke levering nu in een eigen proces en merkt het als dat wegvalt.
 Dan volgt één nieuwe poging. Valt het proces weer weg, dan is die levering rood met de reden. Wat de controle per levering toetst, is gelijk
 gebleven. Geen ander script gebruikt zo'n `Pool`. De README noemt de duur, het geheugen en de nieuwe poging.
 
@@ -135,3 +135,59 @@ gebleven. Geen ander script gebruikt zo'n `Pool`. De README noemt de duur, het g
 
 **Grens.** De controle gebruikte tot 5,5 GB. Volgens de Loopmonitor delen lussen samen 8 GB. Draaien er twee tegelijk, dan kan een proces dus opnieuw
 worden afgebroken. Gebeurt dat twee keer bij dezelfde levering, dan is de controle rood met de reden.
+
+<!-- promptmanager-loop-run-trace run=897 -->
+### Runspoor AIMM #302
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #302 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #302
+- Keten: `Bugfix`
+- Branch: `delivery/run-897-codex-verzwijgt-ongelezen-paginas` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `1e3ba9512d3b`, spec `4c3709104d76`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-29 18:49:35 na een positieve acceptatieproef (item #15463).
+- Releasecommit: `f32690c6e376`
+- Mergecommit: `d60655499c05`
+- Gedeployde commit: `d60655499c05`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1e3ba9512d3b`, spec `4c3709104d76`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1e3ba9512d3b`, spec `4c3709104d76`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1e3ba9512d3b`, spec `4c3709104d76`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `63a749b37e20` samengevoegd vóór de review: merge `a87a5e75bb2e`
+- Controles op het samengevoegde resultaat (item #15412): uitkomst red
+- Hoofdbranch `4ad83e9bfe14` samengevoegd vóór de review: merge `746e1883d8b5`
+- Controles op het samengevoegde resultaat (item #15453): uitkomst green
+- Hoofdbranch `d1ff7cd1f303` samengevoegd na de acceptatie: merge `28a7c1eb7356`
+- Controles op het samengevoegde resultaat (item #15465): uitkomst green; deze controles gaven de geaccepteerde release vrij
+- Hoofdbranch `12f8b8ef28fb` samengevoegd na de acceptatie: merge `f32690c6e376`
+- Controles op het samengevoegde resultaat (item #15469): overgenomen van item #15465, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `20661f542b5c`, spec `4c3709104d76`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15412): controles red in 3604 s, review in 30 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `1e3ba9512d3b`, spec `4c3709104d76`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15453): controles green in 231 s, review in 33 s
+
+#### Acceptatieproeven
+
+- Versie `746e1883d8b5`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
