@@ -23,13 +23,14 @@ from .kasstroom import gemiddelde
 from .kerncijfers import dagtekst as _dag
 from .koerswinst import koers_en_winst
 from .uitkering import uitkering
+from .vaststelling import beurs_geschat, bij_prijs
 from .vereistegroei import vereiste_groei
 
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken, en een aantal uit het jaarverslag van het jaarcijfer. De tien
 # reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 38
+PRIJSVERSIE = 39
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -92,7 +93,7 @@ def prijs(reeks: dict | None, gegevens: dict, verdienkracht: dict, analyseversie
     `verdienkracht` is de analyse van dezelfde jaarcijfers; daaruit komt de kas. Met `op_boekwaarde` staat de koers
     tegenover de boekwaarde in plaats van de kas. `aandeelhouders` geeft per boekjaar de winst voor gewone
     aandeelhouders en van het laatste boekjaar het aantal aandelen, `winstgroei` de eigen groei van de winst."""
-    return {**_uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, winstgroei), "basis": _herkomst(reeks, gegevens, analyseversie)}
+    return {**bij_prijs(_uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, winstgroei)), "basis": _herkomst(reeks, gegevens, analyseversie)}
 
 
 def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, winstgroei):
@@ -580,8 +581,7 @@ def _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, geg
 
 
 def _op_rekendag(valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, punten):
-    """De beurswaarde waartegen een jaarbedrag in `valuta` is te zetten, met haar rekendag en koersen, of de reden.
-    `geschat`: waarom zij, en dus elk rendement erop, een schatting is."""
+    """De beurswaarde waartegen een jaarbedrag in `valuta` is te zetten, met haar rekendag en koersen, of de reden."""
     if "reden" in beurswaarde:
         return {"reden": beurswaarde["reden"]}
     dag = _rekendag(koers, valuta, winst.get("bekend_op", "9999"), gegevens["wisselkoers"], punten)
@@ -592,7 +592,7 @@ def _op_rekendag(valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, p
     if "reden" in op_dag:
         return {"reden": op_dag["reden"]}
     return {**dag, "beurswaarde": op_dag["waarde"], "koersvaluta": koers["valuta"],
-            **({} if "peildatum" in aantal else {"geschat": "het aantal aandelen heeft geen peildatum"})}
+            **beurs_geschat(aantal)}
 
 
 def _boekwaarde(cijfers, aantal, koers, eenheid, gegevens, punten):

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Winstbron, miljoenbedrag } from "../prijstabel";
-import { circa, kasbedrag, kasgrens, markering } from "../verdienkracht/kasmaat";
+import { circa, geschat, kasbedrag, kasgrens, markering } from "../verdienkracht/kasmaat";
 import { dekkingtekst, rentegrens, verplichtingtekst } from "../verdienkracht/weerbaarheid";
 import { Herkomst } from "../verdienkracht/herkomst";
 import type { Balanspost } from "../verdienkracht/model";
@@ -211,7 +211,7 @@ export function Aanloop({ basis, invoer }: { basis: Basis; invoer: Invoer }) {
     const waarde = kasbedrag(j.kas, veld), grens = kasgrens(j.kas, veld), merk = j.kas?.markeringen?.[veld];
     return waarde == null ? open(j.kas?.ontbreekt?.[veld]) : <>{grens && `${grens} `}{circa(merk)}{mln(String(Number(waarde) / 1e6))}
       {[markering(merk), veld === "leases" && j.leasebetekenis].filter(Boolean).map(t => <small key={String(t)}>{t}</small>)}
-      <Herkomst rij={j} pad={["kas", veld]} naam={`${naamVan[veld]} ${j.jaar}`} eenheid={`miljoenen ${j.kas?.valuta ?? j.valuta}`} uitkomst={merk ? waarde : undefined}/></>;
+      <Herkomst rij={j} pad={["kas", veld]} naam={`${naamVan[veld]} ${j.jaar}`} eenheid={`miljoenen ${j.kas?.valuta ?? j.valuta}`} uitkomst={merk ? waarde : undefined} geschat={geschat(merk)}/></>;
   };
   const balans = (naam: string, d: { waarde?: string; posten?: Balanspost[]; reden?: string } | undefined, voor = "") =>
     d?.waarde == null ? open(d?.reden) : <>{voor}{mln(String(Number(d.waarde) / 1e6))}<Posten naam={naam} posten={d.posten}/></>;

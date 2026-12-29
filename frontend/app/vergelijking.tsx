@@ -8,7 +8,7 @@ import { Vergelijkkeuze } from "./vergelijkkeuze";
 import { Ophaalmelding, Verslagmelding } from "./verslagmelding";
 import { overPeriode, rendementsvoorbehoud } from "./verdienkracht";
 import { groeimaatstaf, reeksnamen } from "./verdienkracht/groei";
-import { uitPosten, vind } from "./verdienkracht/herkomst";
+import { vind } from "./verdienkracht/herkomst";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
 import { kasPerWinst, kengetalVoluit, ontbreekt, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Uitkomst } from "./verdienkracht/model";
@@ -170,7 +170,7 @@ function kengetal(a: Analyse, veld: "marge" | "rendement"): Inhoud {
 
 /** Welke bedragen achter een jaaruitkomst AIMM uit meer posten berekende, volgens haar eigen herkomst. */
 const afgeleid = (rij: Analyse["jaren"][number], pad: string[]) => (vind(rij, pad)?.invoer ?? [])
-  .filter(i => uitPosten(vind(rij, i.pad))).map(i => `${klein(i.naam)} afgeleid uit meerdere posten`);
+  .flatMap(i => { const opbouw = vind(rij, i.pad)?.opbouw; return opbouw ? [`${klein(i.naam)} ${opbouw}`] : []; });
 
 function kostenratio(a: Analyse): Inhoud {
   const rij = a.jaren.at(-1)!;

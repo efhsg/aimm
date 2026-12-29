@@ -1,6 +1,6 @@
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
 import { ONBENOEMD } from "./namen";
-import { MIN, jarenreeks, opsomming } from "./notatie";
+import { MIN, groot, ongeveer, opsomming, perTekst } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
@@ -12,26 +12,19 @@ export function vind(rij: Jaar, pad: string[]): Bron | undefined {
   return (deel as { herkomst?: Record<string, Bron> } | undefined)?.herkomst?.[pad.at(-1)!];
 }
 
-/** Of AIMM dit bedrag of deze grens uit meer dan één post berekende. Alleen de meetellende posten beslissen: een bevestiging
-    telt niet mee, en bij een open bedrag geen enkele bekende post. Een reden begrenst de uitkomst en zegt niets over de berekening. */
-export const uitPosten = (h?: Bron) => rekentermen(h?.feiten ?? []).length > 1;
-
-/** Hoe een bedrag met deze herkomst is vastgesteld, in één woord of zinsdeel. */
-function bronstatus(h: Bron) {
-  const telt = rekentermen(h.feiten ?? []);
-  if (h.formule) return "berekend";
-  if (!telt.length) return h.reden == null ? undefined : "open";
-  return telt.some(f => f.tabel) ? "afgeleid uit tabel" : telt.length > 1 ? "afgeleid uit meerdere posten" : "gerapporteerd";
+/** Welke bedragen AIMM zelf samenstelde en in welke jaren: per opbouw uit de uitkomst één zin. */
+export function Opbouwzinnen<R extends { jaar: number }>({ reeks, posten, opbouw }: {
+  reeks: R[]; posten: readonly (readonly [veld: string, naam: string])[]; opbouw: (rij: R, veld: string) => string | undefined;
+}) {
+  const zinnen = new Map<string, string[]>();
+  for (const [veld, naam] of posten) for (const [jaren, tekst] of perTekst(reeks.flatMap(r => {
+    const tekst = opbouw(r, veld);
+    return tekst ? [[String(r.jaar), tekst] as [string, string]] : [];
+  }))) zinnen.set(tekst, [...zinnen.get(tekst) ?? [], `${naam} (${jaren})`]);
+  return zinnen.size > 0 && <AlleenTekst>{[...zinnen].map(([tekst, delen]) => <p key={tekst}>{groot(tekst)} van het verslag: {delen.join("; ")}.</p>)}</AlleenTekst>;
 }
-
-/** Wat het scherm bij de herkomst van kasposten uitklapt: welke bedragen zijn afgeleid en in welke jaren. */
-export function Afgeleid({ reeks, posten }: { reeks: Jaar[]; posten: (readonly [veld: string, naam: string])[] }) {
-  const afgeleid = posten.flatMap(([veld, naam]) => {
-    const jaren = reeks.filter(r => uitPosten(r.kas?.herkomst?.[veld])).map(r => r.jaar);
-    return jaren.length ? [`${naam} (${jarenreeks(jaren)})`] : [];
-  });
-  return afgeleid.length > 0 && <AlleenTekst><p>Afgeleid uit meerdere posten van het verslag: {afgeleid.join("; ")}.</p></AlleenTekst>;
-}
+/** Hetzelfde voor de kasposten van Verdienkracht. */
+export const kasopbouw = (rij: Jaar, veld: string) => rij.kas?.herkomst?.[veld]?.opbouw;
 
 /** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */
 export function Status({ tekst }: { tekst?: string }) {
@@ -50,14 +43,14 @@ function eenheidVan(rij: Jaar, h?: Bron, diepte = 0): string | undefined {
 }
 
 /** Eén bedrag uitgeklapt tot zijn herkomst: begrip, vaststelling, feiten en links. */
-export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, verslag }: {
-  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string; verslag?: string;
+export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, geschat, verslag }: {
+  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string; /** Of `uitkomst` een schatting is. */ geschat?: boolean; verslag?: string;
 }) {
   const h = bron ?? (pad && vind(rij, pad));
   if (!h) return null;
   return <details className={styles.uitklap}>
     <summary>Herkomst<span className="visually-hidden"> van {naam}</span></summary>
-    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid} uitkomst={uitkomst} verslag={verslag}/>
+    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid} uitkomst={uitkomst} geschat={geschat} verslag={verslag}/>
   </details>;
 }
 
@@ -65,23 +58,24 @@ export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, verslag }: {
 export const postnaam = (f: Pick<Feit, "naam" | "begrip">) => f.naam ?? f.begrip.replace(/^.*:/, "").replace(/([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])/g, "$1$2 ");
 
 /** In gewone taal waar een gebruikt bedrag vandaan komt, of niets als geen post meetelt. */
-function koppeling(naam: string, feiten: Feit[], verslag: string) {
+function koppeling(naam: string, { feiten = [], uit_posten }: Bron, verslag: string) {
   const telt = rekentermen(feiten);
   if (!telt.length) return undefined;
   const meervoud = /(investeringen|betalingen|afschrijvingen|verplichtingen|inkomsten|activa|kosten|baten|lasten)( \d{4})?$/i.test(naam);
   const bron = telt.some(f => f.tabel) ? `de toelichting in het ${verslag}` : `het ${verslag}`;
   const posten = [...new Set(telt.map(postnaam))];
-  if (posten.length === 1) return `${meervoud ? "komen" : "komt"} uit de post ${posten[0]} van ${bron}`;
-  return `${meervoud ? "zijn" : "is"} berekend uit ${posten.length > 3 ? `${posten.length} posten` : `de posten ${opsomming.format(posten)}`} van ${bron}`;
+  const komt = meervoud ? "komen" : "komt";
+  if (posten.length === 1) return `${komt} uit de post ${posten[0]} van ${bron}`;
+  return `${uit_posten ? `${meervoud ? "zijn" : "is"} ${uit_posten}` : komt} uit ${posten.length > 3 ? `${posten.length} posten` : `de posten ${opsomming.format(posten)}`} van ${bron}`;
 }
 
-function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
-  rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string; verslag?: string;
+function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = "jaarverslag" }: {
+  rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string; geschat?: boolean; verslag?: string;
 }) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
-  return <div className={styles.herkomstblok} data-status={bronstatus(h)} data-eenheid={eenheid}>
-    <p><strong>{naam}</strong> {koppeling(naam, feiten, verslag)}{eenheid && <> · {eenheid}</>}</p>
+  return <div className={styles.herkomstblok} data-status={h.status} data-rechtstreeks={h.rechtstreeks && ""} data-eenheid={eenheid}>
+    <p><strong>{naam}</strong> {koppeling(naam, h, verslag)}{eenheid && <> · {eenheid}</>}</p>
     {h.reden != null && <p>{rekentermen(feiten).length ? "Alleen een grens bekend" : "Open"} · {h.reden}</p>}
     {h.voorbehoud && <p><strong>Voorbehoud</strong> · {h.voorbehoud.tekst}: {opsomming.format(h.voorbehoud.posten)}.</p>}
     {h.formule && <>
@@ -96,7 +90,7 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
           : <>{post} · geen vastgelegde herkomst</>}</li>;
       })}</ul>
     </>}
-    {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten} uitkomst={uitkomst}/></p>}
+    {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten} uitkomst={uitkomst} geschat={geschat}/></p>}
     {h.uitleg && <p>Toelichting · {h.uitleg}</p>}
     {samen && <p>Elk begrip meldt hetzelfde bedrag.</p>}
     <Feiten feiten={feiten}/>
@@ -128,9 +122,9 @@ function rekentermen(feiten: Feit[]) {
   return telt.length || !feiten.some(f => f.teken == null) ? telt : feiten.slice(0, 1);
 }
 
-function Berekening({ feiten, uitkomst }: { feiten: Feit[]; uitkomst?: string }) {
+function Berekening({ feiten, uitkomst, geschat }: { feiten: Feit[]; uitkomst?: string; geschat?: boolean }) {
   const telt = rekentermen(feiten);
-  const som = uitkomst != null ? ` = ${miljoenen(uitkomst)}` : "";
+  const som = uitkomst != null ? ` = ${ongeveer({ geschat })}${miljoenen(uitkomst)}` : "";
   if (!telt.length) return <><br/>Berekening · 0{feiten.length > 0 && " · de feiten hieronder tellen niet mee"}</>;
   return <><br/>Berekening · {term(telt, f => f.tabel ? `${f.tabel.regel}${f.tabel.voetnoot ? " (voetnoot)" : ""}` : f.begrip)}
     <br/>In miljoenen · {term(telt, f => miljoenen(f.waarde, true))}{som}</>;

@@ -1,7 +1,7 @@
 import type { Jaar, Post, Uitkomst } from "./model";
 import { bedragNotatie, klein, miljoen, opsomming, procent } from "./notatie";
 import { postnamen } from "./namen";
-import { Herkomst, Status, uitPosten } from "./herkomst";
+import { Herkomst, Status } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { BEWIJS, cijfer } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
@@ -25,7 +25,7 @@ export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | 
     // De reden bij het jaar staat al bij de maatstaf.
     if (r[veld] == null) return openTekst(r.reden ? undefined : reden);
     const munt = r.perioden?.[veld]?.valuta ?? r.valuta;
-    return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${uitPosten(h) || h?.formule ? " (afgeleid)" : ""}${
+    return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${h?.merk ? ` (${h.merk})` : ""}${
       voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}`;
   }];
 }
@@ -38,8 +38,8 @@ export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: stri
   const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
   const keuze = veld === "resultaat" && rij.onderbouwing?.resultaat;
   // Een open bedrag toont zijn technische reden alleen in de herkomst.
-  if (keuze && keuze.status === "onbekend") return herkomst;
-  if (keuze && keuze.status !== "gerapporteerd") {
+  if (keuze && !keuze.status) return herkomst;
+  if (keuze && keuze.opbouw) {
     const tags = rij.bronposten?.[veld] ?? [];
     const bedragen = tags.map(tag => keuze.posten?.[tag]);
     const bedrag = bedragNotatie(bedragen);
@@ -53,7 +53,7 @@ export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: stri
     const namen = new Map([...h?.feiten ?? [], ...h?.tegenproef?.feiten ?? []].map(f => [f.begrip, f.naam]));
     const begripnaam = (tag: string) => namen.get(tag) ?? tag;
     return <><small className={styles.herkomst}>
-      {keuze.status === "afgeleid" ? "afgeleid volgens AIMM" : keuze.status}
+      {keuze.opbouw}
       {keuze.reden && <> · {keuze.reden}</>}
       {keuze.controle ? <>
         {keuze.methode === "uitsplitsing" ? <>

@@ -20,6 +20,7 @@ from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
 from .prijsgrenzen import WIJZEN as VERKOOPWIJZEN
 from .prijsgrenzen import prijsgrenzen as prijsgrenzen
+from .vaststelling import VOLGENS_AIMM, bij_verdienkracht
 from .verwachting import jaarverslag as jaarverslag
 from .waardering import OORDELEN as OORDELEN
 from .waardering import PADEN as PADEN
@@ -29,7 +30,10 @@ from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 
 
-ANALYSEVERSIE = 43
+ANALYSEVERSIE = 44
+# Vanaf deze versie draagt een vastgelegde uitkomst de status van elk getoond bedrag. Een nieuwere versie verhoogt dit alleen als
+# Rapportage oudere uitkomsten niet meer kan tonen zoals zij toen waren.
+_LEESBAAR_VANAF = 44
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
@@ -39,6 +43,12 @@ def verouderd(analyse, reeks):
             or analyse.get("max_boekjaren") != MAX_BOEKJAREN
             or analyse.get("publicatiekeuze") != reeks.get("publicatiekeuze")
             or analyse.get("opgehaald_op") != reeks.get("opgehaald_op"))
+
+
+def leesbaar(verdienkracht: dict | None, uitkomst: dict | None) -> bool:
+    """Of deze vastgelegde uitkomsten van Verdienkracht en Prijs alles dragen wat Rapportage erbij toont."""
+    versies = [verdienkracht and verdienkracht.get("analyseversie"), uitkomst and uitkomst["basis"].get("analyseversie")]
+    return all((versie or 0) >= _LEESBAAR_VANAF for versie, deel in zip(versies, (verdienkracht, uitkomst)) if deel)
 
 
 def prijs(reeks: dict | None, gegevens: dict) -> dict:
@@ -77,9 +87,9 @@ def analyseer(reeks: dict) -> dict:
                  for j in range(max(min(per_jaar), laatste + 1 - MAX_BOEKJAREN), laatste + 1)]
         reeks["jaren"] = jaren
     if model is ondernemingen:
-        return model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid)
+        return bij_verdienkracht(model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid))
     if model:
-        return model.analyseer(reeks)
+        return bij_verdienkracht(model.analyseer(reeks))
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}
 
 
@@ -144,7 +154,7 @@ def _regel(voorbehoud, punten, erbij):
     if erbij:
         return {"tekst": "Met deelnemingen", "waarde": erbij["gemiddeld"]}
     for reden, geheel, deels in (("deelnemingen", "Zonder deelnemingen", "Deels zonder deelnemingen"),
-                                 ("afgeleid", "Afgeleid volgens AIMM", "Deels afgeleid volgens AIMM")):
+                                 ("afgeleid", VOLGENS_AIMM[0].upper() + VOLGENS_AIMM[1:], f"Deels {VOLGENS_AIMM}")):
         if aantal := sum(reden in r for r in redenen):
             return {"tekst": geheel if aantal == len(redenen) else deels}
     return None

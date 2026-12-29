@@ -8,11 +8,11 @@ import { vereistecijfers } from "../vereistegroei";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
 import { ONZEKER, basisverschillen, beperkt, groeitekst, reeksnamen } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
-import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, rendementteken, voorbehoud } from "../verdienkracht/kasmaat";
+import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
 import { kostprijsnamen, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
 import { herinvesteringsnamen, kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
-import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
+import { bereik, dag, jarenreeks, klein, metTeken, miljoen, ongeveer, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
@@ -25,7 +25,7 @@ type Bij = string | false | null | undefined;
 const met = (tekst: string | undefined, ...bij: Bij[]) => tekst && [tekst, ...bij.filter(Boolean)].join(", ");
 const begrensd = (v: { grens?: string }, tekst: string) => v.grens ? `${v.grens} ${tekst}` : tekst;
 const resultaatstatus = (analyse: Bron["analyse"], jaar?: number) =>
-  analyse?.jaren.find(r => r.jaar === jaar)?.onderbouwing?.resultaat?.status === "afgeleid" && "afgeleid volgens AIMM";
+  analyse?.jaren.find(r => r.jaar === jaar)?.onderbouwing?.resultaat?.opbouw;
 /** Het voorbehoud van de kaart gaat alleen over het rendement, niet over marge of omloop. */
 function rendementstatus({ analyse, periode }: Bron, jaar?: number) {
   const v = analyse && rendementsvoorbehoud(analyse, periode);
@@ -52,7 +52,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       const reeks = g?.reeksen?.[veld];
       const punten = reeks ? [reeks.punten[0]!, reeks.punten.at(-1)!] : [];
       return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${naam}`, met(reeks && (groeitekst(reeks.groei) ?? reeks.groei.woorden),
-        !!reeks?.groei.afgeleid && "afgeleid", reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
+        reeks?.groei.merk, reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
         punten.some(p => p.basis_onzeker) && ONZEKER)];
     });
   },
@@ -63,7 +63,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const over = p?.van ? ` van ${p.van} naar ${p.tot}` : "";
     return [
       [`groei${over} van de winst voor ${keten?.soort === "gewoon" ? "gewone " : ""}aandeelhouders`, keten && (groeitekst(keten.winst) ?? keten.winst.woorden)],
-      ["groei van mijn deel per aandeel", met(keten && deeltekst(keten), p?.methode === "afgeleid" && "afgeleid")],
+      ["groei van mijn deel per aandeel", met(keten && deeltekst(keten), p?.aantal?.merk)],
       ["groei van de winst per aandeel", keten && (groeitekst(keten.per_aandeel) ?? keten.per_aandeel.woorden)],
     ];
   },
@@ -105,7 +105,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     const w = p?.gemiddelden?.verschil;
     const namen = herinvesteringsnamen(analyse);
     return [[`gemiddeld ${klein(namen.verschil)} tussen ${klein(namen.investeringen)} en ${klein(namen.vervanging)} ${p ? jarenreeks(p.jaren) : ""}`,
-      met(w && `≈ ${metTeken(Number(w), miljoen(w).replace(/^\u2212/, ""))} miljoen ${p!.valuta} per jaar`, p?.status?.verschil)]];
+      met(w && `${ongeveer({ geschat: p?.geschat?.verschil })}${metTeken(Number(w), miljoen(w).replace(/^\u2212/, ""))} miljoen ${p!.valuta} per jaar`, p?.status?.verschil)]];
   },
   weerbaarheid({ analyse }) {
     const w = analyse?.weerbaarheid;
@@ -134,14 +134,14 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       ["koers / boekwaarde", verhoudingstekst(a.koers_boekwaarde)],
       [`rendement op boekwaarde ${a.boekwaarde.boekjaar ?? ""}`, verhoudingstekst(a.rendement, "%")], kw];
     const k = a?.kasrendement;
-    return [kw, [`kasrendement op de kas van ${k?.jaar ?? "het laatste jaar"}`, met(k?.waarde && begrensd(k, `${rendementteken(k.geschat, k.kasmaat)}${punt(k.waarde)}%`), k?.geschat,
+    return [kw, [`kasrendement op de kas van ${k?.jaar ?? "het laatste jaar"}`, met(k?.waarde && begrensd(k, `${ongeveer(k)}${punt(k.waarde)}%`), k?.beurs_geschat,
       k?.terugval && `berekend op ${dag(k.datum!)}`, afleiding(k?.kasmaat?.markeringen), ...voorbehoud(k?.kasmaat, k?.valuta))]];
   },
   uitkering({ a }) {
     const u = a && "uitkering" in a && a.uitkering.reden === undefined ? a.uitkering : undefined;
     const p = u?.periode;
     const maat = p?.kas?.kasmaat;
-    return [[`dividend en inkoop als deel van de kas na leases en rente ${p ? jarenreeks(p.jaren) : ""}`, met(p?.waarde != null ? vanDeKas(p, p.kas!) : undefined,
+    return [[`dividend en inkoop als deel van de kas na leases en rente ${p ? jarenreeks(p.jaren) : ""}`, met(p?.waarde != null ? vanDeKas(p) : undefined,
       afleiding(maat?.markeringen), ...voorbehoud(maat, p?.kas?.valuta))]];
   },
   vereistegroei: ({ a }) => a && "vereiste_groei" in a ? vereistecijfers(a) : [["vereiste groei per jaar"]],

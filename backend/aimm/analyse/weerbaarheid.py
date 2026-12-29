@@ -39,7 +39,8 @@ def _resultaat(rij, met_balans):
     if rij.get("resultaat") is None:
         # Is er een balans, dan ontbreekt niet het hele boekjaar maar alleen het resultaat.
         return {"reden": verwijzing(INVOER["resultaat"][0]) if rij.get("verslag") or met_balans else rij.get("reden") or _GEEN}
-    return {"waarde": rij["resultaat"], "status": rij.get("onderbouwing", {}).get("resultaat", {}).get("status"),
+    keuze = rij.get("onderbouwing", {}).get("resultaat", {})
+    return {"waarde": rij["resultaat"], **{k: keuze[k] for k in ("status", "opbouw") if k in keuze},
             "herkomst": rij.get("herkomst", {}).get("resultaat")}
 
 

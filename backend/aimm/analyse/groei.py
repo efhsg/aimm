@@ -9,6 +9,7 @@ from decimal import Decimal
 from ..aandelensoort import voor_soort
 from .kerncijfers import GELIJK, hiaat, omzetperiode, overgang_in_woorden
 from .prijs import afrondingsmarge, andere_basis, omgerekend
+from .vaststelling import GERAPPORTEERD, OMGEREKEND, VOLGENS_AIMM, is_afgeleid, uit_herkomst
 from .vergelijking import lengteverschil
 
 _VOORTGEZET, _HELE_GROEP = "Voortgezette activiteiten", "Hele groep"
@@ -104,7 +105,7 @@ def _omzet(rij, gemist):
     if rij.get("omzet") is None:
         return open_bedrag(rij, gemist, "Geen eenduidige netto-omzet")
     periode = omzetperiode(rij)
-    return {"bedrag": rij["omzet"], **_context(periode), "status": "afgeleid" if len(_termen(herkomst)) > 1 else "gerapporteerd",
+    return {"bedrag": rij["omzet"], **_context(periode), "status": uit_herkomst(herkomst) or GERAPPORTEERD,
             "afronding": _afronding(rij, herkomst), **({"voorbehoud": rij["voorbehoud"]} if rij.get("voorbehoud") else {})}
 
 
@@ -112,7 +113,7 @@ def resultaatpunt(rij, gemist):
     if rij.get("resultaat") is None:
         return open_bedrag(rij, gemist, "Geen eenduidig bedrijfsresultaat")
     return {"bedrag": rij["resultaat"], **_context(rij.get("perioden", {}).get("resultaat", rij)),
-            "status": rij.get("onderbouwing", {}).get("resultaat", {}).get("status", "onbekend"),
+            "status": rij.get("onderbouwing", {}).get("resultaat", {}).get("status"),
             "afronding": _afronding(rij, rij.get("herkomst", {}).get("resultaat"))}
 
 
@@ -123,7 +124,7 @@ def groepswinstpunt(rij, gemist):
         # Een grens geeft geen groei.
         return open_bedrag(rij, gemist, kas.get("ontbreekt", {}).get("groepswinst") or kas.get("reden"), kas.get("verslag"))
     return {"bedrag": bedrag, **_context(kas.get("winstbron") or kas), "basis": kas["winstbasis"],
-            "status": "afgeleid" if len(_termen(herkomst)) > 1 else "gerapporteerd", "afronding": _afronding(rij, herkomst)}
+            "status": uit_herkomst(herkomst) or GERAPPORTEERD, "afronding": _afronding(rij, herkomst)}
 
 
 def _context(periode):
@@ -140,7 +141,7 @@ def _per_aandeel(jaren, winsten, gemist):
             uit[jaar] = {"bedrag": winst["waarde"], "gemeld": winst["gemeld"], "splitsingen": winst["splitsingen"],
                          "valuta": winst["valuta"], "start": winst["feit"]["start"], "datum": winst["feit"]["eind"],
                          "basis": _VOORTGEZET if winst["voortgezet"] else _HELE_GROEP,
-                         "status": "omgerekend" if winst["splitsingen"] else "gerapporteerd",
+                         "status": OMGEREKEND if winst["splitsingen"] else GERAPPORTEERD,
                          "verslag": winst["verslag"], "feit": winst["feit"], "breuken": winst["breuken"],
                          "afronding": omgerekend(afrondingsmarge(winst["gemeld"]), winst["splitsingen"]),
                          # Dit bedrag staat dan niet aantoonbaar op de aandelenbasis van het laatste jaarverslag.
@@ -201,7 +202,7 @@ def _reeks(punten, veld):
             if "reden" in uitkomst:
                 rij["onvergelijkbaar"] = uitkomst["reden"]
         rijen.append(rij)
-    afgeleid = [jaar for jaar in (van, tot) if punten[jaar].get("status") == "afgeleid"]
+    afgeleid = [jaar for jaar in (van, tot) if is_afgeleid(punten[jaar].get("status"))]
     return {"punten": rijen, "index": positief, "groei": {**vergeleken[tot], **({"afgeleid": afgeleid} if afgeleid else {})}}
 
 
@@ -216,7 +217,7 @@ def vergelijk(van, begin, jaar, punt, veld):
     if lengte := lengteverschil(begin, punt):
         uit["lengte"] = lengte
     # Een gerapporteerd en een afgeleid bedrijfsresultaat kunnen andere baten en lasten omvatten: beperkt vergelijkbaar.
-    if veld == "resultaat" and {begin["status"], punt["status"]} == {"gerapporteerd", "afgeleid"}:
+    if veld == "resultaat" and {begin["status"], punt["status"]} == {GERAPPORTEERD, VOLGENS_AIMM}:
         uit["vaststelling"] = {"van": begin["status"], "tot": punt["status"]}
     if voorbehoud := {j: p["voorbehoud"] for j, p in ((van, begin), (jaar, punt)) if p.get("voorbehoud")}:
         uit["voorbehoud"] = {"jaren": list(voorbehoud), "tekst": next(iter(voorbehoud.values()))}

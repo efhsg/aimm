@@ -49,10 +49,7 @@ const volledig = (rijen: Brugjaar[]): Getal => bedragNotatie(rijen.flatMap(r => 
 /** Hoe een bedrag is vastgesteld en waarover het gaat. */
 function status(veld: Winstbrugpost, p: Winstbrugpunt) {
   if (p.bedrag == null) return undefined;
-  if (veld === "overig") return `berekende rest${p.afgeleid ? ", rust op een afgeleid bedrag" : ""}`;
-  const vaststelling = p.status === "opgeteld" ? "opgeteld uit gerapporteerde posten" : p.status !== "afgeleid" ? p.status
-    : veld === "resultaat" ? "afgeleid volgens AIMM" : "afgeleid uit meerdere posten";
-  return [vaststelling, veld === "belasting" && Number(p.bedrag) > 0 && "belastingbate", p.basis && klein(p.basis)].filter(Boolean).join(", ");
+  return [p.status, veld === "belasting" && Number(p.bedrag) > 0 && "belastingbate", p.basis && klein(p.basis)].filter(Boolean).join(", ");
 }
 
 /** Eén bedrag met eenheid en status, of open. */
@@ -64,7 +61,7 @@ const per100 = ({ winstbrug: { per_100: p } }: Brugjaar) => p.waarde != null ? M
 function per100tekst(r: Brugjaar) {
   const p = r.winstbrug.per_100;
   return p.waarde == null ? p.verlies ? "verlies, geen getal per 100" : openTekst(p.reden)
-    : `${per100(r)}, ${p.status === "afgeleid" ? "afgeleid volgens AIMM" : p.status}`;
+    : `${per100(r)}, ${p.status}`;
 }
 
 /** Van bedrijfsresultaat naar groepswinst: per boekjaar één stroom, met een knop per jaar van de gekozen periode. */
@@ -111,8 +108,8 @@ function Boekjaar({ rij }: { rij: Brugjaar }) {
       : <Stroom rij={rij}/>}
     <Sluiting sommen={[jaarsom(rij)]}/>
     <p className={styles.noot}>{!w.per_100.verlies && <>Miljoen {munt}. De breedte volgt het bedrag; gearceerd gaat eraf. Elk jaar heeft
-      zijn eigen schaal. {w.resultaat.status === "afgeleid" && `Het ${klein(rij.namen.resultaat)} en het getal per 100 zijn afgeleid volgens AIMM. `}
-      Overig is de berekende rest{w.rente.status === "opgeteld" && `, ${klein(naamVan("rente", rij))} een optelsom van gerapporteerde posten`}. </>}
+      zijn eigen schaal. {w.resultaat.opbouw && `Het ${klein(rij.namen.resultaat)} en het getal per 100 zijn ${w.resultaat.opbouw}. `}
+      Overig is de {w.overig.opbouw}{w.rente.opbouw && `, ${klein(naamVan("rente", rij))} ${w.rente.opbouw}`}. </>}
       {UITSPLITSINGEN.map(veld => <span key={veld}>{w[veld].reden
         ? `${naamVan(veld, rij)} staan niet apart: ${w[veld].reden}. `
         : w[veld].uitleg && `${naamVan(veld, rij)}: ${w[veld].uitleg} `}</span>)}</p>
@@ -190,7 +187,7 @@ const voorbehouden = ({ weken, vaststelling }: Verschillen, { resultaat }: Uitei
   ...weken ? [`Beperkt vergelijkbaar: ${opsomming.format(Object.entries(weken).map(([n, jaren]) => `${jarenreeks(jaren)} ${jaren.length > 1 ? "tellen" : "telt"} ${n} weken`))
     }; de bedragen zijn niet omgerekend.`] : [],
   ...vaststelling ? [`Beperkt vergelijkbaar: het ${klein(resultaat)} is ${opsomming.format(Object.entries(vaststelling).map(([hoe, jaren]) =>
-    `${hoe === "afgeleid" ? "afgeleid volgens AIMM" : hoe} in ${jarenreeks(jaren)}`))}. Andere baten en lasten kunnen meetellen.`] : []];
+    `${hoe} in ${jarenreeks(jaren)}`))}. Andere baten en lasten kunnen meetellen.`] : []];
 
 /** Een post en haar jaren per naam: het ene verslag meldt brutorente, het andere alleen de totale financieringslasten. */
 function perNaam(rijen: Brugjaar[], veld: Winstbrugpost) {
@@ -247,7 +244,7 @@ function Bedragen({ rijen }: { rijen: Brugjaar[] }) {
         })}
       </tr>)}
       <tr><th scope="row">{per100titel}<br/><small className="muted">{samenOfPerJaar(rijen.filter(r => r.winstbrug.per_100.waarde != null)
-        .map(r => [r.jaar, r.winstbrug.per_100.status === "afgeleid" ? "afgeleid volgens AIMM" : r.winstbrug.per_100.status]))}</small></th>
+        .map(r => [r.jaar, r.winstbrug.per_100.status]))}</small></th>
         {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(per100titel, r.jaar, { tekst: r.winstbrug.per_100.waarde != null
           ? per100tekst(r).replace(", ", " · ") : `open · ${r.winstbrug.per_100.reden ?? "een verlies geeft geen getal per 100"}` })}>
           {per100(r)}<Herkomst rij={r} pad={["winstbrug", "per_100"]} naam={`${per100titel} ${r.jaar}`}/></td>)}</tr>

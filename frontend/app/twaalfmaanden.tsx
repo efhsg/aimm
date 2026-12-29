@@ -1,11 +1,11 @@
 import { type Splitsing } from "./prijshistorie";
 import { Winststaven, eps } from "./winststaven";
-import { dag, groot, klein, MIN, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
+import { dag, groot, klein, MIN, ongeveer, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 /** `jaar`: het boekjaar waarin de periode valt. */
-type Term<Feit> = { start: string; eind: string; waarde?: string | null; jaar?: number; feit?: Feit };
+type Term<Feit> = { start: string; eind: string; waarde?: string | null; status?: string; jaar?: number; feit?: Feit };
 type Verslagbewijs = { begrip: string; per_aandeel: boolean; jaar: number; valuta: string; esef: string; sec: string };
 /** De winst per aandeel sinds het jaarverslag, uit het laatste tussentijdse bericht bij de SEC. */
 export type Twaalfmaanden<Feit = unknown> = {
@@ -17,8 +17,8 @@ export type Twaalfmaanden<Feit = unknown> = {
   periode?: string;
   eind?: string; valuta?: string; termen?: { lopend?: Term<Feit>; vorig?: Term<Feit> };
   /** De som, met de jaarwinst op de aandelenbasis van het bericht. */
-  waarde?: string; jaarwinst?: string; splitsingen?: Splitsing[]; leeftijd?: number;
-  koers_winst?: { waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null;
+  waarde?: string; geschat?: true; jaarwinst?: string; splitsingen?: Splitsing[]; leeftijd?: number;
+  koers_winst?: { waarde?: string; geschat?: true; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null;
     splitsingen?: Splitsing[] };
   /** Waarom de som ontbreekt. */
   reden?: string;
@@ -46,8 +46,8 @@ export function twaalfregels(t?: Twaalfmaanden | null, bekend?: string) {
   if (!t) return [];
   const { koers_winst: kw } = t;
   return [
-    kw?.waarde ? `≈ ${percentage(Number(kw.waarde))}: geschat, som van drie gemelde perioden`
-      : t.waarde != null ? `${twaalfTot(t.eind!)}: ≈ ${perAandeel(t.waarde, t.valuta!)} per aandeel${
+    kw?.waarde ? `${ongeveer(kw)}${percentage(Number(kw.waarde))}: ${kw.geschat ? "geschat, " : ""}som van drie gemelde perioden`
+      : t.waarde != null ? `${twaalfTot(t.eind!)}: ${ongeveer(t)}${perAandeel(t.waarde, t.valuta!)} per aandeel${
         kw?.niet_zinvol ? ", koers / winst is dan niet zinvol" : kw?.reden && kw.reden !== bekend ? `; ${klein(kw.reden).replace(/\.$/, "")}` : ""}`
         : `${t.eind ? `${twaalfTot(t.eind)} open: ` : ""}${t.reden!.replace(/\.$/, "")}`,
     t.gezocht_op && zoekdatum(t.gezocht_op),

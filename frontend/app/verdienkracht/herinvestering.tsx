@@ -1,8 +1,8 @@
 import type { Jaar, Uitkomst } from "./model";
-import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst } from "./notatie";
+import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, ongeveer, opsomming, perTekst } from "./notatie";
 import { kasbedrag } from "./kasmaat";
 import { formuleVan, herinvesteringsnamen } from "./namen";
-import { Afgeleid, Herkomst } from "./herkomst";
+import { Opbouwzinnen, kasopbouw, Herkomst } from "./herkomst";
 import { Sluiting, bedragsom } from "./optelsom";
 import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
 import { AlleenScherm } from "../tekstvorm";
@@ -28,11 +28,11 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
   const grafiek = valutas.size === 1;
   const getal = (w?: string) => w == null ? undefined : Number(w);
   const kolommen: Verschiljaar[] = reeks.map(r => ({ jaar: r.jaar, grenzen: r.herinvestering?.grenzen ?? {}, betekenis: r.herinvestering?.betekenis,
-    investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")) }));
+    investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")), geschat: r.herinvestering?.geschat }));
   const beantwoord = grafiek && selectie.beantwoord;
   const jaarzin = (r: Jaar) => `${r.jaar}: ${regels.map(([veld, naam]) => {
     const w = getal(waarde(r, veld));
-    return `${naam.toLowerCase()} ${w == null ? "ontbreekt" : grens(r, veld) + (veld === "verschil" ? verschiltekst(w, grens(r, veld)) : miljoen(w))}`;
+    return `${naam.toLowerCase()} ${w == null ? "ontbreekt" : grens(r, veld) + ongeveer({ geschat: r.herinvestering?.geschat?.[veld] }) + (veld === "verschil" ? verschiltekst(w, grens(r, veld)) : miljoen(w))}`;
   }).join(", ")}`;
   // Regels met dezelfde status staan samen; geldt zij voor elk jaar met een vervangingsbehoefte, dan zonder jaren.
   const statussen = perTekst(reeks.flatMap(({ jaar, herinvestering }) => {
@@ -54,19 +54,19 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       <div className={styles.kerncijfer}>
         <div className="muted">Gemiddeld {namen.verschil.toLowerCase()}{gemiddelden && ` · ${jarenreeks(jaren)}`}</div>
         {gemiddelden ? <>
-          <div><strong>≈ {metTeken(gemiddeld, afgerond(gemiddelden.verschil))}</strong> miljoen {valuta} per jaar</div>
-          <div className="muted">{miljoen(gemiddelden.investeringen)} geïnvesteerd tegenover ≈ {miljoen(gemiddelden.vervanging)} {namen.vervanging.toLowerCase()}</div>
+          <div><strong>{ongeveer({ geschat: selectie.geschat?.verschil })}{metTeken(gemiddeld, afgerond(gemiddelden.verschil))}</strong> miljoen {valuta} per jaar</div>
+          <div className="muted">{miljoen(gemiddelden.investeringen)} geïnvesteerd tegenover {ongeveer({ geschat: selectie.geschat?.vervanging })}{miljoen(gemiddelden.vervanging)} {namen.vervanging.toLowerCase()}</div>
         </> : <><div className={styles.ontbreekt}>Ontbreekt</div><div>{selectie.reden}</div></>}
       </div>
       {grafiek ? <>
         <AlleenScherm><p className="muted">Bedragen in miljoenen {[...valutas][0]}</p></AlleenScherm>
-        <Verschilgrafiek kolommen={kolommen} namen={namen}
+        <Verschilgrafiek kolommen={kolommen} namen={namen} basis={analyse.herinvestering!.basis}
           label={`Bedragen in miljoenen ${[...valutas][0]}. ${reeks.map(jaarzin).join(". ")}.`}/>
       </> : bekend.map(r => <p key={r.jaar}>{jaarzin(r)} · miljoenen {r.kas?.valuta}</p>)}
       <Sluiting sommen={sommen}/>
       {gemiddelden && <p><strong>Wat vaststaat:</strong> over {jarenreeks(jaren)} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
-        : `${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
-      {gemiddelden && <p>≈ staat bij de {klein(namen.vervanging)}, die uit de afschrijvingen komt, en bij het {klein(namen.verschil)}.</p>}
+        : `${ongeveer({ geschat: selectie.geschat?.verschil })}${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
+      {selectie.geschat && <p>≈ staat bij de {klein(namen.vervanging)}, die uit de afschrijvingen komt, en bij het {klein(namen.verschil)}.</p>}
       {(selectie.voorbehoud || kolommen.some(k => k.verschil != null)) && <p><strong>Let op:</strong> het {klein(namen.verschil)} bewijst geen
         groei of onderinvestering. Een positief verschil kan ook duurdere vervanging zijn en een tekort kan tijdelijk
         zijn.{selectie.voorbehoud && ` ${selectie.voorbehoud}`}</p>}
@@ -78,7 +78,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       {perTekst(Object.entries(selectie.uitgesloten)).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Telt niet mee in de gemiddelden · {reden}</p>)}
       {statussen.map(([jaar, tekst]) => <p key={tekst} className="muted">{jaar !== metStatus && `${jaar} · `}{tekst}</p>)}
-      <Afgeleid reeks={reeks} posten={regels}/>
+      <Opbouwzinnen reeks={reeks} posten={regels} opbouw={kasopbouw}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
       <div className="card-b">
@@ -86,10 +86,10 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
           afschrijving. De aankoop van hele ondernemingen telt niet mee.</p>
         {reeks.toReversed().map(rij => <section key={rij.jaar} className={styles.kasbron}>
           <h3>{[rij.jaar, ...(rij.kas?.bedragen ? [rij.kas.basis, rij.kas.valuta, `${rij.kas.start} t/m ${rij.kas.datum}`] : [])].join(" · ")}</h3>
-          <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, veld === "investeringen" ? {} : { status: waarde(rij, veld) != null && "geschat", geschat: waarde(rij, veld) != null,
-            voorbehoud: [`De ${klein(namen.vervanging)} komt uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.`,
+          <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, { status: rij.herinvestering?.geschat?.[veld], geschat: !!rij.herinvestering?.geschat?.[veld],
+            voorbehoud: veld !== "investeringen" && [`De ${klein(namen.vervanging)} komt uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.`,
               selectie.voorbehoud].filter(Boolean).join(" ") })}>{naam} · {waarde(rij, veld) == null ? "—"
-            : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}
+            : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}{waarde(rij, veld) != null && rij.herinvestering?.geschat?.[veld] && ` · ${rij.herinvestering.geschat[veld]}`}
             <Herkomst rij={rij} pad={veld === "verschil" ? ["herinvestering", veld] : ["kas", veld]} naam={`${naam} ${rij.jaar}`}
               eenheid={rij.kas?.valuta && `miljoenen ${rij.kas.valuta}`}/></li>)}</ul>
         </section>)}</div>
