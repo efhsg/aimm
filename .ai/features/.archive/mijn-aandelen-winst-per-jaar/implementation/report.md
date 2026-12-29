@@ -7,7 +7,7 @@ een klik opent Verdienkracht. Achter ⋮ staan in elke weergave de staven van de
 
 ## Keuzes
 
-- **Eén bron.** `prijsindicator` in [analyse](../../../../backend/aimm/analyse/__init__.py) geeft `reeks` door uit de opgeslagen uitkomst van Prijs, als
+- **Eén bron.** `prijsindicator` in [analyse](../../../../../backend/aimm/analyse/__init__.py) geeft `reeks` door uit de opgeslagen uitkomst van Prijs, als
   het aantal aandelen vaststaat en minstens één jaar meetelt. `_REEKS` legt de velden één keer vast, voor de kern en voor de lijst. Er is geen nieuwe berekening of analyseversie:
   de start maakt elke kern al opnieuw uit de bewaarde uitkomst.
 - **Dezelfde staven en woorden.** Het venster gebruikt `Winststaven`, `staafnaam` en `verschilzin` van de tegel. `staventekst` geeft de tegel, het venster en de staafjes dezelfde tekst.
@@ -39,10 +39,10 @@ staafjes en geen staven; bij verlies in het laatste jaar staat er “niet zinvol
 ## Herstel van R1-F1
 
 **De aanname:** wat op één decimaal 0,0% is, betekent vrijwel gelijke winst. Zij besliste in `verschilzin` in
-[gemiddeldewinst.tsx](../../../../frontend/app/gemiddeldewinst.tsx) en werkte door in de tegel koers / winst op Prijs, de tekstvorm van die tegel en het venster achter ⋮.
+[gemiddeldewinst.tsx](../../../../../frontend/app/gemiddeldewinst.tsx) en werkte door in de tegel koers / winst op Prijs, de tekstvorm van die tegel en het venster achter ⋮.
 Dezelfde functie leidde ook de kant en de grensrichting uit het teken af. Daardoor las “hoogstens 36,4% boven” alsof de winst zeker boven het gemiddelde lag.
 
-**Het herstel:** `verschil` in [gemiddeldewinst.py](../../../../backend/aimm/analyse/gemiddeldewinst.py) bewaart nu een `conclusie`: boven, onder of gelijk, de grens van
+**Het herstel:** `verschil` in [gemiddeldewinst.py](../../../../../backend/aimm/analyse/gemiddeldewinst.py) bewaart nu een `conclusie`: boven, onder of gelijk, de grens van
 de afstand, en de kant die de grens openlaat. `verschilzin` zet die alleen in woorden. Bedragen en berekeningen zijn gelijk gebleven. `PRIJSVERSIE` ging omhoog, zodat de
 opgeslagen uitkomsten zonder bronvraag opnieuw worden gemaakt; dat gebeurde in de testomgeving bij alle twaalf.
 
@@ -63,7 +63,7 @@ omdat een fout daar op het scherm niet opvalt. De elf betrokken backendtests sla
 
 ## Samenvoeging met main (867b38c3)
 
-Het enige conflict was `PRIJSVERSIE` in [prijs.py](../../../../backend/aimm/analyse/prijs.py): 35 hier, 37 op `main` door het aantal aandelen uit het jaarverslag.
+Het enige conflict was `PRIJSVERSIE` in [prijs.py](../../../../../backend/aimm/analyse/prijs.py): 35 hier, 37 op `main` door het aantal aandelen uit het jaarverslag.
 Zij is nu 38. Met 37 zouden uitkomsten van `main` als actueel gelden terwijl `conclusie` erin ontbreekt, en verviel de zin over het verschil.
 De rest van `prijs.py` is die van `main`. De 163 tests in `test_prijs.py` slagen op het samengevoegde resultaat, met de tests van beide kanten.
 De browserproeven hierboven zijn van vóór de samenvoeging en niet herhaald.
@@ -75,3 +75,57 @@ De browserproeven hierboven zijn van vóór de samenvoeging en niet herhaald.
 - De staven achter ⋮ schalen met het venster mee. Op 375 px zijn hun bedragen daardoor ongeveer 10,5 px in plaats van 12 px, en bij bedragen boven duizend nog kleiner.
 - Met vier browsers tegelijk op de testomgeving duurde het lezen van de standen 0,3 tot 1,8 seconde.
 - Een gesprek van vóór dit herstel bewaart nog geen `conclusie`. Het verschil blijft daar in de bedragtabel staan, maar de zin vervalt.
+
+<!-- promptmanager-loop-run-trace run=887 -->
+## Runspoor AIMM #292
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #292 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #292
+- Keten: `Implementation`
+- Branch: `delivery/run-887-mijn-aandelen-winst-per-jaar` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `a29cecacc06c`, spec `7e6dc3687e14`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-29 03:39:23 na een positieve acceptatieproef (item #15182) en het oordeel van de Supervisor (item #15186).
+- Releasecommit: `d53826dfc1ff`
+- Mergecommit: `8f2d1507f3cf`
+- Gedeployde commit: `8f2d1507f3cf`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a29cecacc06c`, spec `7e6dc3687e14`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a29cecacc06c`, spec `7e6dc3687e14`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `a29cecacc06c`, spec `7e6dc3687e14`
+- Eerdere controlerondes: 1
+
+### Hoofdbranch
+
+- Hoofdbranch `89d49b2aaee5` samengevoegd vóór de review: merge `b1cece33a90d`
+- Controles op het samengevoegde resultaat (item #15130): uitkomst green
+- Conflict met hoofdbranch `867b38c3cf97` vóór de review in `backend/aimm/analyse/prijs.py`
+- Hoofdbranch `d1b3a187691b` samengevoegd na de acceptatie: merge `d53826dfc1ff`
+- Controles op het samengevoegde resultaat (item #15188): uitkomst green; deze controles gaven de geaccepteerde release vrij
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `7cc2ad6d622b`, spec `7e6dc3687e14`, bevindingen: 1
+  - hoog: Het nieuwe venster neemt de bestaande conclusie van Rapportage over dat een afgerond verschil van 0,0% vrijwel gelijke winst betekent, terwijl een proef met vier jaar 100 miljoen en een laatste jaar van hoogstens 100,05 miljoen wegens mogelijke vergoedingen op andere eigenvermogensinstrumenten in A…
+  - Tegelijk met de controles (item #15130): controles green in 673 s, review in 49 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `a29cecacc06c`, spec `7e6dc3687e14`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15154): controles green in 546 s, review in 43 s
+
+### Acceptatieproeven
+
+- Versie `7ce80e5885d9`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
