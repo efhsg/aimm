@@ -135,3 +135,33 @@ een verouderde reeks met onleesbare bron. De zestiende is een verouderde reeks m
   vergelijking wachten daar al op. Mislukt die vraag, dan blijft de prijs daar weg en noemt het scherm de fout.
 - Het verschil bij GPC ontstond bij het vullen: aandelen haalden tegelijk dezelfde rente op en de uitkomst volgde na de herstart het laatst bewaarde bestand.
 - Sligro kreeg in de testomgeving wel jaarcijfers uit de cache. Voor de schermproef is alleen daar zijn koppeling met de onderneming verwijderd.
+
+### Herstel van R1-F1: een passende prijs verdween uit het cijferpakket
+
+**Wat er misging.** Bij Netflix haalde het scherm een prijs op die al op de jaarcijfers van 29 december rustte, terwijl het nog die van
+27 december toonde. Kwamen de nieuwe jaarcijfers daarna binnen en mislukte de volgende prijsvraag, dan toonde Prijs 25,5 en liet het
+cijferpakket koers en koers / winst weg. De startversie behield ze op beide plekken. Dit stond hierboven ten onrechte als aanvaarde grens.
+
+**Oorzaak.** De server antwoordde of de prijs paste bij de jaarcijfers waarmee het scherm vroeg. Dat antwoord gold alleen voor die vraag en
+verviel zodra het scherm andere jaarcijfers kreeg. De dialoog en de vergelijking lezen hetzelfde `passend` en hadden dezelfde zwakte.
+
+**Herstel.** Dit vervangt `past` en de parameter `jaarcijfers` hierboven. Analyse bepaalt het kenmerk van jaarcijfers (`jaarcijferkenmerk`) en bij welk
+kenmerk een prijs past (`prijs_past_bij`); `prijs_past` gebruikt dezelfde twee. De server geeft `kenmerk` mee met Verdienkracht en `past_bij` met
+Prijs. Het scherm zoekt de twee bij elkaar en kent hun betekenis niet. De volgorde van binnenkomst maakt daardoor niet meer uit.
+Wijzigt de regel, dan wijzigt alleen Analyse.
+
+**Bewijs**
+
+| Proef | Uitkomst |
+|---|---|
+| Netflix in de browser: prijs op nieuwe jaarcijfers, daarna de jaarcijfers, daarna een mislukte prijsvraag | vóór: Prijs 25,5, pakket zonder koers; na: beide 25,5 en koers 64,60 USD |
+| Tegenproef: zelfde volgorde, prijs op de vorige jaarcijfers | pakket laat koers en koers / winst weg, vóór en na |
+| `past_bij` en `kenmerk` naast de regel van de startversie, twaalf aandelen, ook Sligro zonder jaarcijfers | twaalf van twaalf gelijk |
+| Cijferpakket en nieuw gesprek bij AD, BAC en Sligro; vergelijking van AD en Netflix | koers aanwezig, `prijs_past` waar; koers / winst 14,6 en 25,5 |
+| Lezen van de standen, startversie en herstel om en om, drie rondes van twaalf | mediaan 74, 38 en 34 ms tegen 49, 38 en 37 ms |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | groen: 497 tests, geen schendingen, 37 van 37 leveringen |
+
+In de eerste twee proeven zijn alleen de volgorde, de ophaalmomenten en de mislukte vraag nagebootst; de bedragen komen van de server. Er is geen test
+toegevoegd.
+
+**Grens.** Via HTTP duurde `GET /standen` nu rond 400 ms, op een machine met een belasting van 20. Daarom is de tijd om en om met de startversie gemeten.

@@ -487,11 +487,11 @@ def _opgeslagen_opvraag(db, id, code, kern=False):
 
 def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, bezig, fout, seconden, begonnen_op, verslagbericht):
     """De opgeslagen uitkomst voor het scherm, met de stand van de opvraag en wat er aan de cijfers mankeert."""
-    analyse, naast = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht") if actueel else None), None
+    uitkomst, naast = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht") if actueel else None), None
     if not bezig:
         fout = melding(opslag, reeksen, actueel, fout, begonnen_op, onleesbaar)
         naast = None if fout else opmerking(opslag, actueel, onleesbaar)
-    return {"code": code, "analyse": analyse, "versie": dialoog.versie(analyse), "fout": fout, "opmerking": naast,
+    return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "kenmerk": analyse.jaarcijferkenmerk(uitkomst), "fout": fout, "opmerking": naast,
             "verslagbericht": None if bezig else verslagbericht, **opvraagstatus(bezig, fout, seconden)}
 
 
@@ -550,18 +550,18 @@ def _opgeslagen_prijs(db, id, code, kern=False):
 
 
 @app.get("/api/v1/aandelen/{id}/prijs")
-def lees_prijs(id: int, code: str, jaarcijfers: str | None = None):
-    """De opgeslagen uitkomst van Prijs, zonder ophalen, normalisatie of berekening. Openen maakt haar zo nodig opnieuw. `past`: of zij hoort
-    bij de `jaarcijfers` op het scherm, aangewezen met hun ophaalmoment."""
+def lees_prijs(id: int, code: str):
+    """De opgeslagen uitkomst van Prijs, zonder ophalen, normalisatie of berekening. Openen maakt haar zo nodig opnieuw."""
     with verbinding() as db:
         controleer_notering(db, id, code)
         uitkomst = _opgeslagen_prijs(db, id, code)
-    return _toon_prijs(code, uitkomst, {}, jaarcijfers)
+    return _toon_prijs(code, uitkomst, {})
 
 
-def _toon_prijs(code, uitkomst, fouten, jaarcijfers):
+def _toon_prijs(code, uitkomst, fouten):
+    """`past_bij`: het `kenmerk` van de jaarcijfers bij Verdienkracht waarop deze prijs rust. Dat blijft gelden als het scherm later andere toont."""
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "fouten": fouten,
-            "past": analyse.prijs_past(uitkomst, {"opgehaald_op": jaarcijfers})}
+            "past_bij": analyse.prijs_past_bij(uitkomst)}
 
 
 def lees_gespreksbasis(db, id, code):
@@ -581,10 +581,9 @@ dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)
 
 
 @app.post("/api/v1/aandelen/{id}/prijs")
-def open_prijs(id: int, code: str, jaarcijfers: str | None = None):
-    """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering en de rente op, nooit jaarstukken.
-    `jaarcijfers` en `past` als bij `lees_prijs`."""
-    return _toon_prijs(code, *_werk_prijs_bij(id, code), jaarcijfers)
+def open_prijs(id: int, code: str):
+    """Werk de prijs van de notering bij. Haalt alleen de kleine bronnen bij de notering en de rente op, nooit jaarstukken."""
+    return _toon_prijs(code, *_werk_prijs_bij(id, code))
 
 
 @app.post("/api/v1/aandelen/{id}/koers")

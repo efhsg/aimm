@@ -12,8 +12,10 @@ from . import beslissing as beslissing
 from .kerncijfers import PERIODEN, gemiddelde
 from .positie import positie as positie
 from .prijs import gegevenskern as gegevenskern
+from .prijs import jaarcijferkenmerk as jaarcijferkenmerk
 from .prijs import op_koersbestand as prijs_op_koersbestand
 from .prijs import past as prijs_past
+from .prijs import past_bij as prijs_past_bij
 from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
 from .prijsgrenzen import WIJZEN as VERKOOPWIJZEN
