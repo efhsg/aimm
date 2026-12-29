@@ -130,3 +130,67 @@ De feit-id's in de links staan in de opgeslagen rapportpakketten op de regels "B
   zijn alleen met nagebootste feiten getoetst, ook de weergave per soort.
 - Het begrip garandeert niet dat eigen aandelen eraf zijn. Bij Nordea zijn dat er 14,0 miljoen (0,4%). **Herkomst** zegt dat
   AIMM ze niet aftrekt.
+
+<!-- promptmanager-loop-run-trace run=883 -->
+## Runspoor AIMM #288
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #288 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #288
+- Keten: `Implementation`
+- Branch: `delivery/run-883-07m-aantal-aandelen-xbrl-eerst` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `f113cfb8e0ed`, spec `0bf020b82d5f`
+
+### Release
+
+- Releasecommit: `2ec704a34050`
+- Mergecommit: `def0bf939d01`
+- Gedeployde commit: `def0bf939d01`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1ed1fc7730ed`, spec `0bf020b82d5f`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1ed1fc7730ed`, spec `0bf020b82d5f`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1ed1fc7730ed`, spec `0bf020b82d5f`
+- Eerdere controlerondes: 3
+
+### Hoofdbranch
+
+- Hoofdbranch `7337cbb55ed7` samengevoegd vóór de review: merge `cc4f5782fcc9`
+- Controles op het samengevoegde resultaat (item #15066): uitkomst green
+- Hoofdbranch `10fbe943263a` samengevoegd vóór de review: merge `ffbe5676dd20`
+- Controles op het samengevoegde resultaat (item #15079): uitkomst green
+- Hoofdbranch `630faff630d7` samengevoegd vóór de review: merge `ff78b80ae50a`
+- Controles op het samengevoegde resultaat (item #15100): uitkomst green
+- Hoofdbranch `0254a6a007e1` samengevoegd vóór de review: merge `845e47c70b79`
+- Controles op het samengevoegde resultaat (item #15115): overgenomen van item #15100, de hoofdbranch bracht alleen Markdown
+- Hoofdbranch `89d49b2aaee5` samengevoegd na de acceptatie: merge `2ec704a34050`
+- Controles op het samengevoegde resultaat (item #15143): overgenomen van item #15115, de hoofdbranch bracht alleen Markdown
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `af8d4cd38fda`, spec `0bf020b82d5f`, bevindingen: 4
+  - hoog: Bij ASML bepaalt Analyse dat het jaarcijfer de volledigheid toetst en bij TotalEnergies blijft de kwartaalafwijking van 5,1% informatief, maar Rapportage leidt die betekenis en het voorbehoud opnieuw af uit de broncode ESEF, in strijd met één eigenaar per beslissing uit CLAUDE.md, zodat Analyse de …
+  - hoog: Bij TotalEnergies bepaalt Normalisatie het saldo van 2.206.585.543 uitgegeven en 63.702.529 ingekochte aandelen, maar Rapportage kent zelfstandig de betekenis van de eerste en tweede post en herhaalt de tekenbewerking met Math.abs terwijl zij het meegegeven teken negeert, waardoor de uitleg bij een…
+  - middel: Een nagebootst verslag met een rechtstreeks gemeld totaal van 100 en daarnaast 70 aandelen A en 30 aandelen B levert uitsluitend het totaal op doordat beide functies vroeg terugkeren, waardoor bij een onderneming die haar kapitaal zowel geconsolideerd als per aandelenklasse rapporteert de belegger …
+  - middel: Bij een nagebootste splitsing van ASML van twee voor één op 1 mei 2026 met een overeenkomstig aangepast EODHD-jaarcijfer stopt de beurswaardecontrole bij de afwijkende aantallen en ontbreekt de vereiste splitsingsdatum, waardoor de belegger een verschil in aandelenbasis kan aanzien voor ontbrekende…
+  - Tegelijk met de controles (item #15066): controles green in 199 s, review in 192 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `d14be2d27b4b`, spec `0bf020b82d5f`, bevindingen: 1
+  - middel: Analyse geeft een splitsing alleen voorrang bij een mislukte narekening, waardoor bij een bank zoals Nordea met open soortbewijs en 3.434.000.000 gerapporteerde aandelen een nagebootste splitsing van twee voor één op 1 mei 2026 uitsluitend de melding over ontbrekend soortbewijs oplevert en de beleg…
+  - Tegelijk met de controles (item #15079): controles green in 190 s, review in 70 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `f113cfb8e0ed`, spec `0bf020b82d5f`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `ffbe5676dd20`: AFKEUREN
+- Versie `845e47c70b79`: ONVOLLEDIG
+
+### Eigenaarsbesluiten
+
+- 2026-12-29 02:51:09: release geaccepteerd, archiveren gekozen
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
