@@ -1,6 +1,6 @@
 # D7 — Claude als tweede dienst
 
-**Status:** accepted · vervolg op [D6](../.archive/d6-model-en-denktijd/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** accepted · vervolg op [D6](../d6-model-en-denktijd/spec.md) op de [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 
@@ -44,11 +44,11 @@ dezelfde correctie staat Kroger op ongeveer 1,5% en Ahold op ongeveer 1,1%.
 - Wat voor beide diensten geldt, bestaat één keer. Wat eigen is aan een dienst, blijft daarbij. Een derde dienst
   vraagt dan geen wijziging van scherm, opslag of opdracht.
 
-De bouwer beslist hoe dit eruitziet, volgens de [huisstijl](../../../docs/ontwerp/design.md).
+De bouwer beslist hoe dit eruitziet, volgens de [huisstijl](../../../../docs/ontwerp/design.md).
 
 ## Architectuur
 
-Erwin keurde op 29 december 2026 twee gewijzigde zinnen goed. Zij staan in [CLAUDE.md](../../../CLAUDE.md#architectuur),
+Erwin keurde op 29 december 2026 twee gewijzigde zinnen goed. Zij staan in [CLAUDE.md](../../../../CLAUDE.md#architectuur),
 onder "Duiding legt uit en wijzigt niets". Er kwam geen regel bij.
 
 ## Aanmelding
@@ -103,7 +103,7 @@ Codex deed over dezelfde vragen 140 en 158 seconden.
 **Grenzen.** Het zijn één of twee beurten per vraag; zij bewijzen niet dat Claude beter is. `WebFetch` laat een kleiner
 model de pagina lezen en geeft de specialist een uittreksel. Zij ziet dus niet altijd de letterlijke tekst. De bedragen die
 ik natrok klopten, maar dit blijft een verschil met Codex. `WebFetch` geeft ook geen paginatitel; dan toont AIMM de
-bestandsnaam, zoals na het [herstel van de paginatitel](../../bugfix/.archive/onleesbare-paginatitel/report.md).
+bestandsnaam, zoals na het [herstel van de paginatitel](../../../bugfix/.archive/onleesbare-paginatitel/report.md).
 Een volledige beurt in de container van AIMM is nog niet beproefd; daarvoor is Erwins token nodig.
 Per pagina uit een pdf lezen mislukte, omdat `pdftoppm` ontbrak. Dat programma ontbreekt ook in het image van AIMM.
 De hele pdf in één keer lezen lukte wel. Of dat bij een lang jaarverslag ook lukt, is niet beproefd.

@@ -1591,11 +1591,11 @@ class Gesprekken:
     # ------------------------------------------------------------ uitvoering door het werkproces
 
     def neem_volgende(self):
-        """De oudste wachtende beurt met de sessie van haar gesprek, nu `bezig`, of None."""
+        """De oudste wachtende beurt met de dienst en de sessie van haar gesprek, nu `bezig`, of None."""
         return self.db.execute("""
             UPDATE beurten b SET status = 'bezig', gewijzigd_op = now() FROM gesprekken g
             WHERE g.id = b.gesprek AND b.id = (SELECT id FROM beurten WHERE status = 'wacht' ORDER BY gemaakt_op LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING b.id, b.gesprek, b.modelinvoer, b.gevraagd_model, b.gevraagde_denktijd, g.sessie
+            RETURNING b.id, b.gesprek, b.modelinvoer, b.gevraagd_model, b.gevraagde_denktijd, g.dienst, g.sessie
         """).fetchone()
 
     def koppel_sessie(self, beurt, sessie, gevraagd_model, gevraagde_denktijd):

@@ -80,14 +80,15 @@ tekst. Een actualiteitsvraag toont de beperking van die bronnen.
 **Volgende verrijking.** Opdrachtcatalogus, eigen contextblokken, losse
 bronverwijzingen in de tekst, citaten en de snelkeuze voor de tegenstem.
 Vervolgens Claude bij een nieuw gesprek, met dezelfde bediening.
-Geen automatische wissel tussen abonnementen.
+Kies ik in een lopend gesprek een andere dienst, dan zegt AIMM vóór het versturen dat een nieuw gesprek begint,
+wat meegaat en welk citaat eerst weg moet. Geen automatische wissel tussen abonnementen.
 
 **Technisch uitgangspunt.** Volg de [chatarchitectuur](https://github.com/efhsg/aimm-archief/blob/eacf4a1c65b1392931ff3c3369dd7b20e26055f4/project/aimm_chat_architecture.md#L108-L146).
 Rapportage toont het gesprek. Opslag bewaart geordende berichten, Tiptap-JSON
 met schemaversie, afgeleide modelinvoer, gebruikte gegevensversies en voortgang.
 De applicatie coördineert via REST en een aparte worker uit dezelfde backendimage.
 Per gesprek is één beurt tegelijk actief. SSE hervat bij de laatst ontvangen gebeurtenis.
-Duiding verzorgt het contact met Codex via `codex app-server` en later Claude via
+Duiding verzorgt het contact met Codex via `codex app-server` en met Claude via
 `stream-json` en sessiehervatting. Eigen sessievolumes en abonnementen blijven
 gescheiden van PM. Een ontbrekende sessie laat de historie leesbaar en vraagt
 een expliciete nieuwe start.

@@ -3,17 +3,18 @@
 FROM scratch AS duiding
 FROM python:3.15.2-slim-trixie
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /usr/local/bin/
-# De programma's van Codex en Claude, voor de AI-koppeling. De versie van Codex staat vast, omdat aimm/duiding/codex.py
-# per versie bepaalt welk gereedschap het model krijgt. Zoeken op het web loopt via het hulpprogramma codex-code-mode-host.
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+# De programma's van Codex en Claude, voor de AI-koppeling. Hun versies staan vast, omdat codex.py en claude.py in aimm/duiding
+# per versie bepalen welk gereedschap het model krijgt. Codex zoekt op het web via het hulpprogramma codex-code-mode-host.
+# Claude telt en leest de bladzijden van een pdf met poppler-utils; zonder dat breekt een lang document de beurt af.
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates poppler-utils \
     && rm -rf /var/lib/apt/lists/* \
     && for deel in codex codex-code-mode-host; do \
         curl -fsSL "https://github.com/openai/codex/releases/download/rust-v0.180.0/$deel-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C /tmp \
         && mv "/tmp/$deel-x86_64-unknown-linux-musl" "/usr/local/bin/$deel" || exit 1; done \
-    && curl -fsSL https://claude.ai/install.sh | HOME=/opt/claude bash \
+    && curl -fsSL https://claude.ai/install.sh | HOME=/opt/claude bash -s 2.1.358 \
     && cp -L /opt/claude/.local/bin/claude /usr/local/bin/claude && rm -rf /opt/claude \
     && codex --version && claude --version
-RUN useradd --uid 1000 --create-home aimm && install -d -o aimm /app && install -d -o aimm -m 700 /data/codex
+RUN useradd --uid 1000 --create-home aimm && install -d -o aimm /app && install -d -o aimm -m 700 /data/codex /data/claude
 USER aimm
 WORKDIR /app
 # Ook afzonderlijke Python-interpreters moeten de lokale AIMM-modules vinden.

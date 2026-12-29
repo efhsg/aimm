@@ -11,7 +11,7 @@ het model en de denktijd. Een korte vervolgvraag kan dan snel, een vraag die mij
 grondig. Zo kan ik antwoorden vergelijken op basis van het model en de denktijd die de dienst
 voor die beurt bevestigt. Zonder bevestiging zie ik voor dat onderdeel wat AIMM heeft gevraagd.
 
-Dit is de eerste van twee stappen. [D7](../../d7-claude-als-dienst/spec.md) voegt Claude toe als
+Dit is de eerste van twee stappen. [D7](../d7-claude-als-dienst/spec.md) voegt Claude toe als
 tweede dienst, met dezelfde keuze.
 
 ## Wat ik zie
@@ -89,7 +89,7 @@ voor het verzoek.
 
 ## Buiten deze stap
 
-- Claude; dat is [D7](../../d7-claude-als-dienst/spec.md).
+- Claude; dat is [D7](../d7-claude-als-dienst/spec.md).
 - Een advies welk model of niveau bij een vraag past.
 - Kosten of verbruik van het abonnement tonen.
 - Dezelfde vraag tegelijk aan meer modellen stellen.
