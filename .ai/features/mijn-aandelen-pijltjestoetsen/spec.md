@@ -61,6 +61,7 @@ De voorbeelden zijn schetsen. Bij een verschil met de live lijst geldt de live l
 - **In beeld.** Valt het gemarkeerde aandeel buiten het venster, dan schuift de pagina tot het
   helemaal zichtbaar is.
 - **Esc** wist de zoekterm en de markering. Zonder zoekterm wist Esc alleen de markering.
+  Staat er een kaartje met uitleg bij een licht rendement open, dan sluit Esc eerst dat, zoals nu.
 - **Bij automatische verversing** blijft het aandeel dat ik met de pijltjes koos gemarkeerd,
   ook als het van plaats verandert.
 - **De markering vervalt** als dat aandeel uit de lijst verdwijnt of als ik de weergave,
@@ -72,7 +73,8 @@ De voorbeelden zijn schetsen. Bij een verschil met de live lijst geldt de live l
 - **Schermlezer.** Het veld zegt na elke verplaatsing welk aandeel Enter opent, zoals nu bij de
   bovenste treffer.
 - **Wat blijft.** Filteren bij elke toets, de kaart zonder treffer, de rij onder de muis,
-  klikken op een rij, ⋮, de sorteerkoppen en de volgorde van Tab.
+  klikken op een rij, ⋮, de sorteerkoppen, de volgorde van Tab en het kaartje bij een licht rendement,
+  dat alleen bij aanwijzen verschijnt en niet bij de markering.
 
 ## Grenzen
 
