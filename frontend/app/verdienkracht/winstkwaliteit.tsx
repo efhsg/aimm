@@ -4,6 +4,7 @@ import { afleiding, circa, conclusie, geschat, kasbedrag, kasgrens, markering, o
   perJaar as jarenPerOordeel, periodeontvangsten, poststand, voorbehoud, winstvaluta } from "./kasmaat";
 import { useBreedte } from "./grafieken";
 import { Afgeleid, Herkomst, Status } from "./herkomst";
+import { Sluiting, bedragsom, procentsom, type Optelsom } from "./optelsom";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
 import { cijfer } from "../cijferkenmerk";
@@ -34,6 +35,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         <Kasjaren reeks={reeks} vergelijking={selectie.operationeel ?? {}}/>
       </div>}
       <Periode dekking={dekking} namen={namen}/>
+      <Sluiting sommen={[...nieuwste ? watervalsommen(nieuwste.kas) : [], ...periodesommen(dekking)]}/>
       <Begrenzing reeks={reeks} getoond={getoond} dekking={dekking} namen={namen}/></>}
       {perTekst(Object.entries(selectie.uitgesloten)).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Telt niet mee in de som · {reden}</p>)}
@@ -168,6 +170,27 @@ function Begrenzing({ reeks, getoond, dekking, namen }: {
   </>;
 }
 
+/** De bedragen in de waterval. Een grens staat er als bedrag, met "minstens" of "hoogstens" onder de naam. */
+const watervalbedragen = (kas: Jaar["kas"]): Record<string, string> =>
+  ({ ...Object.fromEntries(Object.entries(kas?.grenzen ?? {}).map(([veld, g]) => [veld, g.bedrag])), ...kas?.bedragen });
+
+/** De sommen in de waterval: tot de vrije kasstroom of tussenstand, en vandaar tot kas na leases en rente. */
+function watervalsommen(kas: Jaar["kas"]): Optelsom[] {
+  const stand = kas?.na_aankopen;
+  if (!stand || stand.status === "onbekend") return [];
+  const b = watervalbedragen(kas);
+  return [bedragsom(kas.valuta, b[stand.saldo]!, [b.operationeel!, -Number(b[stand.uitgave])]),
+    ...stand.status !== "tussenstand" && b.vrij != null
+      ? [bedragsom(kas.valuta, b.vrij, [b.na_investeringen!, -Number(b.leases ?? 0), b.saldo_rente ?? 0])] : []];
+}
+
+/** De som over de periode: de delen van de balk van 100, of zonder balk de bedragen in de zin. */
+function periodesommen({ totalen: t, verdeling: v, valuta }: Periodecijfers["kas_per_winst"]): Optelsom[] {
+  if (!t) return [];
+  return v ? [{ ...procentsom(100, [v.vrij, v.investeringen, v.leases ?? 0, v.saldo_rente ?? 0], 0), samen: true }]
+    : [bedragsom(valuta, t.vrij!, [t.operationeel!, -Number(t.investeringen), -Number(t.leases ?? 0), t.saldo_rente ?? 0])];
+}
+
 type Staaf = { naam: string; van: number; tot: number; soort?: string; tekst: string; vak?: string; grens?: string };
 
 /** Van operationele kasstroom via investeringen, leases en het saldo van rente en dividend naar de eindstand van het nieuwste jaar:
@@ -177,8 +200,7 @@ function Waterval({ rij, winst: vergelijkbaar, uitgesloten, namen }: {
 }) {
   const alsTekst = useTekstvorm();
   const kas = rij.kas;
-  // Een grens staat als bedrag in de grafiek, met "minstens" of "hoogstens" onder de naam.
-  const b: Record<string, string> = { ...Object.fromEntries(Object.entries(kas?.grenzen ?? {}).map(([veld, g]) => [veld, g.bedrag])), ...kas?.bedragen };
+  const b = watervalbedragen(kas);
   const teken = (veld: string) => circa(markeringen(kas, veld));
   const stand = kas?.na_aankopen;
   const maat = kas?.kasmaat;
