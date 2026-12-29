@@ -16,6 +16,7 @@ _REGEL = re.compile(r"^[-*\s]*<?(https?://[^\s<>]+)>?[\s·:|—–-]+(\S.*)$", r
 class Raadpleging:
     def __init__(self):
         self._zoekopdrachten, self._paginas, self._gemist = {}, {}, {}
+        self._gelukt = set()
 
     def zocht(self, opdrachten):
         self._zoekopdrachten.update(dict.fromkeys(filter(None, opdrachten)))
@@ -41,8 +42,14 @@ class Raadpleging:
         if deel and deel not in delen:
             delen.append(deel)
 
+    def bereikte(self, url):
+        """Een opgevraagd adres dat een gelezen pagina gaf, ook als die pagina zelf een ander adres noemt."""
+        self._gelukt.add(_pagina(url))
+
     def _ongelezen(self):
         for sleutel, (adres, delen) in self._gemist.items():
+            if sleutel in self._gelukt:
+                continue
             pagina = self._paginas.get(sleutel)
             if pagina and pagina["delen"] is None:
                 continue  # het hele document is gelezen

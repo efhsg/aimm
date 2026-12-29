@@ -442,7 +442,7 @@ alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de
 De specialist zoekt en leest zelf op het web, met het gereedschap van haar dienst. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke
 pagina's zij opende; Opslag bewaart dat al tijdens de beurt. Geopend is alleen wat de specialist kon lezen: bij Codex een resultaat met
 `view` in zijn kenmerk, bij Claude een pagina zonder foutcode. Van een webpagina krijgt Claude een uittreksel; dat staat erbij. Een pdf bewaart Claude eerst als kopie
-in haar eigen sessie en telt pas mee als zij die las, met de bladzijden erbij, ook als dat pas bij een latere vraag gebeurt. Een pdf boven 10 MB haalt Claude niet op. Wat zij opvroeg en niet las, ook een deel van een pdf, staat apart. Van wie een pagina is, noemt de specialist in een blok
+in haar eigen sessie en telt pas mee als zij die las, met de bladzijden erbij, ook als dat pas bij een latere vraag gebeurt. Een pdf boven 10 MB haalt Claude niet op. Wat zij opvroeg en niet las, ook een deel van een pdf, staat apart. Codex noemt per stap hooguit één opgevraagd adres; mislukte maar een deel van zo'n stap, dan blijft dat onvermeld. Van wie een pagina is, noemt de specialist in een blok
 `herkomst` onder haar bericht, dat [programma.py](backend/aimm/duiding/programma.py) uit de tekst haalt; `sec.gov` heet altijd toezicht. [raadpleging.tsx](frontend/app/dialoog/raadpleging.tsx)
 toont dit onder het antwoord. Een weblink in een antwoord werkt alleen naar een pagina die in dit gesprek is geopend, en opent het adres waarop dat lukte.
 Alleen een getal dat AIMM bevestigt is onderstreept; een webpagina heeft ↗, een passage of kaart ›.
