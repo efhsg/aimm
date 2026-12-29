@@ -11,9 +11,9 @@ type Van<P> = Reeks & { punten: P[] };
     is het bedrag uit het verslag. */
 export type Winstvak = { vanaf: string; bekend: string; leeftijd: number; telt: Uitkomstcijfer; gemeld?: Uitkomstcijfer; herziening?: string };
 export type Zin = { kop?: string; tekst: string; /** Raakt geen bedrag. */ terzijde?: true };
-/** Van begin tot einde van een periode. De verandering met dividend ontbreekt bij minder dan twee koersen, de winst in koersvaluta als
+/** Van begin tot einde van een periode. De verandering met dividend ontbreekt bij minder dan twee koersen, de winst in koersvaluta en de wisselkoers als
     koers en winst dezelfde valuta hebben en de koersfactor als koers / winst niet aan beide kanten vaststaat. */
-type Los = "dividend" | "met_dividend" | "winst_begin_koersvaluta" | "winst_eind_koersvaluta" | "winst_in_koersvaluta" | "koersfactor";
+type Los = "dividend" | "wisselkoers_begin" | "wisselkoers_eind" | "met_dividend" | "winst_begin_koersvaluta" | "winst_eind_koersvaluta" | "winst_in_koersvaluta" | "koersfactor";
 type Bijwinst = "winst_begin" | "winst_eind" | "koers_winst_begin" | "koers_winst_eind" | "winst" | "koers_winst" | "leeszin";
 export type Veld = "slotkoers_begin" | "slotkoers_eind" | "koersverandering" | Los | Bijwinst;
 export type Venster = {
@@ -33,7 +33,8 @@ export type Verloop = {
   winst: Van<Winstvak>;
   /** `zonder`: de dagen zonder verhouding, met waarom. */
   koers_winst: Van<Dagpunt> & { zonder: (Punt & { dagen: string[] })[] };
-  jaareinden: Van<{ jaar: number; eind: string; winsten: Uitkomstcijfer[] }> & { laagste?: Punt; hoogste?: Punt };
+  /** `eind`: het boekjaareinde; de peildatum van een cijfer is de handelsdag van zijn slotkoers. `invoer`: de bedragen waaruit `winsten` volgt. */
+  jaareinden: Van<{ jaar: number; eind: string; winsten: Uitkomstcijfer[]; invoer: Record<string, Uitkomstcijfer> }> & { laagste?: Punt; hoogste?: Punt };
   perioden: Record<string, Venster>; toelichting: Zin[];
 };
 
@@ -85,7 +86,7 @@ export const bijzin = {
 export type Bedragregel = {
   id: string; /** De naam op de kaart. */ naam: string; /** De naam zonder de kaart eromheen. */ voluit: string;
   /** Wat onder de naam staat; de eerste regel hoort ook in een lijst bij het cijfer. */ bij: string[];
-  /** Ontbreekt bij een open cijfer. */ bedrag?: string;
+  /** Ontbreekt bij een open cijfer. */ bedrag?: string; /** De bedragen als er meer onder deze naam staan; `bedrag` noemt ze samen. */ bedragen?: string[];
   /** De reden en de berekening. */ regels: string[]; cijfer: Uitkomstcijfer;
   /** De reeks waarvan de bronnen hier staan, en hoe de tabel haar noemt. */ bronnen?: Reeks; over?: string;
   /** De kaart toont de reden al boven de tabel. */ redenBoven?: true;
@@ -133,8 +134,10 @@ export function bedragregels(verloop: Verloop, v: Venster): Bedragregel[] {
       ...w.koersfactor ? [regel("koersfactor", w.koersfactor, aantal(w.koersfactor.waarde!), [w.koersfactor.herkomst?.formule])] : [],
       ...jaareinden.punten.toReversed().map(({ jaar, eind, winsten }) => {
         const naam = `${jaareinden.voluit} ${jaar}`;
-        return regel(`jaareinde ${jaar}`, { ...winsten[0]!, voorbehoud: [...new Set(winsten.flatMap(c => c.voorbehoud ?? []))] },
-          winsten.map(c => `${percentage(Number(c.waarde), 2)} ${c.begrip}`).join(" · "), [dag(eind)], { naam, voluit: naam });
+        const bedragen = winsten.map(c => `${percentage(Number(c.waarde), 2)} ${c.begrip}`);
+        // De regel noemt beide uitkomsten; de berekening van elk staat bij haar cijfer in de uitkomst.
+        return regel(`jaareinde ${jaar}`, { ...winsten[0]!, herkomst: undefined, voorbehoud: [...new Set(winsten.flatMap(c => c.voorbehoud ?? []))] },
+          bedragen.join(" · "), [dag(eind)], { naam, voluit: naam, bedragen });
       }),
     ] : [],
   ];
@@ -145,7 +148,7 @@ export function koerscijfers(verloop: Verloop): Cijfer[] {
   const cijfers = Object.values(verloop.perioden).flatMap(v => bedragregels(verloop, v).map((r): Cijfer => {
     const tekst = r.bedrag ? [r.bedrag, ...r.regels, ...r.bij.slice(0, 1)].join(" · ") : ["open", ...r.bij.slice(0, 1)].join(" · ");
     const { status, voorbehoud, herkomst } = r.cijfer;
-    return { id: r.id, kaart: KAARTEN.koers[1], begrip: r.voluit, jaar: vensterdagen(v), geschat: !!r.cijfer.geschat,
+    return { id: r.id, kaart: KAARTEN.koers[1], begrip: r.voluit, jaar: vensterdagen(v), geschat: !!r.cijfer.geschat, ...r.bedragen && { waarden: r.bedragen },
       tekst: r.bedrag && status && !tekst.includes(status) ? metStatus(tekst, r.cijfer) : tekst,
       toelichting: [...new Set([...r.bedrag ? [] : r.regels, ...bronregels(r.bronnen?.herkomst), ...bronregels(herkomst), ...voorbehoud?.length ? [`Voorbehoud · ${voorbehoud.join(" ")}`] : []])] };
   }));

@@ -26,7 +26,7 @@ def bronnen(reeks, isin, code, valuta):
     uit = {KOERS: ("koersen", code), SPLITSINGEN: ("splitsingen", (code, _SPLITSINGEN_VANAF)),
            DIVIDEND: ("dividenden", code), HANDEL: ("handel", isin), EENHEID: ("effect", isin)}
     if paar := _paar(reeks, valuta):
-        uit[_wisselbron(paar)] = ("koersen", f"{''.join(paar)}.FOREX")
+        uit[_wisselbron(paar)] = ("koersen", _wisselcode(paar))
     return uit
 
 
@@ -46,6 +46,10 @@ def _paar(reeks, valuta):
 def _wisselbron(paar):
     # Met het valutapaar in de naam telt een bewaarde koers nooit voor een andere valuta.
     return f"wisselkoers {''.join(paar)}"
+
+
+def _wisselcode(paar):
+    return f"{''.join(paar)}.FOREX"
 
 
 def loopt_achter(bron, bestanden):
@@ -120,6 +124,7 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
     def wisselkoersen(naar):
         return bestanden.get(_wisselbron((hoofd, naar)))
 
+    boekjaren = historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen)
     jaarwinsten = historie.jaarwinsten(reeks, dagen, begin, verloop["grenzen"], splits)
 
     return {"notering": {"isin": isin, "code": code, "valuta": valuta}, "koers": koers,
@@ -128,8 +133,9 @@ def normaliseer(bestanden, reeks, isin, code, valuta):
             "reeks": verloop, "dividend": {**_KOERSDIENST, "reden": "De dividendreeks is ouder dan de koers en kan een dividend missen.",
                                           "opgehaald_op": bestanden[DIVIDEND].opgehaald_op.isoformat()} if loopt_achter(DIVIDEND, bestanden)
             else _dividend(bestanden.get(DIVIDEND), verloop["punten"], splits.get("lijst", []), dagen),
-            "historie": historie.normaliseer(reeks, dagen, deler, begin, verloop["grenzen"], splits, wisselkoersen),
+            "historie": boekjaren,
             "jaarwinsten": jaarwinsten, "wisselkoersen": _dagwisselkoersen(jaarwinsten, verloop["punten"], hoofd, wisselkoersen),
+            "wisselbronnen": _wisselbronnen((*boekjaren, *(j["voor"] for j in boekjaren if "voor" in j), *jaarwinsten), hoofd, wisselkoersen),
             "tussentijds": historie.tussentijds(reeks, dagen, deler, splits),
             "eenheid": _eenheid(bestanden.get(EENHEID), isin), "rente": rente.normaliseer(reeks, bestanden)}
 
@@ -180,6 +186,13 @@ def _dagwisselkoersen(jaarwinsten, punten, hoofd, wisselkoersen):
             dagen = slotkoersen(bestand.inhoud)
             uit[valuta] = {dag: str(dagen[dag]) for dag, _ in punten if dag >= vanaf and dag in dagen}
     return uit
+
+
+def _wisselbronnen(jaren, hoofd, wisselkoersen):
+    """Per winstvaluta wie de wisselkoersen leverde, onder welke code en wanneer."""
+    valutas = {b["valuta"] for j in jaren for b in j.get("bedragen", {}).values()} - {hoofd}
+    return {valuta: {**_KOERSDIENST, "code": _wisselcode((hoofd, valuta)), "opgehaald_op": bestand.opgehaald_op.isoformat()}
+            for valuta in sorted(valutas) if (bestand := wisselkoersen(valuta))}
 
 
 def _splitsingen(bestanden, dagen):

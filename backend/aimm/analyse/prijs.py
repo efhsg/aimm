@@ -115,6 +115,7 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
         # De tegel houdt de laatst gelezen jaarwinst; dat er al een nieuwer verslag is, staat erbij.
         koers_winst["nieuwer_verslag"] = vak["reden"]
     getoond = koerskaart(verloop, gegevens)
+    del gegevens["wisselbronnen"]
     wissel = gegevens["wisselkoers"] and {k: v for k, v in gegevens["wisselkoers"].items() if k != "eerder"}
     if op_boekwaarde:
         boekwaarde = _boekwaarde(reeks.get("boekwaarde") or zonder, aantal, koers, eenheid, gegevens, verloop["punten"])

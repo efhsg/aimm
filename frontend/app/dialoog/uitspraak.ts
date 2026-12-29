@@ -1,6 +1,6 @@
 import type { ExtraProps } from "react-markdown";
 import { passageVan } from "./verslagtekst";
-import { isGeschat, waardetekst, type Cijfer } from "./cijfers";
+import { isGeschat, waardenVan, waardetekst, type Cijfer } from "./cijfers";
 
 /** Of een getal in een antwoord het vastgelegde cijfer toont waar het naar verwijst: waar elke verwijzing staat, wat er omheen staat
     en waarom zij niet te bevestigen is. Alleen hier staat die beslissing. */
@@ -198,10 +198,16 @@ function weerlegd(plek: Vindplaats, { noem, past, uitgesloten, komend, heleZin }
 
 /** Waarom dit getal het vastgelegde cijfer niet aantoonbaar toont, of niets als getal, eenheid, status, jaar en begrip kloppen. */
 export function afwijkendeWeergave(plek: Vindplaats, cijfer: Cijfer, omgeving: Omgeving) {
+  // Staan er meer waarden onder één naam, dan toont het getal er een van.
+  const redenen = waardenVan(cijfer).map(waarde => afwijking(plek, cijfer, waarde, omgeving));
+  return redenen.every(Boolean) ? redenen[0] : undefined;
+}
+
+function afwijking(plek: Vindplaats, cijfer: Cijfer, waarde: string, omgeving: Omgeving) {
   const { blok: { tekst }, begin, eind, rij, kolom, boven } = plek;
   const getoond = tekst.slice(begin, eind), voor = tekst.slice(0, begin), na = tekst.slice(eind);
-  const waarde = waardetekst(cijfer), vast = ontleed(waarde), zelf = ontleed(getoond, voor, na);
-  const anders = `AIMM legde ${waarde} vast`;
+  const vast = ontleed(waarde), zelf = ontleed(getoond, voor, na);
+  const anders = `AIMM legde ${waardetekst(cijfer)} vast`;
   if (!vast || !zelf) return "hier staat niet precies één getal";
   // Een percentage staat op de kaart ook korter afgerond, zoals 3,8% bij 3,84%.
   const afgerond = vast.schaal === "%" && zelf.decimalen > 0 && zelf.decimalen < vast.decimalen
@@ -314,7 +320,7 @@ function anderBegrip(plek: Vindplaats, cijfer: Cijfer, eenheidZegtGenoeg: boolea
   const past = (genoemd: Vermelding[]) => genoemd.every(m => hoort(m.wat, eigen));
   // Een begrip dat AIMM alleen in een andere maat kent, hoort niet bij dit getal, zoals aandelen naast een bedrag.
   const maat = (c: Cijfer) => {
-    const { schaal, munt } = ontleed(waardetekst(c)) ?? {};
+    const { schaal, munt } = ontleed(waardenVan(c)[0]!) ?? {};
     return [schaal, munt && !/^(?:aandelen|keer)$/.test(munt) ? "geld" : munt].join(" ").trim();
   };
   const uitgesloten = (m: Vermelding) => {

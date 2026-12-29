@@ -3,7 +3,6 @@
 Normalisatie beslist welke koersen vergelijkbaar zijn en noemt de bron van elk gegeven; hier staat dat besluit in woorden.
 """
 
-import re
 from datetime import datetime
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -38,6 +37,11 @@ def dividendbron(dividend):
                 ophaalzin(dividend["opgehaald_op"]), opgehaald_op=dividend["opgehaald_op"])
 
 
+def wisselkoersbron(wissel):
+    return bron(wissel["bron"], f"Wisselkoers `{wissel['code']}` bij {wissel['bron']}, slotkoers per dag.", ophaalzin(wissel["opgehaald_op"]),
+                opgehaald_op=wissel["opgehaald_op"])
+
+
 def _bekend_op(verslag):
     return f"{_BEKEND.get(verslag['bekend_soort'], 'bekend op')} {dag(verslag['bekend_op'])}"
 
@@ -49,10 +53,9 @@ def _verwerkt_op(verslag):
 def _omruil(omruil):
     """Wat het verslag over de omruil zegt, bijvoorbeeld "elk A- of B-aandeel één gewoon aandeel"."""
     *eerste, laatste = omruil["soorten"] or [""]
-    letters = all(re.fullmatch("[A-Z]", s) for s in (*eerste, laatste))
+    letters = all(len(s) == 1 for s in (*eerste, laatste))
     oud = f"{', '.join(f'{s}-' for s in eerste)}{' of ' if eerste else ''}{laatste}-aandeel" if letters else "oud aandeel"
-    gewoon = re.search(r"\bone\s+(new\s+)?(ordinary|common)\b", omruil["citaat"], re.IGNORECASE)
-    return f"elk {oud} één {'gewoon' if gewoon else 'nieuw'} aandeel"
+    return f"elk {oud} één {omruil['nieuwe_soort'] or 'nieuw'} aandeel"
 
 
 def doorloop(wissel):

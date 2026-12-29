@@ -15,9 +15,10 @@ import { KAARTEN, type Kaart } from "./kaarten";
 /** Eén cijfer zoals zijn kaart het toont: waarde, eenheid en status in de woorden van de kaart. `toelichting` zegt hoe het volgens de
     vastgelegde herkomst tot stand kwam en welk voorbehoud geldt. */
 export type Cijfer = { id: string; kaart: string; begrip: string; jaar: string; tekst: string; toelichting: string[];
-  /** Volgens de uitkomst. Ontbreekt bij een cijfer uit een beurt van vóór dit veld; dan zegt alleen de tekst het. */ geschat?: boolean };
+  /** Volgens de uitkomst. Ontbreekt bij een cijfer uit een beurt van vóór dit veld; dan zegt alleen de tekst het. */ geschat?: boolean;
+  /** Elk bedrag als er meer onder deze naam staan, zoals op twee jaarwinsten. Zonder dit veld begint de tekst met de enige waarde. */ waarden?: string[] };
 /** Wat een bericht van een cijfer bewaart: wat ik koos en bij welke vastgelegde cijfers en periode het hoort. */
-export type Cijferverwijzing = Omit<Cijfer, "toelichting" | "geschat"> & { basis: string; periode: number };
+export type Cijferverwijzing = Omit<Cijfer, "toelichting" | "geschat" | "waarden"> & { basis: string; periode: number };
 
 /** De kaarten bij vastgelegde cijfers. De grafiek van de koers vraagt om een eigen periode. */
 export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers: (a: Prijsuitkomst) => ReactNode): [Kaart, ReactNode][] {
@@ -160,8 +161,11 @@ function plat(element: Element): string[] {
     .map(r => r.replace(/\s+/g, " ").replace(/( ·)+(?= ·)/g, "").trim()).filter(Boolean);
 }
 
-/** De waarde zelf, met teken, schaal en eenheid; wat er na de punt volgt, is haar status. */
-export const waardetekst = ({ tekst }: Pick<Cijfer, "tekst">) => tekst.split(" · ")[0]!;
+/** Elke waarde zelf, met teken, schaal en eenheid; wat er in de tekst na volgt, is hun status. */
+export const waardenVan = ({ tekst, waarden }: Pick<Cijfer, "tekst" | "waarden">) => waarden ?? [tekst.split(" · ")[0]!];
+export const waardetekst = (cijfer: Pick<Cijfer, "tekst" | "waarden">) => waardenVan(cijfer).join(" · ");
+/** Of een bewaard cijfer deze waarde in haar geheel noemt. Een bericht bewaart alleen de tekst; die begint met de hele waarde. */
+export const noemtWaarde = ({ tekst }: Pick<Cijfer, "tekst">, waarde: string) => tekst === waarde || tekst.startsWith(`${waarde} · `);
 export const isGeschat = ({ geschat, tekst }: Pick<Cijfer, "geschat" | "tekst">) => geschat ?? /≈|geschat/.test(tekst);
 
 export const cijfernaam = ({ begrip, jaar }: Pick<Cijfer, "begrip" | "jaar">) => [begrip, jaar].filter(Boolean).join(" ");

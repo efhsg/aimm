@@ -11,12 +11,13 @@ from decimal import Decimal
 from .cijfer import cijfer, reeks
 from .herkomst import bron, formule
 from .kerncijfers import dagtekst as dag
-from .koersverantwoording import ONBEVESTIGD, beginbronnen, dividendbron, doorloop, grens, koersbron, verhouding
+from .koersverantwoording import ONBEVESTIGD, beginbronnen, dividendbron, doorloop, grens, koersbron, verhouding, wisselkoersbron
 from .notatie import gemeld, getal, jarenreeks, opsomming, per_aandeel
 from .vaststelling import BEREKEND, GERAPPORTEERD, OMGEREKEND
 
 _KANTEN = {"begin": "begin", "eind": "einde"}
 _VERANDERING = "(einde ÷ begin − 1) × 100%"
+_KOERS_WINST = "slotkoers ÷ winst per aandeel"
 _BEKEND = {"publicatie": "gepubliceerd", "register": "in het register sinds die dag; de publicatiedag is onzeker", "indiening": "ingediend bij de SEC",
            "bekend": "die dag aantoonbaar bekend", "onbekend": "het boekjaareinde; de dag van het verslag is niet vastgelegd"}
 # Hoe een bedrag uit ESEF bekend werd.
@@ -31,8 +32,8 @@ def _oud(maanden):
 
 
 def splitsstappen(splitsingen):
-    """Hoe elke splitsing een bedrag per aandeel omrekent."""
-    return [f"÷ {getal(Decimal(s['nieuw']) / Decimal(s['oud']), 8)} voor de splitsing {verhouding(s)} op {dag(s['datum'])}" for s in splitsingen]
+    """Hoe elke splitsing een bedrag per aandeel omrekent; met `terug` naar de basis van ervoor."""
+    return [f"{'×' if s.get('terug') else '÷'} {getal(Decimal(s['nieuw']) / Decimal(s['oud']), 8)} voor de splitsing {verhouding(s)} op {dag(s['datum'])}" for s in splitsingen]
 
 
 def _zinnen(*delen):
@@ -53,7 +54,7 @@ class _Kaart:
         self.gemeten = sorted(verloop["splitsingen"], key=lambda s: s["datum"])
         self.splitsingen = [self._splitsing(s) for s in self.gemeten]
         self.dividenden = sorted(self.dividend.get("lijst", ()), key=lambda d: d["datum"])
-        self.vakken = self.winst["vakken"]
+        self.vakken, self.wisselbronnen = self.winst["vakken"], gegevens["wisselbronnen"]
         self.per_vak = [self._vak(v) for v in self.vakken]
         self.per_jaar = {v["jaar"]: self._voorbehoud(v) for v in self.vakken}
         self.jaareinden = self._jaareinden()
@@ -115,26 +116,55 @@ class _Kaart:
                                    herkomst={"feiten": [feit], "bronnen": uitleg} if feit else None)
         return uit
 
+    def _wisselkoers(self, valuta, dag_, waarde):
+        """De onafgeronde wisselkoers waarmee een winst in deze valuta op één dag is omgerekend."""
+        return cijfer(begrip="Wisselkoers", peildatum=dag_, waarde=waarde, eenheid=f"{valuta} per {self.valuta}")
+
+    def _wisselbron(self, valutas):
+        return [wisselkoersbron(self.wisselbronnen[v]) for v in sorted(valutas)]
+
     def _jaareinden(self):
-        """Koers / winst aan de laatste boekjaareinden, per jaareinde op de winst van het jaar zelf en die van het jaar ervoor."""
+        """Koers / winst aan de laatste boekjaareinden, per jaareinde op de winst van het jaar zelf en die van het jaar ervoor. `eind` is het
+        boekjaareinde, de peildatum van elk cijfer de handelsdag van de slotkoers. `invoer`: de bedragen waaruit de cijfers volgen."""
         strook = self.winst["strook"]
         aantal = len(strook["jaareinden"])
+        vreemd = {e[k]["wisselkoers"]["naar"] for e in strook["jaareinden"] for k in ("ervoor", "zelf") if "wisselkoers" in e.get(k, ())}
 
-        def punt(e, veld, jaar):
-            oud = [zin for datum, zin in self.wissels if datum > e["eind"]]
-            return cijfer(begrip=f"op winst {jaar}", peildatum=e["eind"], periode={"jaar": jaar}, waarde=e[veld], status=BEREKEND,
-                          voorbehoud=_zinnen(self.per_jaar.get(jaar), [ONBEVESTIGD] if self.onbevestigd else None, oud, self._geen_strook()))
+        def punt(e):
+            koers = e["koers"]
+            invoer, winsten = {"slotkoers": cijfer(begrip="Slotkoers", peildatum=koers["datum"], waarde=koers["waarde"], eenheid=koers["valuta"], per="aandeel")}, []
+            for veld, jaar in (("ervoor", e["jaar"] - 1), ("zelf", e["jaar"])):
+                if veld not in e:
+                    continue
+                winst, wissel, splitsingen = e[veld]["winst"], e[veld].get("wisselkoers"), e[veld]["splitsingen"]
+                feit = winst.get("feit")
+                invoer[f"winst_{veld}"] = cijfer(
+                    begrip=f"Winst per aandeel {jaar}", periode={"jaar": jaar}, basis="voortgezette activiteiten" if winst.get("voortgezet") else None,
+                    waarde=winst["waarde"], eenheid=winst["valuta"], per="aandeel", status=GERAPPORTEERD, herkomst={"feiten": [feit]} if feit else None)
+                delen = [("slotkoers", ["invoer", "slotkoers"]), ("winst per aandeel", ["invoer", f"winst_{veld}"])]
+                if wissel:
+                    invoer[f"wisselkoers_{veld}"] = self._wisselkoers(wissel["naar"], koers["datum"], wissel["waarde"])
+                    delen.append(("wisselkoers", ["invoer", f"wisselkoers_{veld}"]))
+                oud = [zin for datum, zin in self.wissels if datum > koers["datum"]]
+                winsten.append(cijfer(
+                    begrip=f"op winst {jaar}", peildatum=koers["datum"], periode={"jaar": jaar}, waarde=e[veld]["waarde"], status=BEREKEND,
+                    voorbehoud=_zinnen(self.per_jaar.get(jaar), [ONBEVESTIGD] if self.onbevestigd else None, oud, self._geen_strook()),
+                    herkomst={**formule("slotkoers × wisselkoers ÷ winst per aandeel" if wissel else _KOERS_WINST, *delen),
+                              # Zo komt de slotkoers op de aandelenbasis van deze winst.
+                              **({"stappen": splitsstappen(splitsingen)} if splitsingen else {})}))
+            return {"jaar": e["jaar"], "eind": e["eind"], "winsten": winsten, "invoer": invoer}
 
         return reeks(begrip=f"{_AANTAL[aantal] if aantal < len(_AANTAL) else aantal} jaareinden", voluit="Koers / winst eind boekjaar", eenheid="keer",
-                     formule="slotkoers ÷ winst per aandeel", reden=strook.get("reden"), punten=[
-                         {"jaar": e["jaar"], "eind": e["eind"], "winsten": [punt(e, veld, jaar) for veld, jaar in (("ervoor", e["jaar"] - 1), ("zelf", e["jaar"])) if veld in e]}
-                         for e in strook["jaareinden"]]) | {k: cijfer(waarde=strook[k], eenheid="keer", status=BEREKEND) for k in ("laagste", "hoogste") if k in strook}
+                     formule=_KOERS_WINST, reden=strook.get("reden"), herkomst={"bronnen": [koersbron(self.koers, self.notering), bron("jaarverslag"), *self._wisselbron(vreemd)]},
+                     punten=[punt(e) for e in strook["jaareinden"]]) | {k: cijfer(waarde=strook[k], eenheid="keer", status=BEREKEND) for k in ("laagste", "hoogste") if k in strook}
 
     def _geen_strook(self):
         return [f"Geen grijze strook. {self.winst['strook']['reden']}"] if "reden" in self.winst["strook"] else None
 
     def uitkomst(self):
         begin = beginbronnen(self.begin, self.notering["isin"])
+        vreemd = {v["valuta"] for v in self.vakken if "waarde" in v} & self.wisselbronnen.keys()
+        dagelijks = formule(_KOERS_WINST, ("slotkoers", ["koers"]), ("winst per aandeel", ["winst"]))
         return {
             "koers": reeks(begrip="Koers", voluit="slotkoers", eenheid=self.valuta, per="aandeel", punten=self.punten, voorbehoud=[ONBEVESTIGD] if self.onbevestigd else None,
                            herkomst={"bronnen": [koersbron(self.koers, self.notering), *begin]}),
@@ -143,7 +173,8 @@ class _Kaart:
             "splitsingen": self.splitsingen,
             "winst": reeks(begrip="Winst per aandeel", voluit="Verwaterde winst per aandeel", per="aandeel", punten=self.per_vak,
                            reden=f"Geen jaarwinst in deze periode. {self.winst['reden']}" if "reden" in self.winst else None, herkomst={"bronnen": [bron("jaarverslag")]}),
-            "koers_winst": reeks(begrip="Koers / winst", eenheid="keer", formule="slotkoers ÷ winst per aandeel", punten=self.winst["verhoudingen"], status=BEREKEND) | {
+            "koers_winst": reeks(begrip="Koers / winst", eenheid="keer", formule=_KOERS_WINST, punten=self.winst["verhoudingen"], status=BEREKEND,
+                                 herkomst={"invoer": dagelijks["invoer"], "bronnen": self._wisselbron(vreemd)}) | {
                 "zonder": [{**cijfer(woorden=_NIET_ZINVOL if z["niet_zinvol"] else None, reden=z["reden"]), "dagen": z["dagen"]} for z in self.winst["zonder"]]},
             "jaareinden": self.jaareinden,
             "perioden": {naam: self._periode(naam, v) for naam, v in self.perioden.items()},
@@ -233,17 +264,21 @@ class _Kaart:
                 # Het verslag meldt het bedrag wel; het telt alleen niet.
                 uit[f"winst_{kant}"]["herkomst"]["gemeld"] = cijfer(waarde=z["gemeld"], eenheid=z["valuta"], per="aandeel", status=GERAPPORTEERD)
             if "wisselkoers" in z or "geen_wisselkoers" in z:
+                if "wisselkoers" in z:
+                    uit[f"wisselkoers_{kant}"] = {**self._wisselkoers(z["valuta"], z["datum"], z["wisselkoers"]),
+                                                  "herkomst": {"bronnen": self._wisselbron([z["valuta"]])}}
                 omrekening = [f"÷ wisselkoers {getal(z['wisselkoers'], 8)} {z['valuta']} per {valuta} op {dag(z['datum'])}"] if "wisselkoers" in z else []
                 uit[f"winst_{kant}_koersvaluta"] = cijfer(
                     begrip=f"Winst per aandeel aan het {naam} in {valuta}", **deelt, basis=basis, waarde=z.get("in_koersvaluta"), eenheid=valuta, per="aandeel",
                     status=BEREKEND if "in_koersvaluta" in z else None, reden=z.get("geen_wisselkoers"), voorbehoud=uit_winst,
-                    herkomst={**formule("winst per aandeel ÷ wisselkoers", ("winst per aandeel", [f"winst_{kant}"])), "stappen": omrekening})
+                    herkomst={**formule("winst per aandeel ÷ wisselkoers", ("winst per aandeel", [f"winst_{kant}"]),
+                                        *([("wisselkoers", [f"wisselkoers_{kant}"])] if "wisselkoers" in z else [])), "stappen": omrekening})
             namen[kant] = f"winst_{kant}_koersvaluta" if f"winst_{kant}_koersvaluta" in uit else f"winst_{kant}"
             bekend = "koers_winst" in z
             uit[f"koers_winst_{kant}"] = cijfer(
                 begrip=f"Koers / winst aan het {naam}", **deelt, waarde=z.get("koers_winst"), eenheid="keer", woorden=_NIET_ZINVOL if z.get("niet_zinvol") else None,
                 reden=z.get("zonder"), status=BEREKEND if bekend else None, voorbehoud=prijs[kant], betekenis=self._positie(w) if kant == "eind" else None,
-                herkomst={**formule("slotkoers ÷ winst per aandeel", ("slotkoers", [f"slotkoers_{kant}"]), ("winst per aandeel", [namen[kant]])),
+                herkomst={**formule(_KOERS_WINST, ("slotkoers", [f"slotkoers_{kant}"]), ("winst per aandeel", [namen[kant]])),
                           "stappen": [f"{per_aandeel(v[kant][1], valuta, 8)} ÷ {per_aandeel(z['in_koersvaluta'], valuta, 4)}"] if bekend else []})
         periode = {"start": v["begin"][0], "eind": v["eind"][0]}
         samen = {"winst": _zinnen(winst["begin"], winst["eind"]), "prijs": _zinnen(lijn, prijs["begin"], prijs["eind"], [onderbroken] if onderbroken else None)}

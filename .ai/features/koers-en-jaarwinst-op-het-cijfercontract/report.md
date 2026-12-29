@@ -16,7 +16,21 @@ noemt: bij de jaarwinst, de beginwinst, de veranderingen en de koers / winst die
 - [Normalisatie](../../../backend/aimm/normalisatie/prijs.py) noemt de bron bij koers, dividend, splitsingen en begin van de notering. De
   schermcode van deze kaart bevat geen bronnaam meer. De zin over de FIRDS-velden met haar link hoort bij dat register en staat in Analyse.
 - [koerscijfers.ts](../../../frontend/app/koerscijfers.ts) beschrijft elke regel met een bedrag eenmaal; de tabel op de kaart en de cijferlijst tonen die allebei.
-- Analyseversie 47 en prijsversie 41: uitkomsten worden opnieuw berekend en eerdere gesprekken krijgen de bestaande melding.
+- Een jaareinde noemt de handelsdag van zijn slotkoers als peildatum en daarnaast het boekjaareinde. Slotkoers, winst en onafgeronde wisselkoers
+  staan er als `invoer` bij, zodat elke uitkomst na te rekenen is.
+- Analyseversie 47 en prijsversie 41: uitkomsten worden opnieuw berekend en eerdere gesprekken krijgen de bestaande melding. Publicatiekeuze 164:
+  de jaarcijfers worden eenmalig opnieuw uit de broncache gelezen, omdat de lezer nu de nieuwe aandelensoort meegeeft. Bij Shell duurde dat 55 seconden.
+
+## Aannames die niet klopten
+
+| Aanname | Waar zij besliste | Nu |
+|---|---|---|
+| Wat vóór het eerste " · " staat, is de hele waarde | Aanwijzen op de kaart, terugzoeken in de vastgelegde cijfers, de controle van een getal in een antwoord, de lijst met links voor de specialist, de kopie van een antwoord | Een cijfer met twee bedragen noemt ze apart (`waarden`). Beide zoekroutes vergelijken de hele waarde. Een bericht van vóór deze versie blijft vindbaar |
+| Analyse kan uit het citaat aflezen wat voor aandeel het nieuwe is | De zin over de omruil bij Shell | De jaarverslaglezer geeft de nieuwe soort mee uit dezelfde herkende zin; Analyse schrijft alleen de toelichting |
+| De slotkoers van een boekjaar is van de laatste dag van dat boekjaar | De peildatum van elk jaareinde en de toets of een ISIN-wissel erna kwam | Beide gebruiken de handelsdag van de koers |
+| Een formule of afgeronde stap volstaat als herkomst | Jaareinden, koers / winst per dag en de omrekening naar koersvaluta | De invoer staat onafgerond in de uitkomst, de bron eenmaal bij de reeks |
+
+Bij de herkomst bleek ook dat een stap over een splitsing altijd "÷" schreef, ook als AIMM naar de aandelenbasis van ervoor terugrekent. Daar staat nu "×".
 
 **De vorm is op vier punten uitgebreid** in [cijfer.py](../../../backend/aimm/analyse/cijfer.py) en [herkomst.py](../../../backend/aimm/analyse/herkomst.py):
 een periode mag alleen een begin- en einddag hebben; `voorbehoud` is een lijst zinnen, ook bij Herinvestering, waar de tekst gelijk blijft; een
@@ -24,7 +38,26 @@ reeks draagt ook bron, reden en punten; de herkomst kent uitgeschreven `stappen`
 
 ## Bewijs
 
-Beide versies zijn opnieuw berekend uit dezelfde alleen-lezen kopie van de opgeslagen gegevens van 29 december 2026: 12 aandelen en 44 nagebootste
+### Herstel, met de opgeslagen gegevens van 29 december 2026
+
+- **Ahold Delhaize, eind boekjaar 2025.** Kaart en gesprek noemen allebei "18,29 op winst 2024 · 13,83 op winst 2025". Van alle 152 cijfers op
+  deze kaart waren er vóór het herstel 25 niet terug te vinden, alle jaareinden. Nu zijn ze in beide richtingen vindbaar, net als de 299 van Shell.
+  Een antwoord dat 18,29 of 13,83 noemt, wordt bevestigd; 15,00 niet.
+- **Koersdag.** Peildatum 24 december 2025 (slotkoers 34,57 EUR), boekjaareinde 28 december 2025. De kaart toont nog steeds het boekjaareinde.
+- **Shell, omruil.** Het jaarverslag is opnieuw gelezen uit de broncache. In de jaarcijfers kwam alleen de soort "gewoon" erbij. De zin "elk A- of
+  B-aandeel één gewoon aandeel" is gelijk gebleven.
+- **Shell, valuta.** Eind 2025: 31,475 EUR × 1,17566 USD per EUR ÷ 3,00 USD = 12,33. Slotkoers, wisselkoers en winst staan onafgerond in de uitkomst,
+  met de link naar het jaarverslag en de bron `EURUSD.FOREX` met ophaaltijd.
+- **Narekenen.** 521 uitkomsten aan jaareinden en 28 omrekeningen naar koersvaluta volgen exact uit hun vastgelegde invoer. De twee met een splitsing,
+  Netflix 2025 en Alphabet 2022, volgen na de genoemde stap.
+- **Verder gelijk.** Vóór en na het herstel zijn alle 280 kaarten per breedte (breed en op telefoonbreedte), 280 openingsvragen, 68 pakketteksten en
+  27.639 cijfers letterlijk gelijk, waaronder de 2.538 van deze kaart over 5 jaar. Backendtests (499), typecontrole en architectuurcontrole slagen.
+- **Niet getoetst.** Aanwijzen en terugzoeken zijn bewezen met de functies die het scherm gebruikt, op de opgemaakte kaarten; niet door te klikken in
+  een draaiende app.
+
+### Bouw
+
+De onderstaande vergelijking met de startversie is van vóór het herstel. Beide versies zijn opnieuw berekend uit dezelfde alleen-lezen kopie van de opgeslagen gegevens van 29 december 2026: 12 aandelen en 44 nagebootste
 varianten, zoals met en zonder wisselkoers op de laatste dag, elke reden voor het begin van de lijn, een splitsing, verlies en één koers.
 
 | Vergelijking met de startversie | Uitkomst |
@@ -64,7 +97,7 @@ cijferlijst en openingsvraag.
 
 | Geval | Inhoud |
 |---|---|
-| Jaareinde, Bank of America 31 december 2021 | reeks "Koers / winst eind boekjaar", keer, slotkoers ÷ winst per aandeel. Twee cijfers met dezelfde peildatum: "op winst 2020", periode 2020, 23,79 en "op winst 2021", periode 2021, 12,46; beide berekend, met het voorbehoud over het onbevestigde begin |
+| Jaareinde, Ahold Delhaize boekjaar 2025 | reeks "Koers / winst eind boekjaar", keer, slotkoers ÷ winst per aandeel, boekjaareinde 28 december 2025. Twee cijfers met peildatum 24 december 2025: "op winst 2024", 18,29 en "op winst 2025", 13,83; beide berekend. Invoer: slotkoers 34,57 EUR, winst 1,89 EUR over 2024 en 2,50 EUR over 2025, elk met de post uit het jaarverslag |
 | Dividend, Ahold Delhaize | reeks "Dividend per aandeel", EUR per aandeel, ex-datum, bron EODHD met ophaaltijd. Punt: peildatum 2026-08-07, waarde 0,51 |
 | Dagpunt, Shell 11 maart 2021 | "niet zinvol", reden "Over 2020 is er verlies per aandeel. Koers / winst is dan niet zinvol."; 258 dagen delen deze reden |
 | Koersverandering, Ahold Delhaize 1 jaar | "Koersverandering zonder dividend", 2025-12-29 tot 2026-12-29, 4,438…%, berekend, (einde ÷ begin − 1) × 100% met de twee slotkoersen als invoer, stap "Geen splitsing toegepast in deze periode." |
@@ -75,12 +108,13 @@ cijferlijst en openingsvraag.
   "verandering van de winst per aandeel" en "verandering van koers / winst". De bedragen zijn gelijk.
 - **"Niet zinvol" of open.** Bij verlies op de begindag staat naast de grafiek "niet zinvol", maar in de tabel een streepje en in de cijferlijst "open",
   steeds met de reden. Dat was op de startversie ook zo en is niet gewijzigd. Het gaat om koers / winst aan het begin bij Shell, TotalEnergies en
-  Genuine Parts (5 jaar, winst 2020) en Micron (3 jaar, winst 2023, en 10 jaar, winst 2016). Een bedrag is er niet. Erwin beslist of dit gelijk moet worden.
+  Genuine Parts (5 jaar, winst 2020) en Micron (3 jaar, winst 2023, en 10 jaar, winst 2016). Een bedrag is er niet. Erwin houdt deze weergave nu zo; gelijktrekken komt als vervolg op de roadmap.
 - **Smal scherm.** In de twee regels met een koersverandering staan percentage en toelichting op 375 pixels in smalle kolommen naast elkaar. Dat
   was al zo en is ongewijzigd gelaten.
 
 ## Resterend
 
+- Van koers / winst per dag staat de wisselkoers niet per dag in de uitkomst, wel de bron en code. De dagkoersen zelf staan in de opgeslagen gegevens bij de notering.
 - De melding dat het ophalen van een bron is mislukt en de kaart Prijsmaatstaven noemen EODHD en ESMA FIRDS nog in de schermcode. Dat valt buiten deze kaart.
 - Geen conflict met de architectuur gevonden.
 

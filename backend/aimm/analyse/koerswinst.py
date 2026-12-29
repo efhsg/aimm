@@ -201,16 +201,18 @@ def _leeszin(koers, winst, verhouding, koersvaluta, in_verslagvaluta, verslagval
 
 
 def _strook(historie):
-    """De laagste en hoogste koers / winst aan de laatste boekjaareinden, uit beide reeksen van de historie samen."""
+    """De laagste en hoogste koers / winst aan de laatste boekjaareinden, uit beide reeksen van de historie samen. Elk jaareinde houdt
+    zijn slotkoers met de handelsdag, die vóór het boekjaareinde kan liggen, en per winst alles waar de uitkomst uit volgt."""
     if "reden" in historie:
         return {"jaareinden": [], "reden": historie["reden"]}
-    einden = [{"jaar": j["jaar"], "eind": j["eind"], **{naam: reeks["waarde"] for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {})))
-                                                         if "waarde" in reeks}} for j in historie["jaren"] if "eind" in j]
+    einden = [{"jaar": j["jaar"], "eind": j["eind"], "koers": j.get("koers"),
+               **{naam: {k: reeks[k] for k in ("waarde", "winst", "splitsingen", "wisselkoers") if k in reeks}
+                  for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {}))) if "waarde" in reeks}} for j in historie["jaren"] if "eind" in j]
     einden = [e for e in einden if "zelf" in e or "ervoor" in e]
     if len(einden) < MINIMUM:
         return {"jaareinden": einden, "reden": (f"Koers / winst is aan {len(einden) or 'geen'} van de laatste {len(historie['jaren'])} boekjaareinden te berekenen; "
                                                 "een grijze strook vraagt er minstens drie.")}
-    waarden = [Decimal(e[k]) for e in einden for k in ("zelf", "ervoor") if k in e]
+    waarden = [Decimal(e[k]["waarde"]) for e in einden for k in ("zelf", "ervoor") if k in e]
     return {"jaareinden": einden, "laagste": str(min(waarden)), "hoogste": str(max(waarden))}
 
 
