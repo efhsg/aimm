@@ -7,7 +7,7 @@ import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
 /** Hoe zeker een berekend bedrag is: `ruim` als afronding het met meer dan 1% kan veranderen. */
-type Status = { geschat?: boolean; ruim?: boolean; grens?: "minstens" | "hoogstens" };
+export type Status = { geschat?: boolean; ruim?: boolean; grens?: "minstens" | "hoogstens" };
 export type Jaarwinst<Feit = unknown> = { waarde?: string; valuta?: string; reden?: string;
   /** Hoe het bedrag is vastgesteld, en of vaststaat dat het de hele winst voor gewone aandeelhouders is. */
   status?: string; zekerheid?: "bewezen" | "onzeker" | "hoogstens"; geschat?: true;
