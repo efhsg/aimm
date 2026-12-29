@@ -21,7 +21,8 @@ en cijfers, in een nieuw bericht. **Opnieuw proberen** noemt vooraf waarmee het 
 
 | Beslissing | Plek |
 |---|---|
-| Aangeboden modellen en denktijden, standaard `high`, omleiding en weigering | [codex.py](../../../backend/aimm/duiding/codex.py) |
+| Aangeboden modellen, toegestane denktijden, omleiding en weigering | [codex.py](../../../backend/aimm/duiding/codex.py) |
+| Standaarddenktijd `high`, voor scherm en server | [denktijd.md](../../../duiding/denktijd.md) |
 | Wanneer de lijst opnieuw wordt gevraagd | [werkproces.py](../../../backend/aimm/werkproces.py): elk uur, na een fout elke minuut |
 | Wat is gevraagd en wat de dienst meldde | `gevraagd_model`, `gevraagde_denktijd` en `model` in [opslag.py](../../../backend/aimm/opslag.py) |
 | Laatste keuze, vervangende denktijd en de vermelding | [modelkeuze.tsx](../../../frontend/app/dialoog/modelkeuze.tsx) |
@@ -64,6 +65,22 @@ De lijst gaf negen modellen, zonder `ultra` en `persistent`. Voor geen beurt bev
 
 Op 390 en 320 pixels blijven schrijfvlak, keuzes en **Verstuur** in beeld. Met Tab loop je langs AI-rol, model, denktijd en **Verstuur**.
 De oude beurten, de ontbrekende lijst en het verdwenen model zijn nagebootst in de testdatabase of het antwoord van de API.
+
+## Herstel na review
+
+| Aanname die niet klopte | Waar zij besliste | Herstel |
+|---|---|---|
+| Het verzoek naar de modellenlijst lukt altijd (R1-F1) | De foutmelding, de standaard bij versturen, bij **Opnieuw proberen** op een oude beurt en in **Wat stuur ik mee?** | De standaard staat in `duiding/denktijd.md`, dat scherm en server zonder verzoek lezen. Een mislukt verzoek geeft dezelfde melding als een ontbrekende lijst. |
+| Wat niet in de lijst staat, kan niet worden verstuurd (R1-F2) | Alleen het filter op de lijst; een bewaarde voorkeur of een rechtstreeks verzoek kwam erlangs | `voer_uit` in Duiding weigert `ultra` en `persistent` vóór Codex start, met de reden en zonder vervanging. |
+
+Proef op dezelfde versie, met de echte Codex-software en de nagebootste modeldienst:
+
+| Geval | Uitkomst |
+|---|---|
+| Geen verbinding, geen eerdere voorkeur | Fout in beeld, *standaardmodel van Codex* en `high`; de vraag is verstuurd |
+| HTTP 500, oude beurt | Fout in beeld; **Opnieuw proberen** noemt standaardmodel en `high` en verstuurt `high` |
+| Bewaarde voorkeur `ultra` en `persistent`, zonder lijst | Beide beurten mislukken met de reden. De modeldienst ontving niets en Codex kreeg geen enkel bericht, dus ook geen `turn/start`. Zonder lijst kies je dan `high`. |
+| Zelfde aanroep zonder denktijd | Bereikt `turn/start` met `high` |
 
 ## Grenzen
 

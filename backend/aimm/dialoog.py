@@ -196,10 +196,9 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.get("/api/v1/gespreksmodellen")
     def modellen():
-        """Waaruit de belegger kiest, zoals het werkproces dat bij de dienst ophaalde, met de standaarddenktijd van AIMM."""
+        """Waaruit de belegger kiest, zoals het werkproces dat bij de dienst ophaalde."""
         with verbinding() as db:
-            lijst = Gesprekken(db).modellen(duiding.DIENST) or {"modellen": None, "fout": "AIMM heeft haar nog niet opgehaald."}
-        return {**lijst, "denktijd": duiding.DENKTIJD}
+            return Gesprekken(db).modellen(duiding.DIENST) or {"modellen": None, "fout": "AIMM heeft haar nog niet opgehaald."}
 
     @app.get("/api/v1/aandelen/{id}/gesprekken")
     def lijst(id: int, code: str):
@@ -263,7 +262,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                 zelfde = ("antwoord_op", "inhoud", "schemaversie", "vraag", "rol", "instructieversie", "kaarten", "basis", "periode",
                           "pakket", "modelinvoer", "verwijzingen", "gevraagd_model")
                 gesprekken.voeg_toe(id=nieuw, gesprek=gid, nummer=len(beurten) + 1, poging_van=bid,
-                                    gevraagde_denktijd=beurten[-1]["gevraagde_denktijd"] or duiding.DENKTIJD, **{v: beurten[-1][v] for v in zelfde})
+                                    gevraagde_denktijd=beurten[-1]["gevraagde_denktijd"] or duiding.standaarddenktijd(), **{v: beurten[-1][v] for v in zelfde})
             return lees(db, gid)
 
     @app.post("/api/v1/gesprekken/{gid}/beurten/{bid}/stop")

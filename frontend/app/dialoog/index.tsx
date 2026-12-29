@@ -399,13 +399,13 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     element?.focus({ preventScroll: true });
   };
 
-  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen && denktijd && !modelkeuze.weg ? {
+  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen && !modelkeuze.weg ? {
     id: concept.id, nummer: (gesprek?.beurten.length ?? 0) + 1, rol, inhoud: concept.inhoud,
     kaarten, basis: basis.kenmerk, periode, model, denktijd,
   } : undefined, [vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode, model, denktijd, modelkeuze.weg]);
   const wachtOp = gesprek?.sessie_verloren ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
     : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer."
-      : !denktijd ? "Modellen laden…" : modelkeuze.weg ? "Kies een ander model om te versturen." : "";
+      : modelkeuze.weg ? "Kies een ander model om te versturen." : "";
   const mag = !!body && !actief && !verstuurt && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
 
   /** Het bericht `verzonden` staat vast. Wat ik sindsdien schreef, blijft als nieuw concept staan. */
@@ -479,8 +479,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         kies={optie => editor.current && voegVraagIn(editor.current, optie)} toonBeurt={toonBeurt}
         toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
         opnieuw={b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek.sessie_verloren
-          && (b.gevraagde_denktijd ?? modelkeuze.standaarddenktijd) ? {
-            met: `${modelnaam(b.gevraagd_model)}, denktijd ${b.gevraagde_denktijd ?? modelkeuze.standaarddenktijd}`,
+          ? {
+            met: `${modelnaam(b.gevraagd_model)}, denktijd ${b.gevraagde_denktijd ?? duiding.denktijd}`,
             doe: () => {
               leesplek.current = "einde";
               doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`);
@@ -547,7 +547,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
             ["Dienst", "Codex, via je eigen abonnement"],
             ["Model", modelnaam(model)],
-            ["Denktijd", `${denktijd ?? "nog niet bekend"}; Codex bevestigt model en denktijd niet, dus bij het antwoord staan zij als aangevraagd`],
+            ["Denktijd", `${denktijd}; Codex bevestigt model en denktijd niet, dus bij het antwoord staan zij als aangevraagd`],
             ["Web", "de specialist zoekt en leest zelf; een zoekopdracht kan delen van je vraag bevatten"],
             ["Eerder", `${nieuw ? "niets, dit wordt een nieuwe sessie" : "Codex kent ook de eerdere beurten van dit gesprek"}${
               overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}

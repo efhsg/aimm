@@ -20,6 +20,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from .opdracht import standaarddenktijd
 from .raadpleging import Raadpleging
 from .verwijzing import zonder_links
 
@@ -29,8 +30,7 @@ _UIT = ("shell_tool", "unified_exec", "view_image", "multi_agent", "goals", "sle
         "skill_mcp_dependency_install")
 _PROGRAMMA = ["codex", "app-server", "--forced-login-method", "chatgpt", *(d for f in _UIT for d in ("--disable", f)),
               "--enable", "code_mode_host", "-c", 'web_search="live"', "-c", "agents.enabled=false", "-c", "skills.include_instructions=false", "-c", "project_doc_max_bytes=0"]
-DENKTIJD = "high"  # de standaard van AIMM; het standaardmodel kiest Codex zelf
-_NIET_IN_BEURT = {"ultra", "persistent"}  # denktijden waarbij Codex hulpagenten inzet of na de beurt doorwerkt
+_NIET_IN_BEURT = {"ultra", "persistent"}  # denktijden waarbij Codex hulpagenten inzet of na de beurt doorwerkt: niet aangeboden en niet uitgevoerd
 _TOEGESTAAN = {"userMessage", "agentMessage", "reasoning", "plan", "contextCompaction", "webSearch"}
 _TIK, _WACHT, _MAXIMUM = 0.4, 60, 20 * 60  # seconden: teken van leven, één antwoord van het programma, de hele beurt
 _TEGENVRAAG, _HERKOMST = "```tegenvraag", "```herkomst"  # blokken voor AIMM, geen deel van het antwoord
@@ -72,9 +72,13 @@ def voer_uit(tekst, sessie, model, denktijd, begonnen, omgeleid, deel, geraadple
     volgens Codex in plaats daarvan antwoordt. `deel(tekst)` krijgt elke fractie van een
     seconde de nieuwe tekst, ook als die leeg is, en geeft False als de beurt moet stoppen. `geraadpleegd(stand)` krijgt bij het begin en na
     elke stap op het web alles wat tot dan is gezocht en geopend."""
+    denktijd = denktijd or standaarddenktijd()
+    if denktijd in _NIET_IN_BEURT:
+        return Antwoord("mislukt", f"AIMM voert denktijd {denktijd} niet uit: Codex kan dan hulpagenten inzetten of na de beurt doorwerken. "
+                                   "Er is niets verstuurd. Neem je vraag over en kies zelf een andere denktijd.")
     try:
         with _Server(deel, geraadpleegd) as server:
-            return server.beurt(tekst, sessie, model, denktijd or DENKTIJD, begonnen, omgeleid)
+            return server.beurt(tekst, sessie, model, denktijd, begonnen, omgeleid)
     except _Gestopt:
         return Antwoord("gestopt")
     except _Mislukt as fout:

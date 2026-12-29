@@ -108,6 +108,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `kaartvraag.md` is de openingsvraag bij een gekozen kaart, voor elke rol en kaart dezelfde. [Kaartcijfers](frontend/app/dialoog/kaartcijfers.ts) kiest per kaart
   de cijfers met hun status; de rol brengt haar focus mee. Een nieuwe rol vraagt zo alleen een tekstbestand.
   `opdrachten.md` bevat de vragen achter `/`: elke kop is de naam, de tekst eronder de vraag die in de editor komt.
+  `denktijd.md` is de denktijd zolang de belegger er geen koos; scherm en server lezen haar daar allebei.
   De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex. Zie [De dialoog](#de-dialoog).
 - [Mijn aandelen](frontend/app/page.tsx) toont de aandelen in blokken per GICS-sector of als lijst, met een zoekveld in beide; [overzicht.ts](frontend/app/overzicht.ts) bepaalt filter en volgorde. Weergave en sortering staan in de browser, zoekterm en sectorkeuze per tabblad. [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
   `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
@@ -451,7 +452,7 @@ kaart `kwaliteit` mee. Daaraan ziet de API dat Duiding een eindoordeel geeft, me
 `dialoog.md`. Zonder die kaart geldt voor een gesprek over de klant *Klantvraag*, zonder eindoordeel. De vraag staat in `kaartvraag.md`.
 
 De belegger kiest per vraag model en denktijd. Het werkproces vraagt de lijst elk uur aan Codex, na een mislukte keer elke minuut, en bewaart haar via Opslag; de API leest haar daar.
-[codex.py](backend/aimm/duiding/codex.py) laat denktijden weg die hulpagenten inzetten of na de beurt doorwerken, en bepaalt de standaard. Codex bevestigt model en denktijd niet.
+[codex.py](backend/aimm/duiding/codex.py) laat denktijden weg die hulpagenten inzetten of na de beurt doorwerken, en voert ze ook niet uit. Codex bevestigt model en denktijd niet.
 Bij een antwoord staan zij daarom als aangevraagd, tenzij Codex een ander model meldt (`model/rerouted`). [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx) toont de keuze en
 de vermelding, ook in de kopie. De laatste keuze staat in de browser en geldt dus per apparaat.
 
