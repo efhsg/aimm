@@ -133,15 +133,27 @@ class Codex(Programma):
         return self.voltooi()
 
     def _neem_op(self, stap):
-        """Een voltooide stap op het web. Alleen een resultaat met `view` in zijn kenmerk is geopend; al het andere kwam als zoekresultaat voorbij."""
+        """Een voltooide stap op het web. Alleen een resultaat met `view` in zijn kenmerk is een opening; al het andere kwam als zoekresultaat voorbij.
+        Een mislukte opening heeft geen adres. De opdracht noemt er hooguit één, ook als de stap meer pagina's opvroeg. Welk resultaat daarbij
+        hoort, staat er niet: alleen als elke opening mislukte of elke lukte, staat vast hoe het dat adres verging."""
         actie = stap.get("action") or {}
         if actie.get("type") == "search":
             self.raadpleging.zocht(actie.get("queries") or [actie.get("query")])
-        for resultaat in stap.get("results") or []:
-            # Een mislukte opening heeft geen adres. Alleen het openen noemt de titel van de pagina: een zoekresultaat noemt vaak het gevonden fragment.
-            if isinstance(resultaat, dict) and _GEOPEND.fullmatch(str(resultaat.get("ref_id"))) and str(resultaat.get("url")).startswith(("http://", "https://")):
-                self.raadpleging.opende(resultaat["url"], titel=resultaat.get("title"))
+        openingen = [r for r in stap.get("results") or [] if isinstance(r, dict) and _GEOPEND.fullmatch(str(r.get("ref_id")))]
+        for opening in openingen:
+            # Alleen het openen noemt de titel van de pagina: een zoekresultaat noemt vaak het gevonden fragment.
+            if _is_webadres(opening.get("url")):
+                self.raadpleging.opende(opening["url"], titel=opening.get("title"))
+        if openingen and _is_webadres(gevraagd := actie.get("url")):
+            if not any(o.get("url") for o in openingen):
+                self.raadpleging.miste(gevraagd)
+            elif all(_is_webadres(o.get("url")) for o in openingen):
+                self.raadpleging.bereikte(gevraagd)
         self.meld_raadpleging()
+
+
+def _is_webadres(adres):
+    return str(adres).startswith(("http://", "https://"))
 
 
 def _toegestaan(item):

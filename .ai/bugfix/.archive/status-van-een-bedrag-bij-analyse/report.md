@@ -2,12 +2,12 @@
 
 ## Symptoom
 
-Afwijking van de [Architectuur](../../../CLAUDE.md#architectuur). De afspraak: "Rapportage toont de
+Afwijking van de [Architectuur](../../../../CLAUDE.md#architectuur). De afspraak: "Rapportage toont de
 opgeslagen analyse-uitkomst in gedeelde grafieken en tabellen met de betekenis en eenheden uit de
 analyse. […] Rapportage rekent, kiest en concludeert niet zelf."
 
 Dit rapport is **stap 2a** van het herstel van de klasse "Rapportage legt betekenis vast".
-[Deel 1](../.archive/rapportage-leest-wat-analyse-levert/report.md) liet het scherm lezen wat de uitkomst
+[Deel 1](../rapportage-leest-wat-analyse-levert/report.md) liet het scherm lezen wat de uitkomst
 al levert. Het bouwverslag daarvan sluit met een lijst van 52 regels die de schermcode nog zelf schrijft.
 Die lijst valt uiteen in drie soorten beslissingen. Elke soort krijgt een eigen stap:
 
@@ -24,19 +24,19 @@ Waar het scherm de status nu zelf bepaalt, nagelezen in de code op `fbdb332`:
 
 | Schermcode | Waaruit zij de status afleidt |
 |---|---|
-| [herkomst.tsx](../../../frontend/app/verdienkracht/herkomst.tsx), `bronstatus` en `uitPosten` | het aantal meetellende bronposten, een tabelkenmerk en of er een formule is |
-| [weerbaarheid.tsx](../../../frontend/app/verdienkracht/weerbaarheid.tsx), `poststatus` | het aantal balansposten en hun bewerking |
-| [kapitaalallocatie.tsx](../../../frontend/app/verdienkracht/kapitaalallocatie.tsx) | `feiten.length > 1` |
-| [boekwaarde.tsx](../../../frontend/app/boekwaarde.tsx) | of er een minderheidsbelang is, en `uitPosten` |
-| [prijstabel.tsx](../../../frontend/app/prijstabel.tsx) | de methodecode van het aantal aandelen |
-| [winstbrug.tsx](../../../frontend/app/verdienkracht/winstbrug.tsx), [groei.tsx](../../../frontend/app/verdienkracht/groei.tsx) | de code `afgeleid` wordt "afgeleid volgens AIMM" bij het bedrijfsresultaat en "afgeleid uit meerdere posten" bij elk ander veld |
-| [herinvestering.tsx](../../../frontend/app/verdienkracht/herinvestering.tsx), [verschilgrafiek.tsx](../../../frontend/app/verdienkracht/verschilgrafiek.tsx) | het scherm zet zelf "geschat", "gerapporteerd" en "geschat uit afschrijvingen"; de uitkomst kent hier alleen "afgeleid uit tabel" |
-| [prijs.tsx](../../../frontend/app/prijs.tsx), [koerswinst.tsx](../../../frontend/app/koerswinst.tsx), [uitkering.tsx](../../../frontend/app/uitkering.tsx) en verwante | de vaste status "berekend" bij elke maat van Prijs |
+| [herkomst.tsx](../../../../frontend/app/verdienkracht/herkomst.tsx), `bronstatus` en `uitPosten` | het aantal meetellende bronposten, een tabelkenmerk en of er een formule is |
+| [weerbaarheid.tsx](../../../../frontend/app/verdienkracht/weerbaarheid.tsx), `poststatus` | het aantal balansposten en hun bewerking |
+| [kapitaalallocatie.tsx](../../../../frontend/app/verdienkracht/kapitaalallocatie.tsx) | `feiten.length > 1` |
+| [boekwaarde.tsx](../../../../frontend/app/boekwaarde.tsx) | of er een minderheidsbelang is, en `uitPosten` |
+| [prijstabel.tsx](../../../../frontend/app/prijstabel.tsx) | de methodecode van het aantal aandelen |
+| [winstbrug.tsx](../../../../frontend/app/verdienkracht/winstbrug.tsx), [groei.tsx](../../../../frontend/app/verdienkracht/groei.tsx) | de code `afgeleid` wordt "afgeleid volgens AIMM" bij het bedrijfsresultaat en "afgeleid uit meerdere posten" bij elk ander veld |
+| [herinvestering.tsx](../../../../frontend/app/verdienkracht/herinvestering.tsx), [verschilgrafiek.tsx](../../../../frontend/app/verdienkracht/verschilgrafiek.tsx) | het scherm zet zelf "geschat", "gerapporteerd" en "geschat uit afschrijvingen"; de uitkomst kent hier alleen "afgeleid uit tabel" |
+| [prijs.tsx](../../../../frontend/app/prijs.tsx), [koerswinst.tsx](../../../../frontend/app/koerswinst.tsx), [uitkering.tsx](../../../../frontend/app/uitkering.tsx) en verwante | de vaste status "berekend" bij elke maat van Prijs |
 
 Dezelfde regel staat ook in Analyse, op meer dan één plek en met eigen woorden:
-`len(_termen(herkomst)) > 1` in [groei.py](../../../backend/aimm/analyse/groei.py),
-`len(post["posten"]) > 1` in [winstbrug.py](../../../backend/aimm/analyse/winstbrug.py) en een eigen
-woordenlijst in [ondernemingen.py](../../../backend/aimm/analyse/ondernemingen.py).
+`len(_termen(herkomst)) > 1` in [groei.py](../../../../backend/aimm/analyse/groei.py),
+`len(post["posten"]) > 1` in [winstbrug.py](../../../../backend/aimm/analyse/winstbrug.py) en een eigen
+woordenlijst in [ondernemingen.py](../../../../backend/aimm/analyse/ondernemingen.py).
 
 ## Oorzaak
 
@@ -597,3 +597,20 @@ geen schatting, dus het besluit van Erwin dekt het niet. Het open punt over de v
 
 **Grens.** "Deels afgeleid volgens AIMM" komt bij deze 20 leveringen niet voor. De vergelijking van alle cijfers met de startversie is na deze
 samenvoeging niet herhaald. Er is niet in een browser gekeken.
+
+### Oplevering
+
+De lus stopte op 29 december 2026 na zes reviews, toen het budget van vijf herstelrondes op was. Erwin besloot te
+stoppen en deze versie op te leveren. De monitor voegde de branch samen en zette haar live op `c0eb0fc`.
+De acceptatieproef van de lus heeft niet gedraaid.
+
+- **Bewijs van de monitor.** Dezelfde invoer door de startversie en door deze versie, twaalf aandelen over 5 en
+  10 jaar: 17.171 cijfers, geen getal gewijzigd. In 218 teksten kwam alleen het merk voor een schatting erbij of
+  verviel het, volgens het besluit van Erwin van 29 december ("Sta toe"). Na de release lezen alle twaalf
+  aandelen op de live versie zonder fout.
+- **Open uit review 6 (R6-F1).** Het nagerekende aantal aandelen staat zonder merk naast hetzelfde aantal met merk.
+  Dat bestond al op de startversie. Vervolg:
+  [nagerekend-aantal-zonder-schattingsmerk](../../nagerekend-aantal-zonder-schattingsmerk/report.md).
+- **De soort als geheel.** Elke review vond een andere plek waar een gemerkt bedrag nog eens wordt getoond. De spec
+  [Eén vorm voor een getoond cijfer](../../../features/een-vorm-voor-een-cijfer/spec.md) lost dat per kaart bij de
+  bron op.
