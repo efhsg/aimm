@@ -8,6 +8,7 @@ export type Splitsing = { datum: string; nieuw: string; oud: string; terug?: boo
 /** De slotkoers aan het eind van een boekjaar gedeeld door een jaarwinst per aandeel, of waarom dat niet kan. */
 export type Verhouding<Feit = unknown> = {
   winst?: { waarde: string | null; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit; reden?: string };
+  /** Wat de winst begrenst waarop de verhouding rust. */ voorbehoud?: string[];
   wisselkoers?: { van: string; naar: string; waarde: string };
   /** Waarvoor de koers is omgerekend. */
   splitsingen?: Splitsing[];

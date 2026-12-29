@@ -34,7 +34,7 @@ export function herinvesteringscijfers(analyse: Uitkomst["analyse"], periode: nu
     const c = cijfers[veld], herkomst = herkomstVan(c);
     return { id: sleutel(veld, jaar), begrip: c.begrip, jaar: String(jaar), kaart: KAARTEN.herinvestering[1], tekst: open(c) ? "open" : metStatus(bedrag(c), c), geschat: !!c.geschat,
       toelichting: [...new Set([...herkomst ? toelichting(rij, herkomst, `${c.begrip} ${jaar}`, eenheidskop(c)) : [],
-        ...c.voorbehoud ? [`Voorbehoud · ${c.voorbehoud.join(" ")}`] : []])] };
+        ...(c.voorbehoud ?? []).map(zin => `Voorbehoud · ${zin}`)])] };
   }));
 }
 /** Een cijfer is te herkennen aan zijn veld en periode, hoe het ook heet. */

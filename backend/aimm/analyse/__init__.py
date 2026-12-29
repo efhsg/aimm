@@ -33,11 +33,11 @@ from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 
 
-ANALYSEVERSIE = 48
-# Vanaf deze versie staat elk cijfer van Herinvestering en van Koers en jaarwinst in de vorm van `cijfer.py` en noemt de uitkomst bij welke
-# jaarcijfers de vergelijking begrensd is (`jaargrenzen`). Een nieuwere versie verhoogt dit alleen als
+ANALYSEVERSIE = 49
+# Vanaf deze versie staat elk cijfer van Herinvestering en van Koers en jaarwinst in de vorm van `cijfer.py` en noemt de uitkomst bij elk
+# jaarbedrag of de vergelijking begrensd is (`jaargrenzen`), los van de schermperiode. Een nieuwere versie verhoogt dit alleen als
 # Rapportage oudere uitkomsten niet meer kan tonen zoals zij toen waren.
-_LEESBAAR_VANAF = 48
+_LEESBAAR_VANAF = 49
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 

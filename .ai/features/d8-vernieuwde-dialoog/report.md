@@ -32,15 +32,38 @@ Per bevinding de aanname die niet klopte, waar zij besliste en wat haar vervangt
 | R1-F6 | Een meting heeft altijd de verwachte vorm | `_meet_context` en `_meld_limiet` in `claude.py`, het verbruik in `codex.py`, `verbruik.py` |
 | Afspraak 3 | Een liggende staaf volstaat als het smal wordt | `Jaarreeks` in `jaarreeks.tsx` |
 
-**Voorbehoud per jaar (R1-F1).** [jaargrenzen.py](../../../backend/aimm/analyse/jaargrenzen.py) legt per cijfer, periode en jaar de reden vast. Een andere lengte of een boekjaar dat niet aansluit,
+**Voorbehoud per jaar (R1-F1).** [jaargrenzen.py](../../../backend/aimm/analyse/jaargrenzen.py) legt per cijfer en jaar de reden vast. Een andere lengte of een boekjaar dat niet aansluit,
 volgt uit de begin- en einddatum van het bedrag zelf en geldt voor elk bedrag over dat boekjaar, niet voor marges, balansstanden of getallen per 100.
 De grenzen die alleen een onderneming kent, staan in [ondernemingsgrenzen.py](../../../backend/aimm/analyse/ondernemingsgrenzen.py). Rapportage koppelt het cijfer en toont de tekst.
 
-- Het voorbehoud staat nu bij het afwijkende jaar zelf: *2020 telt 53 weken, de andere boekjaren 52*. Eerder stond het bij beide jaren van een vergelijking.
-- De analyseversie is 48 (zie [Samenvoeging](#samenvoeging-met-main)). Een gesprek op een oudere uitkomst volgt de bestaande weg: *De cijfers van dit gesprek zijn niet te lezen*, met *Overstappen*. Het toont dus geen reeks zonder voorbehoud.
+- Het voorbehoud staat nu bij het afwijkende jaar zelf. Eerder stond het bij beide jaren van een vergelijking.
+- De analyseversie is verhoogd (nu 49, zie [het tweede herstel](#herstel-na-de-tweede-review)). Een gesprek op een oudere uitkomst volgt de bestaande weg: *De cijfers van dit gesprek zijn niet te lezen*, met *Overstappen*. Het toont dus geen reeks zonder voorbehoud.
 
 **Overig.** Alle vervolgblokken gaan uit het antwoord; een blok zonder afsluiting eindigt vóór elk volgend blok. Een meting met een andere vorm geeft *onbekend*, ook bij Codex en bij de weeklimiet.
 De rondegrens noemt aan beide kanten precies de rondes met hun periode. Een nieuwe poging toont ook een lange vraag weer voluit.
+
+## Herstel na de tweede review
+
+| Bevinding | Aanname | Waar zij besliste |
+|---|---|---|
+| R2-F1 | Een grens hoort bij de schermperiode en bij een plaats in de jaarrij | `met_jaargrenzen` knipte de jaren af op 5 of 10. Kaarten zonder zo'n plaats kregen niets: Herinvestering, Koers en jaarwinst, de posten van de kasbrug, rente bij Weerbaarheid, inkoop, en op Prijs dividend, inkoop en de winst per boekjaar |
+| R2-F2 | De specialist schrijft de blokopening letterlijk na | `_zichtbaar`, `_blok` en `_vervolgblok` in `programma.py`, voor alle drie de blokken |
+| R2-F3 | Een verlopen percentage verdwijnt met de volgende geslaagde opvraag | `modelkeuze.tsx` bewaart de laatste meting; alleen de server toetste het herstartmoment |
+
+**De grens hoort bij het bedrag (R2-F1).** [jaargrenzen.py](../../../backend/aimm/analyse/jaargrenzen.py) zet elk bedrag met zijn eigen begin- en einddatum af tegen alle boekjaren van de onderneming.
+Hetzelfde jaar krijgt zo overal dezelfde zin: *2020 telt 53 weken, een gangbaar boekjaar 52*. De zin noemt alleen het eigen jaar, omdat de andere lange jaren per reeks verschillen (Micron: tot 2009 terug).
+Per periode blijft alleen wat van het beginjaar afhangt: *niet te vergelijken met 2021* bij Groei en welke jaren meetellen in de som van de kas.
+
+- Herinvestering, Koers en jaarwinst en de bedragen op Prijs dragen de zin in het bestaande veld `voorbehoud`. Weerbaarheid, de kasbrug en inkoop bij Aandelen lezen haar met `jaargrens`.
+- Een gerapporteerd naast een afgeleid bedrijfsresultaat volgt dezelfde regel als de lengte: de grens staat bij de jaren die van de gangbare vaststelling afwijken, niet meer bij alle jaren.
+- Een breuk tussen twee jaren blijft bij beide staan en noemt ze, ook als het scherm alleen het tweede toont.
+- De analyseversie is 49. Een gesprek op versie 48 of ouder houdt zijn vastgelegde cijfers en volgt de bestaande melding met *Overstappen*.
+
+**Blokopening (R2-F2).** Eén functie in [programma.py](../../../backend/aimm/duiding/programma.py) herkent de opening, tijdens het binnenkomen en daarna, voor alle drie de blokken: drie backticks, eventueel spaties op dezelfde regel,
+en de naam in kleine letters of hoofdletters. Daar eindigt zij. Andere opmaak, zoals tildes of een kop *Vervolg*, blijft gewone antwoordtekst.
+
+**Verlopen limiet (R2-F3).** [statusbalk.tsx](../../../frontend/app/dialoog/statusbalk.tsx) laat een percentage zelf vervallen op het herstartmoment, met dezelfde regel als de server.
+Een andere limiet die nog geldt, blijft staan.
 
 ## Bewijs
 
@@ -82,10 +105,27 @@ de types zijn daarna opnieuw gecontroleerd.
 
 499 backendtests, de typecontrole en `scripts/architectuur.sh` slaagden. Er is geen automatische test bijgekomen.
 
+### Na het tweede herstel, 30 december 2026
+
+| Proef | Uitkomst |
+|---|---|
+| Elk jaarbedrag op alle kaarten bij 5 en 10 jaar, 12 ondernemingen; van Ahold Delhaize en Shell ook Prijs | 4.476 verschillende bedragen, waarvan 1.044 op meer plaatsen. Geen gelijk bedrag met een andere waarschuwing en geen waarschuwing over een ander jaar |
+| Ahold Delhaize, 2.659 miljoen EUR bij 10 jaar | Dezelfde zin over 53 weken op Winst en kas en op Herinvestering |
+| Ahold Delhaize bij 5 jaar | Weerbaarheid toont 2020 mét de zin bij resultaat, rente en hun verhouding. De kaarten vanaf 2021 tonen haar nergens |
+| Ahold Delhaize 2020, bedragen zonder de zin | Alleen standen (kas, verplichtingen, kapitaal, aantal aandelen), verhoudingen binnen één jaar en betaalde dividenden per aandeel op een dag |
+| Shell, geen afwijkend boekjaar | 61 cijfers over 2020, geen waarschuwing |
+| Oude en nieuwe berekening, 12 ondernemingen | Buiten de grenzen zelf wijzigt alleen het voorbehoud bij Herinvestering |
+| `vervolg` met spatie, tab, hoofdletter en in kapitalen, per teken binnengekomen | Niets zichtbaar, de vraag gelezen. Ook met een `Tegenvraag` of `herkomst` ernaast |
+| Codeblok, `vervolg` in een zin, kop *Vervolg* en tildes | Tekst blijft gelijk |
+| Gesprek op versie 48 openen | Melding en *Overstappen*; geen reeks. De vastgelegde cijfers blijven dezelfde |
+| Open balk, opvraag mislukt rond het herstartmoment | Vóór het moment 71% en 64%. Een seconde erna is Claudes week *onbekend* en toont Codex zijn 5 uur, die nog geldt |
+
+499 backendtests, de typecontrole en `scripts/architectuur.sh` slaagden. Eén bestaande test kreeg een extra argument; er is geen test bijgekomen.
+
 ## Grenzen
 
+- De browserproef las de vastgelegde cijfers en de balk. De blokopening is op de code getoetst, niet met een echt model.
 - Geen van de 12 ondernemingen heeft boekjaren die niet aansluiten en geen is een verzekeraar. Die gevallen zijn nagebootst of alleen door de bestaande tests geraakt.
-
 - Er is geen echte beurt verstuurd. Hoe goed de vragen van het echte model zijn met de uiteindelijke opdrachttekst, blijkt pas uit de acceptatietest.
 - Claude Code geeft een venster dat al voorbij is niet door. Het verlopen percentage van Claude is daarom getoetst door het opgeslagen herstartmoment te verzetten.
 - Het open jaar is getoetst met een tijdelijke tabel in de testdienst; die staat niet in de code.

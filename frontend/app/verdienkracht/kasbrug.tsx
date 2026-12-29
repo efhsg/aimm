@@ -256,7 +256,7 @@ function Tekst({ brug, namen, formule }: { brug: Metbrug; namen: Kasnamen; formu
 }
 
 /** Alle posten in de volgorde van het verslag, tussen de winst en de kas. */
-function Bedragen({ grenzen, brug, reeks, namen }: { grenzen?: Jaargrenzen; brug: Metbrug; reeks: Jaar[]; namen: Kasnamen }) {
+function Bedragen({ grenzen, brug, reeks, namen }: { grenzen?: Jaargrenzen[]; brug: Metbrug; reeks: Jaar[]; namen: Kasnamen }) {
   const { jaren, posten, totalen, valuta } = brug;
   const rijen = jaren.map(j => reeks.find(r => r.jaar === j)!);
   const bedrag = bedragNotatie([...posten.flatMap(p => [p.totaal, ...Object.values(p.bedragen)]), ...Object.values(totalen),
@@ -279,7 +279,7 @@ function Bedragen({ grenzen, brug, reeks, namen }: { grenzen?: Jaargrenzen; brug
         {vast("groepswinst")}
         {posten.map(p => <tr key={p.soort + p.begrip}>
           <th scope="row">{naamtekst(p)} <Merk post={p}/></th>
-          {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naamtekst(p), r.jaar)}>{metPlus(p.bedragen[r.jaar])}
+          {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(naamtekst(p), r.jaar, { voorbehoud: jaargrens({ grenzen }, "kas.brug", r.jaar) })}>{metPlus(p.bedragen[r.jaar])}
             {p.bedragen[r.jaar] != null && <Herkomst rij={r} pad={["kas", "brug", p.soort === "afgeleid" ? "afgeleid" : p.begrip!]}
               naam={`${naamtekst(p)} ${r.jaar}`} eenheid={`miljoenen ${valuta}`}/>}</td>)}
           <td className={`num ${styles.som}`}>{metPlus(p.totaal)}</td>

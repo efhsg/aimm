@@ -18,7 +18,16 @@ from .verwijzing import zonder_links
 
 WACHT, MAXIMUM = 60, 20 * 60  # seconden: één antwoord van het programma, de hele beurt
 _TIK = 0.4  # seconden tot het volgende teken van leven
-_BLOKKEN = _TEGENVRAAG, _HERKOMST, _VERVOLG = "```tegenvraag", "```herkomst", "```vervolg"  # voor AIMM, geen deel van het antwoord
+_BLOKKEN = _TEGENVRAAG, _HERKOMST, _VERVOLG = "tegenvraag", "herkomst", "vervolg"  # voor AIMM, geen deel van het antwoord
+
+
+def _opening(*namen):
+    """De ene herkenning van zo'n blok, terwijl het antwoord binnenkomt en daarna: drie backticks, eventueel spaties op dezelfde regel, en de
+    naam in kleine letters of hoofdletters. Hier eindigt zij: elke andere opmaak blijft gewone antwoordtekst."""
+    return rf"```[ \t]*(?i:{'|'.join(namen)})"
+
+
+_VOLGEND = rf"(?:{_opening(*_BLOKKEN)}|```[a-z])"  # een nieuw blok, ook een gewoon codeblok
 _VRAGEN = 3  # vervolgvragen die de belegger hooguit ziet
 _LINKBEGIN = re.compile(r"\[[^\[\]\n]*(?:\](?:\([^()\s]*)?)?\Z")
 
@@ -162,9 +171,9 @@ class Programma:
 
 def _zichtbaar(ruw):
     """De tekst tot het eerste blok voor AIMM, ook als het begin van dat blok nog binnenkomt. Een link wacht tot zij compleet is."""
-    if blok := re.search("|".join(_BLOKKEN), ruw):
+    if blok := re.search(_opening(*_BLOKKEN), ruw):
         return ruw[:blok.start()]
-    if (begin := re.search(r"`{1,3}[a-z]*\Z", ruw)) and any(blok.startswith(begin[0]) for blok in _BLOKKEN):
+    if (begin := re.search(r"(?:`{1,2}|```[ \t]*([a-zA-Z]*))\Z", ruw)) and any(naam.startswith((begin[1] or "").lower()) for naam in _BLOKKEN):
         ruw = ruw[:begin.start()]
     return _LINKBEGIN.sub("", ruw)
 
@@ -194,17 +203,17 @@ def _neem_uit(ruw, zoek):
 
 
 def _blok(naam, ruw):
-    return re.search(rf"{naam}[^\n]*\n(.*?)(?:(?=```[a-z])|```|\Z)", ruw, flags=re.S)
+    return re.search(rf"{_opening(naam)}[^\n]*\n(.*?)(?:(?={_VOLGEND})|```|\Z)", ruw, flags=re.S)
 
 
 def _vervolgblok(ruw):
     """Het eerste blok met vervolgvragen. Sluit de specialist het niet, dan eindigt het vóór een volgend blok of vóór de eerste alinea
     die er niet op lijkt: die horen er niet bij."""
-    begin = rf"{_VERVOLG}[^\n`]*(?:\n((?:(?!```).)*?))?"
-    eerste = re.search(rf"{begin}(?:```(?![a-z])|(?=```[a-z])|\Z)", ruw, flags=re.S)
+    begin = rf"{_opening(_VERVOLG)}[^\n`]*(?:\n((?:(?!```).)*?))?"
+    eerste = re.search(rf"{begin}(?:(?!{_VOLGEND})```|(?={_VOLGEND})|\Z)", ruw, flags=re.S)
     if eerste and eerste[0].endswith("```"):
         return eerste
-    return re.search(rf"{begin}(?:(?=```[a-z])|(?=\n[ \t]*\n[^|\n]+(?:\n|\Z))|\Z)", ruw, flags=re.S)
+    return re.search(rf"{begin}(?:(?={_VOLGEND})|(?=\n[ \t]*\n[^|\n]+(?:\n|\Z))|\Z)", ruw, flags=re.S)
 
 
 def _vragen(blok):

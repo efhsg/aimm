@@ -16,7 +16,7 @@ type Uitkomst = { waarde?: string; status?: string; geschat?: true; grens?: Gren
 type Kas = Uitkomst & { valuta?: string; kasmaat?: Kasmaat };
 type Aandeel = Uitkomst & { niet_zinvol?: boolean };
 /** Een betaald bedrag. `mogelijk`: posten waarin een niet gemelde betaling kan zitten. */
-type Deel = Uitkomst & { opbouw?: string; feiten?: (Feit & { teken?: number })[]; bevestiging?: Feit[]; mogelijk?: Feit[]; uitleg?: string; verslag?: string };
+type Deel = Uitkomst & { opbouw?: string; feiten?: (Feit & { teken?: number })[]; bevestiging?: Feit[]; mogelijk?: Feit[]; uitleg?: string; verslag?: string; voorbehoud?: string[] };
 type Jaar = {
   jaar: number; eind?: string; valuta?: string; dividend: Deel; inkoop: Deel; som: Uitkomst; kas: Kas;
   /** Kas min uitkering. Zonder `bewijst` staat geen overschot en geen tekort vast. */
@@ -287,7 +287,7 @@ export function Jaarrijen({ j, compleet }: { j: Jaar; compleet?: boolean }) {
 
 function Deelrij({ naam, bij, d, bedrag }: { naam: string; bij: string; d: Deel; bedrag: string | false }) {
   const bronnen = [["", d.feiten], ["Bevestigd door", d.bevestiging], ["Kan deze betaling bevatten", d.mogelijk]] as const;
-  return <Rij status={d.status} naam={naam} bij={bij} bedrag={bedrag} reden={d.reden} stappen={[d.grens_reden, d.uitleg]}>
+  return <Rij status={d.status} voorbehoud={d.voorbehoud} naam={naam} bij={bij} bedrag={bedrag} reden={d.reden} stappen={[d.grens_reden, d.uitleg]}>
     {(d.verslag || bronnen.some(([, feiten]) => feiten?.length)) && <>
       {d.verslag && <p>Volgens {d.verslag}.</p>}
       {bronnen.flatMap(([kop, feiten]) => (feiten ?? []).map((f, i) => <div key={kop + f.begrip + f.referentie + i}>

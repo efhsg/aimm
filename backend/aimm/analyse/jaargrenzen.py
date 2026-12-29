@@ -1,40 +1,74 @@
 """Voor welke jaarcijfers de vergelijking tussen boekjaren begrensd is, voor welke jaren en waarom.
 
-Per periode en per plaats van het cijfer in de jaarrij, zoals `kapitaal.marge`: een lijst met `jaren` en `tekst`. Rapportage zet die
-bij het cijfer, op elke kaart die het toont, en beslist zelf niets. Een cijfer zonder grens staat er niet in.
+Een grens is een eigenschap van het bedrag met zijn eigen begin- en einddatum. Hetzelfde bedrag over hetzelfde boekjaar draagt haar daarom op
+elke kaart en bij elke schermperiode. Alleen wat van het gekozen beginjaar afhangt, geldt per periode.
+
+`bedragen` geeft per plaats van het cijfer in de jaarrij, zoals `kapitaal.marge`, een lijst met `jaren` en `tekst`; `perioden` geeft hetzelfde
+per periode. Rapportage zet die bij het cijfer en beslist zelf niets. Een cijfer zonder grens staat er niet in.
 """
 
 from collections import defaultdict
 
 from .kerncijfers import PERIODEN
-from .vergelijking import jaren_tekst, sluit_niet_aan, weken
+from .vergelijking import sluit_niet_aan, weken
 
 
-def met_jaargrenzen(analyse, bedragen, eigen=None):
-    """`bedragen`: de velden van dit model die over een heel boekjaar gaan. `eigen(uit, analyse, reeks, n)` vult de grenzen aan die
-    alleen dit model kent."""
+def met_jaargrenzen(analyse, bedragen, eigen=None, per_periode=None):
+    """`bedragen`: de velden van dit model die over een heel boekjaar gaan. `eigen(uit, analyse, kalender)` vult de grenzen aan die alleen
+    dit model kent, `per_periode(analyse, n)` die van het beginjaar afhangen."""
     jaren = analyse["jaren"]
-    if jaren and all("jaar" in rij for rij in jaren):
-        analyse["jaargrenzen"] = {str(n): _periode(analyse, jaren[-n:], str(n), bedragen, eigen) for n in PERIODEN}
-    return analyse
-
-
-def _periode(analyse, reeks, n, bedragen, eigen):
-    uit = defaultdict(list)
+    if not jaren or not all("jaar" in rij for rij in jaren):
+        return analyse
+    uit, kalender = defaultdict(list), Kalender(jaren)
     for veld in bedragen:
-        uit[veld] += boekjaargrenzen({r["jaar"]: r.get("perioden", {}).get(veld, r) for r in reeks if r.get(veld) is not None})
+        uit[veld] += kalender.grenzen({r["jaar"]: r.get("perioden", {}).get(veld, r) for r in jaren if r.get(veld) is not None})
     for veld, _, _ in analyse["kapitaal"]["maten"]:
-        uit[f"kapitaal.{veld}"] += maatgrenzen(reeks, lambda r, veld=veld: r["kapitaal"][veld])
+        uit[f"kapitaal.{veld}"] += maatgrenzen(jaren, lambda r, veld=veld: r["kapitaal"][veld])
     if eigen:
-        eigen(uit, analyse, reeks, n)
-    return {pad: grenzen for pad, grenzen in uit.items() if grenzen}
+        eigen(uit, analyse, kalender)
+    perioden = {str(n): _gevuld(per_periode(analyse, str(n))) for n in PERIODEN} if per_periode else {}
+    return {**analyse, "jaargrenzen": {"bedragen": _gevuld(uit), "perioden": perioden}}
 
 
-def boekjaargrenzen(perioden):
-    """Bedragen over een boekjaar zijn beperkt vergelijkbaar als dat jaar langer of korter is dan de andere, of niet aansluit op
-    het volgende. `perioden`: per jaar met een bedrag de `start` en `datum` van dat bedrag."""
-    return [*_lengte(perioden), *({"jaren": [jaar, jaar + 1], "tekst": reden} for jaar, periode in perioden.items()
-                                  if jaar + 1 in perioden and (reden := sluit_niet_aan(periode, perioden[jaar + 1])))]
+def _gevuld(grenzen):
+    return {pad: lijst for pad, lijst in grenzen.items() if lijst}
+
+
+def tekst_bij(grenzen, pad, jaar):
+    """Wat voor het bedrag op deze plaats in dit jaar geldt, als lijst zinnen."""
+    return [g["tekst"] for g in grenzen.get(pad, ()) if jaar in g["jaren"]]
+
+
+def bij_bedrag(grenzen, pad, jaar):
+    """Het `voorbehoud` van een bedrag dat het zelf draagt, zoals in `cijfer.py`; leeg zonder grens."""
+    return {"voorbehoud": zinnen} if (zinnen := tekst_bij(grenzen, pad, jaar)) else {}
+
+
+class Kalender:
+    """De boekjaren van de onderneming. Elk bedrag wordt daartegen afgezet, zodat een bedrag dat in een ander jaar ontbreekt geen andere
+    uitleg krijgt."""
+
+    def __init__(self, jaren):
+        self.perioden = {r["jaar"]: r for r in jaren if r.get("start")}
+
+    def grenzen(self, perioden):
+        """Bedragen over een boekjaar zijn beperkt vergelijkbaar als dat jaar langer of korter is dan gangbaar, of niet aansluit op een
+        jaar ernaast. `perioden`: per jaar met een bedrag de `start` en `datum` van dat bedrag."""
+        alle = dict(sorted({**self.perioden, **perioden}.items()))
+        breuken = ({"jaren": [jaar, jaar + 1], "tekst": reden} for jaar, periode in alle.items()
+                   if jaar + 1 in alle and (reden := sluit_niet_aan(periode, alle[jaar + 1])))
+        return [{**g, "jaren": geraakt} for g in (*_lengte(alle), *breuken) if (geraakt := [j for j in g["jaren"] if j in perioden])]
+
+
+def afwijkend(per):
+    """De jaren per waarde, zonder die van de gangbare waarde, en welke dat is. Zonder gangbare waarde wijkt geen jaar af van de andere; dan
+    gelden zij alle. `per`: per waarde de jaren."""
+    if len(per) < 2:
+        return {}, None
+    *zeldzaam, gewoon = sorted(per, key=lambda waarde: len(per[waarde]))
+    if len(per[zeldzaam[-1]]) == len(per[gewoon]):
+        return {w: per[w] for w in (*zeldzaam, gewoon)}, None
+    return {w: per[w] for w in zeldzaam}, gewoon
 
 
 def _lengte(perioden):
@@ -42,20 +76,15 @@ def _lengte(perioden):
     for jaar, periode in perioden.items():
         if lengte := weken(periode):
             per[lengte].append(jaar)
-    if len(per) < 2:
-        return []
-    *afwijkend, gewoon = sorted(per, key=lambda lengte: len(per[lengte]))
-    # Zonder gangbare lengte wijkt geen jaar af van de andere; dan geldt de grens voor alle.
-    gedeeld = len(per[afwijkend[-1]]) == len(per[gewoon])
-    genoemd = [*afwijkend, gewoon] if gedeeld else afwijkend
-    delen = [f"{jaren_tekst(per[lengte])} {'tellen' if len(per[lengte]) > 1 else 'telt'} {lengte} weken" for lengte in genoemd]
-    return [{"jaren": sorted(jaar for lengte in genoemd for jaar in per[lengte]),
-             "tekst": f"Beperkt vergelijkbaar: {', '.join([*delen, *([] if gedeeld else [f'de andere boekjaren {gewoon}'])])}. "
-                      "De bedragen zijn niet omgerekend."}]
+    genoemd, gewoon = afwijkend(per)
+    # Elk jaar noemt alleen zichzelf: welke andere jaren lang of kort zijn, verschilt per reeks en verandert dit bedrag niet.
+    rest = f"een gangbaar boekjaar {gewoon}" if gewoon else "niet elk boekjaar is even lang"
+    return [{"jaren": [jaar], "tekst": f"Beperkt vergelijkbaar: {jaar} telt {lengte} weken, {rest}. De bedragen zijn niet omgerekend."}
+            for lengte, jaren in genoemd.items() for jaar in jaren]
 
 
 def maatgrenzen(reeks, maat):
-    """De breuken en voorbehouden die de uitkomst bij een maat vastlegt. Het eerste jaar heeft in deze periode geen voorganger."""
+    """De breuken en voorbehouden die de uitkomst bij een maat vastlegt."""
     return [*breukgrenzen([breuk for r in reeks[1:] if (breuk := maat(r).get("breuk"))]),
             *per_tekst({r["jaar"]: maat(r).get("voorbehoud") for r in reeks})]
 

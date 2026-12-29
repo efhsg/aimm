@@ -10,7 +10,7 @@ from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapit
 from .kasbrug import kasbrug
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers, omzetgroei, omzetperiode
-from .ondernemingsgrenzen import ondernemingsgrenzen
+from .ondernemingsgrenzen import met_voorbehoud, ondernemingsgrenzen, periodegrenzen
 from .ontbrekend import ontbrekend_boekjaar, reden as open_reden, verwijzing
 from .rendement import met_rendement
 from .toetscijfer import per_jaar, punt
@@ -222,8 +222,9 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens
     if analyse["kerncijfers"] is None:
         return analyse
     omzetbreuken = list(_omzetbreuken(analyse["jaren"]).values())
-    return met_jaargrenzen(analyse, ("omzet", "kostprijs", "brutowinst", "resultaat"),
-                           lambda *periode: ondernemingsgrenzen(*periode, omzetbreuken))
+    return met_voorbehoud(met_jaargrenzen(
+        analyse, ("omzet", "kostprijs", "brutowinst", "resultaat"),
+        lambda *grenzen: ondernemingsgrenzen(*grenzen, omzetbreuken, winsten, aandeelhouders, uitkering), periodegrenzen))
 
 
 def _omzetbreuken(jaren):

@@ -54,8 +54,8 @@ def analyseer(reeks):
     ), ("rente", "overig", "inkomsten", "kosten", "voor_belasting"), _kostenratiogrenzen)
 
 
-def _kostenratiogrenzen(uit, _analyse, reeks, _n):
-    uit["ratio"] += maatgrenzen(reeks, lambda rij: rij)
+def _kostenratiogrenzen(uit, analyse, _kalender):
+    uit["ratio"] += maatgrenzen(analyse["jaren"], lambda rij: rij)
 
 
 def jaarrendement(rij):

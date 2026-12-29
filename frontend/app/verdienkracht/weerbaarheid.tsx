@@ -49,7 +49,7 @@ const MERK = { vast: "krapste jaar", ondergrens: "laagste ondergrens", bovengren
 const opdragen = (jaren: number[]) => `${jarenreeks(jaren)} ${jaren.length > 1 ? "zijn" : "is"} open`;
 
 /** Hoeveel keer het resultaat de rente dekt en de kas wat binnen een jaar vervalt, over alle beschikbare jaren. */
-export function Weerbaarheidskaart({ w, grenzen, grondslag, resultaatnaam }: { grenzen?: Jaargrenzen; resultaatnaam: string; w: Weerbaarheid; grondslag?: string | null }) {
+export function Weerbaarheidskaart({ w, grenzen, grondslag, resultaatnaam }: { grenzen?: Jaargrenzen[]; resultaatnaam: string; w: Weerbaarheid; grondslag?: string | null }) {
   const { jaren } = w;
   const nu = jaren.at(-1)!;
   const alsTekst = useTekstvorm();
@@ -412,13 +412,13 @@ const NAAM = { rente: "Rente", dekking: "Resultaat gedeeld door rente", kas: "Ka
 const BEELD = { rente: NAAM.dekking, kas: NAAM.kasdekking } as const;
 
 /** Per boekjaar elk bedrag met zijn posten. */
-function Bedragen({ w, grenzen, resultaatnaam }: { w: Weerbaarheid; grenzen?: Jaargrenzen; resultaatnaam: string }) {
+function Bedragen({ w, grenzen, resultaatnaam }: { w: Weerbaarheid; grenzen?: Jaargrenzen[]; resultaatnaam: string }) {
   return <AlleenScherm><details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van rente, kas en verplichtingen per jaar</span></summary>
     <div className="card-b">{w.jaren.toReversed().map(j => <Boekjaar key={j.jaar} j={j} grenzen={grenzen} resultaatnaam={resultaatnaam}/>)}</div>
   </details></AlleenScherm>;
 }
 
-function Boekjaar({ j, grenzen, resultaatnaam }: { j: Weerbaarjaar; grenzen?: Jaargrenzen; resultaatnaam: string }) {
+function Boekjaar({ j, grenzen, resultaatnaam }: { j: Weerbaarjaar; grenzen?: Jaargrenzen[]; resultaatnaam: string }) {
   const namen = { ...NAAM, resultaat: resultaatnaam };
   const bedrag = (v: string) => `${miljoenbedrag(v)} ${j.valuta ?? ""}`.trim();
   const { resultaat, rente, kas, dekking, kasdekking } = j;

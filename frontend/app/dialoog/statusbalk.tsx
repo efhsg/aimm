@@ -12,15 +12,32 @@ const moment = (seconden: number) => new Intl.DateTimeFormat("nl-NL", { weekday:
 
 const Meter = ({ deel }: { deel?: number | null }) => deel == null ? null
   : <span className={styles.meter} aria-hidden="true"><span style={{ "--deel": `${Math.min(100, deel)}%` } as CSSProperties}/></span>;
+/** Wanneer een gemeten percentage vervalt; meldt de dienst geen herstart, dan na de eigen duur van de limiet. Net als in `verbruik.py`. */
+const verval = ({ opnieuw, gemeten, duur }: Limiet) => opnieuw ?? gemeten + 60 * duur;
+/** De limieten van deze diensten zoals zij nu gelden, ook als verversen mislukt: zodra een limiet opnieuw begint, is haar percentage onbekend. */
+function useGeldend(diensten: Modelkeuze["diensten"]) {
+  const [nu, zet] = useState(() => Date.now() / 1000);
+  const volgend = Math.min(...diensten.flatMap(d => d.verbruik).filter(l => l.gebruikt !== null).map(verval).filter(moment => moment > nu));
+  useEffect(() => {
+    if (!Number.isFinite(volgend)) return;
+    // Een timer kan geen maand vooruit; na een dag kijkt hij opnieuw.
+    const timer = setTimeout(() => zet(Date.now() / 1000), Math.min(Math.max(0, volgend * 1000 - Date.now()), DAG * 60_000));
+    return () => clearTimeout(timer);
+  }, [volgend, nu]);
+  return diensten.map(d => {
+    const geldig = d.verbruik.filter(l => l.gebruikt === null || verval(l) > nu);
+    return { ...d, verbruik: geldig.length ? geldig : d.verbruik.map(l => ({ ...l, gebruikt: null })) };
+  });
+}
 const deeltekst = (deel?: number | null) => deel == null ? "onbekend" : `${deel}%`;
 
 /** Bovenaan het gesprek: met welke dienst, welk model en welke denktijd mijn volgende vraag gaat, en wat de dienst over verbruik en geheugen
     meldde. Een klik opent de keuze. Verbruik houdt versturen nooit tegen. */
-export function Statusbalk({ keuze: { dienst, diensten, model, denktijd, modellen, denktijden, onthoud, weg }, kiesDienst, context, nieuw, open, zetOpen, children }: {
+export function Statusbalk({ keuze: { dienst, diensten: gemeld, model, denktijd, modellen, denktijden, onthoud, weg }, kiesDienst, context, nieuw, open, zetOpen, children }: {
   keuze: Modelkeuze; kiesDienst: (dienst: string) => void; /** Na de laatste beurt van dit gesprek. */ context?: Context | null; /** Er is nog geen beurt om te meten. */ nieuw: boolean;
   open: boolean; zetOpen: (open: boolean) => void; children: ReactNode;
 }) {
-  const id = useId(), verst = diensten.find(d => d.dienst === dienst)?.verbruik[0];
+  const id = useId(), diensten = useGeldend(gemeld), verst = diensten.find(d => d.dienst === dienst)?.verbruik[0];
   return <>
     <button type="button" className={styles.statusbalk} aria-expanded={open} aria-controls={id} onClick={() => zetOpen(!open)}>
       <span className={styles.gekozenDienst}><strong>{dienst ?? "Diensten laden…"}</strong>{dienst && <><span> · {model ?? "standaardmodel"}</span> · {denktijd}</>}</span>

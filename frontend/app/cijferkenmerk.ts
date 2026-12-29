@@ -15,9 +15,9 @@ export const cijfer = (begrip: string, jaar: number | string = "", bij: {
   "data-voorbehoud": bij.voorbehoud || undefined, "data-uit": bij.uit && JSON.stringify(bij.uit) });
 /** Per plaats van een cijfer in de jaarrij, zoals `kapitaal.marge`: voor welke jaren de vergelijking begrensd is en waarom. Analyse beslist dat. */
 export type Jaargrenzen = Record<string, { jaren: number[]; tekst: string }[]>;
-/** Wat Analyse bij dit cijfer in dit jaar voorbehoudt. */
-export const jaargrens = ({ grenzen }: { grenzen?: Jaargrenzen }, pad: string, jaar: number) =>
-  grenzen?.[pad]?.filter(g => g.jaren.includes(jaar)).map(g => g.tekst).join("\n");
+/** Wat Analyse bij dit cijfer in dit jaar voorbehoudt: wat voor het bedrag zelf geldt en wat van de gekozen periode afhangt. */
+export const jaargrens = ({ grenzen }: { grenzen?: Jaargrenzen[] }, pad: string, jaar: number) =>
+  grenzen?.flatMap(per => per[pad] ?? []).filter(g => g.jaren.includes(jaar)).map(g => g.tekst).join("\n");
 /** De plek van een cijfer dat elke lezer rechtstreeks uit de uitkomst haalt: alleen om het op de kaart aan te wijzen. */
 export const plaats = (id: string, waarde: string) => ({ "data-cijfer-id": id, "data-waarde": waarde });
 /** Een balk of waarde in een grafiek die dit cijfer toont; zijn herkomst staat elders op dezelfde kaart. */

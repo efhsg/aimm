@@ -15,7 +15,7 @@ export type Jaarwinst<Feit = unknown> = { waarde?: string; valuta?: string; rede
   /** Wat bewijst dat de winst alleen voortgezette activiteiten omvat, zoals de winst per aandeel. */
   voortgezet?: { feiten: (Feit & { teken?: number })[] };
   /** Het verslag dat de winst als vergelijkend cijfer meldt. */
-  verslag?: number };
+  verslag?: number; /** Wat het bedrag begrenst, zoals een langer boekjaar. */ voorbehoud?: string[] };
 export type Winstjaar<Feit = unknown> = Status & { jaar: number;
   /** Per bedrag hoe het is vastgesteld. */ status?: { gemeld?: string; waarde?: string };
   /** De winst per aandeel zoals gemeld, ook als het jaar niet meetelt, en op de aandelenbasis van de koers. */
@@ -23,6 +23,7 @@ export type Winstjaar<Feit = unknown> = Status & { jaar: number;
   /** Waarom de gemelde winst per aandeel ontbreekt of haar aandelenbasis onzeker is. */
   aandeelreden?: string;
   winst?: Jaarwinst<Feit>;
+  /** Wat de gemelde winst per aandeel begrenst. */ voorbehoud?: string[];
   /** De winst per aandeel van `basisjaar`; zonder `basisjaar` de gemelde winst per aandeel op de aandelenbasis van de koers. */
   waarde?: string; reden?: string };
 /** De winst van de laatste boekjaren, hun gemiddelde per aandeel van het laatste boekjaar en koers / winst daarop. */

@@ -438,8 +438,9 @@ Een mislukte verwijzing, ook naar een kaart of passage, krijgt een teken; `duid`
 [onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart of toont die reden. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
 Klik ik op zo'n cijfer, dan toont [jaarreeks.tsx](frontend/app/dialoog/jaarreeks.tsx) ook de andere boekjaren met dezelfde naam op dezelfde vastgelegde kaart, zonder te rekenen. Een cijfer
-over een periode of dag krijgt geen reeks. Analyse beslist in [jaargrenzen.py](backend/aimm/analyse/jaargrenzen.py) voor welke cijfers en jaren de vergelijking begrensd is en waarom. De kaart geeft dat per cijfer mee
-met `jaargrens(…)` uit `cijferkenmerk.ts`; zonder die regel toont de reeks het niet.
+over een periode of dag krijgt geen reeks. Analyse beslist in [jaargrenzen.py](backend/aimm/analyse/jaargrenzen.py) bij welke jaarbedragen de vergelijking begrensd is en waarom. Die grens hoort bij het bedrag en is op elke kaart en bij
+5 en 10 jaar gelijk; alleen wat van het gekozen beginjaar afhangt, geldt per periode. Een kaart geeft haar mee met `jaargrens(…)` uit `cijferkenmerk.ts`, of leest haar uit `voorbehoud` als het cijfer dat zelf
+draagt; zonder een van beide toont de reeks het niet.
 
 De nieuwste ronde staat bovenaan, onder het schrijfvlak. Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
 wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
