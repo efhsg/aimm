@@ -275,7 +275,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
 
   // Een nieuw gesprek legt de cijfers van het scherm eenmaal vast. Wat daarna op het scherm of in de opslag wijzigt, raakt
   // de voorvertoning en de verzending niet; alleen een overstap legt opnieuw vast.
-  const { verdienkracht: _v, prijs: _p, aandeel: _a, ...meldingen } = scherm.inhoud;
+  const { verdienkracht: _v, prijs: _p, prijs_past: _pp, aandeel: _a, ...meldingen } = scherm.inhoud;
   const stand = JSON.stringify({ ...scherm.versie, ...meldingen });
   const legVast = useCallback(async (signal?: AbortSignal) => {
     try {

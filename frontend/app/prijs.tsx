@@ -40,6 +40,8 @@ export type Prijsanalyse = Aandeeldeel & {
 };
 export type Prijsuitkomst = Prijsanalyse | Boekanalyse;
 type Antwoord = { analyse: Prijsuitkomst | null; versie?: string | null; fouten: Record<string, string> };
+/** `past`: of deze prijs volgens de server rust op de jaarcijfers van `stand`, waarbij het scherm haar opvroeg. */
+type Gevraagd = Antwoord & { past: boolean; stand: string | null };
 
 const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
 
@@ -49,7 +51,7 @@ export type Prijsstand = ReturnType<typeof usePrijs>;
     `bijwerken` leest haar en werkt haar bij, `lezen` haalt alleen op wat al is opgeslagen. Staat los van een lopende
     ophaalbeurt; nieuwe jaarcijfers geven een nieuwe berekening. */
 export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Jaarcijfers, modus?: "bijwerken" | "lezen") {
-  const [antwoord, toon] = useState<Antwoord>();
+  const [antwoord, toon] = useState<Gevraagd>();
   /** `bij`: de getoonde prijs die niet kon worden bijgewerkt. */
   const [fout, meld] = useState<{ tekst: string; bij?: string | null }>();
   const [werkt, zetBezig] = useState(false);
@@ -64,16 +66,16 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
     const controller = new AbortController();
     let gelezenVersie: string | null | undefined;
     async function vraag(method: "GET" | "POST") {
-      const reactie = await haal(`/api/v1/aandelen/${id}/prijs?${new URLSearchParams({ code })}`,
+      const reactie = await haal(`/api/v1/aandelen/${id}/prijs?${new URLSearchParams({ code, ...stand && { jaarcijfers: stand } })}`,
         { method, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
       const data = await reactie.json();
       if (controller.signal.aborted) return;
       // Ook een leeg antwoord geldt: dan past de eerdere prijs niet meer bij de opgeslagen gegevens.
       if (!reactie.ok) return meld({ tekst: typeof data.detail === "string" ? data.detail : "De server gaf een fout.", bij: gelezenVersie });
-      if (method === "POST") return toon(data);
+      if (method === "POST") return toon({ ...data, stand });
       gelezenVersie = data.versie;
       // Lezen vernieuwt niets: bij dezelfde prijs blijft staan wat eerder niet lukte.
-      toon(vorige => data.versie && vorige?.versie === data.versie ? vorige : data);
+      toon(vorige => ({ ...data.versie && vorige?.versie === data.versie ? vorige : data, past: data.past, stand }));
       meld(vorige => data.versie && vorige?.bij === data.versie ? vorige : undefined);
     }
     async function open() {
@@ -102,12 +104,9 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
   return { antwoord, fout: fout?.tekst ?? "", werkt, opnieuw: () => opnieuw(n => n + 1),
     /** Of de opgeslagen prijs bij deze jaarcijfers is opgevraagd. */
     gelezen: gereed && gelezen === stand,
-    passend: passend(antwoord, stand) };
+    /** De prijs als zij op precies deze jaarcijfers rust. Een antwoord bij eerdere jaarcijfers zegt daar niets over. */
+    passend: antwoord?.past && antwoord.stand === stand ? antwoord as Antwoord : undefined };
 }
-
-/** Alleen de prijs die op precies deze jaarcijfers rust; `stand` is hun ophaalmoment. */
-export const passend = (antwoord: Antwoord | undefined, stand: string | null) =>
-  antwoord?.analyse?.basis.jaarcijfers === stand ? antwoord : undefined;
 
 /** De prijs op de laatste slotkoers. */
 export function Prijs({ aandeel: { naam }, cijfers, prijs: { antwoord, fout, werkt, gelezen }, waardering, werkBij, alleenLezen, koersperiode, verdienkracht }: {

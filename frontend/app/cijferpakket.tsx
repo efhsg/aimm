@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { stelSamen, useDuiding } from "./duiding";
 import { Kopiemelding, useKopie } from "./kopieren";
 import { Melding } from "./melding";
-import { Koersverloop, Mislukt, Prijsmaten, passend, type Prijsstand, type Prijsuitkomst } from "./prijs";
+import { Koersverloop, Mislukt, Prijsmaten, type Prijsstand, type Prijsuitkomst } from "./prijs";
 import { Slotkoersbron } from "./prijstabel";
 import { alsTekst } from "./tekstvorm";
 import { Uitkomsten, overPeriode } from "./verdienkracht";
@@ -19,12 +19,13 @@ type Gegevens = { aandeel: Aandeel; cijfers: Cijferstand; prijs: Pick<Prijsstand
 export type Meldingen = { status: string; fout: string; opmerking: string; prijsfout: string; fouten: Record<string, string> };
 /** De uitkomsten met hun waarschuwingen, zoals de server ze voor een gesprek vastlegt. */
 export type Basisinhoud = Meldingen & { aandeel: Aandeel; verdienkracht: Uitkomst["analyse"] | null; prijs: Prijsuitkomst | null;
+  /** Of de prijs op deze jaarcijfers rust, volgens de server. */ prijs_past: boolean;
   /** Alleen bij vastgelegde cijfers; een basis van vóór dit onderdeel heeft haar niet. */ verslagtekst?: Verslagtekst | null };
 
 /** Vastgelegde uitkomsten in dezelfde vorm als die op het scherm. */
-export function uitBasis({ aandeel, verdienkracht, prijs, status, fout, opmerking, prijsfout, fouten }: Basisinhoud, periode: number): Gegevens {
+export function uitBasis({ aandeel, verdienkracht, prijs, prijs_past, status, fout, opmerking, prijsfout, fouten }: Basisinhoud, periode: number): Gegevens {
   return { aandeel, periode, cijfers: { volledig: verdienkracht ?? undefined, status, bezig: status === "bezig" || status === "onbekend", fout, opmerking },
-    prijs: { passend: passend({ analyse: prijs, fouten }, verdienkracht?.opgehaald_op ?? null), fout: prijsfout, werkt: false } };
+    prijs: { passend: prijs_past ? { analyse: prijs, fouten } : undefined, fout: prijsfout, werkt: false } };
 }
 
 /** De enige definitie van het cijferpakket, voor kopiëren en voor een gesprek. */

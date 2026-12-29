@@ -81,3 +81,57 @@ Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde bro
    startversie.
 6. `GET /api/v1/aandelen/standen` antwoordt voor de twaalf aandelen niet trager dan op de startversie,
    twee keer achter elkaar gemeten.
+
+## Reparatie
+
+**Besluit.** Analyse beantwoordt nu ook de twee vragen die elke route zelf uitschreef: `prijs_past` (hoort deze prijs bij deze uitkomst van
+Verdienkracht?) en `prijs_op_koersbestand` (rust zij op dit koersbestand?). Wie het wil weten, vraagt het daar of krijgt het antwoord mee.
+
+**Herstel**
+
+- **Applicatie.** De gespreksbasis, de waardering, `_bijgewerkte_prijskern` en `_werk_prijs_bij` stellen de vraag aan Analyse.
+- **Voorwaarden van `werk_bij`.** `_openstaand` in `app.py` zegt als enige wat er te doen is. `werk_bij` voert dat uit; de snelle route vraagt via
+  `_is_bij` op de kernen of er werk is. `werk_bij` leest de reeksen daardoor ook niet meer dubbel.
+- **Scherm.** Het scherm geeft bij `GET` en `POST /prijs` mee welke jaarcijfers het toont (`jaarcijfers`); de server antwoordt met `past`. Het
+  scherm controleert alleen nog of dat antwoord bij zijn laatste vraag hoort. `basis` staat niet meer in de types van Rapportage.
+- **Gesprekken.** De server voegt het antwoord toe bij het lezen van vastgelegde cijfers (`prijs_past`) en bewaart het niet. Zo geldt
+  het ook voor eerdere gesprekken en blijft hun kenmerk gelijk.
+
+**Routes die de regel raken.** Mijn aandelen (`GET /standen`, `POST /koers` en het aanvullen daarna), Prijs (lezen en bijwerken), de waardering, de
+vergelijking van twee aandelen, het cijferpakket en de dialoog (vastleggen, pakket, eerdere beurten). `werk_bij` loopt ook bij de start, na het
+ophalen en bij klaarzetten.
+
+**Verwante gevallen.** Buiten Analyse vergelijkt geen code meer met `basis` of `koers.opgehaald_op` van een prijs. Wat blijft:
+
+- Het scherm toont ophaalmomenten en de lijst zoekt het oudste ("bijgewerkt …"). Dat is weergave.
+- `normalisatie._KERN` weet welke velden de herkomst van Prijs leest. Dat staat apart op de roadmap.
+- `_opgeslagen_opvraag`, `opruimen.py` en `herstelproef.py` vragen Normalisatie of Analyse rechtstreeks of iets verouderd is. Dat is geen eigen regel.
+
+**Bewijs**, in de eigen testomgeving met de twaalf aandelen: jaarcijfers uit de broncache, koersen van EODHD
+
+| Proef | Uitkomst |
+|---|---|
+| Oude en nieuwe code op dezelfde database, 15 toestanden bij AD, NFLX, SLIGR en BAC en een zestiende bij BAC: stand, Prijs, gespreksbasis, waardering, `POST /koers`, bronvragen en herberekening | alle 61 gelijk |
+| `standen`, `prijs` en `waardering` via HTTP, twaalf aandelen, vóór en na | gelijk, op `past` na en bij GPC het ophaalmoment van de rente (zie Grenzen) |
+| Cijferpakket van de oude en de nieuwe webversie, 5 en 10 jaar, met een passende en een niet passende prijs | 48 van 48 gelijk |
+| AD in de browser: lijst, Prijs en cijferpakket | koers 36,49 EUR van 28 december 2026, koers / winst 14,6; de grondslag van de waardering heeft dezelfde koers |
+| Netflix verversen en meteen Prijs openen | bij de nieuwe jaarcijfers geeft de server geen oude prijs (`past` onwaar); na het bijwerken Prijs en waardering op de nieuwe, 25,5 |
+| Netflix met nieuwere jaarcijfers en nog geen nieuwe prijs, op de server | lijst en Prijs zonder koers / winst, waardering met de reden dat er nog geen prijs is |
+| Sligro zonder jaarcijfers | koers 9,42 EUR; koers / winst open met "Er zijn nog geen jaarcijfers met winst per aandeel." |
+| BAC in de lijst, op Prijs en in het pakket | koers / winst 12,4; antwoord van Prijs, met koers / boekwaarde, gelijk aan de startversie |
+| Nieuw gesprek bij AD en Sligro | cijfers vastgelegd, `prijs_past` waar |
+| `GET /standen`, mediaan van twaalf keer | 68 ms vóór; 59, 78 en 65 ms na: binnen de ruis |
+| `check.sh`, `architectuur.sh`, `opslagcontrole.sh` | groen: 497 tests, geen schendingen, 37 van 37 leveringen |
+
+De toestanden: gaaf, een dag later, oude analyseversie, ontbrekende of afwijkende uitkomst van Verdienkracht, prijs op andere jaarcijfers, nieuwere
+levering (wel en niet gekozen), geen jaarcijfers (met en zonder herberekening), nieuwer of geen koersbestand, geen prijsgegevens, geen prijs en
+een verouderde reeks met onleesbare bron. De zestiende is een verouderde reeks met leesbare bron. Er is geen test toegevoegd.
+
+**Grenzen**
+
+- Staat Prijs al open terwijl nieuwe jaarcijfers binnenkomen, dan blijft de oude koers / winst staan tot het eerste antwoord van de server. In de proef
+  was dat minder dan een halve seconde. De startversie doet hetzelfde; omdat geen schermbeeld mocht wijzigen, is dit zo gelaten.
+- Haalde het scherm een prijs op die al op nieuwere jaarcijfers rust, dan telt zij pas na de volgende vraag aan de server. Het cijferpakket en de
+  vergelijking wachten daar al op. Mislukt die vraag, dan blijft de prijs daar weg en noemt het scherm de fout.
+- Het verschil bij GPC ontstond bij het vullen: aandelen haalden tegelijk dezelfde rente op en de uitkomst volgde na de herstart het laatst bewaarde bestand.
+- Sligro kreeg in de testomgeving wel jaarcijfers uit de cache. Voor de schermproef is alleen daar zijn koppeling met de onderneming verwijderd.

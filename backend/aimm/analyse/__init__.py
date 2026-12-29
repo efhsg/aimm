@@ -12,6 +12,8 @@ from . import beslissing as beslissing
 from .kerncijfers import PERIODEN, gemiddelde
 from .positie import positie as positie
 from .prijs import gegevenskern as gegevenskern
+from .prijs import op_koersbestand as prijs_op_koersbestand
+from .prijs import past as prijs_past
 from .prijs import prijs as _prijs
 from .prijs import verouderd as _prijs_verouderd
 from .prijsgrenzen import WIJZEN as VERKOOPWIJZEN
@@ -132,7 +134,7 @@ _REEKS = {**dict.fromkeys(("basisjaar", "valuta", "mee", "verschil")), "jaren": 
 
 
 def prijskern(uitkomst: dict) -> dict:
-    """Het korte deel van Prijs waarop `prijsindicator` en `prijs_verouderd` hetzelfde antwoord geven als op de hele uitkomst, met de koers."""
+    """Het korte deel van Prijs waarop `prijsindicator`, `prijs_verouderd`, `prijs_past` en `prijs_op_koersbestand` hetzelfde antwoord geven als op de hele uitkomst, met de koers."""
     return kies(uitkomst, {**dict.fromkeys(("basis", "koers", "winst", "koers_winst")),
                            "gemiddelde_winst": {**_REEKS, "koers_winst": None}})
 
