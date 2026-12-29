@@ -110,6 +110,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvr
       return reeks && bevestigd.every(d => reeksVan(d) === reeks) ? { reeks, jaren: bevestigd.map(d => d.cijfer.jaar) } : undefined;
     },
   };
+  const toontVraag = isRijk(b) || !!tegenvraag;
   const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
   const aantal = !beantwoord ? "" : fout || vast?.fout ? "cijfers niet te lezen" : verwijst && !vast ? "getallen controleren…"
     : doelen.length ? `${doelen.length} ${doelen.length === 1 ? "gebruikt cijfer" : "gebruikte cijfers"}` : "geen bevestigde cijfers";
@@ -121,7 +122,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvr
       title={klap ? undefined : "Blijft open zolang deze beurt loopt of op jou wacht"} onClick={klap}>
       <span className={styles.rijnummer}>{b.nummer}<span className="visually-hidden">.</span></span>
       <span className={styles.rijtekst}>
-        <span className={styles.rijvraag}>{berichtregel(b.inhoud)}</span>
+        <span className={styles.rijvraag} data-heel={uitgeklapt && !toontVraag ? "" : undefined}>{berichtregel(b.inhoud)}</span>
         {!uitgeklapt && !actief && begin.length > 0 && <span className={styles.rijzin}><Zin delen={begin} omgeving={omgeving}/></span>}
         <span className={styles.rijbij}>{[!ruim && b.rol, !uitgeklapt && aantal, twijfels.length > 0 && `${twijfels.length} niet te controleren`, rijstand && <b>{rijstand}</b>]
           .filter(Boolean).map((deel, i) => <Fragment key={i}>{i > 0 && " · "}{deel}</Fragment>)}</span>
@@ -132,7 +133,8 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvr
     </button>
     <div className={styles.inhoud} hidden={!uitgeklapt}>
     <div className={styles.tekstkolom}>
-      {b.poging_van ? <p className="muted">Nieuwe poging op dezelfde vraag</p> : (isRijk(b) || tegenvraag) && <div className={styles.vraag}>
+      {b.poging_van && <p className="muted">Nieuwe poging op dezelfde vraag</p>}
+      {toontVraag && <div className={styles.vraag}>
         <p className={styles.van}><strong>Jij</strong>{tegenvraag && <> · antwoord op “{tegenvraag}”</>}</p>
         <Verwijzingsbron value={bron}><Bericht inhoud={b.inhoud}/></Verwijzingsbron>
         {b.kaarten.length > 0 && <p className="muted">Kaarten: {b.kaarten.map(k => k.naam).join(", ")}</p>}

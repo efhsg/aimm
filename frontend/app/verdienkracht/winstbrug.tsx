@@ -7,7 +7,7 @@ import { invoernaam, postnamen } from "./namen";
 import { Sluiting, bedragsom, sluitzin } from "./optelsom";
 import { Bespreek } from "../dialoog/kaarten";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { beeld, cijfer, jaargrens, type Jaargrens } from "../cijferkenmerk";
+import { beeld, cijfer, jaargrens } from "../cijferkenmerk";
 import tabel from "../verdienkracht.module.css";
 import styles from "../winstbrug.module.css";
 
@@ -84,7 +84,7 @@ export function Winstbrug({ analyse, periode }: Uitkomst & { periode: number }) 
       </>}
       {bevestigd.length > 0 && <p className={styles.noot}><strong>Let op:</strong> {[winstbasis(bevestigd), ...voorbehouden(verschillen, gekozen.namen)].join(" ")}</p>}
     </div>
-    <Bedragen rijen={rijen} grenzen={jaargrenzen(verschillen, gekozen.namen)}/>
+    <Bedragen analyse={analyse} rijen={rijen}/>
   </div>;
 }
 
@@ -189,13 +189,6 @@ const voorbehouden = ({ weken, vaststelling }: Verschillen, { resultaat }: Uitei
   ...vaststelling ? [`Beperkt vergelijkbaar: het ${klein(resultaat)} is ${opsomming.format(Object.entries(vaststelling).map(([hoe, jaren]) =>
     `${hoe} in ${jarenreeks(jaren)}`))}. Andere baten en lasten kunnen meetellen.`] : []];
 
-/** Dezelfde verschillen bij de cijfers zelf. */
-function jaargrenzen(verschillen: Verschillen, namen: Uiteinden & { overig: string }): Jaargrens[] {
-  const jaren = (deel?: Record<string, number[]>) => Object.values(deel ?? {}).flat();
-  return [{ jaren: jaren(verschillen.weken), tekst: voorbehouden({ weken: verschillen.weken }, namen).join(" ") },
-    { begrippen: [namen.resultaat, namen.overig, per100naam(namen)], jaren: jaren(verschillen.vaststelling), tekst: voorbehouden({ vaststelling: verschillen.vaststelling }, namen).join(" ") }];
-}
-
 /** Een post en haar jaren per naam: het ene verslag meldt brutorente, het andere alleen de totale financieringslasten. */
 function perNaam(rijen: Brugjaar[], veld: Winstbrugpost) {
   const enige = rijen.find(r => r.winstbrug[veld].bedrag != null);
@@ -232,8 +225,11 @@ export const bijdragen = (analyse: Uitkomst["analyse"]) => BIJDRAGEN.map(veld =>
     return [jaar, p?.bedrag == null ? undefined : tekst(veld, p, bedragNotatie([p.bedrag]))];
   }))] as const);
 
+/** Bedrijfsresultaat en groepswinst zijn dezelfde bedragen als op de andere kaarten. */
+const grenspad = (veld: Winstbrugpost) => veld === "resultaat" ? veld : veld === "groepswinst" ? "kas.groepswinst" : `winstbrug.${veld}`;
+
 /** De bedragen van elk jaar van de periode met hun herkomst. */
-function Bedragen({ rijen, grenzen }: { rijen: Brugjaar[]; grenzen: Jaargrens[] }) {
+function Bedragen({ analyse, rijen }: Pick<Uitkomst, "analyse"> & { rijen: Brugjaar[] }) {
   const munt = muntVan(rijen), getal = volledig(rijen), per100titel = per100naam(rijen[0]!.namen);
   return <details className={tabel.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box"><table className={`table ${tabel.kas}`}>
@@ -244,7 +240,7 @@ function Bedragen({ rijen, grenzen }: { rijen: Brugjaar[]; grenzen: Jaargrens[] 
           samenOfPerJaar(rijen.filter(r => r.winstbrug[veld].bedrag != null).map(r => [r.jaar, status(veld, r.winstbrug[veld])]))}</small></th>
         {rijen.map(r => {
           const p = r.winstbrug[veld], naam = perNaam(rijen, veld).find(([, jaren]) => jaren.includes(r))![0];
-          return <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { voorbehoud: jaargrens(grenzen, naam, r.jaar), tekst: p.bedrag != null ? tekst(veld, p, getal).replace(", ", " · ")
+          return <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { voorbehoud: jaargrens(analyse, grenspad(veld), r.jaar), tekst: p.bedrag != null ? tekst(veld, p, getal).replace(", ", " · ")
             : vind(r, pad) ? undefined : `open · ${p.reden}` })}>
             {p.bedrag == null ? "open" : bedragtekst(veld, p, getal)}{p.bedrag != null && p.valuta !== munt && ` ${p.valuta}`}
             <Herkomst rij={r} pad={pad} naam={`${naam} ${r.jaar}`} eenheid={p.valuta && `miljoenen ${p.valuta}`}/></td>;
@@ -252,7 +248,7 @@ function Bedragen({ rijen, grenzen }: { rijen: Brugjaar[]; grenzen: Jaargrens[] 
       </tr>)}
       <tr><th scope="row">{per100titel}<br/><small className="muted">{samenOfPerJaar(rijen.filter(r => r.winstbrug.per_100.waarde != null)
         .map(r => [r.jaar, r.winstbrug.per_100.status]))}</small></th>
-        {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(per100titel, r.jaar, { voorbehoud: jaargrens(grenzen, per100titel, r.jaar), tekst: r.winstbrug.per_100.waarde != null
+        {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(per100titel, r.jaar, { voorbehoud: jaargrens(analyse, "winstbrug.per_100", r.jaar), tekst: r.winstbrug.per_100.waarde != null
           ? per100tekst(r).replace(", ", " · ") : `open · ${r.winstbrug.per_100.reden ?? "een verlies geeft geen getal per 100"}` })}>
           {per100(r)}<Herkomst rij={r} pad={["winstbrug", "per_100"]} naam={`${per100titel} ${r.jaar}`}/></td>)}</tr>
       </tbody>

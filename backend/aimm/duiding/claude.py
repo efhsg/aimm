@@ -103,10 +103,13 @@ class Claude(Programma):
 
     def _meet_context(self):
         """`result.usage` telt alle stappen van de beurt op en is dus geen context; alleen dit verzoek noemt haar, met het venster dat werkelijk geldt."""
-        antwoord = self.rond_uit({"type": "control_request", "request_id": "context", "request": {"subtype": "get_context_usage"}},
-                                 lambda b: b.get("type") == "control_response" and b["response"].get("request_id") == "context")
-        stand = antwoord and antwoord["response"].get("response") or {}
-        self.context = context(stand.get("totalTokens"), stand.get("maxTokens"))
+        def meting():
+            antwoord = self.rond_uit({"type": "control_request", "request_id": "context", "request": {"subtype": "get_context_usage"}},
+                                     lambda b: b.get("type") == "control_response" and b["response"].get("request_id") == "context")
+            stand = antwoord and antwoord["response"].get("response") or {}
+            return context(stand.get("totalTokens"), stand.get("maxTokens"))
+
+        self.context = self.meet(meting)
 
     def _meld_limieten(self, stand):
         """Alleen de vensters van het abonnement zelf. Van wat onder `usageScopes` staat, zegt Claude niet wat het begrenst."""
@@ -130,10 +133,10 @@ class Claude(Programma):
                 self.mislukt(_verlopen())  # Claude Code probeert het anders nog minutenlang
             elif soort == "rate_limit_event":
                 stand = bericht["rate_limit_info"]
-                self._meld_limieten(stand)
+                self.meet(lambda: self._meld_limieten(stand))
                 if stand.get("isUsingOverage"):
                     self._weg_met(_limiet(stand.get("resetsAt")))
-                if stand["status"] == "rejected":
+                if stand.get("status") == "rejected":
                     vrij_vanaf = stand.get("resetsAt")
             elif soort == "stream_event":
                 gebeurtenis = bericht["event"]

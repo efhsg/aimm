@@ -1,9 +1,9 @@
 import type { Jaar, Post, Uitkomst } from "./model";
-import { bedragNotatie, jarenreeks, klein, miljoen, opsomming, procent } from "./notatie";
+import { bedragNotatie, klein, miljoen, opsomming, procent } from "./notatie";
 import { postnamen } from "./namen";
 import { Herkomst, Status } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { BEWIJS, cijfer, jaargrens, type Jaargrens } from "../cijferkenmerk";
+import { BEWIJS, cijfer, jaargrens } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 /** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
@@ -14,19 +14,8 @@ export function Breuken({ reeks }: { reeks: Pick<Jaar, "jaar" | "breuk" | "waars
   });
 }
 
-/** Dezelfde breuken en waarschuwingen bij de cijfers zelf; het eerste jaar heeft geen voorganger in deze periode. */
-export const breukgrenzen = (reeks: Pick<Jaar, "jaar" | "breuk" | "waarschuwing">[], begrippen: string[]): Jaargrens[] =>
-  reeks.slice(1).flatMap(({ jaar, breuk, waarschuwing }) => breuk ? [{ begrippen, jaren: [breuk.van, breuk.tot], tekst: `Beperkt vergelijkbaar, ${breuk.van}–${breuk.tot}: ${breuk.uitleg}` }]
-    : waarschuwing ? [{ begrippen, jaren: [jaar], tekst: waarschuwing }] : []);
-/** Een voorbehoud per jaar, samengevoegd tot één grens voor alle jaren waarvoor het geldt. */
-export const voorbehoudgrenzen = (reeks: Jaar[], begrippen: string[], voorbehoud: (r: Jaar) => string | undefined): Jaargrens[] =>
-  [...Map.groupBy(reeks.filter(voorbehoud), voorbehoud)].map(([tekst, rijen]) => {
-    const jaren = rijen.map(r => r.jaar);
-    return { begrippen, jaren, tekst: `${jarenreeks(jaren)}: ${tekst}` };
-  });
-
-/** `tekst` geeft de waarde zonder herkomst; een kolom zonder `tekst` is alleen bewijs. */
-export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string];
+/** `tekst` geeft de waarde zonder herkomst; een kolom zonder `tekst` is alleen bewijs. `pad` is de plaats van het cijfer in de jaarrij. */
+export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string, pad?: string];
 
 /** Een bedrag uit het verslag met zijn herkomst. `omzetnaam` staat in de rekenwijze van het resultaat. */
 export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string, omzetnaam = ""): Kolom {
@@ -38,7 +27,7 @@ export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | 
     const munt = r.perioden?.[veld]?.valuta ?? r.valuta;
     return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${h?.merk ? ` (${h.merk})` : ""}${
       voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}`;
-  }];
+  }, veld];
 }
 type Bedragveld = Post | "kostprijs" | "brutowinst" | "rente" | "overig" | "kosten";
 
@@ -110,9 +99,11 @@ export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: stri
   </>;
 }
 
+const maatpad = (r: Jaar) => r.ratio != null ? "ratio" : "marge";
+
 /** Eén rij per boekjaar, het nieuwste bovenaan, zodat ook een lange reeks leesbaar blijft. */
-export function Bedragen({ reeks, kolommen, analyse, open, uitleg, grenzen = [] }: Uitkomst & {
-  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean; uitleg?: string; /** Wat de vergelijking tussen deze jaren begrenst. */ grenzen?: Jaargrens[];
+export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & {
+  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean; uitleg?: string;
 }) {
   const bron = analyse.verslag ?? "Publicatie";
   if (useTekstvorm()) {
@@ -143,11 +134,11 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg, grenzen = [] 
               {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}
             {r.afwijkende_perioden?.marge && <small className={styles.herkomst}>Marge · {r.afwijkende_perioden?.marge.valuta} ·
               {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
-          {kolommen.map(([naam, cel]) => <td className={styles.waarde} data-label={naam} key={naam} {...cijfer(naam, r.jaar, { voorbehoud: jaargrens(grenzen, naam, r.jaar) })}><div>{cel(r)}</div></td>)}
-          {!uitleg && <td className={styles.waarde} data-label={analyse.maat} {...cijfer(analyse.maat ?? "", r.jaar, { voorbehoud: jaargrens(grenzen, analyse.maat ?? "", r.jaar) })}><div className={styles.uitkomst}>
+          {kolommen.map(([naam, cel, , pad]) => <td className={styles.waarde} data-label={naam} key={naam} {...cijfer(naam, r.jaar, { voorbehoud: pad && jaargrens(analyse, pad, r.jaar) })}><div>{cel(r)}</div></td>)}
+          {!uitleg && <td className={styles.waarde} data-label={analyse.maat} {...cijfer(analyse.maat ?? "", r.jaar, { voorbehoud: jaargrens(analyse, maatpad(r), r.jaar) })}><div className={styles.uitkomst}>
             {r.reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.reden}</small></>
               : <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}
-            <Herkomst rij={r} pad={[r.ratio != null ? "ratio" : "marge"]} naam={analyse.maat} eenheid={analyse.eenheid}/></div></td>}
+            <Herkomst rij={r} pad={[maatpad(r)]} naam={analyse.maat} eenheid={analyse.eenheid}/></div></td>}
           <td data-label={bron}><div>{r.referentie
             ? <>{r.publicatie}<small className={`muted ${styles.herkomst}`}>{r.referentie}</small></> : "—"}</div></td>
         </tr>)}</tbody>

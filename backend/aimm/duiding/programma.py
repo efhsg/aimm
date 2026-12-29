@@ -137,6 +137,14 @@ class Programma:
         except Mislukt:
             return None
 
+    def meet(self, meting):
+        """Doe een meting van het verbruik. Heeft de melding een andere vorm dan AIMM kent, dan blijft het verbruik onbekend: het antwoord
+        hangt er nooit van af."""
+        try:
+            return meting()
+        except (AttributeError, ArithmeticError, LookupError, TypeError, ValueError):
+            return None
+
     def mislukt(self, reden):
         """De beurt eindigt zonder volledig antwoord. Wat er al staat, gaat eerst nog door."""
         self.geef_door(_zichtbaar(self.ruw))
@@ -164,11 +172,9 @@ def _zichtbaar(ruw):
 def splits(ruw):
     """Het antwoord, de tegenvraag, de regels over de herkomst van de geopende pagina's en de vervolgvragen. Zonder leesbare tegenvraag blijft
     haar blok in de tekst staan. Bij een tegenvraag is de belegger aan zet en vervallen de vervolgvragen."""
-    herkomst, vervolg = "", None
-    if blok := _blok(_HERKOMST, ruw):
-        ruw, herkomst = (ruw[:blok.start()] + ruw[blok.end():]).rstrip(), blok[1]
-    if blok := _vervolgblok(ruw):
-        ruw, vervolg = (ruw[:blok.start()] + ruw[blok.end():]).rstrip(), _vragen(blok[1] or "")
+    ruw, herkomst = _neem_uit(ruw, lambda tekst: _blok(_HERKOMST, tekst))
+    ruw, vragen = _neem_uit(ruw, _vervolgblok)
+    herkomst, vervolg = "\n".join(herkomst), _vragen("\n".join(vragen)) if vragen else None
     if not (blok := _blok(_TEGENVRAAG, ruw)):
         return ruw, None, herkomst, vervolg
     regels = [r.strip() for r in zonder_links(blok[1]).splitlines() if r.strip()]
@@ -178,14 +184,27 @@ def splits(ruw):
     return ruw[:blok.start()], {"vraag": vraag, "opties": [r[2:].strip() for r in regels if r.startswith("- ")]}, herkomst, None
 
 
+def _neem_uit(ruw, zoek):
+    """De tekst zonder dit blok, ook als de specialist het herhaalt, en de inhoud van elk ervan."""
+    delen = []
+    while blok := zoek(ruw):
+        ruw = (ruw[:blok.start()] + ruw[blok.end():]).rstrip()
+        delen.append(blok[1] or "")
+    return ruw, delen
+
+
 def _blok(naam, ruw):
     return re.search(rf"{naam}[^\n]*\n(.*?)(?:(?=```[a-z])|```|\Z)", ruw, flags=re.S)
 
 
 def _vervolgblok(ruw):
-    """Het blok met vervolgvragen. Sluit de specialist het niet, dan eindigt het vóór de eerste alinea die er niet op lijkt: die hoort bij het antwoord."""
-    begin = rf"{_VERVOLG}[^\n`]*(?:\n(.*?))?"
-    return re.search(rf"{begin}```(?![a-z])", ruw, flags=re.S) or re.search(rf"{begin}(?:(?=```[a-z])|(?=\n[ \t]*\n[^|\n]+(?:\n|\Z))|\Z)", ruw, flags=re.S)
+    """Het eerste blok met vervolgvragen. Sluit de specialist het niet, dan eindigt het vóór een volgend blok of vóór de eerste alinea
+    die er niet op lijkt: die horen er niet bij."""
+    begin = rf"{_VERVOLG}[^\n`]*(?:\n((?:(?!```).)*?))?"
+    eerste = re.search(rf"{begin}(?:```(?![a-z])|(?=```[a-z])|\Z)", ruw, flags=re.S)
+    if eerste and eerste[0].endswith("```"):
+        return eerste
+    return re.search(rf"{begin}(?:(?=```[a-z])|(?=\n[ \t]*\n[^|\n]+(?:\n|\Z))|\Z)", ruw, flags=re.S)
 
 
 def _vragen(blok):

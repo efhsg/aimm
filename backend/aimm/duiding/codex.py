@@ -74,7 +74,8 @@ class Codex(Programma):
         if not lijst:
             raise Mislukt("Codex noemde geen modellen.")
         try:
-            self._meld_limieten(self._vraag("account/rateLimits/read", None))
+            melding = self._vraag("account/rateLimits/read", None)
+            self.meet(lambda: self._meld_limieten(melding))
         except Mislukt:
             pass  # de keuze werkt ook zonder verbruik; de vorige meting blijft staan met haar tijdstip
         return lijst
@@ -85,7 +86,7 @@ class Codex(Programma):
         if stand.get("limitId") in (None, "codex"):
             for venster in (stand.get("primary"), stand.get("secondary")):
                 if venster and venster.get("windowDurationMins"):
-                    self.limieten[str(venster["windowDurationMins"])] = limiet(venster["usedPercent"], venster.get("resetsAt"))
+                    self.limieten[str(int(venster["windowDurationMins"]))] = limiet(venster["usedPercent"], venster.get("resetsAt"))
 
     def beurt(self, tekst, sessie, model, denktijd, begonnen, omgeleid):
         if denktijd in _NIET_IN_BEURT:
@@ -138,11 +139,10 @@ class Codex(Programma):
             elif methode == "model/rerouted" and gegevens["turnId"] == id_:
                 omgeleid(gegevens["toModel"])
             elif methode == "account/rateLimits/updated":
-                self._meld_limieten(gegevens)
+                self.meet(lambda: self._meld_limieten(gegevens))
             elif methode == "thread/tokenUsage/updated" and gegevens["turnId"] == id_:
                 # `total` telt alle stappen op en kan dus groter zijn dan het geheugen.
-                gebruik = gegevens["tokenUsage"]
-                self.context = context(gebruik["last"]["totalTokens"], gebruik.get("modelContextWindow"))
+                self.context = self.meet(lambda: context(gegevens["tokenUsage"]["last"]["totalTokens"], gegevens["tokenUsage"].get("modelContextWindow")))
             elif methode == "turn/completed" and gegevens["turn"]["id"] == id_:
                 return self._rond_af(gegevens["turn"], model)
 

@@ -5,15 +5,17 @@ from decimal import Decimal
 from .groei import groei, winstgroei as winstgroei
 from .herinvestering import herinvestering
 from .herkomst import formule, met
+from .jaargrenzen import met_jaargrenzen
 from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapitaalallocatie
 from .kasbrug import kasbrug
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers, omzetgroei, omzetperiode
+from .ondernemingsgrenzen import ondernemingsgrenzen
 from .ontbrekend import ontbrekend_boekjaar, reden as open_reden, verwijzing
 from .rendement import met_rendement
 from .toetscijfer import per_jaar, punt
 from .vaststelling import GERAPPORTEERD, VOLGENS_AIMM, onderbouwd
-from .vergelijking import breuken, jaarcontext, markeer_breuken, procent
+from .vergelijking import breuken, jaarcontext, jaren_tekst, markeer_breuken, procent
 from .weerbaarheid import weerbaarheid
 from .winstbrug import winstbrug
 
@@ -167,15 +169,9 @@ def _deelnemingen_voorbehoud(jaren):
             getroffen.setdefault(weg, []).append(rij["jaar"])
     if not getroffen:
         return None
-    zinnen = [f"In {_jaren_tekst(reeks)} laat het afgeleide bedrijfsresultaat {weg}." for weg, reeks in getroffen.items()]
+    zinnen = [f"In {jaren_tekst(reeks)} laat het afgeleide bedrijfsresultaat {weg}." for weg, reeks in getroffen.items()]
     return {"jaren": sorted(jaar for reeks in getroffen.values() for jaar in reeks),
             "tekst": " ".join([*zinnen, _DEELNEMINGEN_GEVOLG])}
-
-
-def _jaren_tekst(jaren):
-    if len(jaren) > 1 and jaren == list(range(jaren[0], jaren[-1] + 1)):
-        return f"{jaren[0]}–{jaren[-1]}"
-    return ", ".join(map(str, jaren))
 
 
 def _miljoenen(bedrag, valuta):
@@ -223,7 +219,17 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens
     analyse["winstbrug"] = winstbrug(analyse["jaren"], analyse["groei"], reeks.get("onbereikbaar") or ())
     analyse["kapitaalallocatie"] = kapitaalallocatie(analyse["groei"], analyse["jaren"], winsten, aandeelhouders, uitkering)
     analyse["weerbaarheid"] = weerbaarheid(analyse["jaren"], gegevens)
-    return analyse
+    if analyse["kerncijfers"] is None:
+        return analyse
+    omzetbreuken = list(_omzetbreuken(analyse["jaren"]).values())
+    return met_jaargrenzen(analyse, ("omzet", "kostprijs", "brutowinst", "resultaat"),
+                           lambda *periode: ondernemingsgrenzen(*periode, omzetbreuken))
+
+
+def _omzetbreuken(jaren):
+    """Verdienkracht bundelt de overgangen van marge en omzet per jaar; hier alleen die van de omzet, per jaar."""
+    return {rij["jaar"]: breuk for rij, _, breuk in breuken(
+        jaren, lambda opgave: opgave, [("omzet", "omzet", _miljoenen)], {"omzet": ("omzet",)})}
 
 
 def _kapitaal(stand):
@@ -296,9 +302,7 @@ def toetscijfers(analyse):
     """De jaarcijfers waaraan de belegger een verwachting kan toetsen, met de waarden en voorbehouden van Verdienkracht."""
     jaren = analyse["jaren"]
     groei = omzetgroei(jaren)
-    # Verdienkracht bundelt de overgangen van marge en omzet per jaar; hier telt alleen die van de omzet.
-    overgang = {rij["jaar"]: breuk["uitleg"] for rij, _, breuk in breuken(
-        jaren, lambda opgave: opgave, [("omzet", "omzet", _miljoenen)], {"omzet": ("omzet",)})}
+    overgang = {jaar: breuk["uitleg"] for jaar, breuk in _omzetbreuken(jaren).items()}
     vorige = {na["jaar"]: voor for voor, na in zip(jaren, jaren[1:])}
 
     def marge(rij):

@@ -12,11 +12,35 @@ berekening en jaarreeks direct onder de zin of tabel. Eén balk toont dienst, mo
 - **Verbruik in één vorm.** [verbruik.py](../../../backend/aimm/duiding/verbruik.py) bewaart per limiet de duur, het percentage, het herstartmoment en het meetmoment.
   Een limiet zonder bekende duur telt niet mee. Claudes context komt uit `get_context_usage`; mislukt die meting, dan is zij onbekend en blijft het antwoord staan.
 - **De jaarreeks leest de vastgelegde kaart.** [jaarreeks.tsx](../../../frontend/app/dialoog/jaarreeks.tsx) neemt dezelfde naam op dezelfde kaart en rekent niets uit.
-  Een voorbehoud dat alleen voor bepaalde jaren geldt, stond tot nu toe als zin op de kaart. De kaarten geven het nu ook per jaar mee.
-- **Smalle reeks in rijen.** Passen de bedragen niet boven staven, dan staat elk jaar op een rij. Een verlies staat dan links van de nullijn in plaats van eronder.
-- **Een tabel met veel kolommen** wordt in het paneel en op de telefoon een lijst per begrip, zodat elk bedrag heel blijft.
+  Een voorbehoud dat alleen voor bepaalde jaren geldt, stond tot nu toe als zin op de kaart. Analyse legt het nu per cijfer en jaar vast; de kaart geeft het mee.
+- **Een smalle reeks loopt door op een volgende rij** met dezelfde schaal, zodat elk bedrag heel blijft en een verlies altijd onder de nullijn staat.
+- **Een tabel met veel kolommen** wordt in het paneel en op de telefoon een lijst per begrip. De eerste kop, zoals de eenheid, en elke kop met een verwijzing blijven erboven staan.
 - **De reden bij een niet te controleren getal** staat nu altijd in het antwoord zelf. Voorheen stond zij in het paneel naast de analyse.
 - **Esc** sluit één ding tegelijk: eerst waar de focus staat, daarna het venster.
+
+## Herstel na de eerste review
+
+Per bevinding de aanname die niet klopte, waar zij besliste en wat haar vervangt.
+
+| Bevinding | Aanname | Waar zij besliste |
+|---|---|---|
+| R1-F1 | Rapportage mag afleiden bij welke cijfers een voorbehoud hoort | `rapport.tsx`, `klant.tsx`, `rendement.tsx`, `groei.tsx`, `winstbrug.tsx`, `kapitaalallocatie.tsx`, `winstkwaliteit.tsx`, `bronverantwoording.tsx`, `cijferkenmerk.ts` |
+| R1-F2 | Een kop is platte tekst en de eerste kop is overbodig | `benoemCellen` in `antwoord.tsx` en de smalle tabel in `dialoog.module.css` |
+| R1-F3 | Alle eerdere rondes hebben dezelfde periode | `Overstap` in `index.tsx` |
+| R1-F4 | Een korte vraag past altijd in de ingekorte kop | `isRijk` in `beurt.tsx` |
+| R1-F5 | Er is hooguit één vervolgblok en het is goed afgesloten | `splits` en `_vervolgblok` in `programma.py` |
+| R1-F6 | Een meting heeft altijd de verwachte vorm | `_meet_context` en `_meld_limiet` in `claude.py`, het verbruik in `codex.py`, `verbruik.py` |
+| Afspraak 3 | Een liggende staaf volstaat als het smal wordt | `Jaarreeks` in `jaarreeks.tsx` |
+
+**Voorbehoud per jaar (R1-F1).** [jaargrenzen.py](../../../backend/aimm/analyse/jaargrenzen.py) legt per cijfer, periode en jaar de reden vast. Een andere lengte of een boekjaar dat niet aansluit,
+volgt uit de begin- en einddatum van het bedrag zelf en geldt voor elk bedrag over dat boekjaar, niet voor marges, balansstanden of getallen per 100.
+De grenzen die alleen een onderneming kent, staan in [ondernemingsgrenzen.py](../../../backend/aimm/analyse/ondernemingsgrenzen.py). Rapportage koppelt het cijfer en toont de tekst.
+
+- Het voorbehoud staat nu bij het afwijkende jaar zelf: *2020 telt 53 weken, de andere boekjaren 52*. Eerder stond het bij beide jaren van een vergelijking.
+- De analyseversie is 47. Een gesprek op een oudere uitkomst volgt de bestaande weg: *De cijfers van dit gesprek zijn niet te lezen*, met *Overstappen*. Het toont dus geen reeks zonder voorbehoud.
+
+**Overig.** Alle vervolgblokken gaan uit het antwoord; een blok zonder afsluiting eindigt vóór elk volgend blok. Een meting met een andere vorm geeft *onbekend*, ook bij Codex en bij de weeklimiet.
+De rondegrens noemt aan beide kanten precies de rondes met hun periode. Een nieuwe poging toont ook een lange vraag weer voluit.
 
 ## Bewijs
 
@@ -41,7 +65,26 @@ De browserproef vond drie fouten die nu hersteld zijn: Esc deed niets zolang de 
 `scripts/check.sh` (499 tests en de types) en `scripts/architectuur.sh` slaagden. Er is geen automatische test bijgekomen. Na `check.sh` wijzigde alleen de tekst van een keuzelijst die nog laadt;
 de types zijn daarna opnieuw gecontroleerd.
 
+### Na het herstel, 30 december 2026
+
+| Proef | Uitkomst |
+|---|---|
+| Alle 12 ondernemingen in de app, oude en nieuwe berekening naast elkaar | Bedragen, statussen en redenen gelijk. Eén zin schrijft opeenvolgende jaren nu als bereik (*2021–2026*) |
+| Ahold Delhaize, 10 jaar | 53 weken staat bij 2020 op elk bedrag over het boekjaar en niet bij marge, rendement, balansstanden, aantal aandelen of per 100. In *Vergroot* zichtbaar vóór de eerste klik |
+| Boekjaren die niet aansluiten, nagebootst | Beide jaren krijgen de reden van de kaart: het einde, het volgende begin en 90 dagen ertussen |
+| Tabel met *Bedragen in miljoenen USD* en een onjuiste link in een kop, 390 px | Eenheid blijft staan. Het teken staat bij de kop en bij het bedrag; een klik geeft de reden |
+| Shell, 2019–2025, 390 px | 2020 −21.534 onder de nullijn, alle bedragen heel, niets schuift zijwaarts |
+| Wissel 5–10–5 | *Vanaf ronde 3: 5 jaar · Ronde 2: 10 jaar* en *Ronde 2: 10 jaar · Ronde 1: 5 jaar* |
+| Vraag van 84 tekens, 390 px | Staat in de geopende ronde voluit |
+| Twee blokken; open blok vóór een tegenvraag | Vragen uit beide blokken, niets in het antwoord. De tegenvraag blijft een tegenvraag |
+| Afwijkende contextmeting: tekst, lijst, ontbrekend, geen getal | Context onbekend, beurt *klaar*. Getoetst op de code die Claude bedient, met nagebootste antwoorden |
+| Gesprek op versie 46 | Melding en *Overstappen*; geen reeks |
+
+499 backendtests, de typecontrole en `scripts/architectuur.sh` slaagden. Er is geen automatische test bijgekomen.
+
 ## Grenzen
+
+- Geen van de 12 ondernemingen heeft boekjaren die niet aansluiten en geen is een verzekeraar. Die gevallen zijn nagebootst of alleen door de bestaande tests geraakt.
 
 - Er is geen echte beurt verstuurd. Hoe goed de vragen van het echte model zijn met de uiteindelijke opdrachttekst, blijkt pas uit de acceptatietest.
 - Claude Code geeft een venster dat al voorbij is niet door. Het verlopen percentage van Claude is daarom getoetst door het opgeslagen herstartmoment te verzetten.

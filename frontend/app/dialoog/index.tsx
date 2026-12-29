@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
-import { opsomming } from "../verdienkracht/notatie";
+import { groot, opsomming } from "../verdienkracht/notatie";
 import { afwijking, bestek, noteringstekst, wijktAf } from "./basis";
 import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
@@ -30,9 +30,6 @@ const volg = (meld: () => void) => {
   breedte.addEventListener("change", meld);
   return () => breedte.removeEventListener("change", meld);
 };
-
-/** Zoveel ruimte houdt de blijvende rij boven een antwoord hoogstens in. */
-const RIJHOOGTE = 88;
 
 /** Tekst verandert niet mee met een overstap, en AIMM herkent er geen cijfers in. */
 const NAGAAN = "Kijk je tekst na: getallen die er al stonden, kunnen bij de eerdere cijfers horen.";
@@ -252,7 +249,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       else getal?.scrollIntoView({ block: "nearest", behavior: "instant" });
       // Staat de onderbouwing eronder, dan komt zij in beeld zolang het getal zelf zichtbaar blijft.
       const blok = vak.querySelector("[data-onderbouwing]")?.getBoundingClientRect(), rand = schuif.getBoundingClientRect();
-      if (blok && getal) schuif.scrollTop += Math.max(0, Math.min(blok.bottom - rand.bottom, getal.getBoundingClientRect().top - Math.max(rand.top, 0) - RIJHOOGTE));
+      const rij = getal?.closest("[data-beurt]")?.querySelector("button[aria-expanded]");
+      // Zoveel ruimte houdt de blijvende rij boven het antwoord in.
+      const rijhoogte = rij ? rij.getBoundingClientRect().height + (Number.parseFloat(getComputedStyle(rij).top) || 0) : 0;
+      if (blok && getal) schuif.scrollTop += Math.max(0, Math.min(blok.bottom - rand.bottom, getal.getBoundingClientRect().top - Math.max(rand.top, 0) - rijhoogte));
     } else if (soort === "terug") {
       zelfdePlek();
       punt.knop.focus({ preventScroll: true });
@@ -652,7 +652,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
               neemOver: () => { open(); voegBlokkenIn(editor.current!, b.inhoud.content!); },
             } : undefined}
           stop={() => doe(`${b.id}/stop`)}/>
-        <Overstap ronde={b} vorige={alle[i - 1]}/>
+        <Overstap alle={alle} i={i}/>
       </Fragment>).reverse()}
       {nieuw && <p className="muted">AIMM stuurt pas iets naar de specialist als je op Verstuur drukt.</p>}
     </div>
@@ -663,11 +663,19 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   </>;
 }
 
-/** De grens tussen twee rondes op andere cijfers. Zij staat los van de rondes, zodat zij ook zichtbaar is als die dicht zijn. */
-function Overstap({ ronde, vorige }: { ronde: Ronde; vorige?: Ronde }) {
-  if (!vorige || vorige.basis === ronde.basis && vorige.periode === ronde.periode) return null;
-  return <p className={styles.overstap}><span><span aria-hidden="true">↑ </span><strong>Vanaf ronde {ronde.nummer}</strong>: {ronde.periode} jaar{vorige.basis !== ronde.basis && ", met andere cijfers of waarschuwingen"}.</span>{" "}
-    <span><span aria-hidden="true">↓ </span><strong>{vorige.nummer === 1 ? "Ronde 1" : `Ronde ${vorige.nummer} en eerder`}</strong>: de eerdere cijfers{vorige.periode !== ronde.periode && `, ${vorige.periode} jaar`}. Die zijn historie.</span></p>;
+const zelfdeCijfers = (a?: Ronde, b?: Ronde) => !!a && !!b && a.basis === b.basis && a.periode === b.periode;
+/** De grens boven en onder ronde `i` als de vorige op andere cijfers rust. Elke kant noemt precies de aaneengesloten rondes waarvoor haar periode geldt.
+    Zij staat los van de rondes, zodat zij ook zichtbaar is als die dicht zijn. */
+function Overstap({ alle, i }: { alle: Ronde[]; i: number }) {
+  const ronde = alle[i]!, vorige = alle[i - 1];
+  if (!vorige || zelfdeCijfers(ronde, vorige)) return null;
+  let begin = i - 1, eind = i;
+  while (zelfdeCijfers(alle[begin - 1], vorige)) begin--;
+  while (zelfdeCijfers(alle[eind + 1], ronde)) eind++;
+  const rondes = (van: Ronde, tot: Ronde) => van === tot ? `ronde ${van.nummer}` : `ronde ${van.nummer}–${tot.nummer}`;
+  return <p className={styles.overstap}><span><span aria-hidden="true">↑ </span><strong>{eind === alle.length - 1 ? `Vanaf ronde ${ronde.nummer}` : groot(rondes(ronde, alle[eind]!))}</strong>: {ronde.periode} jaar{
+    vorige.basis !== ronde.basis && ", met andere cijfers of waarschuwingen"}.</span>{" "}
+    <span><span aria-hidden="true">↓ </span><strong>{groot(rondes(alle[begin]!, vorige))}</strong>: de eerdere cijfers, {vorige.periode} jaar. Die zijn historie.</span></p>;
 }
 
 /** Een korte melding met één keuze, die het gesprek zijn ruimte laat. */

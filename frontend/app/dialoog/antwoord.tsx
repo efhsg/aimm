@@ -93,7 +93,7 @@ const metBlok = (Naam: "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6") => functio
   return <><Naam>{children}</Naam>{useBlok(node)}</>;
 };
 const Punt = ({ node, children }: Deel<"li">) => <li>{children}{useBlok(node)}</li>;
-const Tabel = ({ node, children }: Deel<"table">) => <><div className={`table-box ${styles.tabelvak}`}><table className="table" data-kolommen={String(plekVan(node, KOLOMMEN))}>{children}</table></div>{useBlok(node)}</>;
+const Tabel = ({ node, children }: Deel<"table">) => <><div className={`table-box ${styles.tabelvak}`}><table className="table" data-lijst={plekVan(node, LIJST) as string | undefined}>{children}</table></div>{useBlok(node)}</>;
 /** Een tabelrij met bevestigde cijfers van één begrip krijgt een klein beeld van de jaarreeks, in haar eerste cel. */
 function Rij({ node, children }: Deel<"tr">) {
   const { reeks } = useContext(Beurtbron)!;
@@ -102,8 +102,9 @@ function Rij({ node, children }: Deel<"tr">) {
 }
 const Rijbeeld = createContext<ReactNode>(undefined);
 function Cel({ node, children, style }: Deel<"td">) {
-  const beeld = useContext(Rijbeeld), kop = plekVan(node, KOP);
-  return <td style={style} data-kop={kop === undefined ? undefined : String(kop)}>{children}{plekVan(node, EERSTE) ? beeld : null}</td>;
+  const beeld = useContext(Rijbeeld), { twijfel } = useContext(Beurtbron)!, kop = plekVan(node, KOP) as Kop | undefined;
+  return <td style={style}>{kop && <span className={styles.celkop} data-toevoeging="">{kop.tekst}{kop.plekken.some(twijfel) && <Teken/>}</span>}
+    {children}{plekVan(node, EERSTE) ? beeld : null}</td>;
 }
 
 // Vast, zodat een keuze de tekst en mijn selectie daarin laat staan.
@@ -180,14 +181,18 @@ function leestekst(boom: Boom) {
   return regels(lees(boom)).join("\n");
 }
 
-const KOLOMMEN = "aimmKolommen", KOP = "aimmKop", EERSTE = "aimmEerste";
-/** Geef elke cel de kop van haar kolom mee, zodat een brede tabel op een smal vak rij voor rij leesbaar blijft. */
+const LIJST = "aimmLijst", KOP = "aimmKop", EERSTE = "aimmEerste";
+/** De kop bij een cel: haar tekst en de plekken van haar links, zodat ook hier een teken staat als AIMM er een niet kon controleren. */
+type Kop = { tekst: string; plekken: number[] };
+/** Geef elke cel de kop van haar kolom mee, zodat een brede tabel op een smal vak rij voor rij leesbaar blijft. De koprij zelf blijft dan staan
+    voor de eerste kop, zoals de eenheid, en voor elke kop met een verwijzing. */
 const benoemCellen = () => (boom: unknown) => {
   for (const tabel of alle(boom as Boom).filter(k => k.tagName === "table")) {
     const rijen = alle(tabel).filter(k => k.tagName === "tr").map(rij => rij.children!.filter(k => k.tagName));
-    const koppen = rijen[0]?.map(cel => zonderWit(tekstVan(cel)).trim()) ?? [];
-    tabel.properties = { ...tabel.properties, [KOLOMMEN]: koppen.length };
-    for (const rij of rijen.slice(1)) rij.forEach((cel, i) => { cel.properties = { ...cel.properties, ...i ? { [KOP]: koppen[i] ?? "" } : { [EERSTE]: true } }; });
+    const koppen = rijen[0]?.map((cel): Kop => ({ tekst: zonderWit(tekstVan(cel)).trim(),
+      plekken: alle(cel).flatMap(k => typeof k.properties?.[PLEK] === "number" ? [k.properties[PLEK]] : []) })) ?? [];
+    tabel.properties = { ...tabel.properties, [LIJST]: koppen.length > 6 ? "lang" : koppen.length > 3 ? "kort" : undefined };
+    for (const rij of rijen.slice(1)) rij.forEach((cel, i) => { cel.properties = { ...cel.properties, ...i ? { [KOP]: koppen[i] } : { [EERSTE]: true } }; });
   }
 };
 

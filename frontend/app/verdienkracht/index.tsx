@@ -86,7 +86,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
 }
 
 /** De analyse over de laatste boekjaren van de gekozen periode. */
-export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => metNamen({ ...analyse, jaren: analyse.jaren.slice(-periode) });
+export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => metNamen({ ...analyse, jaren: analyse.jaren.slice(-periode), grenzen: analyse.jaargrenzen?.[periode] });
 
 /** Het voorbehoud bij het rendement over de gekozen periode. Een oudere uitkomst, zoals in een eerder gesprek, kent er één over alle
     boekjaren, dat zijn eigen jaren noemt. Zonder `jaren` is niet bekend of het voor een jaar van de periode geldt. */
@@ -122,7 +122,7 @@ export function verdienkrachtkaarten({ analyse, periode }: Uitkomst & { periode:
     ["kas", analyse.winstkwaliteit && <Winstkwaliteit analyse={analyse} periode={periode}/>],
     ["kasbrug", <Kasbrug analyse={analyse} periode={periode}/>],
     ["herinvestering", analyse.herinvestering && <Herinvestering analyse={analyse} periode={periode}/>],
-    ["weerbaarheid", analyse.weerbaarheid && <Weerbaarheidskaart w={analyse.weerbaarheid} grondslag={analyse.grondslag} resultaatnaam={postnamen(analyse).resultaat}/>],
+    ["weerbaarheid", analyse.weerbaarheid && <Weerbaarheidskaart w={analyse.weerbaarheid} grenzen={analyse.grenzen} grondslag={analyse.grondslag} resultaatnaam={postnamen(analyse).resultaat}/>],
   ];
 }
 

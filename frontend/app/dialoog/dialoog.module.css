@@ -506,6 +506,11 @@
   font-weight: 600;
 }
 
+/* Staat de vraag nergens anders in de geopende ronde, dan staat zij hier voluit. */
+.rijvraag[data-heel] {
+  display: block;
+}
+
 /* Een zin met een opmerking van AIMM bij een getal blijft heel. */
 .rijzin {
   white-space: pre-line;
@@ -1313,7 +1318,8 @@
   text-decoration: underline dotted var(--border-strong);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
-  scroll-margin-block: 88px 16px;
+  /* Ook onder een rij die een korte vraag op een smal scherm voluit toont. */
+  scroll-margin-block: 170px 16px;
 }
 
 .getal:hover {
@@ -1328,6 +1334,10 @@
 .tabelvak :is(th, td) {
   padding: var(--s1) var(--s2);
   font-size: var(--fs-2);
+}
+
+.celkop {
+  display: none;
 }
 
 .getal[aria-pressed="true"] {
@@ -1617,24 +1627,32 @@ button.teken::after {
 }
 
 @container (max-width: 30rem) {
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) {
+  .tabelvak > [data-lijst],
+  .tabelvak > [data-lijst] :is(thead, thead tr, tbody, tbody tr) {
     display: block;
   }
 
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) thead {
+  .tabelvak > [data-lijst] th {
     display: none;
   }
 
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) :is(tbody, tr, td) {
+  .tabelvak > [data-lijst] th:is(:first-child, :has(button, a, [data-toevoeging])) {
     display: block;
+    border: none;
+    text-align: left;
+    white-space: normal;
   }
 
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) tr {
+  .tabelvak > [data-lijst] th:empty {
+    display: none;
+  }
+
+  .tabelvak > [data-lijst] tr {
     padding-block: var(--s1);
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td {
+  .tabelvak > [data-lijst] td {
     display: flex;
     justify-content: space-between;
     gap: var(--s2);
@@ -1643,42 +1661,47 @@ button.teken::after {
     text-align: right;
   }
 
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td::before {
+  .tabelvak > [data-lijst] .celkop {
+    display: inline;
+    margin-right: auto;
     color: var(--text-2);
-    content: attr(data-kop);
     text-align: left;
   }
 
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td:first-child {
+  .tabelvak > [data-lijst] td:first-child {
     justify-content: flex-start;
     font-weight: 600;
     text-align: left;
-  }
-
-  .tabelvak > :is([data-kolommen="4"],[data-kolommen="5"],[data-kolommen="6"],[data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td:first-child::before {
-    content: none;
   }
 }
 
 @container (max-width: 44rem) {
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) {
+  .tabelvak > [data-lijst="lang"],
+  .tabelvak > [data-lijst="lang"] :is(thead, thead tr, tbody, tbody tr) {
     display: block;
   }
 
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) thead {
+  .tabelvak > [data-lijst="lang"] th {
     display: none;
   }
 
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) :is(tbody, tr, td) {
+  .tabelvak > [data-lijst="lang"] th:is(:first-child, :has(button, a, [data-toevoeging])) {
     display: block;
+    border: none;
+    text-align: left;
+    white-space: normal;
   }
 
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) tr {
+  .tabelvak > [data-lijst="lang"] th:empty {
+    display: none;
+  }
+
+  .tabelvak > [data-lijst="lang"] tr {
     padding-block: var(--s1);
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td {
+  .tabelvak > [data-lijst="lang"] td {
     display: flex;
     justify-content: space-between;
     gap: var(--s2);
@@ -1687,19 +1710,16 @@ button.teken::after {
     text-align: right;
   }
 
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td::before {
+  .tabelvak > [data-lijst="lang"] .celkop {
+    display: inline;
+    margin-right: auto;
     color: var(--text-2);
-    content: attr(data-kop);
     text-align: left;
   }
 
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td:first-child {
+  .tabelvak > [data-lijst="lang"] td:first-child {
     justify-content: flex-start;
     font-weight: 600;
     text-align: left;
-  }
-
-  .tabelvak > :is([data-kolommen="7"],[data-kolommen="8"],[data-kolommen="9"],[data-kolommen="10"],[data-kolommen="11"],[data-kolommen="12"]) td:first-child::before {
-    content: none;
   }
 }

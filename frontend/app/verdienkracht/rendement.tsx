@@ -1,6 +1,6 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
 import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
-import { Bedragen, breukgrenzen, Breuken, postkolom, voorbehoudgrenzen, type Kolom } from "./bronverantwoording";
+import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status, vind } from "./herkomst";
 import { invoernaam, maatnaam, maatregel, postnamen } from "./namen";
 import { Sluiting, procentsom } from "./optelsom";
@@ -91,7 +91,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   // Met een ontleding staan deze bedragen al per jaar bij de marge.
   const kolommen: Kolom[] = posten.map(([veld, naam]) => {
     const [kop, cel, tekst] = postkolom(veld, naam, bedrag, inkomsten);
-    return ontleding ? [kop, cel] : [kop, cel, tekst];
+    return [kop, cel, ontleding ? undefined : tekst, veld];
   });
   kolommen.push(
     [standnaam.begin, r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
@@ -110,7 +110,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
         : r.kapitaal?.[veld].reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small {...BEWIJS}>reden hierboven</small></> : "—"}
         {r.kapitaal?.[veld].voorbehoud && <Status tekst="met voorbehoud, zie hierboven"/>}
         <Herkomst rij={r} pad={["kapitaal", veld]} naam={naam} eenheid={eenheid || "per 100"}/></>;
-    }]);
+    }, undefined, `kapitaal.${veld}`]);
   }
   const valuta = reeks.findLast(r => r.valuta)?.valuta;
   return <div className="card" id="rendement">
@@ -136,9 +136,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
         </div>;
       })}</>}
     </div>
-    <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen} grenzen={[...kaart.maten.flatMap(([veld, naam]) => [
-      ...breukgrenzen(reeks.map(r => ({ jaar: r.jaar, breuk: r.kapitaal?.[veld].breuk })), [naam]),
-      ...voorbehoudgrenzen(reeks, [naam], r => r.kapitaal?.[veld].voorbehoud)]), ...voorbehoudgrenzen(reeks, [inkomsten], r => r.voorbehoud)]}
+    <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
       uitleg={"posten" in kaart ? kaart.uitleg : [...([[gemiddeldnaam, "gemiddeld"], [maatnaam(analyse, "rendement"), "rendement"]] as const).flatMap(([naam, veld]) => {
         const berekening = reeks.map(r => vind(r, ["kapitaal", veld])?.formule).findLast(f => f);
         return berekening ? `${naam} = ${berekening}.` : [];

@@ -1,4 +1,4 @@
-/* Een begrip over de jaren: elk bedrag voluit, met staven vanaf dezelfde nullijn. Past het niet naast elkaar, dan staan de jaren onder elkaar. */
+/* Een begrip over de jaren: elk bedrag voluit, met staven vanaf dezelfde nullijn. Een verlies staat er altijd onder. */
 .reeks {
   margin: 0 0 var(--s2);
   font-size: var(--fs-1);
@@ -10,9 +10,9 @@
 }
 
 .reeks .jaren {
-  display: flex;
-  align-items: stretch;
-  gap: var(--s2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--breedte)), 1fr));
+  row-gap: var(--s2);
   margin: 0 0 var(--s2);
   padding: 0;
   list-style: none;
@@ -20,7 +20,6 @@
 
 .jaren li {
   display: flex;
-  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   min-width: 0;
@@ -47,7 +46,7 @@
 /* De nullijn loopt door tot het volgende jaar. */
 .spoor::before {
   position: absolute;
-  right: calc(-1 * var(--s2));
+  right: 0;
   bottom: var(--nul);
   left: 0;
   height: 1px;
@@ -55,15 +54,11 @@
   content: "";
 }
 
-.jaren li:last-child .spoor::before {
-  right: 0;
-}
-
 .spoor i {
   position: absolute;
   bottom: var(--van);
   left: 50%;
-  width: min(100%, 40px);
+  width: min(80%, 40px);
   height: max(1px, var(--lengte));
   background: var(--border-strong);
   transform: translateX(-50%);
@@ -119,49 +114,24 @@
   border-left: 3px solid var(--warn-line);
 }
 
-/* Onder elkaar: jaar, bedrag en een liggende staaf. */
+/* Zonder gedeelde schaal is er niets te tekenen: jaar en waarde onder elkaar. */
 .jaren[data-vorm="rijen"] {
-  flex-direction: column;
-  gap: 2px;
+  grid-template-columns: 1fr;
+  row-gap: 2px;
 }
 
 .jaren[data-vorm="rijen"] li {
-  display: grid;
-  flex: none;
-  grid-template-columns: 2.6rem minmax(6.5rem, max-content) minmax(3rem, 1fr);
+  flex-direction: row;
+  align-items: baseline;
   gap: var(--s2);
 }
 
-.jaren[data-vorm="rijen"] :is(.jaar, .bedrag, .spoor) {
+.jaren[data-vorm="rijen"] :is(.jaar, .bedrag) {
   order: 0;
 }
 
 .jaren[data-vorm="rijen"] .bedrag {
   white-space: normal;
-}
-
-.jaren[data-vorm="rijen"] .spoor {
-  height: 100%;
-  min-height: 14px;
-  margin: 0;
-}
-
-.jaren[data-vorm="rijen"] .spoor::before {
-  top: -2px;
-  right: auto;
-  bottom: 0;
-  left: var(--nul);
-  width: 1px;
-  height: auto;
-}
-
-.jaren[data-vorm="rijen"] .spoor i {
-  top: 2px;
-  bottom: 2px;
-  left: var(--van);
-  width: max(1px, var(--lengte));
-  height: auto;
-  transform: none;
 }
 
 /* In een tabelrij: alleen de vorm, naast de naam van de rij. */

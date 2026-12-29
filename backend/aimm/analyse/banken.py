@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from .herkomst import formule, met
+from .jaargrenzen import maatgrenzen, met_jaargrenzen
 from .rendement import met_rendement, vermogen
 from .toetscijfer import per_jaar, punt
 from .vergelijking import jaarcontext, markeer_breuken, procent
@@ -46,11 +47,15 @@ def analyseer(reeks):
             "uitleg": "Kostenratio = bedrijfskosten / totale inkomsten × 100%",
             "duiding": ("Een lagere kostenratio betekent minder bedrijfskosten per 100 aan inkomsten. "
                         "Wat resteert is nog geen winst.")}
-    return met_rendement(
+    return met_jaargrenzen(met_rendement(
         analyse, vermogen, RENDEMENT[0], basis="eigen vermogen", resultaat="voor_belasting", teller="Resultaat vóór belasting",
         baten="inkomsten", inkomsten="Totale inkomsten", marge="Resultaat vóór belasting per 100 inkomsten",
         marge_eenheid="", toelichting="Weinig eigen vermogen kan het rendement én het risico verhogen.",
-    )
+    ), ("rente", "overig", "inkomsten", "kosten", "voor_belasting"), _kostenratiogrenzen)
+
+
+def _kostenratiogrenzen(uit, _analyse, reeks, _n):
+    uit["ratio"] += maatgrenzen(reeks, lambda rij: rij)
 
 
 def jaarrendement(rij):

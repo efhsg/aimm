@@ -8,12 +8,12 @@ import time
 
 def limiet(gebruikt, opnieuw):
     """`gebruikt` in hele procenten, `opnieuw` als tijdstip in seconden waarop zij opnieuw begint, met het moment van deze melding."""
-    return {"gebruikt": round(gebruikt), "opnieuw": opnieuw, "gemeten": int(time.time())}
+    return {"gebruikt": round(gebruikt), "opnieuw": opnieuw if opnieuw is None else int(opnieuw), "gemeten": int(time.time())}
 
 
 def context(gebruikt, ruimte):
     """Het deel van het geheugen dat de laatste stap van een beurt gebruikte, of None als de dienst dat niet meldt."""
-    return {"gebruikt": gebruikt, "ruimte": ruimte, "deel": round(100 * gebruikt / ruimte)} if gebruikt is not None and ruimte else None
+    return {"deel": round(100 * gebruikt / ruimte), "gebruikt": int(gebruikt), "ruimte": int(ruimte)} if gebruikt is not None and ruimte else None
 
 
 def geldend(limieten):

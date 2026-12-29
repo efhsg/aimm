@@ -1,6 +1,7 @@
 import type { Punt, Reeks, Uitkomstcijfer } from "../cijfer";
 import type { Feit as Aandeelfeit } from "../prijstabel";
 import type { Veld } from "./verschilgrafiek";
+import type { Jaargrenzen } from "../cijferkenmerk";
 
 export type Maat = "rendement" | "marge" | "omloop";
 export type Feit = {
@@ -360,6 +361,8 @@ export type Uitkomst = { analyse: {
   kapitaalallocatie?: { boekjaren: Record<string, Aandeelhoudersbron>; perioden: Record<number, Kapitaalallocatie> } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;
+  /** Per periode. Een oudere vastgelegde uitkomst heeft ze niet. */ jaargrenzen?: Record<number, Jaargrenzen>;
+  /** Die van de gekozen periode. */ grenzen?: Jaargrenzen;
   /** Gepubliceerde bestanden die deze levering mist. */
   onbereikbaar?: { soort: string; boekjaar: number }[];
   bron: string; opgehaald_op: string; grondslag?: string | null; verslag?: string; grondslag_reden?: string;

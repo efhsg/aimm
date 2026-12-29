@@ -61,11 +61,11 @@ const nullijn = ({ laag, hoog }: NonNullable<Reeks["schaal"]>) => ({ "--nul": `$
 
 /** De hele reeks met elk bedrag voluit. `gekozen` is het jaar waar ik op klikte. */
 export function Jaarreeks({ reeks: { naam, kaart, eenheid, punten, schaal, status, grenzen }, gekozen }: { reeks: Reeks; gekozen?: string }) {
-  // Hoeveel tekst naast elkaar moet passen; anders staan de jaren onder elkaar.
-  const breedte = punten.length * Math.max(...punten.map(p => p.toon.length + 1));
+  // Elk jaar krijgt de breedte van het langste bedrag. Passen ze niet naast elkaar, dan lopen de jaren door op een volgende rij met dezelfde schaal.
+  const breedte = { "--breedte": `${Math.max(5, ...punten.filter(p => !p.open).map(p => p.toon.length)) + 1}ch` } as CSSProperties;
   return <figure className={styles.reeks} data-reeks="">
     <figcaption><strong>{naam}</strong> · {punten[0]!.jaar}–{punten.at(-1)!.jaar}{eenheid && ` · ${eenheid}`}<small> · {kaart}</small></figcaption>
-    <ul className={styles.jaren} data-vorm={!schaal || breedte > 42 ? "rijen" : undefined} style={schaal && nullijn(schaal)}>
+    <ul className={styles.jaren} data-vorm={schaal ? undefined : "rijen"} style={schaal && { ...nullijn(schaal), ...breedte }}>
       {punten.map(p => <li key={p.jaar} data-gekozen={String(p.jaar) === gekozen ? "" : undefined} data-open={p.open ? "" : undefined}>
         <span className={styles.jaar}>{p.jaar}</span>
         <span className={styles.bedrag}>{p.toon}</span>

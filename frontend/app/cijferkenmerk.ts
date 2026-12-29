@@ -13,11 +13,11 @@ export const cijfer = (begrip: string, jaar: number | string = "", bij: {
   /** Wat het cijfer begrenst en alleen elders op de kaart staat, met elk voorbehoud op een eigen regel. */ voorbehoud?: string | false;
 } = {}) => ({ "data-cijfer": begrip, "data-jaar": String(jaar), "data-tekst": bij.tekst, "data-status": bij.status || undefined, "data-geschat": bij.geschat ? "" : undefined,
   "data-voorbehoud": bij.voorbehoud || undefined, "data-uit": bij.uit && JSON.stringify(bij.uit) });
-/** Wat de vergelijking tussen boekjaren op een kaart begrenst, voor welke jaren en waarom. Zonder `begrippen` geldt het voor elk cijfer. */
-export type Jaargrens = { begrippen?: string[]; jaren: number[]; tekst: string };
-/** De grenzen die voor één cijfer in één jaar gelden, als voorbehoud. */
-export const jaargrens = (grenzen: Jaargrens[], begrip: string, jaar: number) =>
-  grenzen.filter(g => g.jaren.includes(jaar) && (!g.begrippen || g.begrippen.includes(begrip))).map(g => g.tekst).join("\n");
+/** Per plaats van een cijfer in de jaarrij, zoals `kapitaal.marge`: voor welke jaren de vergelijking begrensd is en waarom. Analyse beslist dat. */
+export type Jaargrenzen = Record<string, { jaren: number[]; tekst: string }[]>;
+/** Wat Analyse bij dit cijfer in dit jaar voorbehoudt. */
+export const jaargrens = ({ grenzen }: { grenzen?: Jaargrenzen }, pad: string, jaar: number) =>
+  grenzen?.[pad]?.filter(g => g.jaren.includes(jaar)).map(g => g.tekst).join("\n");
 /** De plek van een cijfer dat elke lezer rechtstreeks uit de uitkomst haalt: alleen om het op de kaart aan te wijzen. */
 export const plaats = (id: string, waarde: string) => ({ "data-cijfer-id": id, "data-waarde": waarde });
 /** Een balk of waarde in een grafiek die dit cijfer toont; zijn herkomst staat elders op dezelfde kaart. */

@@ -10,7 +10,7 @@ import { verhouding } from "../prijshistorie";
 import { miljoenbedrag, WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, reeksregel, useTekstvorm } from "../tekstvorm";
-import { beeld, cijfer } from "../cijferkenmerk";
+import { beeld, cijfer, jaargrens } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 type Compleet = Required<Omit<Allocatie, "reden">>;
@@ -288,19 +288,17 @@ function Bedragen({ analyse, p }: Uitkomst & { p: Compleet }) {
 
 function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Compleet; bron: Aandeelhoudersbron }) {
   const { aantal, deel } = j;
-  const lengte = p.keten.winst.lengte ?? p.keten.per_aandeel.lengte;
-  const grens = !!lengte && (j.jaar === p.van || j.jaar === p.tot) && `Beperkt vergelijkbaar: ${lengtetekst(p.van, p.tot, lengte)}.`;
   const { teller, moederwinst, inkoop, valuta } = bron;
   const bedrag = (w?: string) => `${miljoenbedrag(w!)} ${valuta}`;
   const eigen = teller?.waarde != null && teller.zekerheid === "bewezen";
   return <section className={styles.kasbron}>
     <h3>{j.jaar}{bron.start && bron.eind && ` · ${dagen(bron.start, bron.eind)}`}</h3>
     <ul>
-      <li {...cijfer("Winst voor aandeelhouders", j.jaar, { status: moederwinst.status, voorbehoud: grens })}>Winst voor aandeelhouders · {moederwinst.waarde == null ? `open · ${moederwinst.reden}` : bedrag(moederwinst.waarde)}
+      <li {...cijfer("Winst voor aandeelhouders", j.jaar, { status: moederwinst.status, voorbehoud: jaargrens(analyse, "moederwinst", j.jaar) })}>Winst voor aandeelhouders · {moederwinst.waarde == null ? `open · ${moederwinst.reden}` : bedrag(moederwinst.waarde)}
         {moederwinst.feiten && <Bron naam={`winst voor aandeelhouders ${j.jaar}`}>
           {moederwinst.groepswinst && <p>Het verslag meldt geen winst voor minderheden. De {klein(postnamen(analyse).groepswinst)} is dan volledig voor de aandeelhouders.</p>}
           {moederwinst.feiten.map(f => <Winstbron key={f.begrip} feit={f}/>)}</Bron>}</li>
-      {eigen && <li {...cijfer("Winst voor gewone aandeelhouders", j.jaar, { status: teller.status, geschat: teller.geschat, voorbehoud: grens })}>Winst voor gewone aandeelhouders · {ongeveer(teller)}{bedrag(teller.waarde)}
+      {eigen && <li {...cijfer("Winst voor gewone aandeelhouders", j.jaar, { status: teller.status, geschat: teller.geschat, voorbehoud: jaargrens(analyse, "teller", j.jaar) })}>Winst voor gewone aandeelhouders · {ongeveer(teller)}{bedrag(teller.waarde)}
         <Bron naam={`winst voor gewone aandeelhouders ${j.jaar}`}>{teller.feiten?.map(f => <div key={f.begrip}>{f.teken === -1 && <p><strong>Afgetrokken</strong></p>}<Winstbron feit={f}/></div>)}
           {teller.verloop && <><p>Het hele jaar bestond het eigen vermogen van de aandeelhouders alleen uit gewoon kapitaal en reserves. De kolommen{" "}
             {teller.verloop.kolommen.map((k, i) => <span key={k}>{i > 0 && ", "}<code>{k}</code></span>)} tellen aan het begin en het einde op tot het totaal
