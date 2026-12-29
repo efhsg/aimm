@@ -103,6 +103,7 @@
 .paneelkop button,
 .basis button,
 .regel button,
+.dienstwissel button,
 .verstuurrij button {
   min-height: 34px;
   padding: 0 var(--s3);
@@ -457,6 +458,48 @@
   background: var(--surface);
   color: var(--text);
   font: 500 var(--fs-2)/1.2 var(--font);
+}
+
+/* Wat er gebeurt als ik een andere dienst kies. Van een lang citaat staat hier alleen het begin. */
+.dienstwissel {
+  flex: none;
+  max-height: 40vh;
+  margin-top: var(--s2);
+  padding: var(--s2) var(--s3);
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--info-bg);
+  font-size: var(--fs-2);
+}
+
+.dienstwissel p {
+  margin: 0 0 var(--s2);
+}
+
+.dienstwissel ul {
+  margin: 0 0 var(--s2);
+  padding: 0;
+  list-style: none;
+}
+
+.dienstwissel li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+}
+
+.dienstwissel li > span {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dienstwissel li button {
+  flex: none;
 }
 
 /* Model en denktijd blijven bij elkaar op één regel. */

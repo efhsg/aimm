@@ -39,7 +39,8 @@ class Beurt(BaseModel):
     kaarten: list[Kaart] = Field(max_length=20)
     basis: str
     periode: Literal[5, 10]
-    model: str | None = Field(pattern=r"^[\w.:/-]{1,100}$")  # None is het standaardmodel van de dienst
+    dienst: Literal[duiding.DIENSTEN]
+    model: str | None = Field(pattern=r"^[\w.:/\[\]-]{1,100}$")  # None is het standaardmodel van de dienst
     denktijd: str = Field(pattern=r"^\w{1,20}$")
 
 
@@ -134,7 +135,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         rapport = rapporteer(inhoud, beurt.periode, {str(b["id"]): b["antwoord"] for b in klaar if str(b["id"]) in citaten})
         # Verslagtekst gaat alleen mee als de belegger over klant en concurrentie praat; het scherm toont haar dan vooraf.
         verslag = any(k.id == "klant" for k in beurt.kaarten) and (json.loads(inhoud).get("verslagtekst") or {"passages": [], "reden": None})
-        # Alleen wat Codex werkelijk ontving, telt als eerdere beurt.
+        # Alleen wat de dienst werkelijk ontving, telt als eerdere beurt.
         vorige, vraag = _laatste(beurten, lambda b: b["sessie"]), open_tegenvraag(beurten)
         anders = vorige and (vorige["periode"], vorige["basis"]) != (beurt.periode, basis)
         bronnen = duiding.Bronnen(
@@ -170,7 +171,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     def vrij(gesprek, beurten):
         if gesprek["sessie_verloren"]:
-            raise HTTPException(409, "De sessie bij Codex bestaat niet meer. Begin een nieuw gesprek om verder te vragen.")
+            raise HTTPException(409, f"De sessie bij {gesprek['dienst']} bestaat niet meer. Begin een nieuw gesprek om verder te vragen.")
         if any(b["status"] in ACTIEF for b in beurten):
             raise HTTPException(409, "In dit gesprek loopt al een beurt.")
 
@@ -203,9 +204,11 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.get("/api/v1/gespreksmodellen")
     def modellen():
-        """Waaruit de belegger kiest, zoals het werkproces dat bij de dienst ophaalde."""
+        """Waaruit de belegger kiest: elke dienst met haar modellen, zoals het werkproces die ophaalde."""
         with verbinding() as db:
-            return Gesprekken(db).modellen(duiding.DIENST) or {"modellen": None, "fout": "AIMM heeft haar nog niet opgehaald."}
+            gesprekken = Gesprekken(db)
+            return [{"dienst": dienst, **(gesprekken.modellen(dienst) or {"modellen": None, "fout": "AIMM heeft haar nog niet opgehaald."})}
+                    for dienst in duiding.DIENSTEN]
 
     @app.get("/api/v1/aandelen/{id}/gesprekken")
     def lijst(id: int, code: str):
@@ -216,7 +219,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.post("/api/v1/aandelen/{id}/gesprekken/{gid}/opdracht")
     def opdracht(id: int, gid: UUID, code: str, beurt: Beurt):
-        """De tekst die deze beurt naar Codex stuurt en de vraag daarin, zonder iets te bewaren of te versturen."""
+        """De tekst die deze beurt naar de dienst stuurt en de vraag daarin, zonder iets te bewaren of te versturen."""
         with verbinding() as db:
             opdracht = stel_op(db, id, code, gid, beurt)[3]
             return {"tekst": opdracht.tekst, "vraag": opdracht.vraag}
@@ -239,8 +242,10 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             # Het nummer bewaakt dat de opdracht op alle beurten rust.
             aandeel, basis, pakket, opdracht, tegenvraag = stel_op(db, id, code, gid, beurt)
             naam = beurt.kaarten[0].naam if beurt.kaarten else f"{aandeel['naam']} in het algemeen"
-            gesprekken.begin(gid, aandeel["isin"], code, naam, duiding.DIENST)
+            gesprekken.begin(gid, aandeel["isin"], code, naam, beurt.dienst)
             gesprek = gesprekken.gesprek(gid, vergrendel=True)
+            if gesprek["dienst"] != beurt.dienst:
+                raise HTTPException(409, f"Dit gesprek loopt met {gesprek['dienst']}. Begin een nieuw gesprek om {beurt.dienst} iets te vragen. Er is niets verstuurd.")
             gesprekken.onderbreek()
             beurten = gesprekken.beurten(gid)
             if al_verstuurd(beurten):

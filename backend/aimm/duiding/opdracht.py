@@ -13,7 +13,6 @@ from . import verwijzing
 from .vraag import Opdrachtfout, vraagtekst
 
 TEKSTEN = Path("/duiding")
-DIENST = "Codex"
 SCHEMAVERSIE = 2  # van de Tiptap-inhoud die `vraagtekst` leest; 2 kent ook citaten, cijfers en aannames
 
 

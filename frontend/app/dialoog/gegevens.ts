@@ -161,7 +161,7 @@ export function useGesprek(id: string, bestaat: boolean) {
 /** Wat ik nog niet heb verstuurd. Wat ontbreekt, volgt het laatste bericht. `basis` is het kenmerk van de cijfers die voor
     een nieuw gesprek of een overstap zijn vastgelegd; zij blijven gelden tot ik zelf overstap.
     `nagaan` geldt zodra dat gebeurt terwijl er al tekst staat: getallen daarin veranderen niet mee. */
-export type Concept = { id: string; nagaan?: boolean; inhoud?: JSONContent; rol?: string; kaarten?: Gekozen[]; periode?: number; basis?: string };
+export type Concept = { id: string; /** De dienst die ik koos. Bij een lopend gesprek met een andere dienst begint daarmee een nieuw gesprek. */ dienst?: string; nagaan?: boolean; inhoud?: JSONContent; rol?: string; kaarten?: Gekozen[]; periode?: number; basis?: string };
 type Stand = {
   open: boolean; lijst: boolean;
   /** Op een smal scherm even weg voor de cijfers. */ weg: boolean;
