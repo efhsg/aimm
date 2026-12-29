@@ -107,7 +107,8 @@ def toetscijfers(analyse: dict | None) -> dict | None:
 
 def kwaliteit(analyse: dict | None) -> dict | None:
     """De ene indicator voor kwaliteit in Mijn aandelen: het gemiddelde rendement volgens het eigen model over de bekende jaren in de korte
-    periode van Verdienkracht, met wat het begrenst, en het laatste boekjaar apart met zijn waarde of reden. None zonder opgeslagen uitkomst."""
+    periode van Verdienkracht, met wat het begrenst, en het laatste boekjaar apart met zijn waarde of reden. Bij een onderneming ook het
+    gemiddelde met het resultaat uit deelnemingen, als dat voor elk van die jaren vaststaat. None zonder opgeslagen uitkomst."""
     if not analyse:
         return None
     if not (model := _model_met_jaren(analyse)):
@@ -116,9 +117,50 @@ def kwaliteit(analyse: dict | None) -> dict | None:
     punten = {rij["jaar"]: model.reeksrendement(rij) for rij in analyse["jaren"][-PERIODEN[0]:]}
     bekend = {jaar: Decimal(p["waarde"]) for jaar, p in punten.items() if "waarde" in p}
     jaar, laatste = next(reversed(punten.items()))
-    return {"naam": naam, "afkorting": afkorting, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
+    mee = {jaar: punten[jaar] for jaar in bekend}
+    voorbehoud, erbij = _voorbehouden(analyse.get("waarschuwing"), mee), _met_deelnemingen(model, mee)
+    return {"naam": naam, "afkorting": afkorting, "kort": model.RENDEMENT_KORT, "formule": formule, **{k: analyse.get(k) for k in ("grondslag", "opgehaald_op")},
             "jaar": jaar, **{k: laatste[k] for k in ("waarde", "reden") if k in laatste}, **(gemiddelde(bekend) if bekend else {}),
-            "voorbehoud": _voorbehouden(analyse.get("waarschuwing"), {jaar: punten[jaar] for jaar in bekend})}
+            "voorbehoud": voorbehoud, "met_deelnemingen": erbij, "regel": _regel(voorbehoud, mee, erbij)}
+
+
+def _met_deelnemingen(model, punten):
+    """Het gemiddelde over dezelfde jaren met het resultaat uit deelnemingen erbij, of None als één jaar dat niet geeft."""
+    met = {jaar: Decimal(p["met_deelnemingen"]) for jaar, p in punten.items() if "met_deelnemingen" in p}
+    if not met or len(met) < len(punten):
+        return None
+    return {"gemiddeld": gemiddelde(met)["gemiddeld"], "tekst": model.MET_DEELNEMINGEN,
+            "jaren": [{"jaar": jaar, "zonder": punten[jaar]["waarde"], "met": str(waarde)} for jaar, waarde in met.items()]}
+
+
+def _regel(voorbehoud, punten, erbij):
+    """De ene korte regel onder het gemiddelde: wat het zwaarst weegt voor wie het naast een ander legt. `let_op`: het getal is niet
+    zonder meer te vergelijken. None zonder reden. Een andere maat gaat voor; dat beslist `vergelijk_maten` over de hele lijst."""
+    redenen = [p.get("redenen", {}) for p in punten.values()]
+    bekend = {tekst for r in redenen for tekst in r.values()}
+    if any(v.get("overgang") or v["tekst"] not in bekend for v in voorbehoud):
+        return {"tekst": "Met voorbehoud", "let_op": True}
+    if erbij:
+        return {"tekst": "Met deelnemingen", "waarde": erbij["gemiddeld"]}
+    for reden, geheel, deels in (("deelnemingen", "Zonder deelnemingen", "Deels zonder deelnemingen"),
+                                 ("afgeleid", "Afgeleid volgens AIMM", "Deels afgeleid volgens AIMM")):
+        if aantal := sum(reden in r for r in redenen):
+            return {"tekst": geheel if aantal == len(redenen) else deels}
+    return None
+
+
+def vergelijk_maten(indicatoren: dict) -> dict:
+    """De indicatoren van `kwaliteit` voor een hele lijst, op naam, elk met zijn `maat`: haar naam en haar plaats. Plaats 0 is de maat die
+    het vaakst voorkomt, bij gelijke aantallen die van het eerste aandeel. Een gemiddelde met een andere maat krijgt die als regel."""
+    namen = [i["naam"] for i in indicatoren.values() if "naam" in i]
+    plaatsen = {naam: plaats for plaats, naam in enumerate(sorted(dict.fromkeys(namen), key=namen.count, reverse=True))}
+
+    def met_maat(i):
+        plaats = plaatsen[i["naam"]]
+        return {**i, "maat": {"naam": f"{i['naam']} ({i['afkorting']})" if i["afkorting"] else i["naam"], "plaats": plaats},
+                **({"regel": {"tekst": i["kort"], "let_op": True}} if plaats and "gemiddeld" in i else {})}
+
+    return {sleutel: met_maat(i) if "naam" in i else i for sleutel, i in indicatoren.items()}
 
 
 def kern(analyse: dict) -> dict:

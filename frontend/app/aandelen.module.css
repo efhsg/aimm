@@ -265,7 +265,7 @@
   border-radius: 0;
 }
 
-.lijst .rij th:has(small) {
+.lijst .rij :is(th, td):has(small) {
   padding-bottom: var(--s2);
 }
 
@@ -281,9 +281,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Neemt geen ruimte, zodat de cijfers van alle rijen recht onder elkaar staan. */
-.ster {
-  position: absolute;
+/* De regel onder een rendement hoort bij de boekjaren en begint onder het getal: zij gebruikt beide kolommen, op één regel. */
+.rij .reden {
+  margin-left: -66px;
+  white-space: nowrap;
+}
+
+.reden strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .getal strong {
@@ -429,9 +435,13 @@
   outline-offset: -3px;
 }
 
-.open > span {
+.open > :is(span, small) {
   display: block;
   font-size: var(--fs-2);
+}
+
+.open > .reden {
+  text-align: right;
 }
 
 .open > .paar {
@@ -588,8 +598,35 @@
   justify-content: flex-start;
 }
 
-.herkomst summary {
-  padding: var(--s3) 0;
+.zonderenmet {
+  width: 100%;
+  margin: var(--s1) 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.zonderenmet :is(th, td) {
+  padding: 1px 0;
+  text-align: right;
+}
+
+.zonderenmet th {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.zonderenmet :is(th, td):first-child {
+  text-align: left;
+}
+
+.zonderenmet tfoot :is(th, td) {
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.uitleg summary {
+  padding: var(--s2) 0;
   color: var(--text);
   font-weight: 500;
 }

@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { leesstand, maten, maatVan, standVan, type Standen } from "./aandelenstand";
+import { leesstand, matenVan, standVan, type Standen } from "./aandelenstand";
 import { gelijkvormig } from "./dialoog/keuzelijst";
 import { klein } from "./verdienkracht/notatie";
 
@@ -30,7 +30,7 @@ export type Kolom = keyof typeof KOLOMMEN;
 const AANDACHT = ["buiten", "open", "binnen", "geen"];
 
 /** De volgorde van de lijst. Omkeren draait elk blok om; de blokken houden hun plaats, zodat onderaan blijft wat ontbreekt. */
-function rangschik(rijen: Aandeel[], alle: Aandeel[], standen: Standen | undefined, mislukt: boolean, kolom: Kolom, omgekeerd: boolean): Blok[] {
+function rangschik(rijen: Aandeel[], standen: Standen | undefined, mislukt: boolean, kolom: Kolom, omgekeerd: boolean): Blok[] {
   const stand = (a: Aandeel) => standVan(standen, a);
   const waar = (past: (a: Aandeel) => boolean, kop?: string): Blok => ({ kop, rijen: rijen.filter(past) });
   const blokken = {
@@ -39,13 +39,12 @@ function rangschik(rijen: Aandeel[], alle: Aandeel[], standen: Standen | undefin
       waar(a => a.indeling.industrie === null)],
     rendement: () => {
       const cijfer = (a: Aandeel) => stand(a)?.kwaliteit?.cijfer;
-      const gemiddeld = (a: Aandeel) => maatVan(cijfer(a)) && cijfer(a)?.gemiddeld;
+      const gemiddeld = (a: Aandeel) => cijfer(a)?.gemiddeld;
       // Wat nog niet is gelezen, ontbreekt niet: het staat onder zijn leesstand.
       const gelezen = (a: Aandeel) => leesstand("kwaliteit", stand(a), mislukt);
-      // Alle aandelen samen bepalen wat de gewone maat is, zoals in de voetregel. Een filter verandert dat niet.
-      return [...maten(alle.map(a => ({ naam: a.naam, stand: stand(a) }))).map(([maat], i) => ({
-        kop: i ? `Andere maat: ${klein(maat)}` : undefined,
-        rijen: rijen.filter(a => gemiddeld(a) && maatVan(cijfer(a)) === maat).sort((a, b) => Number(cijfer(b)!.gemiddeld) - Number(cijfer(a)!.gemiddeld)),
+      return [...matenVan(rijen.map(stand)).map(({ naam, plaats }) => ({
+        kop: plaats ? `Andere maat: ${klein(naam)}` : undefined,
+        rijen: rijen.filter(a => gemiddeld(a) && cijfer(a)?.maat?.plaats === plaats).sort((a, b) => Number(cijfer(b)!.gemiddeld) - Number(cijfer(a)!.gemiddeld)),
       })), ...[...new Set(rijen.map(gelezen))].filter(s => s !== undefined).map(s => waar(a => gelezen(a) === s, `Rendement ${s}`)),
         waar(a => !gelezen(a) && !gemiddeld(a), "Zonder rendement")];
     },
@@ -128,7 +127,7 @@ export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined
   const term = gelijkvormig(zoek.term);
   const gevonden = alle.filter(a => [a.naam, a.ticker].some(tekst => gelijkvormig(tekst).includes(term)));
   const rijen = gevonden.filter(keuze.past);
-  const blokken = weergave === "sector" ? perSector(rijen) : rangschik(rijen, alle, standen, mislukt, kolom, omgekeerd);
+  const blokken = weergave === "sector" ? perSector(rijen) : rangschik(rijen, standen, mislukt, kolom, omgekeerd);
   return {
     weergave, kolom, omgekeerd, zetBeeld, /** Of de lijst in kolommen staat. */ tabel: weergave === "lijst" && !smal, term: zoek.term, zetZoek, smal, alle, keuzes, keuze, blokken,
     aantal: rijen.length, beperkt: !!term || keuze !== ALLE, /** Of de term wel buiten de keuze past. */ elders: gevonden.length > 0,

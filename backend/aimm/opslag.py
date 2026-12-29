@@ -1012,8 +1012,9 @@ class Aandelen:
             CREATE TABLE IF NOT EXISTS rentebronnen (bron text PRIMARY KEY, opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL)
         """)
 
-    def lijst(self):
-        return self.db.execute("SELECT * FROM aandelen ORDER BY id").fetchall()
+    def lijst(self, *, op_naam=False):
+        """In de volgorde van toevoegen, of `op_naam` zoals Mijn aandelen sorteert."""
+        return self.db.execute("SELECT * FROM aandelen ORDER BY " + ('naam COLLATE "nl-x-icu", ' if op_naam else "") + "id").fetchall()
 
     def lees(self, id: int, *, vergrendel=False):
         slot = " FOR UPDATE" if vergrendel else ""
