@@ -108,6 +108,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `kaartvraag.md` is de openingsvraag bij een gekozen kaart, voor elke rol en kaart dezelfde. [Kaartcijfers](frontend/app/dialoog/kaartcijfers.ts) kiest per kaart
   de cijfers met hun status; de rol brengt haar focus mee. Een nieuwe rol vraagt zo alleen een tekstbestand.
   `opdrachten.md` bevat de vragen achter `/`: elke kop is de naam, de tekst eronder de vraag die in de editor komt.
+  `denktijd.md` is de denktijd zolang de belegger er geen koos; scherm en server lezen haar daar allebei.
   De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex. Zie [De dialoog](#de-dialoog).
 - [Mijn aandelen](frontend/app/page.tsx) toont de aandelen in blokken per GICS-sector of als lijst, met een zoekveld in beide; [overzicht.ts](frontend/app/overzicht.ts) bepaalt filter en volgorde. Weergave en sortering staan in de browser, zoekterm en sectorkeuze per tabblad. [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
   `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
@@ -450,6 +451,11 @@ De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst
 kaart `kwaliteit` mee. Daaraan ziet de API dat Duiding een eindoordeel geeft, met de onderdelen *Kwaliteitsoordeel* en *Eerste kwaliteitsoordeel* uit
 `dialoog.md`. Zonder die kaart geldt voor een gesprek over de klant *Klantvraag*, zonder eindoordeel. De vraag staat in `kaartvraag.md`.
 
+De belegger kiest per vraag model en denktijd. Het werkproces vraagt de lijst elk uur aan Codex, na een mislukte keer elke minuut, en bewaart haar via Opslag; de API leest haar daar.
+[codex.py](backend/aimm/duiding/codex.py) laat denktijden weg die hulpagenten inzetten of na de beurt doorwerken, en voert ze ook niet uit. Codex bevestigt model en denktijd niet.
+Bij een antwoord staan zij daarom als aangevraagd, tenzij Codex een ander model meldt (`model/rerouted`). [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx) toont de keuze en
+de vermelding, ook in de kopie. De laatste keuze staat in de browser en geldt dus per apparaat.
+
 Meld AIMM eenmaal aan met het abonnement:
 
     sh scripts/compose.sh exec duiding codex login --device-auth
@@ -462,12 +468,12 @@ klaargezette cijfers, met een nagebootste modeldienst.
 
     sh scripts/klaarzetten.sh AD.AS
     sh scripts/proef_dialoog.sh aan             # vanaf nu antwoordt de testdienst
-    sh scripts/proef_dialoog.sh invoer          # de laatste modelinvoer en het gereedschap van het model
+    sh scripts/proef_dialoog.sh invoer          # de laatste modelinvoer met model, denktijd en gereedschap
     sh scripts/proef_dialoog.sh uitval          # laat het werkproces wegvallen; daarna weer: aan
     sh scripts/proef_dialoog.sh nieuwe-versie   # vervang de cijfers en verwijder de oude levering uit de proefdatabase
     sh scripts/proef_dialoog.sh uit
 
-Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug.
+Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug en bij een vraag met “weiger” bestaat het gekozen model niet.
 Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
 De versie van Codex staat vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
 dat het proefmodel alleen `message_user` en `web_search` krijgt. Het echte model zoekt vanuit een klein programma (`codex-code-mode-host`) en

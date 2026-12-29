@@ -459,6 +459,32 @@
   font: 500 var(--fs-2)/1.2 var(--font);
 }
 
+/* Model en denktijd blijven bij elkaar op één regel. */
+.modelkeuze {
+  display: flex;
+  flex: 1 1 20rem;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.modelkeuze .rolkeuze {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.modelkeuze .rolkeuze:last-child {
+  flex: 0 0 auto;
+}
+
+.modelmelding {
+  margin: var(--s1) 0 0;
+  font-size: var(--fs-2);
+}
+
+.modelmelding:empty {
+  display: none;
+}
+
 .klein {
   margin: 0 0 var(--s2);
   color: var(--text-2);

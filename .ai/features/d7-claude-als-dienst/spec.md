@@ -1,6 +1,6 @@
 # D7 — Claude als tweede dienst
 
-**Status:** concept · vervolg op [D6](../d6-model-en-denktijd/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
+**Status:** concept · vervolg op [D6](../.archive/d6-model-en-denktijd/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist)
 
 ## Resultaat
 

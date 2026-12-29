@@ -87,7 +87,7 @@ function keuzesVan(rijen: Aandeel[]): Keuze[] {
 }
 
 /** Een stand die de browser onthoudt zodra de belegger iets kiest. Zonder opslag geldt zij zolang de pagina open is. */
-function useBewaard<T extends object>(opslag: "localStorage" | "sessionStorage", sleutel: string, begin: T) {
+export function useBewaard<T extends object>(opslag: "localStorage" | "sessionStorage", sleutel: string, begin: T) {
   const [stand, zet] = useState<T>(() => {
     try {
       return { ...begin, ...JSON.parse(window[opslag].getItem(sleutel) ?? "{}") };
