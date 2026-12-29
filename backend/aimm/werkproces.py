@@ -2,6 +2,7 @@
 
 Opslag levert de beurt en bewaart de voortgang; Duiding voert haar uit. Eén tegelijk, want alle beurten delen dezelfde
 aanmelding bij Codex. Valt dit proces weg, dan markeert de volgende start of de webserver de beurt als onderbroken.
+Tussen de beurten haalt het de modellenlijst op, want alleen dit proces kent die aanmelding.
 """
 
 import os
@@ -14,12 +15,26 @@ import psycopg
 from . import duiding
 from .opslag import Gesprekken
 
+_VERS, _HERKANSING = 3600, 60  # seconden tot de modellenlijst opnieuw wordt gevraagd, na een geslaagde en een mislukte keer
+
+
+def werk_modellen_bij(gesprekken):
+    """Bewaar de modellenlijst, of waarom die er niet is. Geeft het aantal seconden tot de volgende keer."""
+    try:
+        modellen, fout = duiding.modellen()
+    except Exception as oorzaak:  # noqa: BLE001 - de belegger ziet de fout bij de keuze
+        print(f"Modellenlijst mislukt: {oorzaak!r}", flush=True)
+        modellen, fout = None, "Interne fout bij het ophalen."
+    gesprekken.bewaar_modellen(duiding.DIENST, modellen, fout)
+    return _HERKANSING if fout else _VERS
+
 
 def voer_uit(gesprekken, beurt):
     id_ = beurt["id"]
     try:
-        antwoord = duiding.voer_uit(beurt["modelinvoer"], beurt["sessie"],
-                                    begonnen=lambda sessie, model: gesprekken.koppel_sessie(id_, sessie, model),
+        antwoord = duiding.voer_uit(beurt["modelinvoer"], beurt["sessie"], beurt["gevraagd_model"], beurt["gevraagde_denktijd"],
+                                    begonnen=lambda sessie, model, denktijd: gesprekken.koppel_sessie(id_, sessie, model, denktijd),
+                                    omgeleid=lambda model: gesprekken.leg_model_vast(id_, model),
                                     deel=lambda tekst: gesprekken.vul_aan(id_, tekst),
                                     geraadpleegd=lambda stand: gesprekken.leg_raadpleging_vast(id_, stand))
     except psycopg.Error:
@@ -33,6 +48,7 @@ def voer_uit(gesprekken, beurt):
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    modellen_op = 0.0
     while True:
         try:
             with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=3, autocommit=True) as db:
@@ -41,6 +57,8 @@ def main():
                 while True:
                     if beurt := gesprekken.neem_volgende():
                         voer_uit(gesprekken, beurt)
+                    elif time.monotonic() >= modellen_op:
+                        modellen_op = time.monotonic() + werk_modellen_bij(gesprekken)
                     else:
                         time.sleep(0.5)
         except psycopg.Error as fout:

@@ -39,6 +39,8 @@ class Beurt(BaseModel):
     kaarten: list[Kaart] = Field(max_length=20)
     basis: str
     periode: Literal[5, 10]
+    model: str | None = Field(pattern=r"^[\w.:/-]{1,100}$")  # None is het standaardmodel van de dienst
+    denktijd: str = Field(pattern=r"^\w{1,20}$")
 
 
 class Scherm(BaseModel):
@@ -153,7 +155,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         beurten = gesprekken.beurten(gid)
         vraag = open_tegenvraag(beurten)
         velden = ("id", "nummer", "poging_van", "antwoord_op", "inhoud", "vraag", "schemaversie", "rol", "kaarten", "basis", "periode",
-                  "status", "stoppen", "model", "antwoord", "tegenvraag", "raadpleging", "fout", "gemaakt_op", "gewijzigd_op")
+                  "status", "stoppen", "model", "gevraagd_model", "gevraagde_denktijd", "antwoord", "tegenvraag", "raadpleging", "fout", "gemaakt_op", "gewijzigd_op")
         return {"id": gid, "onderwerp": gesprek["onderwerp"], "dienst": gesprek["dienst"], "sessie_verloren": gesprek["sessie_verloren"],
                 "open_tegenvraag": vraag and vraag["id"],
                 "beurten": [{**{v: b[v] for v in velden}, "lengte": len(b["antwoord"]),
@@ -192,6 +194,13 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             inhoud = zoek_basis(Gesprekken(db), notering(db, id, code), kenmerk)[1]
         return rapporteer(inhoud, periode)
 
+    @app.get("/api/v1/gespreksmodellen")
+    def modellen():
+        """Waaruit de belegger kiest, zoals het werkproces dat bij de dienst ophaalde, met de standaarddenktijd van AIMM."""
+        with verbinding() as db:
+            lijst = Gesprekken(db).modellen(duiding.DIENST) or {"modellen": None, "fout": "AIMM heeft haar nog niet opgehaald."}
+        return {**lijst, "denktijd": duiding.DENKTIJD}
+
     @app.get("/api/v1/aandelen/{id}/gesprekken")
     def lijst(id: int, code: str):
         with verbinding() as db:
@@ -211,8 +220,10 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         def al_verstuurd(beurten):
             """Of dezelfde verzending nogmaals binnenkomt."""
             bekend = next((b for b in beurten if b["id"] == beurt.id), None)
-            if bekend and (bekend["inhoud"], bekend["rol"]) != (beurt.inhoud, beurt.rol):
-                raise HTTPException(409, "Je vorige bericht is al verstuurd. Deze gewijzigde tekst is nog niet verstuurd.")
+            # Een standaardmodel krijgt pas een naam als de beurt begint.
+            if bekend and (bekend["inhoud"], bekend["rol"], bekend["gevraagde_denktijd"], beurt.model and bekend["gevraagd_model"]) != (
+                    beurt.inhoud, beurt.rol, beurt.denktijd, beurt.model):
+                raise HTTPException(409, "Je vorige bericht is al verstuurd. Dit gewijzigde bericht is nog niet verstuurd.")
             return bekend is not None
 
         with verbinding() as db:
@@ -235,12 +246,12 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                 id=beurt.id, gesprek=gid, nummer=beurt.nummer, antwoord_op=tegenvraag, inhoud=beurt.inhoud,
                 schemaversie=duiding.SCHEMAVERSIE, vraag=opdracht.vraag, rol=beurt.rol, instructieversie=opdracht.instructieversie,
                 kaarten=[k.model_dump() for k in beurt.kaarten], basis=basis, periode=beurt.periode,
-                pakket=pakket, modelinvoer=opdracht.tekst, verwijzingen=opdracht.verwijzingen)
+                pakket=pakket, modelinvoer=opdracht.tekst, verwijzingen=opdracht.verwijzingen, gevraagd_model=beurt.model, gevraagde_denktijd=beurt.denktijd)
             return lees(db, gid)
 
     @app.post("/api/v1/gesprekken/{gid}/beurten/{bid}/opnieuw")
     def opnieuw(gid: UUID, bid: UUID, nieuw: UUID):
-        """Een nieuwe poging met dezelfde vraag, cijfers en opdracht. `nieuw` maakt een herhaald verzoek onschadelijk."""
+        """Een nieuwe poging met dezelfde vraag, cijfers, opdracht, model en denktijd. `nieuw` maakt een herhaald verzoek onschadelijk."""
         with verbinding() as db:
             gesprekken = Gesprekken(db)
             gesprek = gesprekken.gesprek(gid, vergrendel=True)
@@ -250,8 +261,9 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                     raise HTTPException(409, "Deze beurt is niet opnieuw te proberen.")
                 vrij(gesprek, beurten)
                 zelfde = ("antwoord_op", "inhoud", "schemaversie", "vraag", "rol", "instructieversie", "kaarten", "basis", "periode",
-                          "pakket", "modelinvoer", "verwijzingen")
-                gesprekken.voeg_toe(id=nieuw, gesprek=gid, nummer=len(beurten) + 1, poging_van=bid, **{v: beurten[-1][v] for v in zelfde})
+                          "pakket", "modelinvoer", "verwijzingen", "gevraagd_model")
+                gesprekken.voeg_toe(id=nieuw, gesprek=gid, nummer=len(beurten) + 1, poging_van=bid,
+                                    gevraagde_denktijd=beurten[-1]["gevraagde_denktijd"] or duiding.DENKTIJD, **{v: beurten[-1][v] for v in zelfde})
             return lees(db, gid)
 
     @app.post("/api/v1/gesprekken/{gid}/beurten/{bid}/stop")

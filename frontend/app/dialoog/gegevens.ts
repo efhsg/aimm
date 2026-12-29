@@ -15,7 +15,9 @@ export type Status = "wacht" | "bezig" | "klaar" | "gestopt" | "mislukt" | "onde
 export type Beurt = {
   id: string; nummer: number; poging_van: string | null; antwoord_op: string | null; inhoud: JSONContent; rol: string;
   /** Mijn vraag zoals de specialist haar kreeg. */ vraag: string;
-  kaarten: Gekozen[]; basis: number; periode: number; status: Status; stoppen: boolean; model: string | null;
+  kaarten: Gekozen[]; basis: number; periode: number; status: Status; stoppen: boolean;
+  /** Het model dat de dienst zelf meldde. */ model: string | null;
+  /** Wat AIMM vroeg. Zonder denktijd is de beurt van vóór de keuze; zonder model is het standaardmodel gevraagd. */ gevraagd_model: string | null; gevraagde_denktijd: string | null;
   antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gewijzigd_op: string;
   /** Per link die de specialist kreeg en in dit antwoord gebruikt: het cijfer zoals het bij het versturen is vastgelegd. */
   verwijzingen: Record<string, Cijfer>;
