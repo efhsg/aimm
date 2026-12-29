@@ -1,7 +1,8 @@
-"""Architectuurcontrole van AIMM: bewaakt de opbouw uit CLAUDE.md met regels A1 tot en met A5.
+"""Architectuurcontrole van AIMM: bewaakt de opbouw uit CLAUDE.md met regels A1 tot en met A6.
 
 A1 en A2 gebruiken import-linter, A3 tot en met A5 de standaardmodules ast, json en tomllib.
 A1 leest daarnaast met ast wie SQL uitvoert en of Opslag in SQL velden uit een uitkomst leest.
+A6 leest de importregels van de schermcode als tekst.
 De norm staat in regels.toml naast dit script. De controle leest alleen bestanden,
 zonder database of netwerk, en voert de gecontroleerde code niet uit.
 """
@@ -22,6 +23,7 @@ REGELS = {
     "A3": "Taxonomiebegrippen",
     "A4": "Tekstinspectie",
     "A5": "Koppeltabellen",
+    "A6": "Cijfers in Rapportage",
 }
 
 
@@ -48,7 +50,7 @@ def main(argv):
     print(f"Architectuurcontrole van {map_}")
 
     controles = {"A1": a1_modulegrenzen, "A2": a2_modellen, "A3": a3_begrippen,
-                 "A4": a4_tekstinspectie, "A5": a5_koppeltabellen}
+                 "A4": a4_tekstinspectie, "A5": a5_koppeltabellen, "A6": a6_cijfers}
     meldingen, tellingen = [], {}
     for regel, controle in controles.items():
         try:
@@ -64,6 +66,8 @@ def main(argv):
 
     for m in meldingen:
         print(f"{m.regel} {m.bestand}:{m.regelnummer}  {m.tekst}\n    {m.uitleg}")
+    for bestand in _van_de_lijst(map_, norm):
+        print(f"A6 {bestand} benoemt geen cijfer meer zelf: haal het uit `nog_zelf` in regels.toml.")
     print("\nTelling per regel")
     for regel, naam in REGELS.items():
         print(f"  {regel} {naam:<25} {tellingen[regel]}")
@@ -139,16 +143,14 @@ def a1_modulegrenzen(map_, code, norm):
     bestanden += [(p, None) for p in sorted(scripts.glob("*.py")) if p.is_file()]
     bomen = [(pad, module, *_boom(pad, map_)) for pad, module in bestanden]
     opslag = modules["opslag"]
-    van_opslag = {tabel for _, module, _, boom in bomen if _hoort_bij(module, opslag)
-                  for _, _, tekst, _ in _sql(boom) for tabel in TABEL.findall(tekst or "")}
     for pad, module, bron, boom in bomen:
         bestand = pad.relative_to(map_).as_posix()
         yield from _cachetoegang(boom, bron, bestand, module, norm)
         yield from _ophaalaanroepen(boom, bron, bestand, module, norm)
         if _hoort_bij(module, opslag):
-            yield from _velden_in_opslag(boom, bron, bestand, norm)
+            yield from _velden_in_opslag(boom, bron, bestand)
         elif module:
-            yield from _sql_buiten_opslag(boom, bron, bestand, module, norm, van_opslag)
+            yield from _sql_buiten_opslag(boom, bron, bestand)
 
 
 def _module(pad, code):
@@ -253,64 +255,35 @@ def _hoort_bij(module, opslag):
 
 
 SQL_AANROEPEN = {"execute", "executemany"}
-TABEL = re.compile(r"\bTABLE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?(?!IF\b)(\w+)", re.I)
 JSONPAD = re.compile(r"->>?|#>>?|\[\s*'|\bjsonb?_(?:extract_path|path_query)\w*", re.I)
-TEKSTWAARDE = re.compile(r"'[^']*'")
-
-
-def _met_plek(knoop, plek=""):
-    """Elke knoop met de klasse en functie waarin hij staat, zoals `Klasse.methode`."""
-    for kind in ast.iter_child_nodes(knoop):
-        binnen = plek
-        if isinstance(kind, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            binnen = f"{plek}.{kind.name}" if plek else kind.name
-        yield kind, binnen
-        yield from _met_plek(kind, binnen)
 
 
 def _sql(boom):
-    """Elke aanroep van `execute` of `executemany` met haar plek, haar SQL en of die geheel letterlijk is.
+    """Elke aanroep van `execute` of `executemany` met haar SQL.
 
     Van samengestelde SQL telt alle vaste tekst, met `?` op de plek van wat is ingevuld.
     SQL zonder vaste tekst, zoals een variabele, is niet te lezen: None.
     """
-    for knoop, plek in _met_plek(boom):
+    for knoop in ast.walk(boom):
         if not (isinstance(knoop, ast.Call) and isinstance(knoop.func, ast.Attribute)
                 and knoop.func.attr in SQL_AANROEPEN):
             continue
         eerste = knoop.args[0] if knoop.args else None
         vast = [d.value for d in ast.walk(eerste) if isinstance(d, ast.Constant) and isinstance(d.value, str)] if eerste else []
-        yield knoop, plek, " ? ".join(vast) if vast else None, isinstance(eerste, ast.Constant)
+        yield knoop, " ? ".join(vast) if vast else None
 
 
-def _sql_buiten_opslag(boom, bron, bestand, module, norm, van_opslag):
-    """A1: alleen Opslag voert SQL uit. Een module met eigen tabellen raakt alleen die tabellen.
-
-    De controle herkent een tabel van Opslag aan haar naam in de SQL. Zij leest alleen letterlijke tekst.
-    """
-    eigen = norm["sql"]["eigen_tabellen"].get(module)
-    for knoop, _, tekst, letterlijk in _sql(boom):
-        if eigen is None:
-            uitleg = "Alleen Opslag voert SQL uit; lees en bewaar via haar publieke API."
-        elif not letterlijk:
-            uitleg = "Buiten Opslag staat SQL als letterlijke tekst, zodat de controle haar tabellen kan lezen."
-        else:
-            vreemd = {t for t in TABEL.findall(tekst) if t not in eigen}
-            # Een tabelnaam in een tekstwaarde, zoals een melding, is geen tabel.
-            kaal = TEKSTWAARDE.sub("''", tekst)
-            vreemd |= {t for t in van_opslag if re.search(rf"\b{re.escape(t)}\b", kaal)}
-            if not vreemd:
-                continue
-            uitleg = (f"Deze module beheert alleen {', '.join(eigen)}; {', '.join(sorted(vreemd))} "
-                      "loopt via de publieke API van Opslag.")
-        yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop), uitleg)
+def _sql_buiten_opslag(boom, bron, bestand):
+    """A1: alleen Opslag voert SQL uit. Geen andere module beheert een eigen tabel."""
+    for knoop, _ in _sql(boom):
+        yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
+                      "Alleen Opslag voert SQL uit; lees en bewaar via haar publieke API.")
 
 
-def _velden_in_opslag(boom, bron, bestand, norm):
+def _velden_in_opslag(boom, bron, bestand):
     """A1: Opslag bewaart de uitkomst van een andere module als geheel en leest er in SQL geen velden uit."""
-    bekend = set(norm["sql"]["bekende_velden"])
-    for knoop, plek, tekst, _ in _sql(boom):
-        if tekst and plek not in bekend and JSONPAD.search(tekst):
+    for knoop, tekst in _sql(boom):
+        if tekst and JSONPAD.search(tekst):
             yield Melding("A1", bestand, knoop.lineno, _fragment(bron, knoop),
                           "Opslag geeft een opgeslagen uitkomst als geheel terug; haar eigenaar leest de velden.")
 
@@ -561,6 +534,44 @@ def a5_koppeltabellen(map_, code, norm):
     if onleesbaar:
         raise Onvolledig("; ".join(onleesbaar))
     yield from meldingen
+
+
+# ---------------------------------------------------------------- A6: cijfers in Rapportage
+
+
+def _benoemers(map_, norm):
+    """Elk schermbestand dat een cijfer zelf benoemt: (pad binnen de schermcode, regelnummer, importregel)."""
+    norm = norm["rapportage"]
+    scherm = map_ / norm["schermcode"]
+    patroon = re.compile(r'import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*"(?:\.{1,2}/)+' + re.escape(norm["module"]) + '"')
+    for pad in sorted(p for p in scherm.rglob("*.ts*") if p.suffix in (".ts", ".tsx")) if scherm.is_dir() else ():
+        try:
+            bron = pad.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as fout:
+            raise Onvolledig(f"{pad.relative_to(map_).as_posix()} is niet te lezen: {fout}")
+        for gevonden in patroon.finditer(bron):
+            namen = {deel.strip().removeprefix("type ").split(" as ")[0].strip() for deel in gevonden[1].split(",")}
+            if norm["naam"] in namen:
+                yield pad.relative_to(scherm).as_posix(), bron.count("\n", 0, gevonden.start()) + 1, " ".join(gevonden[0].split())
+
+
+def a6_cijfers(map_, code, norm):
+    """A6: een schermbestand benoemt een cijfer niet zelf, behalve de bestanden die de norm nog noemt."""
+    nog_zelf = set(norm["rapportage"]["nog_zelf"])
+    for bestand, regelnummer, tekst in _benoemers(map_, norm):
+        if bestand not in nog_zelf:
+            yield Melding("A6", f"{norm['rapportage']['schermcode']}/{bestand}", regelnummer, tekst[:100],
+                          "Rapportage toont het cijfer dat Analyse levert en wijst het alleen aan; naam, status en reden staan in de uitkomst.")
+
+
+def _van_de_lijst(map_, norm):
+    """De bestaande bestanden in de norm die geen cijfer meer zelf benoemen. Dat is geen schending: de lijst mag vooruitlopen."""
+    scherm = map_ / norm["rapportage"]["schermcode"]
+    try:
+        benoemers = {bestand for bestand, *_ in _benoemers(map_, norm)}
+    except Onvolledig:
+        return []
+    return sorted(b for b in set(norm["rapportage"]["nog_zelf"]) - benoemers if (scherm / b).is_file())
 
 
 if __name__ == "__main__":
