@@ -15,7 +15,7 @@ import { kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
-import type { Gekozen, Kaart } from "./kaarten";
+import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 
 type Bron = { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number; keuze?: string | null };
 /** Een cijfer van de kaart met zijn status. Zonder tekst is het open. */
@@ -137,14 +137,14 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     return [kw, [`kasrendement op de kas van ${k?.jaar ?? "het laatste jaar"}`, met(k?.waarde && begrensd(k, `${rendementteken(k.geschat, k.kasmaat)}${punt(k.waarde)}%`), k?.geschat,
       k?.terugval && `berekend op ${dag(k.datum!)}`, afleiding(k?.kasmaat?.markeringen), ...voorbehoud(k?.kasmaat, k?.valuta))]];
   },
-  uitkering({ a, analyse }) {
+  uitkering({ a }) {
     const u = a && "uitkering" in a && a.uitkering.reden === undefined ? a.uitkering : undefined;
     const p = u?.periode;
     const maat = p?.kas?.kasmaat;
-    return [[`dividend en inkoop als deel van de ${klein(kasnamen(analyse).vrij ?? "kas")} ${p ? jarenreeks(p.jaren) : ""}`, met(p?.waarde != null ? vanDeKas(p, p.kas!) : undefined,
+    return [[`dividend en inkoop als deel van de kas na leases en rente ${p ? jarenreeks(p.jaren) : ""}`, met(p?.waarde != null ? vanDeKas(p, p.kas!) : undefined,
       afleiding(maat?.markeringen), ...voorbehoud(maat, p?.kas?.valuta))]];
   },
-  vereistegroei: ({ a, analyse }) => a && "vereiste_groei" in a ? vereistecijfers(a, analyse) : [["vereiste groei per jaar"]],
+  vereistegroei: ({ a }) => a && "vereiste_groei" in a ? vereistecijfers(a) : [["vereiste groei per jaar"]],
   prijshistorie({ a }) {
     const h = a && "historie" in a && a.historie.reden === undefined ? a.historie : undefined;
     const midden = (w?: string) => w && percentage(Number(w));
@@ -183,7 +183,8 @@ export function kaartvraag(duiding: Duiding, rol: Rol, kaart: Gekozen, inhoud: B
   if (kaart.id === "kwaliteit") return duiding.kaartvraag.oordeel;
   const { cijfers, prijs, periode } = uitBasis(inhoud, gespreksperiode);
   const bron = { analyse: cijfers.volledig && overPeriode(cijfers.volledig, periode), a: prijs.passend?.analyse, periode, keuze: kaart.keuze };
-  const lijst = CIJFERS[kaart.id](bron);
+  // Zonder jaarcijfers levert de uitkomst ook geen namen.
+  const lijst: Cijfer[] = KAARTEN[kaart.id][0] === "verdienkracht" && !bron.analyse?.jaren.length ? [["de jaarcijfers"]] : CIJFERS[kaart.id](bron);
   const letOp = VOORBEHOUD[kaart.id]?.(bron).filter(Boolean).join(" ").replace(/\.$/, "");
   return stelKaartvraag(duiding, rol, { kaart: kaart.naam, open: lijst.some(([, tekst]) => !tekst),
     cijfers: lijst.map(([naam, tekst]) => `${naam.trim()}: ${tekst ?? "open"}`).join("; ") + (letOp ? `. Let op: ${letOp}` : "") });

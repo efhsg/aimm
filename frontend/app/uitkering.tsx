@@ -50,15 +50,15 @@ function delen(j: Jaar) {
 }
 
 /** Wat het laatste boekjaar uitkeerde tegenover de beurswaarde, met het kasrendement op dezelfde schaal. */
-export function Uitkeringsrendement({ u, kas: k, kasnaam, koersdag }: { u: Uitkering; kas: Kasrendement; kasnaam: string; koersdag?: string }) {
+export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas: Kasrendement; koersdag?: string }) {
   if (u.reden !== undefined) return <Tegel naam="Uitkeringsrendement" getal={<Ontbreekt/>} vergelijking={u.reden} status={[]}/>;
   const { rendement: r } = u;
   const j = u.jaren.at(-1)!;
   const aandeel = j.van_de_kas;
   const maat = j.kas.kasmaat;
   const bedragen = SOORTEN.some(s => j[s].waarde != null) && delen(j);
-  const tegenKas = aandeel.waarde != null ? `${vanDeKas(aandeel, j.kas)} van de ${klein(kasnaam)}`
-    : aandeel.niet_zinvol && `${j.kas.grens ?? ""} ${kasgetal(j.kas)} miljoen ${j.kas.valuta} ${klein(kasnaam)}`.trim();
+  const tegenKas = aandeel.waarde != null ? `${vanDeKas(aandeel, j.kas)} van de kas na leases en rente`
+    : aandeel.niet_zinvol && `${j.kas.grens ?? ""} ${kasgetal(j.kas)} miljoen ${j.kas.valuta} kas na leases en rente`.trim();
   const percentages = opsomming.format(SOORTEN.map(s => r[s]?.waarde == null ? `${s} open` : `${met(r[s].grens, punt(r[s].waarde))}% ${s}`));
   return <Tegel naam="Uitkeringsrendement" periode={`uitkering ${j.jaar}`}
     getal={r.waarde == null ? <Ontbreekt/>
@@ -125,17 +125,17 @@ function Balk({ r, kas: k }: { r: { dividend?: Uitkomst; inkoop?: Uitkomst; waar
 }
 
 /** Per boekjaar wat er van de kas overbleef na dividend en inkoop, en het deel van de kas over de hele periode. */
-export function Uitkeringskaart({ u, naam, kasnaam }: { u: Uitkering; naam: string; kasnaam: string }) {
+export function Uitkeringskaart({ u, naam }: { u: Uitkering; naam: string }) {
   return <div className="card">
     <div className="card-h"><h2>Draagt de kas de uitkering?</h2>
-      {u.reden === undefined && <span className="muted">{kasnaam} min dividend en inkoop{valutaVan(u.jaren) && ` · miljoenen ${valutaVan(u.jaren)}`}</span>}<Bespreek kaart="uitkering"/></div>
-    {u.reden !== undefined ? <div className="card-b"><p><strong>Open.</strong> {u.reden}</p></div> : <Kaartinhoud u={u} naam={naam} kasnaam={kasnaam}/>}
+      {u.reden === undefined && <span className="muted">Kas na leases en rente min dividend en inkoop{valutaVan(u.jaren) && ` · miljoenen ${valutaVan(u.jaren)}`}</span>}<Bespreek kaart="uitkering"/></div>
+    {u.reden !== undefined ? <div className="card-b"><p><strong>Open.</strong> {u.reden}</p></div> : <Kaartinhoud u={u} naam={naam}/>}
   </div>;
 }
 
 const valutaVan = (jaren: Jaar[]) => jaren.findLast(j => j.verschil.waarde != null)?.valuta;
 
-function Kaartinhoud({ u: { jaren, periode: p, groter }, naam, kasnaam }: { u: Exclude<Uitkering, { reden: string }>; naam: string; kasnaam: string }) {
+function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Uitkering, { reden: string }>; naam: string }) {
   const valuta = valutaVan(jaren);
   const maat = p.kas?.kasmaat ?? jaren.findLast(j => j.verschil.waarde != null)?.kas.kasmaat;
   const kasreden = (j: Jaar) => j.kas.reden && `kas open: ${klein(zonderEindpunt(j.kas.reden))}`;
@@ -188,8 +188,8 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam, kasnaam }: { u: E
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van kas en uitkering per jaar</span></summary>
       <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
-        <caption>{kasnaam} min dividend en inkoop per boekjaar</caption>
-        <tbody>{jaren.toReversed().map(j => <Jaarrijen key={j.jaar} j={j} kasnaam={kasnaam} compleet/>)}</tbody>
+        <caption>Kas na leases en rente min dividend en inkoop per boekjaar</caption>
+        <tbody>{jaren.toReversed().map(j => <Jaarrijen key={j.jaar} j={j} compleet/>)}</tbody>
       </table></div>
     </details>
   </>;
@@ -270,15 +270,15 @@ function Verschilstaven({ jaren, valuta }: { jaren: Jaar[]; valuta: string }) {
 /** Dividend, inkoop en hun som van één boekjaar met de herkomst; `compleet` ook de kas en het verschil. */
 const deelnaam = (soort: typeof SOORTEN[number], jaar: number) => `${soort === "dividend" ? "Betaald dividend" : "Betaalde inkoop van eigen aandelen"} ${jaar}`;
 
-export function Jaarrijen({ j, kasnaam, compleet }: { j: Jaar; kasnaam: string; compleet?: boolean }) {
+export function Jaarrijen({ j, compleet }: { j: Jaar; compleet?: boolean }) {
   const bedrag = (u: Uitkomst, valuta = j.valuta) => u.waarde != null && met(u.grens, `${miljoenbedrag(u.waarde)} ${valuta}`);
-  const [uitgekeerd, kas] = [`Uitgekeerd ${j.jaar}`, `${kasnaam} ${j.jaar}`];
+  const [uitgekeerd, kas] = [`Uitgekeerd ${j.jaar}`, `Kas na leases en rente ${j.jaar}`];
   return <>
     {SOORTEN.map(s => <Deelrij key={s} naam={deelnaam(s, j.jaar)} d={j[s]} bedrag={bedrag(j[s])}
       bij={s === "dividend" ? "aan aandeelhouders van de moedermaatschappij" : "vóór verrekening van uitgifte"}/>)}
     <Rij status="berekend" naam={uitgekeerd} uit={SOORTEN.map(s => ["uitkering", deelnaam(s, j.jaar)])} bij="dividend + inkoop" bedrag={bedrag(j.som)} reden={j.som.waarde == null ? "Geen bruikbare som: zie dividend en inkoop." : undefined}/>
     {compleet && <>
-      <Rij status="berekend" naam={kas} uit={[["kas", kasnaam, j.jaar]]} bij={markering(j.kas.kasmaat?.markeringen)} geschat={geschat(j.kas.kasmaat?.markeringen)} bedrag={bedrag(j.kas, j.kas.valuta)} reden={j.kas.reden}
+      <Rij status="berekend" naam={kas} uit={[["kas", "Kas na leases en rente", j.jaar]]} bij={markering(j.kas.kasmaat?.markeringen)} geschat={geschat(j.kas.kasmaat?.markeringen)} bedrag={bedrag(j.kas, j.kas.valuta)} reden={j.kas.reden}
         stappen={[...voorbehoud(j.kas.kasmaat, j.kas.valuta), j.kas.grens_reden]}/>
       <Rij status="berekend" naam={`Kas min uitkering ${j.jaar}`} uit={[["uitkering", kas], ["uitkering", uitgekeerd]]} bedrag={bedrag(j.verschil)} reden={j.verschil.waarde == null ? "Open: zie de bedragen hierboven." : undefined}
         stappen={[j.kas.grens && j.som.grens === "hoogstens" && j.verschil.waarde != null && "Bovengrens van de kas min alleen het deel van de uitkering dat vaststaat."]}/>
@@ -303,12 +303,12 @@ function Deelrij({ naam, bij, d, bedrag }: { naam: string; bij: string; d: Deel;
 export const BEURSWAARDE = ["prijsmaatstaven", "Beurswaarde voor het kas- en uitkeringsrendement"] as const;
 
 /** De rijen van de tegel in de tabel van Prijs. */
-export function Uitkeringsrijen({ u, kasnaam }: { u: Uitkering; kasnaam: string }) {
+export function Uitkeringsrijen({ u }: { u: Uitkering }) {
   if (u.reden !== undefined) return <Rij naam="Uitkeringsrendement" reden={u.reden}/>;
   const { rendement: r } = u;
   const tekst = (d: Uitkomst) => d.waarde == null ? "open" : met(d.grens, `${punt(d.waarde, 2)}%`);
   return <>
-    <Jaarrijen j={u.jaren.at(-1)!} kasnaam={kasnaam}/>
+    <Jaarrijen j={u.jaren.at(-1)!}/>
     <Rij status="berekend" uit={[["uitkering", `Uitgekeerd ${u.jaren.at(-1)!.jaar}`], BEURSWAARDE]} naam="Uitkeringsrendement" geschat={!!r.geschat} reden={r.waarde == null ? r.reden : undefined} bij={r.terugval && `berekend op ${dag(r.datum!)}`}
       bedrag={r.waarde && met(r.grens, `${r.geschat ? "≈ " : ""}${punt(r.waarde, 2)}%`)} stappen={[...r.dividend && r.inkoop ? [`dividend ${tekst(r.dividend)}`, `inkoop ${tekst(r.inkoop)}`] : [],
         r.waarde && r.geschat && `≈: ${r.geschat}`]}>

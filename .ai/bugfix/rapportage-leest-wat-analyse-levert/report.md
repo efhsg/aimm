@@ -395,3 +395,39 @@ in regel 43 staan nu op `kasbrug.tsx:54,78`.
 
 **Eerder al aanwezig, niet hersteld.** Bij Sligro en bij Micron over 5 jaar bevat het voorbehoud van de tegel met kas en winst "miljoenen undefined", omdat er geen vergelijkbare jaren zijn.
 Dat staat ook op `main` en valt buiten dit rapport.
+
+### Zesde herstelronde: R5-F1
+
+**Oorzaak.** De tweede en derde ronde namen aan dat een kaart een naam uit elke uitkomst mag halen die haar levert. De kaarten van Prijs lazen daardoor
+"Kas na leases en rente", "Niet in te delen ontvangsten", "Aandelenbeloning" en "Groepswinst" uit Verdienkracht. Dat is een ander antwoord van de server.
+Komt het niet of later, dan is de prijs er wel en ontbreken de namen.
+
+**Regel nu.** Een kaart leest een naam, formule, status of voorbehoud alleen uit de uitkomst die zij zelf toont. Dit vervangt wat de tweede, derde en vierde ronde
+over Prijs, uitkering en vereiste groei schrijven.
+
+**Herstel.** De opgeslagen prijs levert deze namen niet. De kaarten van Prijs, hun gespreksvragen en de uitleg bij het kasrendement in de vergelijking hebben de tekst van de
+startversie terug. Zij krijgen de uitkomst van Verdienkracht niet meer mee. De schattingsstatus per cijfer blijft, want die komt uit de prijs zelf.
+Een gespreksvraag over een kaart van Verdienkracht zonder jaarcijfers zegt nu "de jaarcijfers: open". Zij had lege namen en eenmaal "undefined".
+
+**Bewijs van deze ronde**, tegen het scherm van `main` (`e94f1da`):
+
+- **De proef van de review.** Opgeslagen prijs zonder Verdienkracht, voor alle twaalf aandelen. Vóór dit herstel crasht de vereiste groei bij Ahold Delhaize, Disney, Genuine Parts en Shell. Nu
+  crasht geen kaart, staat er geen "undefined" en is de tekst van de kaarten van Prijs gelijk aan `main`. Dat geldt ook bij een uitkomst zonder boekjaren, nagebootst voor Ahold Delhaize, Shell en Bank of America.
+- **Browser, 375 px.** Prijs van Ahold Delhaize met een gewone lezing, een mislukte lezing en een lezing die blijft wachten: alle kaarten staan er, zonder paginafout, 375 px breed.
+- **Pakket en scherm.** Twaalf aandelen en vijftien gespreksbases, over 5 en 10 jaar: 17.629 cijfers, waarvan 558 geschat. Alle getallen en schattingsstatussen zijn gelijk, op de twee
+  afwijkingen uit de vierde ronde na. De kaarten van Prijs zijn in alle gevallen gelijk aan `main`, op de vastgelegde schattingsstatus na.
+- De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er zijn geen tests toegevoegd.
+
+**Vervallen zichtbare wijziging:** bij Prijs en in de uitleg bij het kasrendement staat weer "Aandelenbeloning" in plaats van "Aandelenbeloning (toelichting)".
+
+**Aanvulling op de lijst.** Met deze vier regels telt de lijst er 51. In regel 25 staat nu de hele tekst vast. De genoemde plekken in `prijs.tsx` staan vanaf regel 152 drie tot vier regels hoger, die in
+`vereistegroei.tsx` vanaf regel 27 één tot twee.
+
+| # | Bestand | Wat er staat | Waarom het blijft |
+|---|---|---|---|
+| 48 | prijs.tsx:441,446,452; uitkering.tsx:60,61,131,191,275,281; vereistegroei.tsx:49,165; dialoog/kaartcijfers.ts:144 | "Kas na leases en rente", ook als verwijzing naar de kaart in Verdienkracht | Deel 2: uitkomst van Prijs levert het niet |
+| 49 | vereistegroei.tsx:43,179 | "niet in te delen ontvangsten" | Deel 2: uitkomst van Prijs levert het niet |
+| 50 | vereistegroei.tsx:27 | "Groepswinst" en "Winst per aandeel" | Deel 2: uitkomst van Prijs levert het niet |
+| 51 | prijs.tsx:318; vergelijking.tsx:148 | "Aandelenbeloning is er niet van afgetrokken" | Deel 2: uitkomst van Prijs levert het niet |
+
+**Gevolg voor deel 2.** De verwijzing van een prijs naar zijn kasbedrag loopt op naam. Wijzigt Analyse de naam "Kas na leases en rente", dan breekt die verwijzing, zoals op `main`.
