@@ -5,9 +5,10 @@
 Naast model en denktijd kies je nu ook de dienst: Codex of Claude. Elke dienst brengt haar eigen modellen en denktijden mee en AIMM onthoudt per dienst je laatste keuze.
 
 - **Wisselen.** Kies je in een lopend gesprek de andere dienst, dan zegt AIMM vóór het versturen dat een nieuw gesprek begint. Je bericht met ingevoegde cijfers, je rol,
-  de kaarten en de vastgelegde cijfers en periode gaan mee. Een citaat houdt de wissel tegen tot je het verwijdert. Het oude gesprek blijft staan.
+  de kaarten en de vastgelegde cijfers en periode gaan mee. Een citaat houdt de wissel tegen tot je het verwijdert.
+  Wisselen kan pas als de vastgelegde cijfers van het gesprek zijn geladen. Het oude gesprek blijft staan.
 - **Bronnen.** Bij een webpagina die Claude via een samenvatting las, staat *alleen een uittreksel*. Bij een pdf staan de bladzijden die Claude werkelijk kreeg.
-  Wat is opgevraagd en niet gelezen, staat apart. De kopie noemt hetzelfde.
+  Wat is opgevraagd en niet gelezen, staat er zichtbaar onder, ook als het om een deel van een geopende pdf gaat. De kopie noemt hetzelfde.
 - **Geen antwoord.** Ontbrekende of verlopen aanmelding, bereikte limiet, weigering, onbekend model en verdwenen sessie krijgen elk een eigen melding met wat je kunt doen.
   Tekst van vóór een weigering blijft staan als onvolledig.
 
@@ -28,8 +29,17 @@ Scherm, opslag en opdracht noemen geen dienst bij naam. De README beschrijft de 
 
 - Meldt Claude een API-sleutel of gebruik buiten het abonnement, dan stopt AIMM de beurt.
 - Een vraag die Claude niet aanneemt, zoals bij een bereikte limiet, haalt AIMM uit Claudes sessie. Anders beantwoordt Claude haar later alsnog.
-- De eerste 400 tekens verschijnen pas als het antwoord langer wordt of af is. Zo staat "ik zoek even" niet in het antwoord.
+- Alles wat Claude schrijft, blijft in het antwoord. Een enkele keer staat er dus "ik zoek even" boven. AIMM kan zo'n aankondiging niet van een voorbehoud onderscheiden.
 - Na een weigering schrijft Claude Code uit zichzelf verder. AIMM breekt dan af.
+
+## Herstel na review
+
+| Aanname die niet klopte | Waar zij besliste | Nu |
+|---|---|---|
+| R1-F1: als ik kan wisselen, zijn de cijfers van het gesprek er | De knop en de overdracht in [index.tsx](../../../frontend/app/dialoog/index.tsx). Zonder kenmerk legde het nieuwe gesprek het scherm vast. | Beide eisen de geladen basis en het scherm zegt waarom het nog niet kan. Is de basis onleesbaar, dan kan het pas na een eigen overstap op de schermcijfers. |
+| R1-F2: Claude leest een pdf in de beurt waarin zij hem ophaalde | De koppeling van kopie naar webadres in `claude.py` | Bij een vervolg bouwt AIMM de koppeling op uit Claudes eigen sessiebestand. Er is geen eigen opslag bij gekomen. |
+| R1-F3: een geopend document heeft geen gemiste delen | `miste` in `raadpleging.py`; een mislukte `Read` werd nergens gemeld | Gelezen en gemiste bladzijden staan los van elkaar, in elke volgorde. Een gemist deel vervalt alleen als het daarna is gelezen. |
+| R1-F3: korte tekst vóór een zoekstap is een aankondiging | De grens van 400 tekens in `claude.py` | De grens is weg; alle tekst blijft. |
 
 ## Bewijs
 
@@ -45,6 +55,9 @@ De webpagina's en pdf's in de proef zijn echt opgehaald. De antwoorden zijn verz
 | Pagina met 404 | Niet bij de geopende pagina's, wel bij *Opgevraagd, maar niet gelezen*. Status 403 volgt dezelfde regel en is niet apart beproefd. |
 | Pdf van 31 bladzijden, zonder keuze van bladzijden | Claude krijgt alleen de eerste tien; AIMM legt `1-10` vast. Eerst stond hier het hele document; dat is hersteld. |
 | Pdf van 144 bladzijden | Vraag om 140–150 geeft `140-144`. Buiten het document of in één keer: niet gelezen. |
+| R1-F1, scherm met vervangen levering (groepswinst 2025 2.444 in plaats van 2.264) | Heropend gesprek met vertraagde basis: knop dicht. Daarna ging de vraag met het oorspronkelijke kenmerk en 5 jaar naar Codex. Met onleesbare basis bleef de knop dicht tot *Overstappen*. |
+| R1-F2, vraag 2 leest bladzijde 7 van de pdf uit vraag 1 | De pdf staat bij vraag 2 met *bladzijde 7*, op het scherm (390 px) en in de kopie. |
+| R1-F3, in dezelfde beurt mislukt 900-901 en volgt een andere bron | De waarschuwing blijft in het antwoord. Scherm en kopie noemen *niet gelezen: bladzijde 900-901* naast de geopende bronnen. |
 | Limiet, op 320 px | Zegt vanaf wanneer het weer kan. Met *Vraag overnemen* ging de vraag naar een nieuw gesprek met Codex, dat antwoordde. |
 | Weigering na de eerste regels | *Mislukt · Dit antwoord is niet volledig*, met de reden. |
 | Drie niet aangenomen vragen achter elkaar | De volgende beurt kende alleen de eerste, geslaagde vraag. |
@@ -55,12 +68,14 @@ De webpagina's en pdf's in de proef zijn echt opgehaald. De antwoorden zijn verz
 De schermproeven liepen op 1440, 390 en 320 px.
 
 **Van de monitor, buiten deze werkmap.** Met een eerdere stand van deze code en een echt abonnement las Claude de pdf van Ahold over het derde kwartaal van 2026 en noemde 4,3% tegen
-4,6% (bladzijde 7). Van het jaarverslag 2025 las zij een los deel. Het bestand `/etc/hostname` bleef dicht. Dit vervangt proef 2 en 3 niet.
+4,6% (bladzijde 7). Van het jaarverslag 2025 las zij een los deel. Het bestand `/etc/hostname` bleef dicht. In een latere proef las
+zij bladzijde 7 bij een vervolgvraag zonder de pdf opnieuw op te halen; daaruit volgde R1-F2. Dit vervangt proef 2 en 3 niet.
 
 ## Open
 
 - **Proef 2 en 3 met echte beurten.** Vraag, antwoord en geopende pagina's moeten hier nog bij, zodra het token er is. D7 geldt volgens de spec pas daarna als geslaagd.
 - Gebruik buiten het abonnement en een verbinding die tijdens het antwoord wegvalt, zijn met de uiteindelijke code niet nagespeeld.
+- Een mislukte vervolglezing is alleen nagebootst; met echt Claude liet zij zich niet uitlokken.
 
 ## Bekende grenzen
 

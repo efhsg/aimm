@@ -6,13 +6,15 @@ export type Pagina = { url: string; titel: string | null; herkomst: string | nul
   /** De specialist kreeg een samenvatting en niet de tekst zelf. */ uittreksel?: boolean; /** De gelezen bladzijden, als dat niet het hele document was. */ delen?: string | null };
 /** Wat de specialist voor één antwoord op het web deed, in de volgorde waarin het gebeurde. */
 export type Raadpleging = { zoekopdrachten: string[]; paginas: Pagina[];
-  /** Opgevraagd en niet gelezen. Ontbreekt bij een beurt van vóór deze vastlegging. */ ongelezen?: string[] };
+  /** Opgevraagd en niet gelezen: de hele pagina, of alleen het genoemde deel. Ontbreekt bij een beurt van vóór deze vastlegging. */ ongelezen?: Ongelezen[] };
+type Ongelezen = { url: string; deel: string | null };
 
 export const isLeeg = (r: Raadpleging | null) => !r?.zoekopdrachten.length && !r?.paginas.length && !r?.ongelezen?.length;
 export const herkomstVan = ({ herkomst }: Pagina) => herkomst ?? "Herkomst niet genoemd";
 export const paginaVan = (pagina: Pagina) => `${titelVan(pagina)} (${domein(pagina.url)})`;
 /** Hoeveel de specialist van de pagina kreeg, als dat niet alles was. */
 export const gelezenVan = ({ uittreksel, delen }: Pagina) => uittreksel ? "alleen een uittreksel" : delen ? `bladzijde ${delen}` : "";
+export const ongelezenVan = ({ url, deel }: Ongelezen) => `${url}${deel ? `, bladzijde ${deel}` : ""}`;
 export const UITTREKSEL = "Bij een uittreksel kreeg de specialist een samenvatting van de pagina, niet de tekst zelf.";
 /** Zonder titel zegt de naam van het bestand nog welke pagina het is. */
 const titelVan = ({ titel, url }: Pagina) => titel ?? (new URL(url).pathname.split("/").filter(Boolean).at(-1) || domein(url));
@@ -41,10 +43,10 @@ export function Bronnen({ raadpleging: { zoekopdrachten, paginas, ongelezen = []
       <a className={styles.naarWeb} href={p.url} target="_blank" rel="noreferrer">{titelVan(p)}</a> <span className="muted">{domein(p.url)} · geopend {ophaaldatum(p.geopend_op, "short")}</span>{gelezenVan(p) && <> · <b>{gelezenVan(p)}</b></>}
     </li>)}</ol> : <p className="muted">{actief ? "Nog geen." : "Geen. Dit antwoord rust niet op een pagina die voor deze vraag is geopend."}</p>}
     {paginas.length > 0 && !actief && <p className="muted">Van wie een pagina is, noemt de specialist. AIMM controleert niet of klopt wat erop staat.{paginas.some(p => p.uittreksel) && ` ${UITTREKSEL}`}</p>}
-    {ongelezen.length > 0 && !actief && <details>
-      <summary>Opgevraagd, maar niet gelezen · {ongelezen.length}</summary>
-      <ul>{ongelezen.map(url => <li key={url}><a className={styles.naarWeb} href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ul>
-    </details>}
+    {ongelezen.length > 0 && !actief && <>
+      <h4>Opgevraagd, maar niet gelezen · {ongelezen.length}</h4>
+      <ul>{ongelezen.map(o => <li key={o.url}><a className={styles.naarWeb} href={o.url} target="_blank" rel="noreferrer">{o.url}</a>{o.deel && <> · <b>bladzijde {o.deel}</b></>}</li>)}</ul>
+    </>}
     {zoekopdrachten.length > 0 && <details>
       <summary>Waarop de specialist zocht · {zoekopdrachten.length}</summary>
       <ul>{zoekopdrachten.map(z => <li key={z}>{z}</li>)}</ul>

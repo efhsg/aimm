@@ -442,7 +442,7 @@ alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de
 De specialist zoekt en leest zelf op het web, met het gereedschap van haar dienst. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke
 pagina's zij opende; Opslag bewaart dat al tijdens de beurt. Geopend is alleen wat de specialist kon lezen: bij Codex een resultaat met
 `view` in zijn kenmerk, bij Claude een pagina zonder foutcode. Van een webpagina krijgt Claude een uittreksel; dat staat erbij. Een pdf bewaart Claude eerst als kopie
-in haar eigen sessie en telt pas mee als zij die las, met de bladzijden erbij. Een pdf boven 10 MB haalt Claude niet op. Wat zij opvroeg en niet las, staat apart. Van wie een pagina is, noemt de specialist in een blok
+in haar eigen sessie en telt pas mee als zij die las, met de bladzijden erbij, ook als dat pas bij een latere vraag gebeurt. Een pdf boven 10 MB haalt Claude niet op. Wat zij opvroeg en niet las, ook een deel van een pdf, staat apart. Van wie een pagina is, noemt de specialist in een blok
 `herkomst` onder haar bericht, dat [programma.py](backend/aimm/duiding/programma.py) uit de tekst haalt; `sec.gov` heet altijd toezicht. [raadpleging.tsx](frontend/app/dialoog/raadpleging.tsx)
 toont dit onder het antwoord. Een weblink in een antwoord werkt alleen naar een pagina die in dit gesprek is geopend, en opent het adres waarop dat lukte.
 Alleen een getal dat AIMM bevestigt is onderstreept; een webpagina heeft ↗, een passage of kaart ›.
@@ -499,7 +499,7 @@ klaargezette cijfers, met een nagebootste modeldienst.
 
 Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug en bij een vraag met “weiger” bestaat het gekozen model niet.
 Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
-Alleen bij Claude opent “bronnen” echte webpagina's en pdf's, waaronder een die niet bestaat, stopt “middenin” met een weigering na de eerste regels, is bij “limiet” de limiet bereikt en is bij “aanmelding” het token ongeldig.
+Alleen bij Claude opent “bronnen” echte webpagina's en pdf's, waaronder een die niet bestaat, leest “bladzijde 7” daarna in hetzelfde gesprek die bladzijde en mist een ander deel, stopt “middenin” met een weigering na de eerste regels, is bij “limiet” de limiet bereikt en is bij “aanmelding” het token ongeldig.
 De versies van Codex en Claude staan vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
 dat het proefmodel bij Codex alleen `message_user` en `web_search` krijgt en bij Claude alleen `Read`, `WebFetch` en `WebSearch`. Het echte model van Codex zoekt vanuit een klein programma (`codex-code-mode-host`) en
 krijgt meer namen te zien dan dat. Laat het in een echte beurt `ALL_TOOLS` opnoemen: naast `web__run` stonden daar bij 0.180.0 alleen `apply_patch`, de klok,

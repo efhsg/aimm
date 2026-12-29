@@ -378,9 +378,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const citaten = andereDienst ? [...new Map(verwijzingen<Citaat>(concept.inhoud, "citaat").map(c => [`${c.beurt} ${c.passage}`, c])).values()] : [];
   /** Mijn volgende bericht verhuist met de cijfers en periode die ervoor zijn vastgelegd naar een nieuw gesprek. */
   function beginBijDienst() {
+    if (!basis) return;
     modelkeuze.onthoudDienst(dienst!);
     schrijf(id, () => ({ id: crypto.randomUUID() }));
-    ga(crypto.randomUUID(), true, { dienst, inhoud: concept.inhoud, nagaan: concept.nagaan, rol, kaarten, periode, basis: basis?.kenmerk });
+    ga(crypto.randomUUID(), true, { dienst, inhoud: concept.inhoud, nagaan: concept.nagaan, rol, kaarten, periode, basis: basis.kenmerk });
   }
 
   // Wat ik koos komt erbij zodra bekend is op welke cijfers het gesprek rust.
@@ -538,14 +539,16 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             label={gesprek?.open_tegenvraag ? "Je antwoord op de tegenvraag" : "Je vraag"} wijzig={inhoud => pas({ inhoud })} verstuur={verstuur}/>
         </Verwijzingsbron>
         {andereDienst && <div className={styles.dienstwissel} role="status">
-          <p><strong>Met {dienst} begint een nieuw gesprek.</strong> Je bericht, rol en kaarten gaan mee, met dezelfde cijfers over {periode} jaar.
+          <p><strong>Met {dienst} begint een nieuw gesprek.</strong> Je bericht, rol en kaarten gaan mee, met de vastgelegde cijfers over {periode} jaar.
             Eerdere vragen en antwoorden niet; dit gesprek met {gesprek.dienst} blijft staan.</p>
           {citaten.length > 0 && <>
             <p>Een citaat kan niet mee. Verwijder eerst:</p>
             <ul>{citaten.map(c => <li key={`${c.beurt} ${c.passage}`}><span>Vraag {c.nummer}: “{c.passage}”</span>
               <button type="button" onClick={() => haalCitaatWeg(editor.current!, c)}>Verwijder citaat</button></li>)}</ul></>}
+          {!basis && <p><strong>Wisselen kan nog niet.</strong> {eigen?.fout ? "De cijfers van dit gesprek zijn niet te lezen. Stap eerst over op de cijfers van het scherm."
+            : laadfout ? "De cijfers van dit gesprek zijn niet geladen. Kies Opnieuw laden." : "De cijfers van dit gesprek laden nog."}</p>}
           <div className={styles.acties}>
-            <button type="button" className="btn-primary" disabled={citaten.length > 0} onClick={beginBijDienst}>Nieuw gesprek met {dienst}</button>
+            <button type="button" className="btn-primary" disabled={!basis || citaten.length > 0} onClick={beginBijDienst}>Nieuw gesprek met {dienst}</button>
             <button type="button" onClick={() => kiesDienst(gesprek.dienst)}>Blijf bij {gesprek.dienst}</button></div>
         </div>}
         <div className={styles.verstuurrij}>

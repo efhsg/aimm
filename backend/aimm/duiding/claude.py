@@ -35,7 +35,6 @@ _OPDRACHT = (
     "Dat hoort bij je lezen op het web; andere bestanden kun je niet openen. Kon je een pagina of het gevraagde deel van een document niet lezen, "
     "zeg dat dan in je antwoord en zeg wat je daardoor niet kon nagaan.")
 _BEWAARD = re.compile(r"\[Binary content \([^\n]*\) also saved to (/[^\n]+)\]\s*\Z")
-_AANKONDIGING = 400  # tekens: kortere tekst vóór een stap op het web is een aankondiging, geen antwoord
 _AANMELDEN = "Maak een token volgens de README (De dialoog, Aanmelden bij Claude). Een gesprek met een andere dienst werkt gewoon."
 
 
@@ -86,6 +85,7 @@ class Claude(Programma):
         id_ = sessie or str(uuid4())
         if sessie and (bestand := next(THUIS.glob(f"projects/*/{id_}.jsonl"), None)):
             self._terug = bestand, bestand.stat().st_size
+            self._kopieen = _eerdere_kopieen(bestand)
         self._start("--resume" if sessie else "--session-id", id_, "--effort", denktijd, *(["--model", model] if model else []),
                     lezen=[f"Read(/{THUIS}/projects/*/{id_}/tool-results/**)"])
         self.schrijf({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": tekst}]}})
@@ -139,7 +139,8 @@ class Claude(Programma):
     # ------------------------------------------------------------ de tekst
 
     def _schrijft(self, gebeurtenis):
-        """De tekst van het bericht dat binnenkomt. Kort blijft zij achter tot duidelijk is dat er geen stap op het web op volgt."""
+        """De tekst van het bericht dat binnenkomt. Ook wat vóór een stap op het web staat, blijft: AIMM kan niet zien of het een aankondiging
+        of een voorbehoud is."""
         soort, blok = gebeurtenis["type"], gebeurtenis.get("content_block") or {}
         if soort == "message_start":
             self._sluit_bericht(None)
@@ -152,13 +153,11 @@ class Claude(Programma):
                 self.meld_raadpleging()
         elif soort == "content_block_start" and blok["type"] == "text" and self._bericht:
             self._bericht += "\n\n"
-        elif soort == "content_block_start" and blok["type"] == "tool_use" and len(self._bericht) <= _AANKONDIGING:
-            self._bericht = ""
         elif soort == "content_block_delta" and gebeurtenis["delta"]["type"] == "text_delta":
             self._bericht += gebeurtenis["delta"]["text"].replace("\0", "")
         elif soort == "message_delta" and (reden := gebeurtenis["delta"].get("stop_reason")):
             self._sluit_bericht(reden)
-        if len(self._bericht) > _AANKONDIGING:
+        if self._bericht:
             self.ruw = self._met_bericht()
 
     def _met_bericht(self):
@@ -166,7 +165,7 @@ class Claude(Programma):
 
     def _sluit_bericht(self, reden):
         """`reden` waarom het model stopte. Zonder reden viel de verbinding weg en begint Claude Code dit bericht opnieuw."""
-        if self._open and not reden and len(self._bericht) > _AANKONDIGING:
+        if self._open and not reden and self._bericht:
             self.mislukt("De verbinding met Claude viel weg tijdens het antwoord. Probeer het opnieuw.")
         if reden:
             self._antwoord = self.ruw = self._met_bericht()
@@ -196,8 +195,11 @@ class Claude(Programma):
                 self.raadpleging.zocht([invoer.get("query")])
             elif naam == "WebFetch":
                 self._las_pagina(str(invoer.get("url")), uitkomst if isinstance(uitkomst, dict) and not fout else {"code": 0})
-            elif naam == "Read" and not fout and (url := self._kopieen.get(invoer.get("file_path"))):
-                self._gelezen.append((url, _bladzijden(uitkomst, invoer.get("pages"))))
+            elif naam == "Read" and (url := self._kopieen.get(invoer.get("file_path"))):
+                if fout:
+                    self.raadpleging.miste(url, invoer.get("pages"))
+                else:
+                    self._gelezen.append((url, _bladzijden(uitkomst, invoer.get("pages"))))
         if stappen:
             self.meld_raadpleging()
 
@@ -221,6 +223,19 @@ class Claude(Programma):
         if uitkomst["stop_reason"] != "end_turn":
             self.mislukt(f"Claude stopte voordat het antwoord af was ({uitkomst['stop_reason'] or 'geen reden'}).")
         return self.voltooi()
+
+
+def _eerdere_kopieen(bestand):
+    """Het adres per pdf die Claude in een eerdere beurt van deze sessie bewaarde. Zij leest zo'n kopie later zonder haar opnieuw op te halen."""
+    kopieen = {}
+    with bestand.open(encoding="utf-8") as regels:
+        for regel in regels:
+            if "also saved to" not in regel:
+                continue
+            uitkomst = json.loads(regel).get("toolUseResult")
+            if isinstance(uitkomst, dict) and uitkomst.get("url") and (kopie := _BEWAARD.search(str(uitkomst.get("result")))):
+                kopieen[kopie[1]] = uitkomst["url"]
+    return kopieen
 
 
 def _bladzijden(uitkomst, gevraagd):
