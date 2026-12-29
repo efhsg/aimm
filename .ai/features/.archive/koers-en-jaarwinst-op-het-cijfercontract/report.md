@@ -11,11 +11,11 @@ noemt: bij de jaarwinst, de beginwinst, de veranderingen en de koers / winst die
 
 ## Hoe het werkt
 
-- [koerskaart.py](../../../backend/aimm/analyse/koerskaart.py) vult de cijfers per periode en wat een reeks deelt. Zij rekent niets uit.
-  [koersverantwoording.py](../../../backend/aimm/analyse/koersverantwoording.py) schrijft waar de koerslijn vandaan komt en waarom zij ergens begint.
-- [Normalisatie](../../../backend/aimm/normalisatie/prijs.py) noemt de bron bij koers, dividend, splitsingen en begin van de notering. De
+- [koerskaart.py](../../../../backend/aimm/analyse/koerskaart.py) vult de cijfers per periode en wat een reeks deelt. Zij rekent niets uit.
+  [koersverantwoording.py](../../../../backend/aimm/analyse/koersverantwoording.py) schrijft waar de koerslijn vandaan komt en waarom zij ergens begint.
+- [Normalisatie](../../../../backend/aimm/normalisatie/prijs.py) noemt de bron bij koers, dividend, splitsingen en begin van de notering. De
   schermcode van deze kaart bevat geen bronnaam meer. De zin over de FIRDS-velden met haar link hoort bij dat register en staat in Analyse.
-- [koerscijfers.ts](../../../frontend/app/koerscijfers.ts) beschrijft elke regel met een bedrag eenmaal; de tabel op de kaart en de cijferlijst tonen die allebei.
+- [koerscijfers.ts](../../../../frontend/app/koerscijfers.ts) beschrijft elke regel met een bedrag eenmaal; de tabel op de kaart en de cijferlijst tonen die allebei.
 - Een jaareinde noemt de handelsdag van zijn slotkoers als peildatum en daarnaast het boekjaareinde. Slotkoers, winst en onafgeronde wisselkoers
   staan er als `invoer` bij, zodat elke uitkomst na te rekenen is.
 - Analyseversie 47 en prijsversie 41: uitkomsten worden opnieuw berekend en eerdere gesprekken krijgen de bestaande melding. Publicatiekeuze 164:
@@ -34,7 +34,7 @@ noemt: bij de jaarwinst, de beginwinst, de veranderingen en de koers / winst die
 
 Bij de herkomst bleek ook dat een stap over een splitsing altijd "÷" schreef, ook als AIMM naar de aandelenbasis van ervoor terugrekent. Daar staat nu "×".
 
-**De vorm is op vier punten uitgebreid** in [cijfer.py](../../../backend/aimm/analyse/cijfer.py) en [herkomst.py](../../../backend/aimm/analyse/herkomst.py):
+**De vorm is op vier punten uitgebreid** in [cijfer.py](../../../../backend/aimm/analyse/cijfer.py) en [herkomst.py](../../../../backend/aimm/analyse/herkomst.py):
 een periode mag alleen een begin- en einddag hebben; `voorbehoud` is een lijst zinnen, ook bij Herinvestering, waar de tekst gelijk blijft; een
 reeks draagt ook bron, reden en punten; de herkomst kent uitgeschreven `stappen` en `bronnen`.
 
@@ -42,7 +42,7 @@ reeks draagt ook bron, reden en punten; de herkomst kent uitgeschreven `stappen`
 
 ### Samenvoeging met `main` (`730b973`)
 
-- Eén conflict, in de imports van [onderbouwing.tsx](../../../frontend/app/dialoog/onderbouwing.tsx). `koersperiode` komt uit `koerscijfers.ts` (deze stap) en
+- Eén conflict, in de imports van [onderbouwing.tsx](../../../../frontend/app/dialoog/onderbouwing.tsx). `koersperiode` komt uit `koerscijfers.ts` (deze stap) en
   het vangnet gebruikt de gedeelde `Vang` uit `melding.tsx` (`main`). De overige bestanden zijn automatisch samengevoegd.
 - De versienummers van deze stap blijven staan: analyse 47, prijs 41 en publicatiekeuze 164. `main` had 46, 40 en 163.
 - De typecontrole van de frontend slaagt op het samengevoegde resultaat. De backendtests en de vergelijkingen hieronder zijn in deze stap niet opnieuw gedraaid.

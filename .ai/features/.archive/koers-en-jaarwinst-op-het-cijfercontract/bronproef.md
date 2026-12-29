@@ -5,11 +5,11 @@
 
 ## Wat de kaart nu toont
 
-De kaart staat in [koersgrafiek.tsx](../../../frontend/app/koersgrafiek.tsx) en
-[koerswinst.tsx](../../../frontend/app/koerswinst.tsx). Zij leest `verloop` uit de uitkomst van Prijs:
+De kaart staat in [koersgrafiek.tsx](../../../../frontend/app/koersgrafiek.tsx) en
+[koerswinst.tsx](../../../../frontend/app/koerswinst.tsx). Zij leest `verloop` uit de uitkomst van Prijs:
 dagkoersen, vijf perioden (1, 3, 5, 10 jaar en alles), dividenden, splitsingen en per boekjaar de winst per
 aandeel met de dag waarop zij bekend werd. De openingsvraag stelt haar tekst apart samen in
-[dialoog/kaartcijfers.ts](../../../frontend/app/dialoog/kaartcijfers.ts).
+[dialoog/kaartcijfers.ts](../../../../frontend/app/dialoog/kaartcijfers.ts).
 
 Het cijferpakket bevat voor de twaalf aandelen 7.449 cijfers over 5 jaar en 9.710 over 10 jaar. Daarvan zijn er in
 beide 2.538 van deze kaart: de kaart toont altijd alle vijf perioden.
@@ -80,7 +80,7 @@ bouwlus, met een besluit van Erwin. Niet beoordeeld: of de controle TypeScript k
 `scripts/architectuur/regels.toml` de schermcode nu benadert.
 
 **Aanpassing bij 2.** In deze stap staat de bron in de herkomst van het cijfer en noemt de kaart haar niet meer zelf.
-De vertakking op de bronnaam bij het aantal aandelen ([prijs.py](../../../backend/aimm/analyse/prijs.py)) hoort bij
+De vertakking op de bronnaam bij het aantal aandelen ([prijs.py](../../../../backend/aimm/analyse/prijs.py)) hoort bij
 de kaart Prijsmaatstaven en blijft daar staan tot die stap.
 
 **Aanpassing bij 3.** Een voorbehoud, reden of herziening hoort bij het cijfer en bereikt elke lezer. Dat is de ene
