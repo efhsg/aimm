@@ -62,7 +62,7 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
     een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten. `toelichtingen` krijgt
     per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst).
-    `per_aandeel` krijgt per publicatie de feiten in valuta per aandeel, ook met een uitsplitsing.
+    `per_aandeel` krijgt per publicatie de feiten in valuta per aandeel en in aandelen, ook met een uitsplitsing.
     `uitsplitsingen` krijgt per as die er al in staat en per publicatie de feiten die alleen naar die as zijn uitgesplitst,
     en onder None die zonder uitsplitsing. Ook herhalingen van hetzelfde feit staan erin."""
     bestand = bestanden["ESEF-register"]
@@ -122,7 +122,7 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
             if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:
                 toelichtingen[feit.begrip].setdefault(publicatie, []).append((feit.id, feit.taal, feit.waarde))
             continue
-        if per_aandeel is not None and feit.valuta_per_aandeel:
+        if per_aandeel is not None and (feit.valuta_per_aandeel or feit.in_aandelen):
             per_aandeel.setdefault(publicatie, []).append(feit)
         if uitsplitsingen and len(feit.uitsplitsing) <= 1 and (as_ := next(iter(feit.uitsplitsing), None)) in uitsplitsingen:
             uitsplitsingen[as_].setdefault(publicatie, []).append(feit)

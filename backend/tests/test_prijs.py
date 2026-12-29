@@ -93,12 +93,15 @@ def test_een_uitkomst_verschijnt_alleen_op_een_gelijke_en_volledige_basis(geval,
     ({"aantal": "5890"}, False),
     ({"jaarcijfer": "5890"}, False),
     ({"onbereikbaar": True}, False),
+    # Een stand uit het jaarverslag hoort bij het jaarcijfer; een later kwartaalcijfer beslist niet.
+    ({"bron": "ESEF", "kwartaal": "13500"}, True),
+    ({"bron": "ESEF", "aantal": "11500", "kwartaal": "11500"}, False),
 ])
 def test_zonder_bewijs_over_de_soorten_telt_alleen_een_compleet_nagerekend_aantal(geval, compleet):
     geval = {"aantal": "12200", "jaarcijfer": "12230", **geval}
-    aantal = {"bron": "SEC", "waarde": geval["aantal"], "peildatum": "2026-10-20", "feit": {"publicatie": "2026-10-28"},
+    aantal = {"bron": geval.get("bron", "SEC"), "waarde": geval["aantal"], "peildatum": "2026-10-20", "feit": {"bekend_op": "2026-10-28"},
               "enige_soort": {"stand": "open", "reden": "Reden.", "onbereikbaar": geval.get("onbereikbaar", False)},
-              "jaarcijfer": {"datum": "2025-12-31", "waarde": geval["jaarcijfer"]}, "controle": {"datum": "2026-09-30", "waarde": "12368"}}
+              "jaarcijfer": {"datum": "2025-12-31", "waarde": geval["jaarcijfer"]}, "controle": {"datum": "2026-09-30", "waarde": geval.get("kwartaal", "12368")}}
     uit_winst = {"jaar": 2025, "waarde": Decimal(12226), "laag": Decimal(12220), "hoog": Decimal(12232)}
     uit = _beurswaarde({"waarde": "300", "valuta": "USD", "datum": "2026-12-21"}, {"soort": "gewoon"},
                                    _nagerekend(aantal, uit_winst), {"tot": "2026-12-22", "lijst": []})
@@ -242,6 +245,30 @@ def test_beide_jaren_komen_uit_dezelfde_indiening(herpublicatie, vorige):
     else:
         assert [(b["waarde"], b["feit"]["referentie"]) for j in winst["jaren"] for b in j["bedragen"].values()] == [
             ("3.00", "eerste"), (vorige, "eerste")]
+
+
+GEPLAATST, INGEKOCHT = per_aandeel._IFRS["geplaatst_lid"], per_aandeel._IFRS["ingekocht_lid"]
+
+
+@pytest.mark.parametrize("indieningen, bron, waarde", [
+    ([[("uitstaand", GEPLAATST, 393)]], "ESEF", "393"),
+    ([[("uitstaand", GEPLAATST, 393), ("uitstaand", INGEKOCHT, 9)]], "EODHD", None),
+    ([[("uitgegeven", GEPLAATST, 2206), ("uitgegeven", INGEKOCHT, -63)]], "ESEF", "2143"),
+    # Alleen uitgegeven aandelen, of ingekochte van een jaar eerder, geven geen uitstaand aantal.
+    ([[("uitgegeven", None, 500)]], "EODHD", None),
+    ([[("uitgegeven", GEPLAATST, 2206), ("uitgegeven", INGEKOCHT, -63, 2024)]], "EODHD", None),
+    ([[("uitstaand", None, 393, 2024)]], "EODHD", None),
+    ([[("uitstaand", None, 393)], [("uitstaand", None, 385)]], "ESEF", None),
+])
+def test_alleen_een_eenduidig_aantal_uit_het_laatste_verslag_telt_als_uitstaand(indieningen, bron, waarde):
+    """Anders rekent de beurswaarde ongemerkt met uitgegeven, verouderde of betwiste aandelen, met een peildatum die zekerheid geeft."""
+    feiten = {Indiening(str(n)): [SimpleNamespace(
+        begrip=per_aandeel._IFRS[soort], periode=("", date(*(jaar or [2025]), 12, 31)), id=None, waarde=f"{getal}.0", marge=Decimal(0),
+        in_aandelen=True, valuta_per_aandeel=None, uitsplitsing={per_aandeel._VERMOGENSAS: lid} if lid else {})
+        for soort, lid, getal, *jaar in posten] for n, posten in enumerate(indieningen)}
+    uit = per_aandeel._uitstaand(list(feiten), feiten, Bron())
+    assert (uit["bron"], *(o["waarde"] for o in uit.get("opgaven", ()))) == (bron, *([waarde] if waarde else []))
+    assert waarde or uit.get("reden") or uit["ontbreekt"]
 
 
 @pytest.mark.parametrize("preferent, stand", [

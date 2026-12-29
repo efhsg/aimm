@@ -55,7 +55,13 @@ export type Aandeeldeel = Koersdeel & {
     nieuwer_verslag?: string;
   };
   aantal: {
-    bron?: "SEC" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
+    bron?: "SEC" | "ESEF" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
+    /** Afgeleid uit het jaarverslag: uitgegeven en ingekochte aandelen. */
+    feiten?: Feit[];
+    /** Wat het jaarverslag per soort aandelen meldt, zonder totaal. */
+    per_soort?: Feit[];
+    /** Bij EODHD: het toegewezen begrip en waarom het jaarverslag het aantal niet levert. */
+    begrip?: string; eenheid?: string; ontbreekt?: string;
     verschil?: string; controle?: { datum: string; waarde: string } | null;
     /** Of het aantal compleet is, als niet bewezen is dat er één soort aandelen uitstaat. */
     nagerekend?: { boekjaar: Nagerekend & { jaar: number | null }; nu: Nagerekend };
@@ -68,8 +74,12 @@ export type Aandeeldeel = Koersdeel & {
 export const WINST = "Verwaterde winst per aandeel";
 export const aandelen = (waarde: string) => Number(waarde).toLocaleString("nl-NL");
 /** Hoe het aantal zich verhoudt tot zijn controlecijfer; een klein verschil wordt geen nul. */
-export const afwijking = (verschil: string) => Number(verschil) === 0 ? "gelijk aan"
+const afwijking = (verschil: string) => Number(verschil) === 0 ? "gelijk aan"
   : `wijkt ${Number(verschil) < 0.05 ? "minder dan 0,1" : percentage(Number(verschil))}% af van`;
+
+/** Hoe ver het aantal van het nieuwste gedateerde cijfer van EODHD ligt, achter de zin over zijn peildatum. */
+export const aantalverschil = ({ verschil, controle }: Aandeeldeel["aantal"]) =>
+  verschil && controle ? `; ${afwijking(verschil)} het kwartaalcijfer per ${dag(controle.datum)}` : "";
 
 export const miljoenbedrag = (waarde: string) =>
   `${(Number(waarde) / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 3 }).replace(/^-/, MIN)} miljoen`;
@@ -119,6 +129,9 @@ function Narekening({ naam, c, children }: { naam: string; c: Nagerekend; childr
     <br/>{children}{c.eodhd && <><br/>EODHD <code>commonStockSharesOutstanding</code> per {dag(c.eodhd.datum)} · {aandelen(c.eodhd.waarde)}</>}</p>;
 }
 
+const onderBoven = (verschil: string) => Number(verschil) === 0 ? "gelijk aan"
+  : `${percentage(Math.abs(Number(verschil)))}% ${Number(verschil) < 0 ? "onder" : "boven"}`;
+
 const effect: Record<string, string> = { gewoon: "gewoon aandeel", preferent: "preferent aandeel", certificaat: "certificaat" };
 
 export function Slotkoersbron({ a: { koers, notering } }: { a: Koersdeel }) {
@@ -151,13 +164,35 @@ export function Winstbron({ feit: f }: { feit: Feit }) {
     {f.link_reden && <><br/>{f.link_reden}</>}</p>;
 }
 
+/** De rij met het aantal, zijn peildatum en zijn herkomst. */
+export function Aantalrij({ a, grondslag }: { a: Aandeeldeel; grondslag?: boolean }) {
+  const { aantal } = a;
+  const [uit, eigen] = aantal.feiten ?? [];
+  return <Rij grondslag={grondslag} status={aantal.feiten ? "afgeleid uit meerdere posten" : !!aantal.feit && "gerapporteerd"} naam="Aantal aandelen"
+    bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}${aantal.feiten ? ", afgeleid" : ""}` : "peildatum onbekend")}
+    reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}
+    stappen={[uit && eigen && `${aandelen(uit.waarde)} uitgegeven ${MIN} ${aandelen(String(Math.abs(Number(eigen.waarde))))} ingekocht`]}>
+    {aantal.bron && <Aantalbron a={a}/>}
+  </Rij>;
+}
+
 /** Het aantal met zijn controle, en de bron die wel of niet bewijst dat er één soort uitstaat. */
-export function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldeel }) {
+function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldeel }) {
   const { controle, enige_soort: soort, nagerekend } = aantal;
+  const uitVerslag = aantal.bron === "ESEF";
   return <>
+    {uitVerslag && aantal.feit && <p><strong>Gerapporteerd</strong> in het jaarverslag, op het verslageinde. AIMM trekt er geen eigen aandelen van af.</p>}
     {aantal.feit && <Winstbron feit={aantal.feit}/>}
+    {aantal.feiten && <p><strong>Afgeleid</strong> uit het jaarverslag: uitgegeven min ingekochte aandelen, beide op het verslageinde.</p>}
+    {aantal.feiten?.map(f => <Winstbron key={f.lid} feit={f}/>)}
+    {aantal.per_soort?.map((f, i) => <Winstbron key={i} feit={f}/>)}
+    {uitVerslag && controle && <p>Kwartaalcijfer van EODHD <code>commonStockSharesOutstanding</code> per {dag(controle.datum)} · {aandelen(controle.waarde)}
+      {aantal.verschil && <> · verschil {percentage(Number(aantal.verschil))}%</>}
+      <br/>Alleen ter informatie: het kan een gemiddelde of verwaterd aantal zijn. Opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.</p>}
     {aantal.bron === "EODHD" && <p>
-      EODHD <code>SharesStats.SharesOutstanding</code> · {aantal.waarde ? aandelen(aantal.waarde) : "ontbreekt"}
+      {aantal.ontbreekt && <>{aantal.ontbreekt} Daarom komt het van EODHD.<br/></>}
+      EODHD <code>SharesStats.SharesOutstanding</code> · {aantal.waarde ? `${aandelen(aantal.waarde)} aandelen` : "ontbreekt"}
+      {aantal.begrip && <><br/>Door AIMM toegewezen aan <code>{aantal.begrip}</code>; EODHD noemt zelf geen begrip.</>}
       {controle && <><br/>Kwartaalcijfer <code>commonStockSharesOutstanding</code> per {dag(controle.datum)} · {aandelen(controle.waarde)}
         {aantal.verschil && !nagerekend && <> · verschil {percentage(Number(aantal.verschil))}%</>}</>}
       <br/>Opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.
@@ -166,12 +201,13 @@ export function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldee
       {aantal.waarde && <><br/>Het aantal heeft geen peildatum. Latere inkoop, intrekking of uitgifte kan ontbreken.</>}</p>}
     {nagerekend && <>
       <p><strong>Telt dit aantal alle gewone aandelen?</strong><br/>De controles zetten het jaarcijfer van EODHD tegenover het aantal uit de winst,
-        en het gebruikte aantal tegenover haar laatste kwartaalcijfer. Elk verschil mag hooguit 5% zijn.
+        en het gebruikte aantal tegenover {uitVerslag ? "hetzelfde jaarcijfer" : "haar laatste kwartaalcijfer"}. Elk verschil mag hooguit 5% zijn.
         Een extra soort gewone aandelen binnen die marge kan onopgemerkt blijven. Preferente aandelen ziet de controle niet.
         {aantal.bron === "SEC" && <> EODHD opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.</>}</p>
       <Narekening naam={`Over boekjaar ${nagerekend.boekjaar.jaar ?? "onbekend"}`} c={nagerekend.boekjaar}>
         Winst voor aandeelhouders ÷ verwaterde winst per aandeel{nagerekend.boekjaar.waarde && ` · ${aandelen(String(Math.round(Number(nagerekend.boekjaar.waarde))))}`}</Narekening>
-      <Narekening naam="Nu" c={nagerekend.nu}>Het gebruikte aantal{aantal.waarde && ` · ${aandelen(aantal.waarde)}`}</Narekening>
+      <Narekening naam={uitVerslag ? "Op het verslageinde" : "Nu"} c={nagerekend.nu}>Het gebruikte aantal{aantal.waarde && ` · ${aandelen(aantal.waarde)}`}
+        {uitVerslag && nagerekend.nu.verschil && ` · ${onderBoven(nagerekend.nu.verschil)} het EODHD-jaarcijfer over ${nagerekend.boekjaar.jaar}`}</Narekening>
     </>}
     {soort && <><p><strong>{soort.stand === "bewezen" ? `Eén soort ${soort.alleen_preferent ? "gewone " : ""}aandelen`
       : soort.stand === "meer" ? "Meer dan één soort aandelen" : "Aantal soorten onzeker"}</strong>

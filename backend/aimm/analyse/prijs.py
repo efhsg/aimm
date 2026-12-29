@@ -25,11 +25,11 @@ from .koerswinst import koers_en_winst
 from .uitkering import uitkering
 from .vereistegroei import vereiste_groei
 
-# Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken. De tien reguliere Europese ondernemingen uit
-# de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
+# Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken, en een aantal uit het jaarverslag van het jaarcijfer. De tien
+# reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 34
+PRIJSVERSIE = 35
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -693,12 +693,15 @@ def _aantal(aantal, koers, eenheid):
     """Het aantal dat bij de koersdatum hoort, met zijn peil- of controledatum of de reden waarom het niet telt."""
     if not aantal:
         return None
-    if aantal["bron"] == "SEC":
+    if aantal["bron"] != "EODHD":
         passend = [o for o in aantal["opgaven"] if o["peildatum"] <= koers.get("datum", "9999")]
         rest = {k: v for k, v in aantal.items() if k != "opgaven"}
         if not passend:
-            return {**rest, "waarde": None, "reden": "Het SEC-voorblad meldt geen totaal aantal aandelen tot en met de koersdatum."}
-        return {**rest, **max(passend, key=lambda o: o["peildatum"])}
+            bron = "SEC-voorblad" if aantal["bron"] == "SEC" else "jaarverslag"
+            return {**rest, "waarde": None, "reden": aantal.get("reden") or f"Het {bron} meldt geen totaal aantal aandelen tot en met de koersdatum."}
+        uit = {**rest, **max(passend, key=lambda o: o["peildatum"])}
+        # Een jaarverslag kan ruim een jaar oud zijn; het verschil met het nieuwste cijfer is alleen ter informatie.
+        return {**uit, "verschil": str(abs(_verschil(uit["waarde"], aantal["controle"]["waarde"])) * 100)} if aantal["bron"] == "ESEF" and aantal["controle"] else uit
     controle, reden = aantal["controle"], None
     if aantal["waarde"] is None:
         reden = "EODHD noemt geen aantal uitstaande aandelen."
@@ -720,7 +723,8 @@ def _verschil(aantal, maat):
 
 def _nagerekend(aantal, uit_winst):
     """Staat niet vast dat er één soort aandelen is, dan telt het aantal toch als het aantoonbaar compleet is: het aantal uit winst
-    en winst per aandeel past bij het jaarcijfer van EODHD, en het gebruikte aantal bij haar laatste kwartaalcijfer. Een
+    en winst per aandeel past bij het jaarcijfer van EODHD, en het gebruikte aantal bij haar laatste kwartaalcijfer. Een aantal uit het
+    jaarverslag geldt op het verslageinde en hoort dus bij hetzelfde jaarcijfer. Een
     ontbrekende soort gewone aandelen maakt een van beide verschillen te groot. Het klassebewijs zelf blijft zoals het is.
 
     Van de winst voor gewone aandeelhouders is soms alleen een bovengrens bekend. Het werkelijke aantal is dan hoogstens lager,
@@ -729,7 +733,8 @@ def _nagerekend(aantal, uit_winst):
     if uit_winst is None or soort.get("stand") != "open" or soort.get("onbereikbaar"):
         return aantal
     jaarcijfer, controle = aantal.get("jaarcijfer"), aantal.get("controle")
-    boekjaar, nu = {"jaar": uit_winst["jaar"], "eodhd": jaarcijfer}, {"eodhd": controle}
+    maat, naam = (jaarcijfer, "jaarcijfer") if aantal["bron"] == "ESEF" else (controle, "kwartaalcijfer")
+    boekjaar, nu = {"jaar": uit_winst["jaar"], "eodhd": jaarcijfer}, {"eodhd": maat}
     if "reden" in uit_winst:
         boekjaar["reden"] = uit_winst["reden"]
     else:
@@ -744,13 +749,13 @@ def _nagerekend(aantal, uit_winst):
             elif not (uit_winst["laag"] and uit_winst["hoog"]) or any(
                     abs(_verschil(jaarcijfer["waarde"], uit_winst[k])) > MARGE for k in ("laag", "hoog")):
                 boekjaar["reden"] = "De winst per aandeel is te grof afgerond om het aantal te controleren."
-    if aantal["waarde"] is not None and controle is not None:
-        verschil = _verschil(aantal["waarde"], controle["waarde"])
+    if aantal["waarde"] is not None and maat is not None:
+        verschil = _verschil(aantal["waarde"], maat["waarde"])
         nu["verschil"] = str(verschil * 100)
         if abs(verschil) > MARGE:
-            nu["reden"] = "Het aantal wijkt te sterk af van het laatste kwartaalcijfer van EODHD."
-    elif controle is None:
-        nu["reden"] = "EODHD noemt geen gedateerd kwartaalcijfer om het aantal te controleren."
+            nu["reden"] = f"Het aantal wijkt te sterk af van het laatste {naam} van EODHD."
+    elif maat is None:
+        nu["reden"] = f"EODHD noemt geen gedateerd {naam} om het aantal te controleren."
     if "reden" in aantal:
         nu["reden"] = aantal["reden"]
     return {**aantal, "nagerekend": {"boekjaar": boekjaar, "nu": nu}}
@@ -765,7 +770,7 @@ def _soortreden(aantal):
         begin = "Er is meer dan één soort aandelen." if soort["stand"] == "meer" else "Niet bewezen dat er één soort aandelen uitstaat."
         return f"{begin} {soort['reden']}"
     boekjaar, nu = aantal["nagerekend"]["boekjaar"], aantal["nagerekend"]["nu"]
-    redenen = [f"{wat}: {c['reden']}" for wat, c in ((f"Over boekjaar {boekjaar['jaar']}", boekjaar), ("Nu", nu)) if "reden" in c]
+    redenen = [f"{wat}: {c['reden']}" for wat, c in ((f"Over boekjaar {boekjaar['jaar']}", boekjaar), ("Op het verslageinde" if aantal["bron"] == "ESEF" else "Nu", nu)) if "reden" in c]
     return " ".join(["Niet na te rekenen dat het aantal alle gewone aandelen telt.", *redenen]) if redenen else None
 
 
@@ -775,8 +780,8 @@ def _beurswaarde(koers, eenheid, aantal, splitsingen):
         reden = "Het aantal aandelen betreft gewone aandelen, niet de soort van deze notering."
     if reden := reden or aantal.get("reden"):
         return {"reden": reden}
-    vanaf, bekend, wat = ((aantal["peildatum"], aantal["feit"]["publicatie"], "de peildatum van het aantal")
-                          if aantal["bron"] == "SEC" else
+    vanaf, bekend, wat = ((aantal["peildatum"], (aantal.get("feit") or aantal["feiten"][0])["bekend_op"][:10], "de peildatum van het aantal")
+                          if "peildatum" in aantal else
                           (aantal["controle"]["datum"], aantal["opgehaald_op"][:10], "de controledatum van het aantal"))
     periode, reden = _basis(splitsingen, vanaf, bekend, wat, koers["datum"], na=True)
     if reden:
