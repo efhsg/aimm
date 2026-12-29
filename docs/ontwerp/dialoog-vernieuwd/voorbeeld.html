@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>De vernieuwde dialoog, klikproef</title>
+<style>
+body{margin:0;padding:24px;background:#eef3f4;color:#1a3540;font-family:Inter,system-ui,sans-serif}
+#borden{display:flex;flex-wrap:wrap;gap:32px}
+h2{margin:0 0 8px;font-size:16px}
+.bord *{box-sizing:border-box}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #1a7f9e;outline-offset:1px}
+</style>
+</head>
+<body>
+<h1 style="font-size:22px">De vernieuwde dialoog</h1>
+<p style="max-width:760px">Klikproef bij spec D8. Antwoorden, jaarreeksen en gesprekken komen uit AIMM. Vervolgvragen, tegenvraag, mislukte ronde en verbruik zijn voorbeelden. Er wordt niets verstuurd.</p>
+<div id="borden"></div>
+<template id="sjabloon">
+<div data-wortel="ja" onKeyDown="{{ toets }}" style="width: {{breed}}; height: {{hoog}}; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #748e98; border-radius: {{hoek}}; background: #fff; color: #1a3540; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<div style="flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 16px">
+<div style="flex: 1; min-width: 0">
+<h1 style="margin: 0; font-size: 14px; line-height: 1.3"><button type="button" onClick="{{ wisselGesprekken }}" aria-expanded="{{ gesprekkenOpen }}" aria-label="Gesprekken, nu: Koers en jaarwinst, 1 jaar" style="display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0; border: none; background: none; color: #1a3540; font: 600 14px/1.3 Inter, system-ui, sans-serif; cursor: pointer">Koers en jaarwinst, 1 jaar <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button></h1>
+<div style="color: #4d6c79; font-size: 12px">Shell PLC · Euronext Amsterdam</div>
+</div>
+<button type="button" aria-label="Dialoog sluiten" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button>
+</div>
+<sc-if value="{{ gesprekkenOpen }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid #d0dce0">
+<div style="flex: none; display: flex; gap: 8px; padding: 12px 16px"><input type="search" aria-label="Zoek een gesprek" placeholder="Zoek een gesprek" value="{{ zoekG }}" onChange="{{ typZoekG }}" style="flex: 1; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid #748e98; border-radius: 8px; background: #fff; color: #1a3540; font: 400 14px/1.4 Inter, system-ui, sans-serif"><button type="button" onClick="{{ wisselGesprekken }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #1a4a55; border-radius: 8px; background: #1a4a55; color: #fff; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer">Nieuw gesprek</button></div>
+<div style="flex: 1 1 0; min-height: 0; overflow-y: auto">
+<sc-for list="{{ gesprekken }}" as="g" hint-placeholder-count="8"><button type="button" onClick="{{ wisselGesprekken }}" aria-current="{{ g.nu }}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 16px; border: none; border-top: 1px solid #d0dce0; background: {{ g.vlak }}; color: #1a3540; font: 400 13px/1.4 Inter, system-ui, sans-serif; text-align: left; cursor: pointer"><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">{{ g.naam }}</span><span style="display: block; color: #4d6c79">{{ g.bij }}</span></span><span style="color: #4d6c79; white-space: nowrap">{{ g.dag }}</span></button></sc-for>
+<sc-if value="{{ geenGesprek }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; padding: 12px 16px">Geen gesprek gevonden.</p></sc-if>
+</div></div>
+</sc-if>
+<sc-if value="{{ gesprekOpen }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column">
+<button type="button" onClick="{{ wisselDienst }}" aria-expanded="{{ dienstOpen }}" style="flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: {{balkhoog}}; padding: 0 16px; border: none; border-top: 1px solid #e6eef0; border-bottom: 1px solid #d0dce0; background: #f8fafa; color: #1a3540; font: 400 12px/1.2 Inter, system-ui, sans-serif; text-align: left; cursor: pointer">
+<span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><strong>{{ dienst }}</strong> · {{ modelkort }} · {{ denktijd }}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap">Week <span aria-hidden="true" style="display: {{balk}}; width: 40px; height: 6px; border-radius: 3px; background: #d0dce0; overflow: hidden"><span style="display: block; width: {{ week }}; height: 6px; background: #1a4a55"></span></span> {{ week }}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap">Context <span aria-hidden="true" style="display: {{balk}}; width: 40px; height: 6px; border-radius: 3px; background: #d0dce0; overflow: hidden"><span style="display: block; width: {{ context }}; height: 6px; background: #1a4a55"></span></span> {{ context }}</span>
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+</button>
+<sc-if value="{{ dienstOpen }}" hint-placeholder-val="{{ false }}">
+<div style="flex: none; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; border-bottom: 1px solid #d0dce0; background: #f8fafa">
+<div role="radiogroup" aria-label="Dienst" style="display: flex; flex-direction: column; border: 1px solid #748e98; border-radius: 8px; overflow: hidden; background: #fff">
+<sc-for list="{{ diensten }}" as="d" hint-placeholder-count="2">
+<button type="button" role="radio" aria-checked="{{ d.aan }}" onClick="{{ d.kies }}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border: none; background: {{ d.vlak }}; color: #1a3540; font: 400 13px/1.4 Inter, system-ui, sans-serif; text-align: left; cursor: pointer">
+<span style="width: 16px; font-weight: 700" aria-hidden="true">{{ d.vink }}</span>
+<span style="flex: 1"><strong>{{ d.naam }}</strong><span style="display: block; color: #4d6c79; font-size: 12px">{{ d.vrij }}</span></span>
+<span aria-hidden="true" style="width: 72px; height: 6px; border-radius: 3px; background: #d0dce0; overflow: hidden"><span style="display: block; width: {{ d.week }}; height: 6px; background: #1a4a55"></span></span>
+<span style="width: 34px; text-align: right; font-weight: 600">{{ d.week }}</span>
+</button>
+</sc-for>
+</div>
+<label style="display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600"><span style="width: 64px">Model</span>
+<select style="flex: 1; min-width: 0; min-height: {{knop}}; padding: 0 8px; border: 1px solid #748e98; border-radius: 8px; background: #fff; color: #1a3540; font: 500 13px/1.2 Inter, system-ui, sans-serif"><option>{{ model }}</option></select></label>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 13px"><span style="width: 64px; font-weight: 600">Denktijd</span>
+<div role="radiogroup" aria-label="Denktijd" style="flex: 1; display: flex; border: 1px solid #748e98; border-radius: 8px; overflow: hidden">
+<sc-for list="{{ tijden }}" as="t" hint-placeholder-count="5">
+<button type="button" role="radio" aria-checked="{{ t.aan }}" onClick="{{ t.kies }}" style="flex: 1; min-width: 0; min-height: {{knop}}; padding: 0; border: none; background: {{ t.vlak }}; color: {{ t.tekst }}; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer">{{ t.naam }}</button>
+</sc-for>
+</div></div>
+<sc-if value="{{ andereDienst }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; font-size: 13px">Je volgende vraag begint een nieuw gesprek met {{ dienst }}.</p></sc-if>
+<button type="button" style="align-self: flex-start; min-height: 24px; padding: 0; border: none; background: none; color: #1a4a55; font: 400 13px/1.4 Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer">Wat stuur ik mee?</button>
+</div>
+</sc-if>
+<div style="flex: {{schrijfflex}}; min-height: 0; box-sizing: border-box; display: flex; flex-direction: {{schrijfrichting}}; gap: {{schrijfgat}}; padding: 12px 16px; border-bottom: 1px solid #d0dce0">
+<sc-if value="{{ dicht }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ open }}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #748e98; border-radius: 8px; background: #fff; color: #4d6c79; font: 400 14px/1.4 Inter, system-ui, sans-serif; text-align: left; cursor: text"><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ regel }}</span><span style="font-size: 12px">{{ sneltoets }}</span></button>
+</sc-if>
+<sc-if value="{{ schrijft }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border: 1px solid #1a7f9e; border-radius: 8px; box-shadow: 0 0 0 1px #1a7f9e; background: #fff">
+<div style="flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 4px 0 12px">
+<span style="flex: 1; font-size: 13px"><sc-if value="{{ opmaak }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 4px"><button type="button" aria-label="Vet" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer; font-weight: 700">B</button><button type="button" aria-label="Cursief" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer; font-style: italic">I</button><button type="button" aria-label="Opsomming" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer">•</button><button type="button" aria-label="Genummerde lijst" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer">1.</button><button type="button" aria-label="Citaat" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer">❝</button></span></sc-if></span>
+<sc-if value="{{ kanGroot }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ wisselGroot }}" aria-pressed="{{ groot }}" aria-label="Groot schrijfvlak (Alt+F)" title="Groot schrijfvlak (Alt+F)" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5l-5 5M2.5 13.5l5-5"></path></svg></button></sc-if>
+<button type="button" onClick="{{ sluit }}" aria-label="Terug naar lezen (Esc)" title="Terug naar lezen (Esc)" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #1a3540; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+</div>
+<textarea aria-label="Je vraag" rows="{{regels}}" value="{{ tekst }}" onChange="{{ typ }}" placeholder="Wat wil je weten over Shell?" style="flex: 1 1 auto; display: block; width: 100%; box-sizing: border-box; padding: 4px 12px 8px; border: none; outline: none; resize: none; background: none; color: #1a3540; font: 400 {{letter}}/1.5 Inter, system-ui, sans-serif"></textarea>
+<div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 8px">
+<button type="button" onClick="{{ toonRollen }}" aria-expanded="{{ rolOpen }}" aria-label="AI-rol: {{ rol }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: {{knop}}; padding: 0 10px; border: 1px solid #d0dce0; border-radius: 8px; background: #fff; color: #1a3540; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap">{{ rol }} <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+<button type="button" onClick="{{ toonCijfers }}" aria-expanded="{{ cijferOpen }}" aria-label="Invoegen" style="display: inline-flex; align-items: center; gap: 6px; min-height: {{knop}}; padding: 0 10px; border: 1px solid #d0dce0; border-radius: 8px; background: #fff; color: #1a3540; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap">{{ cijferknop }}</button>
+<span style="flex: 1"></span>
+<button type="button" onClick="{{ verstuur }}" disabled="{{ leeg }}" title="Ctrl + Enter" style="min-height: {{knop}}; padding: 0 16px; border: 1px solid #1a4a55; border-radius: 8px; background: {{verstuurvlak}}; color: {{verstuurtekst}}; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer">Verstuur</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ suggesties }}" hint-placeholder-val="{{ false }}">
+<div style="flex: none; width: {{zijbreed}}; box-sizing: border-box; border: 1px solid #d0dce0; border-radius: 8px; overflow: hidden">
+<h2 style="margin: 0; padding: 8px 12px; background: #f8fafa; color: #4d6c79; font-size: 12px; font-weight: 600; line-height: 1.3">Vraag door</h2>
+<sc-for list="{{ vragen }}" as="v" hint-placeholder-count="3">
+<button type="button" onClick="{{ v.kies }}" aria-pressed="{{ v.gekozen }}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: none; border-top: 1px solid #d0dce0; background: {{ v.vlak }}; color: #1a3540; font: 400 14px/1.4 Inter, system-ui, sans-serif; text-align: left; cursor: pointer">
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 500">{{ v.vraag }}</span><span style="display: block; color: #4d6c79; font-size: 12px"><sc-if value="{{ v.anders }}" hint-placeholder-val="{{ false }}"><strong style="color: #1a3540">{{ v.rol }} · </strong></sc-if>{{ v.waarom }}</span></span>
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ lijstOpen }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="{{ lijsttitel }}" style="flex: none; width: {{zijbreed}}; box-sizing: border-box; align-self: flex-start; border: 1px solid #748e98; border-radius: 8px; background: #fff; overflow: hidden">
+<input type="search" aria-label="{{ lijsttitel }}" placeholder="{{ lijsttitel }}" value="{{ zoek }}" onChange="{{ typZoek }}" onKeyDown="{{ zoektoets }}" style="display: block; width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 12px; border: none; border-bottom: 1px solid #d0dce0; background: #fff; color: #1a3540; font: 400 14px/1.4 Inter, system-ui, sans-serif">
+<div style="max-height: 280px; overflow-y: auto">
+<sc-for list="{{ keuzes }}" as="k" hint-placeholder-count="5">
+<button type="button" onClick="{{ k.kies }}" aria-pressed="{{ k.aan }}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px; border: none; background: {{ k.vlak }}; color: #1a3540; font: 400 13px/1.4 Inter, system-ui, sans-serif; text-align: left; cursor: pointer">
+<span style="flex: 1"><span style="display: block; font-weight: 600">{{ k.naam }}</span><span style="display: block; color: #4d6c79; font-size: 12px">{{ k.bij }}</span></span><span aria-hidden="true" style="font-weight: 700">{{ k.vink }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ niets }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; padding: 12px; font-size: 13px">Niets gevonden.</p></sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ toonVerloop }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 0; min-height: 0; display: flex">
+<div tabindex="0" role="region" aria-label="Vragen en antwoorden" style="flex: 1 1 0; min-width: 0; overflow-y: auto">
+<div style="display: flex; align-items: center; padding: 4px 16px; color: #4d6c79; font-size: 12px"><span style="flex: 1">{{ aantal }} rondes · nieuwste eerst</span>
+<button type="button" onClick="{{ allesDicht }}" style="min-height: {{knop}}; padding: 0; border: none; background: none; color: #1a4a55; font: 500 13px/1.2 Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer">Alles inklappen</button></div>
+<sc-if value="{{ ruim }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="display: flex; gap: 12px; padding: 4px 16px; font-size: 12px; font-weight: 600"><span style="width: 20px; text-align: right">#</span><span style="flex: 1">Vraag en antwoord</span><span style="width: 180px">AI-rol</span><span style="width: 120px">Model</span><span style="width: 40px; text-align: right">Tijd</span><span style="width: 16px"></span></div></sc-if>
+<sc-for list="{{ rondes }}" as="r" hint-placeholder-count="5">
+<article style="border-top: 1px solid #d0dce0">
+<button type="button" onClick="{{ r.klap }}" aria-expanded="{{ r.uit }}" style="display: flex; align-items: center; gap: 12px; position: {{ r.plek }}; top: 0; z-index: 1; width: 100%; min-height: 56px; padding: 8px 16px; border: none; background: {{ r.vlak }}; color: #1a3540; font: 400 13px/1.4 Inter, system-ui, sans-serif; text-align: left; cursor: pointer">
+<span style="width: 20px; color: #4d6c79; font-weight: 600; text-align: right">{{ r.nr }}</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: {{ r.wit }}">{{ r.vraag }}</span>
+<sc-if value="{{ r.in }}" hint-placeholder-val="{{ true }}"><span style="display: block; color: #4d6c79; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.eerste }}</span></sc-if></span>
+<sc-if value="{{ ruim }}" hint-placeholder-val="{{ false }}"><span style="width: 180px; color: #4d6c79">{{ r.rol }}</span></sc-if>
+<sc-if value="{{ ruim }}" hint-placeholder-val="{{ false }}"><span style="width: 120px; color: #4d6c79">gpt-6.3-astra</span></sc-if>
+<span style="width: {{tijdbreed}}; color: #4d6c79; text-align: right; white-space: nowrap">{{ r.tijd }}</span>
+<span style="display: inline-flex; transform: {{ r.draai }}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></span>
+</button>
+<sc-if value="{{ r.uit }}" hint-placeholder-val="{{ false }}">
+<div style="box-sizing: border-box; max-width: {{antwoordbreed}}; padding: 8px 16px 16px {{inspring}}">
+<sc-if value="{{ r.bezig }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; padding-top: 4px"><span role="status" style="flex: 1"><strong>{{ r.rol }}</strong> · leest de cijfers…</span><button type="button" onClick="{{ opnieuw }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: {{knop}}; padding: 0 10px; border: 1px solid #d0dce0; border-radius: 8px; background: #fff; color: #1a3540; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap">Stop</button></div></sc-if>
+<sc-if value="{{ r.mislukt }}" hint-placeholder-val="{{ false }}"><div style="padding-top: 4px"><p role="status" style="margin: 0 0 12px"><strong>Er kwam geen antwoord.</strong> De limiet van je Codex-abonnement is bereikt. Probeer het later opnieuw.</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" onClick="{{ r.neemOver }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: {{knop}}; padding: 0 10px; border: 1px solid #d0dce0; border-radius: 8px; background: #fff; color: #1a3540; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap">Vraag aanpassen</button><button type="button" onClick="{{ nogmaals }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: {{knop}}; padding: 0 10px; border: 1px solid #d0dce0; border-radius: 8px; background: #fff; color: #1a3540; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap">Opnieuw proberen</button></div></div></sc-if>
+<sc-if value="{{ r.wacht }}" hint-placeholder-val="{{ false }}"><div style="padding-top: 4px"><p style="margin: 0 0 4px; color: #4d6c79; font-size: 13px">{{ r.rol }} wacht op jou</p><p style="margin: 0 0 12px; font-weight: 500">Met welk bedrijf wil je Shell vergelijken?</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ r.opties }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.kies }}" aria-pressed="{{ o.aan }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: {{knop}}; padding: 0 10px; border: 1px solid #d0dce0; border-radius: 8px; background: #fff; color: #1a3540; font: 500 13px/1.2 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap">{{ o.naam }}</button></sc-for></div></div></sc-if>
+<sc-if value="{{ r.klaar }}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="display: flex; align-items: center; gap: 4px; margin-bottom: 4px"><sc-if value="{{ rolInAntwoord }}" hint-placeholder-val="{{ true }}"><span style="flex: 1; color: #4d6c79; font-size: 13px">{{ r.rol }}</span></sc-if>
+</div>
+<sc-for list="{{ r.blokken }}" as="b" hint-placeholder-count="3">
+<div style="margin-bottom: 12px">
+<sc-if value="{{ b.kop }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 4px; font-weight: 700">{{ b.kop }}</p></sc-if>
+<sc-if value="{{ b.tekst }}" hint-placeholder-val="{{ true }}"><p style="margin: 0"><sc-for list="{{ b.delen }}" as="d" hint-placeholder-count="1"><sc-if value="{{ d.woord }}" hint-placeholder-val="{{ true }}">{{ d.t }}</sc-if><sc-if value="{{ d.cijfer }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ d.toon }}" aria-expanded="{{ d.open }}" aria-label="{{ d.t }}, toon herkomst" style="display: inline; padding: 0; border: none; background: none; color: inherit; font: inherit; text-decoration: underline dotted #748e98; text-underline-offset: 3px; cursor: pointer">{{ d.t }}</button></sc-if></sc-for></p><sc-if value="{{ b.herkomst }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 6px 0 0; padding: 8px 12px; border-radius: 8px; background: #f8fafa; color: #4d6c79; font-size: 12px">{{ b.herkomst }}</p></sc-if></sc-if>
+<sc-for list="{{ b.rijen }}" as="c" hint-placeholder-count="0"><div style="border-bottom: 1px solid #e6eef0; font-size: 13px">
+<sc-if value="{{ c.kopregel }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; padding: 4px 0; font-weight: 600"><span style="flex: 1">{{ c.naam }}</span><sc-if value="{{ smalbeeld }}" hint-placeholder-val="{{ true }}"><span style="width: 48px; color: #4d6c79; font-size: 12px; font-weight: 400; text-align: center">{{ c.minikop }}</span></sc-if><span style="width: {{celbreed}}; text-align: right">{{ c.a }}</span><span style="width: {{celbreed}}; text-align: right">{{ c.b }}</span></div></sc-if>
+<sc-if value="{{ c.gewoon }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1">{{ c.naam }}</span><sc-if value="{{ smalbeeld }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 48px; height: 20px"><sc-for list="{{ c.mini }}" as="m" hint-placeholder-count="5"><span style="width: 6px; height: {{ m.h }}; background: {{ m.kleur }}"></span></sc-for></span></sc-if><button type="button" onClick="{{ c.toonA }}" aria-expanded="{{ c.openA }}" aria-label="{{ c.labelA }}" style="width: {{celbreed}}; min-height: {{celhoog}}; padding: 0; border: none; background: none; color: #1a3540; font: 400 13px/1.4 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: right; text-decoration: underline dotted #748e98; text-underline-offset: 3px; cursor: pointer">{{ c.a }}</button><button type="button" onClick="{{ c.toonB }}" aria-expanded="{{ c.openB }}" aria-label="{{ c.labelB }}" style="width: {{celbreed}}; min-height: {{celhoog}}; padding: 0; border: none; background: none; color: #1a3540; font: 400 13px/1.4 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: right; text-decoration: underline dotted #748e98; text-underline-offset: 3px; cursor: pointer">{{ c.b }}</button></div></sc-if>
+<sc-if value="{{ c.uit }}" hint-placeholder-val="{{ false }}"><div style="margin: 2px 0 10px; padding: 8px 12px; border-radius: 8px; background: #f8fafa"><div style="font-size: 12px">
+<sc-if value="{{ c.kaart.heeft }}" hint-placeholder-val="{{ true }}"><div role="img" aria-label="{{ c.kaart.alt }}" style="display: flex; align-items: flex-end; gap: 8px; font-variant-numeric: tabular-nums">
+<sc-for list="{{ c.kaart.staven }}" as="v" hint-placeholder-count="5"><span style="flex: 1; min-width: 0; text-align: center; font-weight: {{ v.dik }}"><span style="display: block">{{ v.toon }}</span><span style="display: block; height: {{ v.h }}; margin: 2px 0; border-radius: 2px 2px 0 0; background: {{ v.kleur }}"></span><span style="display: block; color: #4d6c79">{{ v.jaar }}</span></span></sc-for>
+</div></sc-if>
+<sc-if value="{{ c.kaart.tekst }}" hint-placeholder-val="{{ true }}"><p role="status" style="margin: 6px 0 0; color: #4d6c79">{{ c.kaart.tekst }}</p></sc-if>
+</div></div></sc-if>
+</div></sc-for>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; margin: -4px 0 8px; color: #4d6c79; font-size: 12px"><button type="button" style="min-height: {{knop}}; padding: 0; border: none; background: none; color: #4d6c79; font: 400 12px/1.4 Inter, system-ui, sans-serif; text-decoration: underline; text-decoration-color: #748e98; text-underline-offset: 3px; cursor: pointer">Cijfers en bronnen</button><span style="flex: 1"></span><button type="button" aria-label="Kopieer antwoord" title="Kopieer antwoord" style="display: inline-flex; align-items: center; justify-content: center; width: {{knop}}; height: {{knop}}; padding: 0; border: none; border-radius: 8px; background: none; color: #4d6c79; cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"></path></svg></button></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</article>
+</sc-for>
+</div>
+<sc-if value="{{ ruim }}" hint-placeholder-val="{{ false }}">
+<aside aria-label="Cijfers bij dit antwoord" style="width: 480px; flex: none; box-sizing: border-box; overflow-y: auto; padding: 8px 16px 16px; border-left: 1px solid #d0dce0; background: #f8fafa">
+<h2 style="margin: 4px 0 8px; font-size: 14px; font-weight: 600; line-height: 1.4">{{ cijferkop }}</h2>
+<sc-for list="{{ kaarten }}" as="k" hint-placeholder-count="4"><div style="margin-bottom: 8px; padding: 8px 12px; border: 1px solid {{ k.rand }}; border-radius: 8px; background: #fff"><h3 style="margin: 0 0 4px; font-size: 13px; font-weight: 600; line-height: 1.4">{{ k.naam }} <span style="color: #4d6c79; font-weight: 400">{{ k.eenheid }}</span></h3>
+<div style="font-size: 12px">
+<sc-if value="{{ k.heeft }}" hint-placeholder-val="{{ true }}"><div role="img" aria-label="{{ k.alt }}" style="display: flex; align-items: flex-end; gap: 8px; font-variant-numeric: tabular-nums">
+<sc-for list="{{ k.staven }}" as="v" hint-placeholder-count="5"><span style="flex: 1; min-width: 0; text-align: center; font-weight: {{ v.dik }}"><span style="display: block">{{ v.toon }}</span><span style="display: block; height: {{ v.h }}; margin: 2px 0; border-radius: 2px 2px 0 0; background: {{ v.kleur }}"></span><span style="display: block; color: #4d6c79">{{ v.jaar }}</span></span></sc-for>
+</div></sc-if>
+<sc-if value="{{ k.tekst }}" hint-placeholder-val="{{ true }}"><p role="status" style="margin: 6px 0 0; color: #4d6c79">{{ k.tekst }}</p></sc-if>
+</div></div></sc-for>
+</aside></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</template>
+<script>
+class DCLogic {
+  constructor(props) { this.props = props; }
+  setState(deel) { Object.assign(this.state, deel); this.teken(); }
+}
+const VAST = 'Fundamentele belegger';
+const VRAGEN = [
+  { vraag: 'Hoeveel winst houdt Shell over als de olieprijs daalt?', waarom: 'Dit bepaalt of het herstel houdbaar is.', rol: VAST },
+  { vraag: 'Hoeveel deed de inkoop van aandelen?', waarom: 'Het aantal aandelen daalde ook.', rol: VAST },
+  { vraag: 'Is 2025 wel een herstel?', waarom: 'Omzet, marge en kasstroom daalden.', rol: 'Tegenstem' },
+];
+const SERIES = {"Netto-omzet": {"jaren": ["2021", "2022", "2023", "2024", "2025"], "toon": ["261.504", "381.314", "316.620", "284.312", "266.886"], "w": [261504.0, 381314.0, 316620.0, 284312.0, 266886.0], "eenheid": "miljoen USD"}, "Operationele marge": {"jaren": ["2021", "2022", "2023", "2024", "2025"], "toon": ["8,5%", "16,6%", "9,7%", "10,5%", "10,3%"], "w": [8.5, 16.6, 9.7, 10.5, 10.3], "eenheid": "van de omzet"}, "Groepswinst": {"jaren": ["2021", "2022", "2023", "2024", "2025"], "toon": ["20.630", "42.874", "19.636", "16.521", "18.119"], "w": [20630.0, 42874.0, 19636.0, 16521.0, 18119.0], "eenheid": "miljoen USD"}, "Operationele kasstroom": {"jaren": ["2021", "2022", "2023", "2024", "2025"], "toon": ["45.104", "68.414", "54.191", "54.687", "42.863"], "w": [45104.0, 68414.0, 54191.0, 54687.0, 42863.0], "eenheid": "miljoen USD"}, "Koers / winst": {"jaren": ["eind 22", "eind 23", "eind 24", "eind 25", "24 dec 26"], "toon": ["11,02", "5,76", "10,98", "14,63", "16,35"], "w": [11.02, 5.76, 10.98, 14.63, 16.35], "eenheid": "op de winst van het vorige boekjaar"}};
+const SOM = {"Operationele marge": ["bedrijfsresultaat 29.992 / netto-omzet 284.312", "bedrijfsresultaat 27.582 / netto-omzet 266.886"], "Koers / winst": ["slotkoers 31,015 EUR / winst per aandeel 2,1468 EUR", "slotkoers 45,805 EUR / winst per aandeel 2,8023 EUR"]};
+const INTEKST = {
+  '16,3': 'Koers / winst op de jaarwinst van 2025 · berekend door AIMM.',
+  '≈ 12,6': 'Koers / winst op de gemiddelde winst over 2021–2025 · geschat door AIMM.',
+  '≈ 10,8': 'Koers / winst op de twaalf maanden tot en met juni 2026 · geschat door AIMM.',
+  '53,60%': 'Koersverandering over drie jaar, zonder dividend · berekend door AIMM.',
+  '45,51%': 'Verandering van de winst per aandeel in EUR over drie jaar · berekend door AIMM.',
+};
+const DEEL = /(16,3|≈ 12,6|≈ 10,8|53,60%|45,51%)/;
+const GESPREKKEN = [["Van bedrijfsresultaat naar groepswinst", "Shell · 4 rondes · Codex", "vandaag"], ["Klant en concurrentie", "Ahold Delhaize · 3 rondes · Claude", "vandaag"], ["Klant en concurrentie", "Ahold Delhaize · 1 ronde · Codex", "gisteren"], ["Shell PLC in het algemeen", "Shell · 1 ronde · Codex", "gisteren"], ["Kwaliteitsoordeel", "Shell · 1 ronde · Codex", "27 dec"], ["Koers en jaarwinst, 1 jaar", "Shell · 5 rondes · Codex", "26 dec"], ["Groei van omzet tot winst", "Shell · 3 rondes · Codex", "26 dec"], ["Genuine Parts Co in het algemeen", "Genuine Parts · 1 ronde · Codex", "25 dec"], ["Nike Inc in het algemeen", "Nike · 1 ronde · Codex", "25 dec"]];
+const RONDES = [{"nr": 5, "tijd": "29s", "vraag": "Hoe verklaren we het winstherstel. Is dat alleen de hogere olieprijs?", "eerste": "Ik zou het winstherstel niet zonder meer aan de olieprijs toeschrijven.", "blokken": [{"tekst": "Ik zou het winstherstel niet zonder meer aan de olieprijs toeschrijven. Er zijn meerdere mogelijke verklaringen.", "kop": "", "rijen": []}, {"kop": "Wat kunnen we bij Shell al vaststellen?", "rijen": [{"naam": "Miljoen USD, marge in %", "a": "2024", "b": "2025", "dik": 600}, {"naam": "Netto-omzet", "a": "284.312", "b": "266.886", "dik": 400}, {"naam": "Operationele marge", "a": "10,55%", "b": "10,33%", "dik": 400}, {"naam": "Groepswinst", "a": "16.521", "b": "18.119", "dik": 400}, {"naam": "Operationele kasstroom", "a": "54.687", "b": "42.863", "dik": 400}], "tekst": ""}, {"tekst": "De winst herstelde in 2025 al, terwijl de omzet, operationele marge en operationele kasstroom daalden.", "kop": "", "rijen": []}, {"kop": "Wat ik miste", "tekst": "Olie- en gasprijzen, productievolumes, raffinagemarges en de winst per bedrijfsonderdeel over 2026.", "rijen": []}]}, {"nr": 4, "tijd": "34s", "vraag": "Wat kunnen we lezen uit de koers en de koers/winst verhouding?", "eerste": "Beleggers betalen meer voor iedere euro jaarwinst.", "blokken": [{"kop": "", "tekst": "Uit de koers en de koers-winstverhouding kunnen we vooral aflezen of Shell meer waard is geworden door betere prestaties, of doordat beleggers meer willen betalen voor dezelfde hoeveelheid winst. Bij Shell zie ik beide gebeuren.", "rijen": []}, {"kop": "De koers stijgt harder dan de winst", "tekst": "", "rijen": [{"naam": "24 december", "a": "2025", "b": "2026"}, {"naam": "Slotkoers in EUR", "a": "31,015", "b": "45,805"}, {"naam": "Winst per aandeel in EUR", "a": "2,1468", "b": "2,8023"}, {"naam": "Koers / winst", "a": "14,45", "b": "16,35"}]}, {"kop": "", "tekst": "Beleggers betalen dus meer voor iedere euro jaarwinst.", "rijen": []}, {"kop": "Is Shell historisch duur geworden?", "tekst": "Op deze grondslag is Shell hoger gewaardeerd dan op alle vier voorgaande jaareinden.", "rijen": []}, {"kop": "Maar hier zit de belangrijke nuance", "tekst": "De waardering verandert aanzienlijk afhankelijk van welke winst we gebruiken: 16,3 op de jaarwinst van 2025, ≈ 12,6 op de gemiddelde winst over 2021–2025 en ≈ 10,8 op de twaalf maanden tot en met juni 2026. De laatste twee verhoudingen berusten op schattingen.", "rijen": []}, {"kop": "Mijn fundamentele lezing", "tekst": "De recentere halfjaarcijfers laten een duidelijke verbetering zien. De koers is sneller gestegen dan de bekende jaarwinst. De recente winstverbetering moet zich nog over een langere periode bewijzen.", "rijen": []}, {"kop": "De vergelijking die mijn lezing draagt", "tekst": "Over drie jaar steeg de koers zonder dividend met 53,60%, terwijl de winst per aandeel in EUR met 45,51% daalde. Wel begon deze vergelijking met de uitzonderlijk hoge winst van 2022.", "rijen": []}, {"kop": "Wat ik miste", "tekst": "De volledige jaarwinst en kasstroom over 2026 en een langere historie van vergelijkbare koers-winstverhoudingen.", "rijen": []}]}, {"nr": 3, "tijd": "21s", "vraag": "Wat is verwaterde winst?", "eerste": "De winst per aandeel als je ook mogelijke extra aandelen meetelt.", "blokken": [{"tekst": "Verwaterde winst per aandeel is de winst die aan één aandeel toekomt als je ook rekening houdt met mogelijke extra aandelen.", "kop": "", "rijen": []}]}, {"nr": 2, "tijd": "21s", "vraag": "Wat zou jij verbeteren?", "eerste": "Maak de actualiteit van de winst zichtbaar.", "blokken": [{"kop": "Maak de actualiteit van de winst zichtbaar", "tekst": "Toon bij dezelfde koers drie waarderingen naast elkaar.", "rijen": []}]}, {"nr": 1, "tijd": "18s", "vraag": "Hoe moeten we de grafiek lezen?", "eerste": "De koers van Shell steeg harder dan de winst per aandeel.", "blokken": [{"kop": "Ziet", "tekst": "De koers van Shell steeg harder dan de winst per aandeel. Beleggers betaalden aan het einde ook meer voor elke euro winst.", "rijen": []}]}];
+const ROLLEN = [
+  { naam: VAST, bij: 'Verdient het bedrijf goed, en past de prijs daarbij?' },
+  { naam: 'Forensisch accountant', bij: 'Hoe hard zijn de cijfers onder dit oordeel?' },
+  { naam: 'Geopolitiek duider', bij: 'Wat doet de wereld met dit bedrijf?' },
+  { naam: 'Sectorkenner', bij: 'Wat is gewoon in deze sector, en wat niet?' },
+  { naam: 'Tegenstem', bij: 'Wat pleit het sterkst tegen deze lezing?' },
+];
+const CIJFERS = [
+  { naam: 'Openingsvraag', bij: 'Hoe moeten we de grafiek lezen?', tekst: 'Hoe moeten we de grafiek lezen?' },
+  { naam: 'Groepswinst 2025', bij: '18.119 miljoen USD' },
+  { naam: 'Groepswinst 2024', bij: '16.521 miljoen USD' },
+];
+const DIENSTEN = {
+  Codex: { model: 'gpt-6.3-astra', kort: 'gpt-6.3-astra', week: '38%', vrij: 'Weeklimiet, opnieuw vanaf do 1 jan' },
+  Claude: { model: 'claude-opus-5-6', kort: 'opus-5-6', week: '51%', vrij: 'Weeklimiet, opnieuw vanaf vr 2 jan' },
+};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const s = (props && props.start) || 'lezen';
+    const zes = s === 'mislukt' || s === 'tegenvraag';
+    this.state = { schrijft: s === 'schrijven' || s === 'rol', groot: false, lijst: s === 'rol' ? 'rol' : '', dienstOpen: s === 'dienst', zoek: '', zoekG: '', gesprekken: s === 'gesprekken',
+      tekst: '', rol: VAST, dienst: 'Codex', denktijd: 'high', soort: zes ? s : '', aan: VAST,
+      gestuurd: s === 'mislukt' ? VRAGEN[0].vraag : s === 'tegenvraag' ? 'Vergelijk Shell met een concurrent' : '',
+      uit: s === 'schrijven' ? [] : zes ? [6] : s === 'lang' ? [4] : [5], bron: props && props.ruim ? '5-1-2b' : '' };
+  }
+  naar(e, wat) {
+    const w = e && e.currentTarget && e.currentTarget.closest('[data-wortel]');
+    if (w) setTimeout(() => { const v = w.querySelector(wat); if (v) { v.focus(); v.setSelectionRange(v.value.length, v.value.length); } }, 60);
+  }
+  open(e) { this.setState({ schrijft: true, dienstOpen: false }); this.naar(e, 'textarea'); }
+  sluit() { this.setState({ schrijft: false, groot: false, lijst: '', zoek: '' }); }
+  verstuur() {
+    const { tekst, rol, gestuurd } = this.state;
+    if (!tekst.trim() || (gestuurd && !this.state.soort)) return;
+    this.setState({ soort: '', gestuurd: tekst.trim(), aan: rol, tekst: '', uit: [6] });
+    this.sluit();
+  }
+  lijst(e, soort) {
+    const dicht = this.state.lijst === soort;
+    this.setState({ lijst: dicht ? '' : soort, zoek: '' });
+    this.naar(e, dicht ? 'textarea' : 'input[type=search]');
+  }
+  renderVals() {
+    const s = this.state, p = this.props;
+    const smal = !!p.smal, ruim = !!p.ruim;
+    const leeg = !s.tekst.trim() || (!!s.gestuurd && !s.soort);
+    const voeg = (nu, erbij) => (nu.trim() ? nu.trimEnd() + ' ' : '') + erbij;
+    const bron = s.lijst === 'rol' ? ROLLEN : CIJFERS;
+    const keuzes = bron.filter((k) => (k.naam + ' ' + k.bij).toLowerCase().includes(s.zoek.toLowerCase())).map((k) => {
+      const aan = s.lijst === 'rol' && k.naam === s.rol;
+      return { ...k, aan, vink: aan ? '✓' : '', vlak: aan ? '#e6eef0' : '#fff', kies: (e) => {
+        this.setState(s.lijst === 'rol' ? { rol: k.naam, lijst: '', zoek: '' } : { tekst: voeg(s.tekst, k.tekst || k.naam + ' (' + k.bij + ')'), lijst: '', zoek: '' });
+        this.naar(e, 'textarea');
+      } };
+    });
+    const d = DIENSTEN[s.dienst];
+    const kaart = (naam, kant, open) => {
+      const q = SERIES[naam];
+      const gekozen = q && kant ? (naam === 'Koers / winst' ? (kant === 'b' ? 4 : -1) : kant === 'b' ? 4 : 3) : -1;
+      const top = q ? Math.max(...q.w) : 1;
+      const jaar = kant === 'a' ? '2024' : '2025';
+      const tekst = !open ? '' : SOM[naam] ? 'Berekend door AIMM: ' + SOM[naam][kant === 'a' ? 0 : 1] + (naam === 'Operationele marge' ? ' × 100%. Het bedrijfsresultaat is afgeleid.' : '.')
+        : q ? 'Gerapporteerd door Shell over ' + jaar + '.' : naam === 'Slotkoers in EUR' ? 'Slotkoers op Euronext Amsterdam.' : 'Omgerekend door AIMM uit de winst per aandeel in USD.';
+      return { naam, heeft: !!q, eenheid: q ? q.eenheid : '', tekst, rand: open ? '#1a4a55' : '#d0dce0', alt: q ? naam + ': ' + q.jaren.map((y, n) => y + ' ' + q.toon[n]).join(', ') : '',
+        staven: q ? q.w.map((w, n) => ({ toon: q.toon[n], jaar: q.jaren[n], h: Math.round(48 * w / top) + 'px', kleur: n === gekozen ? '#1a4a55' : '#748e98', dik: n === gekozen ? 700 : 400 })) : [] };
+    };
+    const rij = (plek, kop, c, n) => {
+      const id = (v) => plek + '-' + n + v;
+      const kant = s.bron === id('a') ? 'a' : s.bron === id('b') ? 'b' : '';
+      const toon = (v) => () => this.setState({ bron: s.bron === id(v) ? '' : id(v) });
+      const q = SERIES[c.naam], top = q ? Math.max(...q.w) : 1;
+      return { ...c, kopregel: n === 0, gewoon: n > 0, openA: kant === 'a', openB: kant === 'b', toonA: toon('a'), toonB: toon('b'), kant,
+        labelA: c.naam + ' ' + kop.a + ': ' + c.a + ', toon herkomst', labelB: c.naam + ' ' + kop.b + ': ' + c.b + ', toon herkomst', minikop: kop.naam === '24 december' ? '' : '2021–25',
+        mini: q ? q.w.map((w, m) => ({ h: Math.max(2, Math.round(20 * w / top)) + 'px', kleur: m === 4 ? '#1a4a55' : '#748e98' })) : [],
+        uit: !!kant && (!ruim || !q), kaart: kaart(c.naam, kant, !!kant) };
+    };
+    const maak = (x) => {
+      const uit = s.uit.includes(x.nr);
+      return { rol: VAST, ...x, blokken: (x.blokken || []).map((b, i) => ({ ...b, herkomst: s.bron.startsWith(x.nr + '-' + i + '-t') ? INTEKST[s.bron.split('-t')[1]] : '', delen: b.tekst.split(DEEL).filter(Boolean).map((t) => { const id = x.nr + '-' + i + '-t' + t, cijfer = !!INTEKST[t]; return { t, cijfer, woord: !cijfer, open: s.bron === id, toon: () => this.setState({ bron: s.bron === id ? '' : id }) }; }), rijen: b.rijen.map((c, n) => rij(x.nr + '-' + i, b.rijen[0], c, n)) })), uit, in: !uit, klaar: x.nr !== 6, plek: uit ? 'sticky' : 'static', opties: (x.opties || []).map((naam) => ({ naam, aan: s.tekst === naam, kies: (e) => { this.setState({ tekst: naam }); this.open(e); } })), neemOver: (e) => { this.setState({ tekst: x.vraag, rol: x.rol }); this.open(e); }, vlak: uit ? '#e6eef0' : '#fff', wit: uit ? 'normal' : 'nowrap', draai: uit ? 'rotate(180deg)' : 'none',
+        klap: () => this.setState({ uit: uit ? s.uit.filter((n) => n !== x.nr) : [...s.uit, x.nr] }) };
+    };
+    const zes = { nr: 6, vraag: s.gestuurd, rol: s.aan, eerste: { mislukt: 'Er kwam geen antwoord', tegenvraag: 'Wacht op jou' }[s.soort] || 'Leest de cijfers…', tijd: { mislukt: 'mislukt', tegenvraag: 'wacht' }[s.soort] || 'loopt',
+      bezig: !s.soort, mislukt: s.soort === 'mislukt', wacht: s.soort === 'tegenvraag', opties: ['TotalEnergies', 'BP', 'Exxon Mobil'] };
+    const rondes = [...(s.gestuurd ? [zes] : []), ...RONDES].map(maak);
+    const eerste = rondes.find((x) => x.uit && x.klaar) || rondes.find((x) => x.nr === 5);
+    const kaarten = ruim ? eerste.blokken.flatMap((b) => b.rijen).filter((c) => SERIES[c.naam]).map((c) => kaart(c.naam, c.kant || 'b', !!c.kant)) : [];
+    const gevonden = GESPREKKEN.filter((g) => g.join(' ').toLowerCase().includes(s.zoekG.toLowerCase())).map(([naam, bij, dag]) => { const nu = bij === 'Shell · 5 rondes · Codex'; return { naam, bij, dag, nu, vlak: nu ? '#e6eef0' : '#fff' }; });
+    return {
+      breed: p.breed ?? '490px', hoog: p.hoog ?? '826px', hoek: smal ? '0' : '12px', knop: smal ? '44px' : '32px', balkhoog: smal ? '44px' : '32px',
+      balk: smal ? 'none' : 'inline-block', letter: smal || s.groot ? '16px' : '14px',
+      dienst: s.dienst, model: d.model + ' (standaard)', modelkort: d.kort, denktijd: s.denktijd, week: s.soort === 'mislukt' ? '100%' : d.week, context: s.dienst === 'Codex' ? '14%' : '0%',
+      dienstOpen: s.dienstOpen, wisselDienst: () => this.setState({ dienstOpen: !s.dienstOpen }), andereDienst: s.dienst !== 'Codex',
+      diensten: Object.keys(DIENSTEN).map((naam) => ({ naam, week: s.soort === 'mislukt' && naam === 'Codex' ? '100%' : DIENSTEN[naam].week, vrij: DIENSTEN[naam].vrij, aan: naam === s.dienst, vink: naam === s.dienst ? '✓' : '', vlak: naam === s.dienst ? '#e6eef0' : '#fff', kies: () => this.setState({ dienst: naam }) })),
+      tijden: ['low', 'medium', 'high', 'xhigh', 'max'].map((naam) => ({ naam, aan: naam === s.denktijd, vlak: naam === s.denktijd ? '#1a4a55' : '#fff', tekst: naam === s.denktijd ? '#fff' : '#1a3540', kies: () => this.setState({ denktijd: naam }) })),
+      gesprekkenOpen: s.gesprekken, gesprekOpen: !s.gesprekken, wisselGesprekken: () => this.setState({ gesprekken: !s.gesprekken, zoekG: '' }), gesprekken: gevonden, geenGesprek: !gevonden.length, zoekG: s.zoekG, typZoekG: (e) => this.setState({ zoekG: e.target.value }),
+      schrijfrichting: ruim && s.schrijft ? 'row' : 'column', schrijfgat: ruim ? '16px' : '8px', zijbreed: ruim ? '464px' : '100%', rolInAntwoord: !ruim,
+      suggesties: s.schrijft && (ruim || !s.tekst.trim()) && !s.lijst && !s.gestuurd && !s.groot, nogmaals: () => this.setState({ soort: '' }),
+      kaarten, cijferkop: kaarten.length ? 'Cijfers bij ronde ' + eerste.nr : 'Bij ronde ' + eerste.nr + ' horen geen jaarreeksen', smalbeeld: !ruim, celbreed: smal ? '60px' : '72px',
+      rondes, aantal: rondes.length, ruim, allesDicht: () => this.setState({ uit: [] }), celhoog: smal ? '44px' : '28px', tijdbreed: ruim ? '40px' : 'auto', antwoordbreed: ruim ? '760px' : 'none', inspring: ruim ? '48px' : '16px',
+      toonVerloop: !s.groot, schrijfflex: s.groot ? '1 1 0' : 'none', regels: smal ? 3 : 4,
+      vragen: VRAGEN.map((v) => ({ ...v, anders: v.rol !== VAST, gekozen: s.tekst.includes(v.vraag), vlak: s.tekst.includes(v.vraag) ? '#e6eef0' : '#fff', kies: (e) => {
+        if (!s.tekst.includes(v.vraag)) this.setState({ tekst: VRAGEN.some((x) => x.vraag === s.tekst.trim()) ? v.vraag : voeg(s.tekst, v.vraag), rol: v.rol });
+        this.open(e);
+      } })),
+      opnieuw: () => this.setState({ gestuurd: '', rol: VAST, soort: '', uit: [5] }),
+      dicht: !s.schrijft, schrijft: s.schrijft, regel: s.tekst.trim() || (s.soort === 'tegenvraag' ? 'Beantwoord de vraag van de specialist' : s.gestuurd ? 'Stel een vraag' : 'Stel een vraag, of kies uit 3 suggesties'), sneltoets: smal ? '' : 'Alt + R',
+      open: (e) => this.open(e), sluit: () => this.sluit(),
+      opmaak: s.groot || ruim, groot: s.groot, kanGroot: !smal, wisselGroot: (e) => { this.setState({ groot: !s.groot }); this.naar(e, 'textarea'); },
+      tekst: s.tekst, rol: s.rol, leeg, typ: (e) => this.setState({ tekst: e.target.value }), verstuur: () => this.verstuur(),
+      verstuurvlak: leeg ? '#e6eef0' : '#1a4a55', verstuurtekst: leeg ? '#4d6c79' : '#fff',
+      cijferknop: smal ? '+' : '+ Invoegen', rolOpen: s.lijst === 'rol', cijferOpen: s.lijst === 'cijfer',
+      toonRollen: (e) => this.lijst(e, 'rol'), toonCijfers: (e) => this.lijst(e, 'cijfer'),
+      lijstOpen: s.schrijft && !!s.lijst, lijsttitel: s.lijst === 'rol' ? 'Zoek een AI-rol' : 'Zoek een cijfer of vraag', zoek: s.zoek, keuzes, niets: !keuzes.length,
+      typZoek: (e) => this.setState({ zoek: e.target.value }),
+      zoektoets: (e) => { if (e.key === 'Enter' && keuzes[0]) { e.preventDefault(); keuzes[0].kies(e); } },
+      toets: (e) => {
+        const k = e.key.toLowerCase();
+        if (e.altKey && k === 'r') { e.preventDefault(); this.open(e); }
+        else if (e.altKey && k === 'f' && s.schrijft && !smal) { e.preventDefault(); this.setState({ groot: !s.groot }); this.naar(e, 'textarea'); }
+        else if (e.ctrlKey && k === 'enter') this.verstuur();
+        else if (k === 'escape') { if (s.lijst) { this.setState({ lijst: '', zoek: '' }); this.naar(e, 'textarea'); } else this.sluit(); }
+      },
+    };
+  }
+}
+
+/* Een kleine weergave voor het sjabloon: {{waarde}}, sc-if en sc-for. */
+const waarde = (pad, bron) => pad.split('.').reduce((v, k) => v?.[k], bron);
+const vul = (tekst, bron) => tekst.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, pad) => waarde(pad, bron) ?? '');
+function bouw(knoop, bron) {
+  if (knoop.nodeType === 3) return [document.createTextNode(vul(knoop.data, bron))];
+  if (knoop.nodeType !== 1) return [];
+  const kinderen = (b) => [...knoop.childNodes].flatMap((k) => bouw(k, b));
+  const lees = (naam) => waarde(/\{\{\s*([\w.]+)/.exec(knoop.getAttribute(naam))[1], bron);
+  if (knoop.localName === 'sc-if') return lees('value') ? kinderen(bron) : [];
+  if (knoop.localName === 'sc-for') return (lees('list') ?? []).flatMap((item) => kinderen({ ...bron, [knoop.getAttribute('as')]: item }));
+  const e = knoop.cloneNode(false);
+  for (const { name, value } of [...knoop.attributes]) {
+    const alleen = /^\{\{\s*([\w.]+)\s*\}\}$/.exec(value), v = alleen && waarde(alleen[1], bron);
+    if (name.startsWith('on')) {
+      e.removeAttribute(name);
+      e.addEventListener({ onclick: 'click', onchange: 'input', onkeydown: 'keydown' }[name], v);
+    } else if (name === 'disabled') e.toggleAttribute('disabled', !!v);
+    else e.setAttribute(name, vul(value, bron));
+  }
+  e.append(...kinderen(bron));
+  if (knoop.hasAttribute('value')) e.value = e.getAttribute('value');
+  return [e];
+}
+const BORDEN = [["1 · Lezen", 490, 826, {}], ["2 · Schrijven", 490, 826, {"start": "schrijven", "breed": "490px", "hoog": "826px"}], ["3 · Rol kiezen", 490, 826, {"start": "rol", "breed": "490px", "hoog": "826px"}], ["4 · Statusbalk", 490, 826, {"start": "dienst", "breed": "490px", "hoog": "826px"}], ["5 · Vergroot", 1440, 826, {"ruim": "ja", "breed": "1440px", "hoog": "826px"}], ["6 · Telefoon", 390, 844, {"smal": "ja", "breed": "390px", "hoog": "844px"}], ["7 · Gesprekken", 490, 826, {"start": "gesprekken", "breed": "490px", "hoog": "826px"}], ["8 · Lang antwoord", 490, 826, {"start": "lang", "breed": "490px", "hoog": "826px"}], ["9 · Tegenvraag", 490, 826, {"start": "tegenvraag", "breed": "490px", "hoog": "826px"}], ["10 · Mislukt", 490, 826, {"start": "mislukt", "breed": "490px", "hoog": "826px"}]];
+const wortel = document.getElementById('sjabloon').content;
+const naam = (e) => e.localName + '|' + (e.getAttribute('aria-label') ?? e.textContent);
+for (const [titel, w, h, props] of BORDEN) {
+  const deel = document.createElement('section'), vak = document.createElement('div');
+  deel.innerHTML = '<h2></h2>';
+  deel.firstChild.textContent = titel;
+  vak.className = 'bord';
+  Object.assign(vak.style, { width: w + 'px', height: h + 'px' });
+  deel.append(vak);
+  document.getElementById('borden').append(deel);
+  const proef = new Component(props);
+  proef.teken = () => {
+    const actief = vak.contains(document.activeElement) ? document.activeElement : null;
+    const wie = actief && naam(actief), plek = actief && 'selectionStart' in actief ? [actief.selectionStart, actief.selectionEnd] : null;
+    const stand = [...vak.querySelectorAll('[role=region]')].map((e) => e.scrollTop);
+    vak.replaceChildren(...[...wortel.childNodes].flatMap((k) => bouw(k, proef.renderVals())));
+    vak.querySelectorAll('[role=region]').forEach((e, i) => { e.scrollTop = stand[i] ?? 0; });
+    const nieuw = wie && [...vak.querySelectorAll('button,input,textarea,select,[tabindex]')].find((e) => naam(e) === wie);
+    nieuw?.focus({ preventScroll: true });
+    if (nieuw && plek && nieuw.localName !== 'button') nieuw.setSelectionRange(...plek);
+  };
+  proef.teken();
+}
+</script>
+</body>
+</html>
