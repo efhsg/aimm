@@ -220,7 +220,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     }
     if (analyse.herinvestering) maten.set(`${herinvesteringsnamen(analyse).vervanging} in miljoenen`, new Map(analyse.jaren.map(
       ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
-        : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
+        : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${ongeveer({ geschat: herinvestering?.geschat?.vervanging })}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
     maten.set(`Vergelijking winst en ${klein(kasnamen(analyse).vrij)}`, new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? selectie?.grensjaren?.[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }

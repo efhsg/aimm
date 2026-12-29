@@ -28,7 +28,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
   const grafiek = valutas.size === 1;
   const getal = (w?: string) => w == null ? undefined : Number(w);
   const kolommen: Verschiljaar[] = reeks.map(r => ({ jaar: r.jaar, grenzen: r.herinvestering?.grenzen ?? {}, betekenis: r.herinvestering?.betekenis,
-    investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")), geschat: !!r.herinvestering?.geschat?.verschil }));
+    investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")), geschat: r.herinvestering?.geschat }));
   const beantwoord = grafiek && selectie.beantwoord;
   const jaarzin = (r: Jaar) => `${r.jaar}: ${regels.map(([veld, naam]) => {
     const w = getal(waarde(r, veld));
@@ -65,7 +65,7 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
       </> : bekend.map(r => <p key={r.jaar}>{jaarzin(r)} · miljoenen {r.kas?.valuta}</p>)}
       <Sluiting sommen={sommen}/>
       {gemiddelden && <p><strong>Wat vaststaat:</strong> over {jarenreeks(jaren)} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
-        : `${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
+        : `${ongeveer({ geschat: selectie.geschat?.verschil })}${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
       {selectie.geschat && <p>≈ staat bij de {klein(namen.vervanging)}, die uit de afschrijvingen komt, en bij het {klein(namen.verschil)}.</p>}
       {(selectie.voorbehoud || kolommen.some(k => k.verschil != null)) && <p><strong>Let op:</strong> het {klein(namen.verschil)} bewijst geen
         groei of onderinvestering. Een positief verschil kan ook duurdere vervanging zijn en een tekort kan tijdelijk

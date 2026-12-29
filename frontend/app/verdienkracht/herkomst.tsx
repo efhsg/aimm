@@ -1,6 +1,6 @@
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
 import { ONBENOEMD } from "./namen";
-import { MIN, groot, opsomming, perTekst } from "./notatie";
+import { MIN, groot, ongeveer, opsomming, perTekst } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
@@ -43,14 +43,14 @@ function eenheidVan(rij: Jaar, h?: Bron, diepte = 0): string | undefined {
 }
 
 /** Eén bedrag uitgeklapt tot zijn herkomst: begrip, vaststelling, feiten en links. */
-export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, verslag }: {
-  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string; verslag?: string;
+export function Herkomst({ rij, pad, bron, naam, eenheid, uitkomst, geschat, verslag }: {
+  rij: Jaar; pad?: string[]; bron?: Bron; naam: string; eenheid?: string; uitkomst?: string; /** Of `uitkomst` een schatting is. */ geschat?: boolean; verslag?: string;
 }) {
   const h = bron ?? (pad && vind(rij, pad));
   if (!h) return null;
   return <details className={styles.uitklap}>
     <summary>Herkomst<span className="visually-hidden"> van {naam}</span></summary>
-    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid} uitkomst={uitkomst} verslag={verslag}/>
+    <Inhoud rij={rij} h={h} naam={naam} eenheid={eenheid} uitkomst={uitkomst} geschat={geschat} verslag={verslag}/>
   </details>;
 }
 
@@ -69,8 +69,8 @@ function koppeling(naam: string, { feiten = [], uit_posten }: Bron, verslag: str
   return `${uit_posten ? `${meervoud ? "zijn" : "is"} ${uit_posten}` : komt} uit ${posten.length > 3 ? `${posten.length} posten` : `de posten ${opsomming.format(posten)}`} van ${bron}`;
 }
 
-function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
-  rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string; verslag?: string;
+function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = "jaarverslag" }: {
+  rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string; geschat?: boolean; verslag?: string;
 }) {
   const feiten = h.feiten ?? [];
   const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
@@ -90,7 +90,7 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, verslag = "jaarverslag" }: {
           : <>{post} · geen vastgelegde herkomst</>}</li>;
       })}</ul>
     </>}
-    {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten} uitkomst={uitkomst}/></p>}
+    {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten} uitkomst={uitkomst} geschat={geschat}/></p>}
     {h.uitleg && <p>Toelichting · {h.uitleg}</p>}
     {samen && <p>Elk begrip meldt hetzelfde bedrag.</p>}
     <Feiten feiten={feiten}/>
@@ -122,9 +122,9 @@ function rekentermen(feiten: Feit[]) {
   return telt.length || !feiten.some(f => f.teken == null) ? telt : feiten.slice(0, 1);
 }
 
-function Berekening({ feiten, uitkomst }: { feiten: Feit[]; uitkomst?: string }) {
+function Berekening({ feiten, uitkomst, geschat }: { feiten: Feit[]; uitkomst?: string; geschat?: boolean }) {
   const telt = rekentermen(feiten);
-  const som = uitkomst != null ? ` = ${miljoenen(uitkomst)}` : "";
+  const som = uitkomst != null ? ` = ${ongeveer({ geschat })}${miljoenen(uitkomst)}` : "";
   if (!telt.length) return <><br/>Berekening · 0{feiten.length > 0 && " · de feiten hieronder tellen niet mee"}</>;
   return <><br/>Berekening · {term(telt, f => f.tabel ? `${f.tabel.regel}${f.tabel.voetnoot ? " (voetnoot)" : ""}` : f.begrip)}
     <br/>In miljoenen · {term(telt, f => miljoenen(f.waarde, true))}{som}</>;

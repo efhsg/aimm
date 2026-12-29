@@ -53,12 +53,7 @@ gaat ook naar het model.
 
 ## Gewenst gedrag
 
-Geen bedrag wijzigt. Een status of merk wijzigt alleen volgens het besluit hieronder. De bouwer kiest de bewerking.
-
-**Besluit Erwin, 29 december 2026.** Op de vraag "Sta je toe dat het merk van Analyse overal geldt, ook waar het
-scherm daardoor iets anders toont dan de startversie?" antwoordde hij: "Sta toe". Geeft Analyse bij een bedrag een merk
-voor een schatting, of juist niet, dan toont elke weergave van dat bedrag hetzelfde. Het bouwverslag noemt elke
-zichtbare wijziging.
+Geen bedrag en geen status op het scherm wijzigt. De bouwer kiest de bewerking.
 
 1. **De uitkomst zegt hoe een bedrag is vastgesteld.** De opgeslagen uitkomst levert bij elk getoond
    bedrag de status in de woorden die het scherm toont. Het scherm toont die en leidt niets af uit
@@ -89,7 +84,7 @@ Telling per bestand, als startpunt:
 ## Acceptatie
 
 Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde broncache. Elke proef toont
-dat de belegger hetzelfde ziet als op de startversie, op het merk voor een schatting uit het besluit na.
+dat de belegger hetzelfde ziet als op de startversie.
 
 1. Kopieer het cijferpakket van **Verdienkracht** van Ahold Delhaize (`AD.AS`, 5 jaar). Het is woord voor
    woord gelijk aan dat van de startversie. Daar heeft de geschatte vervangingsbehoefte over 2025 de tekst
@@ -104,8 +99,8 @@ dat de belegger hetzelfde ziet als op de startversie, op het merk voor een schat
    "113.097 miljoen USD · afgeleid uit meerdere posten", zoals op de startversie.
 5. Het geval dat het eerst misgaat, een bedrag zonder meetellende posten: bij Sligro (`SLIGR.AS`) blijft
    "Kas na leases en rente / groepswinst" open met dezelfde reden.
-6. Alle twaalf aandelen over 5 en 10 jaar: elk cijfer in het cijferpakket heeft hetzelfde getal en dezelfde status
-   als op de startversie. Alleen het merk voor een schatting mag afwijken, volgens het besluit onder "Gewenst gedrag". Meting op `a25f006` over 5 jaar, als houvast: 2.632 keer "gerapporteerd", 1.990 keer
+6. Alle twaalf aandelen over 5 en 10 jaar: elk cijfer in het cijferpakket heeft dezelfde tekst als op de
+   startversie. Meting op `a25f006` over 5 jaar, als houvast: 2.632 keer "gerapporteerd", 1.990 keer
    "berekend", 264 keer "geschat", 167 keer "afgeleid volgens AIMM", 65 keer "afgeleid uit meerdere
    posten", 50 keer "berekende rest", 34 keer "afgeleid uit toelichting", 18 keer "afgeleid uit tabel",
    7 keer "open" en 5 keer "opgeteld uit gerapporteerde posten".
@@ -483,3 +478,98 @@ weergavecode, niet in een browser. Er is geen test toegevoegd.
 
 **Grens van de proef.** Bij geen van de 12 aandelen is het gemiddelde kasrendement een schatting en het jaarcijfer niet; de 20
 leveringen hebben geen koers en dus geen kasrendement. Dat deel van R4-F2 is daarom alleen met nagebootste invoer aangetoond.
+
+### Herstel van R5-F1
+
+**Tekst buiten deze sectie.** Die is terug naar de startversie. Het besluit van Erwin over het merk voor een schatting staat alleen
+nog hier, onder "Herstel van R4-F1, R4-F2 en R4-F3", met de vraag en zijn antwoord. Het blijft de grond voor de zichtbare wijzigingen hieronder.
+
+**Wat er misging voor de belegger.** De bedragenlijst op de kaart Aandeelhouder toonde de daling van het aantal aandelen zonder merk:
+−12,50% bij Ahold Delhaize en −23,98% bij Shell over 2021–2025. De toelichting bij "Kas na leases en rente / groepswinst" noemde bij
+Shell 123.617 miljoen USD, ook zonder merk. Elders droegen dezelfde bedragen het merk wel. De belegger en het model lazen daar meer
+zekerheid dan Analyse geeft.
+
+**Waarom de vorige proef dit miste.** De proef liep over een lijst bedragen die met de hand was gemaakt, en las niet elke plek.
+In die lijst ontbraken het aantal bij `deel` en de kastotalen. Ook las de proef het voorbehoud niet dat als toelichting in het cijferpakket komt.
+De conclusie "elke weergave toont het merk" onder "Herstel van R3-F1" en "Herstel van R4-F1, R4-F2 en R4-F3" was dus te ruim.
+
+**De proef nu.** De lijst volgt uit de opgeslagen uitkomst: elk veld naast een merk, bij 12 aandelen en 20 leveringen. Alle bedragen
+daaruit krijgen het merk en worden daarna gewijzigd. Elk getal op het scherm dat meeverandert, is een weergave en hoort het merk te tonen.
+De proef leest elke kaart breed en smal, de tekst van elk cijfer, elke regel van zijn toelichting, het pakket, de openingsvragen en de
+vergelijking, bij 12 aandelen over 5 en 10 jaar.
+
+**Reparatie.** Elke plek leest nu het merk dat Analyse bij dat bedrag geeft. In Analyse wijzigt niets.
+
+| Plek | Bedrag |
+|---|---|
+| `kapitaalallocatie.tsx`, bedragenlijst (R5-F1) | verandering van het aantal aandelen naast mijn deel per aandeel |
+| `kerncijfers.tsx`, voorbehoud bij kas / groepswinst (R5-F1) | totaal van kas na leases en rente |
+| `winstkwaliteit.tsx`, regel onder het kerngetal | hetzelfde totaal; las het merk van de verhouding en leest nu dat van het totaal zelf |
+| `herkomst.tsx`, rekenregel bij een kaspost, ook in de waardering | uitkomst van de som, zoals de geschatte leasebetaling |
+| `herinvestering.tsx`, zin "Wat vaststaat" | gemiddeld verschil met de afschrijvingen |
+| `verdienkracht/index.tsx`, wat een ophaalbeurt veranderde | geschatte vervangingsbehoefte |
+| `verschilgrafiek.tsx`, `herinvestering.tsx`, beeld van herinvestering | elk punt en de eindwaarde van de vervangingsbehoefte |
+
+De laatste regel vervangt de uitzondering onder "Herstel van R3-F1" dat het beeld geen `≈` bij elk punt toont. Ook de zin "Wat vaststaat"
+draagt het merk nu wel. De as van dat beeld houdt haar oude breedte, want aslabels krijgen geen `≈`.
+
+**Zichtbare wijzigingen ten opzichte van de vorige ronde.** Geen getal wijzigt. Dit krijgt `≈` bij de twaalf aandelen in de app:
+
+| Plek | Aandeel, periode en bedrag |
+|---|---|
+| Aandeelhouder, aantal aandelen | Ahold Delhaize 2021–2025: −3,16%, −6,67%, −9,82%, −12,50% |
+| Zelfde | Ahold Delhaize 2020–2025: −3,68%, −6,72%, −10,11%, −13,15%, −15,73% |
+| Zelfde | Shell 2021–2025: −5,26%, −13,15%, −18,67%, −23,98% |
+| Zelfde | Shell 2019–2025: −3,73%, −8,79%, −16,39%, −21,70%, −26,81% |
+| Zelfde | Alphabet 2021–2025: −2,96%, −6,12%, −8,12%, −9,79% |
+| Zelfde | Alphabet 2016–2025: +0,56%, +0,58%, −0,11%, −1,76%, −3,11%, −5,98%, −9,04%, −10,98%, −12,59% |
+| Zelfde | Sligro 5 jaar: +0,86%, 0,00%, −3,57%; 10 jaar: +1,01%, +1,88%, −2,60% |
+| Kerncijfers, toelichting bij kas / groepswinst | Shell 123.617 (5 jaar) en 153.033 (10 jaar) miljoen USD |
+| Kas, rekenregel van de leasebetalingen | Shell 4.556, 4.790, 5.169, 5.261 en 5.740 miljoen USD |
+| Herinvestering, vervangingsbehoefte in het beeld, in miljoenen | Ahold Delhaize 1.873, 2.133, 2.144, 2.186 |
+| Zelfde | Disney 3.434, 3.626, 3.859, 4.419 |
+| Zelfde | Nike 705, 706, 717, 721, 744, 747 |
+| Zelfde | Shell 16.918, 17.702, 18.145, 18.367 |
+| Herinvestering, "Wat vaststaat" | Ahold Delhaize 338 miljoen EUR, Shell 3.252 miljoen USD |
+
+Bij Ahold Delhaize en Shell gaat het beeld van herinvestering door het extra teken op een iets breder scherm al over op de liggende vorm.
+Gemeten van 320 tot 1.100 punten breed, in stappen van 10, geldt dat in drie gevallen: Ahold Delhaize bij 600 (5 jaar) en 680 (10 jaar),
+Shell bij 610 (5 jaar). De overige aandelen en periodes houden op elke gemeten breedte hun vorm.
+
+**Bewijs.** Alle uitkomsten hieronder komen van de definitieve code.
+
+| Soort plek, 12 aandelen, 5 en 10 jaar | Getoetste plekken |
+|---|---|
+| Kaart met beeld en bedragenlijst, breed | 6.419 |
+| Kaart met beeld en bedragenlijst, smal | 6.289 |
+| Tekst van een cijfer | 2.139 |
+| Regel in de toelichting | 3.408 |
+| Tekst van het cijferpakket | 2.434 |
+| Openingsvraag | 298 |
+| Vergelijking | 192 |
+| **Totaal, voor 3.906 bedragen uit 52 velden** | **21.179** |
+
+- Op de code van de vorige ronde vond deze proef 388 weergaven zonder merk, waaronder beide uit R5-F1. Op de definitieve code
+  vindt zij geen enkele weergave van een gemerkt bedrag zonder merk.
+- De proef meldt nog 247 getallen die meebewegen en zelf geen gemerkt bedrag zijn. Bij 246 is dat de zin dat getallen niet precies
+  aansluiten, of het begin van de schaal. Beide komen doordat de proef bedragen verandert. De laatste is 8.698 bij Disney: een
+  ongewijzigd bedrag in het beeld dat door de proef van plaats wisselt.
+- Het aantal van 905.600.000 aandelen bij Ahold Delhaize, dat de Loopmonitor als kandidaat noemde, staat nergens zonder merk.
+
+| Vergelijking met de startversie `9c15140` | Uitkomst |
+|---|---|
+| 12 aandelen, 5 en 10 jaar | 17.171 cijfers, waarvan 16.853 volledig gelijk; de andere 318 verschillen alleen in `≈` of "geschat" |
+| 20 leveringen uit de broncache | 10.317 cijfers, waarvan 10.221 volledig gelijk; de andere 96 verschillen alleen in `≈` |
+| Alle kaarten van beide sets | verschillen alleen in `≈` of "geschat" |
+| 1.088 openingsvragen | geen verschil |
+| Zoekopdracht uit de acceptatie | nul regels |
+
+`scripts/check.sh` (498 tests en de typecontrole) en `scripts/architectuur.sh` (geen schendingen) zijn groen. `scripts/opslagcontrole.sh`
+is niet herhaald, omdat de backend in deze ronde niet wijzigt. Er is geen test toegevoegd.
+
+**Grens van de proef.** De proeven draaien op de weergavecode, niet in een browser. Het scherm Waardering en het overzicht van wat een
+ophaalbeurt veranderde vallen erbuiten; die twee regels zijn alleen nagelezen.
+
+**Open punt, niet gewijzigd.** De toelichting bij kas / groepswinst laat het woord "hoogstens" weg dat de tegel bij hetzelfde totaal toont:
+Alphabet 338.863 (5 jaar) en 485.241 (10 jaar), Micron 15.184 (10 jaar) miljoen USD. Zo was het op de startversie. Het is een grens en
+geen schatting, dus het besluit van Erwin dekt het niet. Het open punt over de vereiste groei bij Ahold Delhaize blijft staan.
