@@ -1,8 +1,8 @@
 # Mijn aandelen: de reden bij het rendement
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: gemiddeld rendement](../.archive/mijn-aandelen-gemiddeld-rendement/spec.md) en
-[Rendement mist voorbehoud bij weggelaten deelnemingsresultaat](../../bugfix/.archive/deelnemingen-bij-afgeleid-rendement/report.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: gemiddeld rendement](../mijn-aandelen-gemiddeld-rendement/spec.md) en
+[Rendement mist voorbehoud bij weggelaten deelnemingsresultaat](../../../bugfix/.archive/deelnemingen-bij-afgeleid-rendement/report.md)
 
 ## Resultaat
 
@@ -37,7 +37,7 @@ bedrijfsresultaat / gemiddeld aangewend kapitaal. Het rendement met deelnemingen
 tweede getal ernaast. Achter ⋮ zie ik waarom dit geen zuivere ROCE vóór belasting is.
 Analyse rekent het uit en beslist welke regel en welk gewicht een
 voorbehoud krijgt; Rapportage toont wat zij levert. Volg het
-[ontwerp](../../../docs/ontwerp/design.md#mijn-aandelen) en werk daarin de paragraaf Mijn
+[ontwerp](../../../../docs/ontwerp/design.md#mijn-aandelen) en werk daarin de paragraaf Mijn
 aandelen bij.
 
 ## Schermontwerp
@@ -45,12 +45,12 @@ aandelen bij.
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-SterLijst)
 en in de repository. De aandelen en getallen zijn die van de live app op 29 december 2026.
 
-- [Lijst](../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/lijst.html): alle twaalf op naam.
-- [Onder de lijst](../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/onder-de-lijst.html):
+- [Lijst](../../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/lijst.html): alle twaalf op naam.
+- [Onder de lijst](../../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/onder-de-lijst.html):
   nu, straks en straks met de uitleg open.
-- [Telefoon](../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/telefoon.html): de laatste
+- [Telefoon](../../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/telefoon.html): de laatste
   vijf blokken en de voet.
-- [Venster](../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/venster.html): ⋮ bij Shell,
+- [Venster](../../../../docs/ontwerp/mijn-aandelen-reden-bij-rendement/venster.html): ⋮ bij Shell,
   het deel Rendement.
 
 De voorbeelden zijn schetsen in een ander lettertype dan de app. Bij een verschil met de
@@ -168,7 +168,7 @@ geven in miljoenen USD de volgende controle op de opgeslagen bedragen.
 
 Holmes, Sugden en Gee laten bij [ROCE voor de hele onderneming](https://ndl.ethernet.edu.et/bitstream/123456789/39856/1/50pdf.pdf#page=149)
 de deelnemingen in het kapitaal en nemen het winstaandeel mee. AIMM toont alleen het effect
-van die ene bijtelling op de [bestaande maat](../../../docs/theorie/ondernemingen/rekenkader.md#historische-verdienkracht).
+van die ene bijtelling op de [bestaande maat](../../../../docs/theorie/ondernemingen/rekenkader.md#historische-verdienkracht).
 Het [winstaandeel na belasting](https://www.ifrs.org/content/dam/ifrs/meetings/2018/november/cmac/ap2.pdf#page=15)
 terugrekenen naar winst vóór belasting zou extra gegevens of aannames vragen.
 
@@ -231,9 +231,9 @@ telt alleen als beide jaren meetellen.
    tegenover 23,5%. Open ⋮ bij Nike en bij Ahold Delhaize: er staat geen tabel en de tekst is
    als nu.
 6. Sorteer op Gem. rendement. De volgorde is die van vóór deze stap, met Bank of America in zijn
-   eigen groep “Andere maat”. Bij een lijst met alleen Ahold Delhaize en Bank of America
-   blijft de bank bij gelijke aantallen de afwijkende maat in regel, groep en uitleg: Ahold
-   Delhaize staat op naam eerst. Dat geldt ook als ik de bank het eerst toevoegde en als ik op
+   eigen groep “Andere maat”. Bij een lijst met alleen Airbus en Bank of America
+   blijft de bank bij gelijke aantallen de afwijkende maat in regel, groep en uitleg. Airbus
+   staat op naam eerst. Dat geldt ook als ik de bank het eerst toevoegde en als ik op
    de bank filter.
 7. Open het overzicht op 375 × 812 en in Per sector op 1280 × 800. De regel staat rechts onder de
    boekjaren. Een blok met een regel is één regel hoger dan nu, een blok zonder regel even
@@ -243,7 +243,7 @@ telt alleen als beide jaren meetellen.
 9. Herlaad het overzicht een paar keer. “Laden…” staat er hoogstens een ogenblik; de bouwer
    meet dat de standen van twaalf aandelen binnen een halve seconde komen.
 10. Voor de volgende gevallen volstaat een browserproef van de bouwer op 1280 × 800.
-    - Bij de [eerdere levering van Airbus](../.archive/mijn-aandelen-gemiddeld-rendement/report.md)
+    - Bij de [eerdere levering van Airbus](../mijn-aandelen-gemiddeld-rendement/report.md)
       tellen alleen 2021 en 2022 mee (8,5%). Beide jaren hebben het deelnemingsresultaat
       in de tegenproef. Ik zie “Met deelnemingen” met het tweede gemiddelde over die twee
       jaren. De open jaren daarna tellen in geen van beide gemiddelden mee.

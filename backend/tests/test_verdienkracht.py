@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from aimm import normalisatie
+from aimm import analyse, normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.lezers.xbrl import beste_feit
 from aimm.analyse import analyseer
@@ -990,3 +990,17 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     # Alleen het nieuwste jaar bekend: geen historische vergelijking.
     eenmalig = kerncijfers(reeks[-1:], None)["perioden"]["5"]["marge"]
     assert "gemiddeld" not in eenmalig and eenmalig["vergelijking_reden"]
+
+
+def test_rendement_met_deelnemingen_vraagt_voor_elk_jaar_bewijs_en_bedrag():
+    # Een te vroeg gegeven tweede rendement ziet er even zeker uit als een juist.
+    def kwaliteit(*jaren):
+        rijen = [{"jaar": 2024 + n, "resultaat": "10", "winstposten": {"deelnemingen": {"bedrag": bedrag} if bedrag else {"reden": "open"}},
+                  "onderbouwing": {"resultaat": {"status": "afgeleid", "buiten": bewijs}}, "kapitaal": {"gemiddeld": "100", "rendement": {"waarde": "10"}}}
+                 for n, (bewijs, bedrag) in enumerate(jaren)]
+        uit = analyse.kwaliteit({"model": "onderneming", "reden": None, "jaren": rijen})
+        return uit["regel"], uit["met_deelnemingen"] and uit["met_deelnemingen"]["gemiddeld"]
+
+    assert kwaliteit((["post"], "5"), (["post"], "-1")) == ({"tekst": "Met deelnemingen", "waarde": "12"}, "12")
+    assert kwaliteit((["post"], "5"), (["post"], None)) == ({"tekst": "Zonder deelnemingen"}, None)
+    assert kwaliteit((["post"], "5"), ([], "5")) == ({"tekst": "Deels zonder deelnemingen"}, None)

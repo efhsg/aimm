@@ -14,6 +14,8 @@ UITKOMSTEN = "groepsrendement en de marge op verzekeringsdiensten"
 PRIJS_OP_BOEKWAARDE = True
 # Hoe het rendement heet: naam, formule en de gangbare afkorting, als die er is.
 RENDEMENT = ("Groepsrendement vóór belasting", "winst vóór belasting / gemiddeld eigen vermogen × 100%", None)
+# De naam op één korte regel, waar deze maat in een lijst de afwijkende is.
+RENDEMENT_KORT = "Groepsrendement"
 
 
 def _marge(rij, amerikaans):
