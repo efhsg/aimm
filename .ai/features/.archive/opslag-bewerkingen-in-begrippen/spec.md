@@ -1,7 +1,7 @@
 # Opslag biedt bewerkingen in begrippen
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
-herstelt drie afwijkingen van "alleen Opslag leest, controleert en schrijft" uit de [architectuur](../../../CLAUDE.md#architectuur)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+herstelt drie afwijkingen van "alleen Opslag leest, controleert en schrijft" uit de [architectuur](../../../../CLAUDE.md#architectuur)
 
 ## Resultaat
 
@@ -11,8 +11,8 @@ Op drie plekken hangt wat ik zie nu af van tabelnamen of velden van een andere m
 
 | Plek | Wat er lekt |
 |---|---|
-| `opvragen` in [app.py](../../../backend/aimm/app.py) | de applicatie beheert zelf een tabel met eigen SQL: of een ophaalactie loopt, wanneer zij begon en waarom zij mislukte |
-| `Waarderingen.lijst` in [opslag.py](../../../backend/aimm/opslag.py) | Opslag leest met een pad in SQL velden uit de invoer en de uitkomst van een bewaarde berekening: naam, soort, koers, koersdatum, valuta en horizon |
+| `opvragen` in [app.py](../../../../backend/aimm/app.py) | de applicatie beheert zelf een tabel met eigen SQL: of een ophaalactie loopt, wanneer zij begon en waarom zij mislukte |
+| `Waarderingen.lijst` in [opslag.py](../../../../backend/aimm/opslag.py) | Opslag leest met een pad in SQL velden uit de invoer en de uitkomst van een bewaarde berekening: naam, soort, koers, koersdatum, valuta en horizon |
 | `vul_kernen` in Opslag met `_KERNEN` in de applicatie | de applicatie noemt per tabel van Opslag wie de kern van een rij maakt |
 
 Straks hoeft de applicatie voor de stand van een ophaalactie en de kernen geen tabel of kolom te kennen.
@@ -20,7 +20,7 @@ Voor de lijst met bewaarde berekeningen bepaalt de eigenaar van de berekening
 de samenvatting. Zo kan ik ook mijn eerdere berekeningen blijven herkennen en openen.
 
 De architectuurcontrole bewaakt de SQL op de eerste twee plekken zodra de uitzonderingen
-`eigen_tabellen` en `bekende_velden` uit [regels.toml](../../../scripts/architectuur/regels.toml) weg zijn.
+`eigen_tabellen` en `bekende_velden` uit [regels.toml](../../../../scripts/architectuur/regels.toml) weg zijn.
 De afspraak over kernen vraagt een aparte blik op de code.
 
 Dit berust op de [bronproef](bronproef.md), met de toets aan de vier criteria.

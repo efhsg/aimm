@@ -1,11 +1,17 @@
 import { useRef } from "react";
-import { dag, ophaaldatum, perAandeel } from "../verdienkracht/notatie";
+import { dag, opsomming, ophaaldatum, perAandeel } from "../verdienkracht/notatie";
 import type { Bewaard } from "./gegevens";
+import type { Invoer } from "./model";
 import styles from "./waardering.module.css";
 
 /** Waaraan de belegger een bewaarde berekening herkent; de naam staat voorop. */
-export const kenmerken = (w: Bewaard) => [w.naam || (w.soort === "eigen" ? "eigen verwachting" : "rekenproef"), `bewaard op ${ophaaldatum(w.bewaard_op, "short")}`,
-  w.koers && `koers ${perAandeel(w.koers, w.koersvaluta)}${w.koersdatum ? ` van ${dag(w.koersdatum)}` : ""}`, w.horizon && `horizon ${w.horizon} jaar`].filter(Boolean) as string[];
+export const kenmerken = (w: Bewaard) => [w.naam || (w.soort === "eigen" ? "eigen verwachting" : w.soort === "rekenproef" ? "rekenproef" : `berekening ${w.id}`), `bewaard op ${ophaaldatum(w.bewaard_op, "short")}`,
+  w.koers && `koers ${perAandeel(w.koers, w.koersvaluta ?? "(valuta onbekend)")}${w.koersdatum ? ` van ${dag(w.koersdatum)}` : ""}`, w.horizon && `horizon ${w.horizon} jaar`,
+  w.ontbreekt.length > 0 && `niet te lezen: ${opsomming.format(w.ontbreekt)}`].filter(Boolean) as string[];
+
+/** Wat voor berekening dit is. Is dat bij een bewaarde berekening niet te lezen, dan staat dat er. */
+export const Soort = ({ soort, rekenproef }: { soort: Invoer["soort"]; rekenproef: string }) =>
+  soort === "rekenproef" ? <mark>{rekenproef}</mark> : soort === "eigen" ? "eigen verwachting" : <strong>soort onbekend</strong>;
 
 /** Kiest een bewaarde berekening. Geen select: een telefoon kapt lange opties af, en dan is vóór het kiezen niet te zien welke het is.
     `leeg`: de keuze voor geen berekening, als die er is. */

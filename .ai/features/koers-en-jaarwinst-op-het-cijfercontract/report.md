@@ -40,6 +40,13 @@ reeks draagt ook bron, reden en punten; de herkomst kent uitgeschreven `stappen`
 
 ## Bewijs
 
+### Samenvoeging met `main` (`730b973`)
+
+- Eén conflict, in de imports van [onderbouwing.tsx](../../../frontend/app/dialoog/onderbouwing.tsx). `koersperiode` komt uit `koerscijfers.ts` (deze stap) en
+  het vangnet gebruikt de gedeelde `Vang` uit `melding.tsx` (`main`). De overige bestanden zijn automatisch samengevoegd.
+- De versienummers van deze stap blijven staan: analyse 47, prijs 41 en publicatiekeuze 164. `main` had 46, 40 en 163.
+- De typecontrole van de frontend slaagt op het samengevoegde resultaat. De backendtests en de vergelijkingen hieronder zijn in deze stap niet opnieuw gedraaid.
+
 ### Herstel, met de opgeslagen gegevens van 29 december 2026
 
 - **Ahold Delhaize, eind boekjaar 2025.** Kaart en gesprek noemen allebei "18,29 op winst 2024 · 13,83 op winst 2025". Van alle 152 cijfers op

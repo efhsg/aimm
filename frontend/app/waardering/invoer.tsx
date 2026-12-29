@@ -44,7 +44,7 @@ export function Formulier({ i, basis, wijzig, begin }: { i: Invoer; basis: Basis
     <Uitklap titel="Invoer: start en kapitaalkosten" open={begin}>
       <div className={styles.velden}>
         <Veldje naam="Naam van deze berekening" waarde={i.naam} zet={naam => wijzig(v => ({ ...v, naam: naam.slice(0, 100) }))}/>
-        <Keuze naam="Soort" waarde={i.soort} zet={soort => wijzig(v => ({ ...v, soort }))} opties={[["rekenproef", "Rekenproef"], ["eigen", "Eigen verwachting"]]} uitleg="een rekenproef draagt geen prijsoordeel"/>
+        <Keuze naam="Soort" waarde={i.soort} zet={soort => wijzig(v => ({ ...v, soort }))} opties={[...(i.soort ? [] : [["", "Onbekend"] as ["", string]]), ["rekenproef", "Rekenproef"], ["eigen", "Eigen verwachting"]]} uitleg="een rekenproef draagt geen prijsoordeel"/>
         <Veldje naam="Aantal jaren" soort="getal" waarde={i.jaren} zet={jaren => wijzig(v => ({ ...v, jaren }))} uitleg="volle jaren vanaf de koersdatum, 1 tot en met 15"/>
         {(Object.keys(START) as (keyof typeof START)[]).filter(k => !k.startsWith("wissel") || basis.koersvaluta !== basis.rekenvaluta).map(k =>
           <Veldje key={k} naam={START[k]} soort={DAGVELDEN.includes(k) ? "datum" : "getal"} waarde={i.start[k]} zet={start(k)} uitleg={uitleg[k]}/>)}
