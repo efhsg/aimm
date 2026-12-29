@@ -22,7 +22,7 @@ from .opslag import Gesprekken
 
 ACTIEF = ("wacht", "bezig")
 OPNIEUW = ("gestopt", "mislukt", "onderbroken")
-ONLEESBAAR = "Deze versie van AIMM kan de vastgelegde cijfers niet meer lezen. Stap over op de cijfers van nu of begin een nieuw gesprek."
+ONLEESBAAR = "Deze versie van AIMM kan de vastgelegde vorm niet lezen. Stap over op de cijfers van nu of begin een nieuw gesprek."
 
 
 class Kaart(BaseModel):

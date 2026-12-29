@@ -1,4 +1,6 @@
+import type { Punt, Reeks, Uitkomstcijfer } from "../cijfer";
 import type { Feit as Aandeelfeit } from "../prijstabel";
+import type { Veld } from "./verschilgrafiek";
 
 export type Maat = "rendement" | "marge" | "omloop";
 export type Feit = {
@@ -22,7 +24,7 @@ export type Herkomst = {
   tegenproef?: { uitkomst: string; feiten: Feit[] };
   /** Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de gemelde posten die niet meetellen. */
   voorbehoud?: { tekst: string; posten: string[] }; onderdelen?: Feit[]; niet_gebruikt?: Feit[];
-  formule?: string; invoer?: { naam: string; pad: string[] }[];
+  formule?: string; /** `jaar`: de jaarrij van het pad, als dat niet dezelfde is. `teken`: 1 of -1 als de invoer optelt tot de uitkomst. */ invoer?: { naam: string; pad: string[]; jaar?: number; teken?: number }[];
 };
 /** Een grens telt nooit als volledig bedrag: `minstens` of `hoogstens`, met de reden. */
 export type Grens = { soort: "minstens" | "hoogstens"; bedrag: string; reden: string };
@@ -71,9 +73,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
     /** Bedragen waarvan alleen een grens vaststaat; die staan niet in `bedragen`. */
     grenzen?: Record<string, Grens>;
   };
-  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. `betekenis`: wat het verschil bewijst; een ondergrens onder nul geen tekort. `grenzen` noemt per regel of het bedrag een grens is. `status` per regel. */
-  herinvestering?: MetHerkomst & { verschil?: string; betekenis?: "overschot" | "ondergrens" | "tekort"; grens?: string; grenzen?: Grenssoorten; reden?: string; status?: Record<string, string>;
-    /** Per regel die op een schatting rust het woord daarvoor. */ geschat?: Record<string, string> };
+  /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. Wat elk punt met zijn reeks deelt, staat bij de periode. */
+  herinvestering?: Record<Veld, Punt>;
   /** De stroom van bedrijfsresultaat naar groepswinst, elk bedrag als bijdrage aan de winst: een last is negatief. Samen sluiten ze. */
   winstbrug?: MetHerkomst & Record<Winstbrugpost, Winstbrugpunt> & {
     per_100: { waarde?: string; status?: string; verlies?: true; reden?: string } };
@@ -346,14 +347,12 @@ export type Uitkomst = { analyse: {
     }>;
   };
   herinvestering?: {
-    regels: [string, string][];
-    /** Hoe de investeringen en de vervanging zijn vastgesteld. */ basis: Record<"investeringen" | "vervanging", string>;
     perioden: Record<number, {
-      /** Of minstens één jaar zegt of het bedrijf meer investeert dan vervanging vraagt. */
-      beantwoord: boolean;
-      jaren: number[]; uitgesloten: Record<string, string>; valuta?: string; gemiddelden?: Record<string, string>;
-      /** Welke gemiddelden een schatting zijn. */ geschat?: Partial<Record<string, true>>;
-      status?: Record<string, string>; reden?: string; grens_uitleg?: string; voorbehoud?: string;
+      reeksen: Record<Veld, Reeks>;
+      /** Over de `jaren` in hun periode, de volledige paren. Zonder twee paren zijn zij open. */ gemiddelden: Record<Veld, Uitkomstcijfer>;
+      uitgesloten: Record<string, string>;
+      /** Of minstens één jaar zegt of het bedrijf meer investeert dan vervanging vraagt. */ beantwoord: boolean;
+      /** Waarom er `≈` staat, wat het verschil niet bewijst en wat een grens betekent. */ merk_uitleg?: string; let_op?: string; grens_uitleg?: string;
     }>;
   } | null;
   groei?: { winst_per_aandeel: Record<string, Aandeelwinst>; perioden: Record<number, Groei> } | null;
