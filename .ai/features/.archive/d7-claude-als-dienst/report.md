@@ -72,11 +72,30 @@ De schermproeven liepen op 1440, 390 en 320 px.
 
 **Van de monitor, buiten deze werkmap.** Met een eerdere stand van deze code en een echt abonnement las Claude de pdf van Ahold over het derde kwartaal van 2026 en noemde 4,3% tegen
 4,6% (bladzijde 7). Van het jaarverslag 2025 las zij een los deel. Het bestand `/etc/hostname` bleef dicht. In een latere proef las
-zij bladzijde 7 bij een vervolgvraag zonder de pdf opnieuw op te halen; daaruit volgde R1-F2. Dit vervangt proef 2 en 3 niet.
+zij bladzijde 7 bij een vervolgvraag zonder de pdf opnieuw op te halen; daaruit volgde R1-F2. Proef 2 en 3 staan hieronder.
+
+## Proef 2 en 3 met echte beurten
+
+Uitgevoerd op 29 december 2026 in de live AIMM, met het token van Erwin. Vragen, antwoorden en geopende pagina's staan in [echte-beurten.md](echte-beurten.md).
+
+| Proef | Uitkomst |
+|---|---|
+| 2. Ketens vergelijken | Walmart, Ahold Delhaize, Kroger en Albertsons staan op vergelijkbare omzet, ook zonder de medicijnprijswet. Dat kwartalen, winstmaatstaven en boekhoudregels verschillen, staat erbij. Een klik op 3,84% opende het cijfer met berekening en herkomst. |
+| 3. Amerikaanse marge | 4,3% tegen 4,6%, bladzijde 7. Beide staan zo in de pdf. |
+| 3. Passage achterin | Het volledige jaarverslag was te groot en staat bij *Opgevraagd, maar niet gelezen*. Claude las een los deel en vond het personeelsverloop: 51% tegen 53%, gedrukte bladzijde 312. Beide staan zo in de pdf. |
+
+**Leesbewijs.** De sessie van Claude bevat een geslaagde `Read` van bladzijde 1-14 van het kwartaalverslag, met 14 paginabeelden, en van bladzijde 102-109 van het losse deel, met 8.
+
+**Nagelezen bij de bronnen.** Van proef 2 kloppen de vergelijkbare omzet van Walmart, Ahold en Albertsons, het bedrijfsresultaat van Walmart, Ahold, Kroger en Albertsons, en de marktaandelen van Albert Heijn, Jumbo (2026) en Colruyt.
+
+**Kanttekeningen**
+
+- Claude telt bij Walmart 0,7 procentpunt op en komt op ≈ +3,6%. Walmart noemt "~70 bps net headwind to comp sales in health & wellness". Of dat voor de hele omzet geldt, staat er niet eenduidig. AIMM toont het getal als eigen som.
+- Bij de margevraag staat *Geopende webpagina's: Geen*. Claude had de pdf bij vraag 1 al gelezen en opende haar niet opnieuw. Het antwoord noemt dat zelf en linkt naar de pdf; bij vraag 1 staat zij met *bladzijde 1-14*.
+- Met dit abonnement is `claude-sonnet-5-6` het standaardmodel. Opus 5.6 kies je zelf.
 
 ## Open
 
-- **Proef 2 en 3 met echte beurten.** Vraag, antwoord en geopende pagina's moeten hier nog bij, zodra het token er is. D7 geldt volgens de spec pas daarna als geslaagd.
 - Gebruik buiten het abonnement en een verbinding die tijdens het antwoord wegvalt, zijn met de uiteindelijke code niet nagespeeld.
 - Een mislukte vervolglezing is alleen nagebootst; met echt Claude liet zij zich niet uitlokken.
 
