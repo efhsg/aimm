@@ -242,7 +242,7 @@
   position: relative;
 }
 
-.rij:has(:is(.open, .staafjes):hover), .treffer {
+.rij:has(:is(.open, .staafjes, .getallink):hover), .treffer {
   background: var(--elevated);
 }
 
@@ -281,22 +281,63 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* De regel onder een rendement hoort bij de boekjaren en begint onder het getal: zij gebruikt beide kolommen, op één regel. */
-.rij .reden {
-  margin-left: -66px;
-  white-space: nowrap;
-}
-
-.reden strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.getal strong {
+.getal :is(strong, .licht) {
   white-space: nowrap;
   font-size: var(--fs-4);
   line-height: 1;
+}
+
+.getal strong {
   font-weight: 600;
+}
+
+.getallink {
+  position: relative;
+  text-decoration: none;
+}
+
+/* Een rendement met een opmerking. Het ligt boven de link die rij of vlak vult, zodat aanwijzen de uitleg toont. */
+.licht {
+  position: relative;
+  z-index: 1;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .licht {
+    text-decoration: underline dotted var(--border-strong);
+    text-underline-offset: 4px;
+  }
+}
+
+/* De muis gaat door het kaartje heen: ook als het in een laag venster over het getal valt, blijft het getal aangewezen. */
+.kaartje {
+  position: absolute;
+  z-index: 2;
+  width: min(320px, calc(100vw - 16px));
+  padding: var(--s3);
+  background: var(--surface);
+  color: var(--text-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px var(--backdrop);
+  font-size: var(--fs-2);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.kaartje strong {
+  display: block;
+  font-size: var(--fs-3);
+}
+
+.kaartje strong:not(.let) {
+  color: var(--text);
+}
+
+.kaartje p {
+  margin: var(--s1) 0 0;
 }
 
 /* Het boekjaar en vijf staafjes passen samen in de cel. */
@@ -438,10 +479,6 @@
 .open > :is(span, small) {
   display: block;
   font-size: var(--fs-2);
-}
-
-.open > .reden {
-  text-align: right;
 }
 
 .open > .paar {
