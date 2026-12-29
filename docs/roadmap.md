@@ -259,7 +259,8 @@ belegger raakt of de volgende stap blokkeert.
 - Dubbel: `_STANDAARD`, de formuliersets, de afrondingsmarge, de schaalformule in de frontend
   en de grens van 1 tot en met 15 jaar in `app.py` en `waardering/model.ts`.
 - Tests: bij herlezing op 28 december bleef weinig over. De woordtelling in `test_gegevensbasis` en de koppentest in
-  `test_verslagtekst` bewaken wel iets. `test_indeling` en de procestest in `test_esef` zijn twijfel.
+  `test_verslagtekst` bewaken wel iets. `test_indeling` is op 29 december verwijderd: van de sector hangt geen bedrag
+  of oordeel af. De procestest in `test_esef` is twijfel.
 
 ### Wat de normalisatie nog kan verbeteren
 
