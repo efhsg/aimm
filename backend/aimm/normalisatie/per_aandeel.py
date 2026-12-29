@@ -186,23 +186,24 @@ def _opgaven(pub, feiten, bron):
 
 def _uitstaand(publicaties, feiten, bron):
     """Het aantal uitstaande aandelen op het verslageinde volgens alle indieningen van het jaarverslag samen: rechtstreeks gemeld en
-    anders uitgegeven min ingekocht. Meldt XBRL het niet eenduidig, dan levert EODHD het onder hetzelfde begrip, met de reden."""
+    anders uitgegeven min ingekocht. Meldt XBRL het niet eenduidig, dan levert EODHD het onder hetzelfde begrip, met de reden.
+    `methode` zegt hoe het aantal is vastgesteld. Bij `afgeleid` is het de som van de `bijdrage` van elke post, met haar `rol`."""
     eind = publicaties[0].verslagperiode
     verslag = f"jaarverslag over {boekjaar(date.fromisoformat(eind))}"
     gelezen = [_standen(pub, feiten.get(pub, ()), bron) for pub in publicaties]
+    klassen = {(f["lid"], f["waarde"]): f for _, soorten, _ in gelezen for f in soorten}
+    per_soort = {"per_soort": list(klassen.values())} if klassen else {}
     if standen := [s for s, *_ in gelezen if s]:
         waarde, _ = beste_feit([s[:2] for s in standen])
         if waarde is None:
             anders = sorted({f"{s[0]:f}" for s in standen if s[0] is not None})
-            return {"bron": "ESEF", "opgaven": [], "reden": (
+            return {"bron": "ESEF", "opgaven": [], **per_soort, "reden": (
                 f"Meer indieningen van het {verslag} melden een verschillend aantal aandelen: {' en '.join(anders)}."
                 if len(anders) > 1 else f"Het {verslag} meldt tegenstrijdige aantallen aandelen.")}
-        waarde, _, posten = min(standen, key=lambda s: (len(s[2]), s[1]))
-        return {"bron": "ESEF", "opgaven": [{"waarde": f"{waarde:f}", "peildatum": eind,
-                                             **({"feit": posten[0]} if len(posten) == 1 else {"feiten": posten})}]}
-    if per_soort := {(f["lid"], f["waarde"]): f for _, soorten, _ in gelezen for f in soorten}:
-        return {"bron": "ESEF", "opgaven": [], "per_soort": list(per_soort.values()),
-                "reden": f"Het {verslag} meldt het aantal per soort aandelen, zonder totaal."}
+        waarde, _, bewijs = min(standen, key=lambda s: (s[2]["methode"] == "afgeleid", s[1]))
+        return {"bron": "ESEF", "opgaven": [{"waarde": f"{waarde:f}", "peildatum": eind, **bewijs}], **per_soort}
+    if per_soort:
+        return {"bron": "ESEF", "opgaven": [], **per_soort, "reden": f"Het {verslag} meldt het aantal per soort aandelen, zonder totaal."}
     return {"bron": "EODHD", "begrip": _IFRS["uitstaand"], "eenheid": "aandelen", "ontbreekt": " ".join(
         [f"Het {verslag} meldt het aantal uitstaande aandelen niet eenduidig in XBRL." if any("uitstaand" in g for *_, g in gelezen)
          else f"Het {verslag} meldt het aantal uitstaande aandelen niet in XBRL.",
@@ -211,7 +212,7 @@ def _uitstaand(publicaties, feiten, bron):
 
 
 def _standen(pub, feiten, bron):
-    """(stand, per soort, gemeld) uit één indiening. `stand`: (aantal, afronding, feiten), met None als aantal bij tegenspraak, of None.
+    """(stand, per soort, gemeld) uit één indiening. `stand`: (aantal, afronding, bewijs), met None als aantal bij tegenspraak, of None.
     `gemeld`: van welke begrippen er een aantal op het verslageinde staat."""
     eind, kapitaal, ingekocht = pub.verslagperiode, _IFRS["geplaatst_lid"], _IFRS["ingekocht_lid"]
     standen, onderdelen = {"uitstaand": {}, "uitgegeven": {}}, {"uitstaand": set(), "uitgegeven": set()}
@@ -226,34 +227,36 @@ def _standen(pub, feiten, bron):
             standen[soort].setdefault((onderdeel, f.uitsplitsing.get(_IFRS["soortas"])), []).append((waarde, f.marge, f.id))
 
     def lees(soort, onderdeel, klasse=None):
-        """(aantal, afronding, [feit]) van één post."""
+        """(aantal, afronding, feit) van één post."""
         opgaven = standen[soort][onderdeel, klasse]
         waarde, marge = beste_feit([o[:2] for o in opgaven])
         if waarde is None:
-            return None, None, []
+            return None, None, None
         # Een heel getal zonder de decimalen die de omzetting naar JSON soms toevoegt.
         waarde = waarde.quantize(Decimal(1)) if waarde == waarde.to_integral_value() else waarde
         feit = _feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (None, eind), _IFRS[soort], f"{waarde:f}", "aandelen",
                      next(id for w, m, id in opgaven if (w, m) == (waarde, marge)))
-        return waarde, marge, [{**feit, "lid": klasse or onderdeel} if klasse or onderdeel else feit]
+        return waarde, marge, {**feit, "lid": klasse or onderdeel} if klasse or onderdeel else feit
 
     uitstaand, uitgegeven = standen["uitstaand"], standen["uitgegeven"]
     gemeld = {soort for soort, posten in standen.items() if posten}
     plek = None if (None, None) in uitstaand or onderdelen["uitstaand"] - {None} != {kapitaal} else kapitaal
+    per_soort = [f for k in uitstaand if k[1] and k[0] in (None, kapitaal) and (f := lees("uitstaand", *k)[2])]
     if (plek, None) in uitstaand:
-        stand = lees("uitstaand", plek)
-        return stand if stand[0] is None or stand[0] > 0 else None, [], gemeld
-    if klassen := [k for k in uitstaand if k[1] and k[0] in (None, kapitaal)]:
-        return None, [f for k in klassen for f in lees("uitstaand", *k)[2]], gemeld
+        waarde, marge, feit = lees("uitstaand", plek)
+        return (waarde, marge, {"methode": "gerapporteerd", "feit": feit}) if waarde is None or waarde > 0 else None, per_soort, gemeld
+    if per_soort:
+        return None, per_soort, gemeld
     if onderdelen["uitgegeven"] - {None} == {kapitaal, ingekocht} and {(kapitaal, None), (ingekocht, None)} <= uitgegeven.keys():
         (geheel, marge, plus), (eigen, ruimte, min_) = lees("uitgegeven", kapitaal), lees("uitgegeven", ingekocht)
         if geheel is None or eigen is None:
-            return (None, None, []), [], gemeld
+            return (None, None, {}), [], gemeld
         # De kolom zegt al dat het ingekochte aandelen zijn; een verslag kan ze met of zonder minteken melden.
-        saldo = geheel - abs(eigen)
+        posten = [{"rol": "uitgegeven", "bijdrage": geheel, "feit": plus}, {"rol": "ingekocht", "bijdrage": -abs(eigen), "feit": min_}]
+        saldo = sum(p["bijdrage"] for p in posten)
         totaal = {w for w, *_ in uitgegeven.get((None, None), ())}
         if saldo > 0 and totaal <= {geheel, saldo}:
-            return (saldo, marge + ruimte, [{**plus[0], "teken": 1}, {**min_[0], "teken": -1}]), [], gemeld
+            return (saldo, marge + ruimte, {"methode": "afgeleid", "posten": [{**p, "bijdrage": f"{p['bijdrage']:f}"} for p in posten]}), [], gemeld
     return None, [], gemeld
 
 

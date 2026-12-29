@@ -94,12 +94,12 @@ def test_een_uitkomst_verschijnt_alleen_op_een_gelijke_en_volledige_basis(geval,
     ({"jaarcijfer": "5890"}, False),
     ({"onbereikbaar": True}, False),
     # Een stand uit het jaarverslag hoort bij het jaarcijfer; een later kwartaalcijfer beslist niet.
-    ({"bron": "ESEF", "kwartaal": "13500"}, True),
-    ({"bron": "ESEF", "aantal": "11500", "kwartaal": "11500"}, False),
+    ({"controlerol": "informatief", "kwartaal": "13500"}, True),
+    ({"controlerol": "informatief", "aantal": "11500", "kwartaal": "11500"}, False),
 ])
 def test_zonder_bewijs_over_de_soorten_telt_alleen_een_compleet_nagerekend_aantal(geval, compleet):
     geval = {"aantal": "12200", "jaarcijfer": "12230", **geval}
-    aantal = {"bron": geval.get("bron", "SEC"), "waarde": geval["aantal"], "peildatum": "2026-10-20", "feit": {"bekend_op": "2026-10-28"},
+    aantal = {"bron": "SEC", "controlerol": geval.get("controlerol"), "waarde": geval["aantal"], "peildatum": "2026-10-20", "feit": {"bekend_op": "2026-10-28"},
               "enige_soort": {"stand": "open", "reden": "Reden.", "onbereikbaar": geval.get("onbereikbaar", False)},
               "jaarcijfer": {"datum": "2025-12-31", "waarde": geval["jaarcijfer"]}, "controle": {"datum": "2026-09-30", "waarde": geval.get("kwartaal", "12368")}}
     uit_winst = {"jaar": 2025, "waarde": Decimal(12226), "laag": Decimal(12220), "hoog": Decimal(12232)}

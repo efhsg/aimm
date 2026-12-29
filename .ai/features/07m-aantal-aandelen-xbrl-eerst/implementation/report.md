@@ -21,7 +21,7 @@ reden. Voor Amerikaanse ondernemingen verandert niets.
 - **Analyse** behandelt een aantal uit het jaarverslag als dat van het SEC-voorblad: peildatum, splitsingscontrole en geen `≈`.
   Bij open bewijs over de soorten vergelijkt zij het met het EODHD-jaarcijfer, niet met het latere kwartaalcijfer.
 - **Rapportage** toont één gedeelde rij `Aantalrij`, ook bij banken en verzekeraars.
-- Opgeslagen jaarcijfers en prijzen worden opnieuw berekend: `PUBLICATIEKEUZE` 162 en `PRIJSVERSIE` 35.
+- Opgeslagen jaarcijfers en prijzen worden opnieuw berekend: `PUBLICATIEKEUZE` 163 en `PRIJSVERSIE` 36.
 
 Keuzes waar de spec ruimte liet:
 
@@ -30,6 +30,33 @@ Keuzes waar de spec ruimte liet:
 - Verschillen twee indieningen alleen in afronding, dan spreken zij elkaar niet tegen.
 - Meldt een verslag het aantal alleen per soort, dan staan die aantallen in **Herkomst** en blijft het totaal open. AIMM valt
   dan niet terug op EODHD, want dat kan één van de soorten zijn.
+
+## Herstel van R1-F1 tot en met R1-F4
+
+**Aanname die niet klopte:** wie de broncode en de volgorde van de posten kent, kent ook hun betekenis. Zij besliste op deze plekken:
+
+| Plek | Wat daar opnieuw werd beslist | Nu vastgelegd door |
+|---|---|---|
+| `prijstabel.tsx`, bron `ESEF` | welk EODHD-cijfer toetst, op welk moment, en dat het kwartaalcijfer alleen informatie is | Analyse: `controlerol`, en bij de narekening `naam`, `maat` en `jaar` |
+| `prijstabel.tsx`, eerste en tweede post, `Math.abs` | wat uitgegeven en ingekocht is en met welk teken het telt | Normalisatie: per post `rol` en `bijdrage`; het saldo is hun som |
+| `prijstabel.tsx`, aanwezigheid van `feiten` | of het aantal gerapporteerd of afgeleid is | Normalisatie: `methode` |
+| `prijs.py`, drie keer bron `ESEF` | welke maat geldt | één keer in `_aantal`; de narekening volgt `controlerol` |
+
+- **R1-F3:** aantallen per soort blijven nu ook staan als het verslag daarnaast een totaal meldt. Het totaal telt.
+- **R1-F4:** een splitsing na de peildatum gaat nu voor op een mislukte narekening. Zij verklaart het verschil, dus de
+  beurswaarde noemt de splitsingsdatum.
+
+**Bewijs bij dit herstel**
+
+- Commit `cc4f578` en deze code geven op 37 leveringen (register en `proef-09k`, proefkoers 100) hetzelfde aantal en
+  dezelfde beurswaarde en uitkomsten. Alleen de vastgelegde toelichting bij het aantal verschilt.
+- Scherm opnieuw bekeken op ASML, TotalEnergies en Ahold Delhaize: bedragen, narekening en herkomst kloppen, ook op 320 px.
+- Met omgedraaide posten bij TotalEnergies houden uitgegeven en ingekocht op het scherm hun eigen rol en teken.
+- R1-F3, nagebootst: een totaal van 100 naast soorten van 70 en 30 geeft 100 en bewaart beide soorten. Op het scherm staan
+  soorten onder **Herkomst**, ook nagebootst.
+- R1-F4, nagebootst: ASML met een splitsing 2 voor 1 op 1 mei 2026 en verdubbelde EODHD-cijfers meldt die splitsing.
+  Daarvoor stond er "Niet na te rekenen".
+- `scripts/check.sh` en `scripts/architectuur.sh` slagen. `scripts/opslagcontrole.sh` is groen: 37 van 37 leveringen.
 
 ## Bewijs
 
@@ -61,7 +88,7 @@ De feit-id's in de links staan in de opgeslagen rapportpakketten op de regels "B
 
 - LVMH en Walmart zijn niet op het scherm bekeken; zij staan niet in de lijst voor de testomgeving. Hun aantallen komen uit de
   bronproef.
-- Een aantal per soort, twee strijdige indieningen en een verslag met een ander onderdeel komen in de cache niet voor. De
-  laatste twee zijn alleen met nagebootste feiten getoetst; de weergave per soort is niet getoetst.
+- Een aantal per soort, twee strijdige indieningen en een verslag met een ander onderdeel komen in de cache niet voor. Zij
+  zijn alleen met nagebootste feiten getoetst, ook de weergave per soort.
 - Het begrip garandeert niet dat eigen aandelen eraf zijn. Bij Nordea zijn dat er 14,0 miljoen (0,4%). **Herkomst** zegt dat
   AIMM ze niet aftrekt.
