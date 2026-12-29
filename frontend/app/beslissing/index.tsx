@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
-import { Melding } from "../melding";
+import { Melding, Vang } from "../melding";
 import { haal } from "../toegang";
 import { Herkomst } from "../verdienkracht/herkomst";
 import type { Jaarcijfers } from "../verdienkracht/jaarcijfers";
@@ -9,7 +9,7 @@ import { Ophaalmelding, Verslagmelding } from "../verslagmelding";
 import { Berekeningkeuze, kenmerken } from "../waardering/bewaard";
 import type { Bewaard } from "../waardering/gegevens";
 import { Keuze as Keuzeveld, Veldje } from "../waardering/invoer";
-import { naarVeld, vanServer, type Basis, type Invoer, type Uitkomst } from "../waardering/model";
+import { heropend, naarVeld } from "../waardering/model";
 import { Antwoord as Positie } from "../waardering/positie";
 import { Antwoord as Prijsgrenzen } from "../waardering/prijsgrenzen";
 import { Balken } from "../waardering/uitkomst";
@@ -136,7 +136,7 @@ function Onderbouwing({ w, aandeel, children }: { w: Bewaard; aandeel: Notering;
 
 /** De bewaarde berekening zelf, alleen om te lezen. Zij wordt pas gelezen als de belegger haar opent. */
 function Berekening({ nummer, aandeel: { id, code } }: { nummer: number; aandeel: Notering }) {
-  const [gelezen, toon] = useState<{ u: Uitkomst; i: Invoer; basis: Basis }>();
+  const [gelezen, toon] = useState<ReturnType<typeof heropend>>();
   const [fout, meld] = useState<string>();
   async function lees() {
     meld(undefined);
@@ -144,14 +144,15 @@ function Berekening({ nummer, aandeel: { id, code } }: { nummer: number; aandeel
       const reactie = await haal(`/api/v1/aandelen/${id}/waardering/${nummer}?${new URLSearchParams({ code })}`, { signal: AbortSignal.timeout(30000) });
       const b = await reactie.json();
       if (!reactie.ok) throw new Error(typeof b.detail === "string" ? b.detail : "");
-      toon({ u: b.uitkomst, i: vanServer(b.invoer), basis: JSON.parse(b.basis.tekst) });
+      toon(heropend(b));
     } catch (f) { meld(f instanceof Error && f.name === "Error" ? f.message : ""); }
   }
   return <details onToggle={e => { if (e.currentTarget.open && !gelezen) lees(); }}>
     <summary>Bekijk deze berekening</summary>
     {fout !== undefined ? <Melding soort="fout" kop="Berekening laden mislukt." knop={<button type="button" onClick={lees}>Opnieuw proberen</button>}>{fout}</Melding>
       : !gelezen ? <p role="status" className="muted">Berekening laden…</p>
-        : <><Prijsgrenzen {...gelezen} g={gelezen.u.persoonlijk}/><Positie s={gelezen.u.positie}/></>}
+        : <Vang terugval={<Melding soort="fout" kop="Deze berekening is niet te tonen.">Een deel van de bewaarde uitkomst is niet te lezen. Zij is niet gewijzigd.</Melding>}>
+          <Prijsgrenzen u={gelezen.uitkomst} i={gelezen.invoer} basis={gelezen.basis} g={gelezen.uitkomst.persoonlijk}/><Positie s={gelezen.uitkomst.positie}/></Vang>}
   </details>;
 }
 

@@ -3,7 +3,7 @@ import { haal } from "./toegang";
 import { Boekbedragen, Boektegels, type Boekanalyse } from "./boekwaarde";
 import { Beginbron, Koersgrafiek, type Koerskeuze } from "./koersgrafiek";
 import { Bespreek, Kaartvak, type Kaart } from "./dialoog/kaarten";
-import { Melding } from "./melding";
+import { Melding, Vang } from "./melding";
 import { Historiegrafiek, berekend, historiebanden, historiezin, oud, splitsstappen, winstvaluta, zonderPunt, type Actueel, type Boekjaar, type Historie, type Spreiding,
   type Verhouding } from "./prijshistorie";
 import { Winstschaal, type Schaalpunt } from "./winstschaal";
@@ -19,7 +19,7 @@ import { afleiding, geschat, markering, ontbrekendeBetalingen, voorbehoud } from
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
-import { Waarderingskaart } from "./waardering";
+import { Waarderingsfout, Waarderingskaart } from "./waardering";
 import { Positiekaart } from "./waardering/positie";
 import { Prijsgrenzenkaart } from "./waardering/prijsgrenzen";
 import type { Waarderingsstand } from "./waardering/gegevens";
@@ -147,7 +147,10 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fou
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
       <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
       {a && <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
-        na={{ vereistegroei: <><Waarderingskaart w={waardering}/><Prijsgrenzenkaart w={waardering}/><Positiekaart w={waardering}/></> }}/>}
+        na={{ vereistegroei: <>
+          <Vang bij={waardering.concept} terugval={<Waarderingsfout w={waardering} kop="Deze berekening is niet te tonen.">Een deel van de bewaarde uitkomst is niet te lezen. Zij is niet gewijzigd.</Waarderingsfout>}><Waarderingskaart w={waardering}/></Vang>
+          <Vang bij={waardering.concept} terugval={<Melding soort="fout" kop="De koop- en houdgrens van deze berekening is niet te tonen."/>}><Prijsgrenzenkaart w={waardering}/></Vang>
+          <Vang bij={waardering.concept} terugval={<Melding soort="fout" kop="De maximale positie van deze berekening is niet te tonen."/>}><Positiekaart w={waardering}/></Vang></> }}/>}
     </>}
   </section>;
 }

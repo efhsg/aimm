@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Melding } from "../melding";
 import { dag, klein, opsomming, ophaaldatum, perAandeel } from "../verdienkracht/notatie";
 import { Berekeningkeuze, Soort } from "./bewaard";
@@ -13,9 +14,8 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
   const { concept: c, uitkomst: u, bewaard } = w;
   // Bij een bank of verzekeraar past deze berekening niet; dan is er geen kaart.
   if (w.reden && !c && !bewaard.length) return null;
+  if (!c) return w.laadfout || w.fout ? <Waarderingsfout w={w} kop="Economische waarde laden mislukt.">{w.laadfout || w.fout}</Waarderingsfout> : null;
   const opnieuw = w.laadfout && <button type="button" onClick={w.opnieuw}>Opnieuw proberen</button>;
-  if (!c) return w.laadfout || w.fout ? <div className="card" id="waardering"><div className="card-b"><Melding soort="fout" kop="Economische waarde laden mislukt." knop={opnieuw}>{w.laadfout || w.fout}</Melding>
-    {bewaard.length > 0 && <Berekeningkeuze titel={`Bewaarde berekeningen (${bewaard.length})`} bewaard={bewaard} bezig={!!w.bezig} kies={id => { if (id !== undefined) w.open(id); }}/>}</div></div> : null;
   const { invoer: i, basis } = c;
   const anders = w.nu ? verschillen(basis, w.nu.basis) : [];
   const leeg = c.van === undefined && !PADNAMEN.some(([pad]) => u?.paden[pad].waarde) && !u?.vereist.pad;
@@ -50,6 +50,14 @@ export function Waarderingskaart({ w }: { w: Waarderingsstand }) {
     <Aanloop basis={basis} invoer={i}/>
     {u && <><Kapitaalkosten u={u} invoer={i}/><Aannames u={u}/><Jaarpaden u={u} basis={basis}/></>}
   </div>;
+}
+
+/** In plaats van de kaart: wat er mis is, met de bewaarde berekeningen, zodat een andere te openen blijft. */
+export function Waarderingsfout({ w, kop, children }: { w: Waarderingsstand; kop: string; children: ReactNode }) {
+  return <div className="card" id="waardering"><div className="card-b">
+    <Melding soort="fout" kop={kop} knop={w.laadfout && <button type="button" onClick={w.opnieuw}>Opnieuw proberen</button>}>{children}{w.concept && w.fout && ` ${w.fout}`}</Melding>
+    {w.bewaard.length > 0 && <Berekeningkeuze titel={`Bewaarde berekeningen (${w.bewaard.length})`} bewaard={w.bewaard} bezig={!!w.bezig}
+      kies={id => { if (id !== undefined && weggooien(!!w.concept?.gewijzigd)) w.open(id); }}/>}</div></div>;
 }
 
 /** Bewaart de waardering, de eigen prijsgrenzen en de positiegrootte samen: het is één berekening. */

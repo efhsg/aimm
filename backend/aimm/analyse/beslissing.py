@@ -4,10 +4,9 @@ Een besluit bevriest de cijfers van dat moment. Het verloop bewaart daarna per l
 Verdienkracht, ook als die open is. AIMM vergelijkt alleen het cijfer met de grens; of de reden nog geldt, beoordeelt de belegger.
 """
 
-import json
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 
-from .prijsgrenzen import prijsgrenzen
+from .prijsgrenzen import van_berekening
 
 KEUZES = ("kopen", "houden", "verkopen", "afwachten")
 RICHTINGEN = ("minstens", "hoogstens")
@@ -55,7 +54,7 @@ def tegenover_model(keuze, basis, invoer, uitkomst):
     handelingslabel valt er niets af te wijken. De bewaarde uitkomst volstaat; alleen een berekening van vóór de prijsgrenzen heeft daarvoor ook
     haar invoer en `basis`, de letterlijke tekst van de grondslag, nodig. Is de zone niet te lezen, dan blijft ook de afwijking open (None)."""
     try:
-        grenzen = uitkomst.get("persoonlijk") or prijsgrenzen(invoer, json.loads(basis), uitkomst)
+        grenzen = van_berekening(basis, invoer, uitkomst)
         # Past de horizon niet binnen de prognose, dan heeft de uitkomst geen horizon en geen zone.
         zone = grenzen["zone"] if {"zone", "horizon"} & grenzen.keys() else None
     except Exception as fout:  # noqa: BLE001 - elk gebrek geldt hier hetzelfde

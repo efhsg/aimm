@@ -28,13 +28,15 @@ Zonder vullen zou Mijn aandelen haar gewoon gebruiken.
 
 ## Herstel na review: een berekening telt niet alleen als geheel
 
-Beide bevindingen rusten op dezelfde aanname: een bewaarde berekening is alleen bruikbaar als alle delen te lezen zijn. Zij besliste op drie plekken.
+De bevindingen rusten op dezelfde aanname: een bewaarde berekening is compleet en heeft de vorm van nu. Zij besliste op deze plekken.
 
 | Plek | Nu |
 |---|---|
 | Besluit tegenover modelzone (R1-F1): de applicatie heropende eerst alles en vulde bij een fout zelf "wijkt niet af" in | `analyse.beslissing.tegenover_model` beslist op de bewaarde uitkomst. Alleen een berekening van vóór de prijsgrenzen heeft ook invoer en grondslag nodig. Een onleesbare zone laat de afwijking open. |
-| Openen onder Waardering (R1-F2): de omzetting liep binnen de React-state-update | De omzetting gaat vooraf. `vanServer` noemt wat ontbreekt; de lijst en wat er al stond, blijven in beeld. |
-| "Bekijk deze berekening" bij een besluit: de melding noemde geen oorzaak | Toont dezelfde reden als onder Waardering. |
+| Openen onder Waardering (R1-F2): de omzetting liep binnen de React-state-update | De omzetting gaat vooraf en noemt wat ontbreekt; de lijst en wat er al stond, blijven in beeld. |
+| Bewaarde prijsgrenzen gebruiken of opnieuw berekenen (R2-F1): de applicatie en Analyse kozen elk zelf | Alleen `prijsgrenzen.van_berekening` kiest. Openen (`analyse.met_keuzes`) en vergelijken met een besluit gebruiken haar allebei. `_met_keuzes` is uit de applicatie weg. |
+| De grondslag ging ongetoetst naar het scherm (R2-F2) | `heropend` toetst invoer en grondslag samen, vóór de state-update, en noemt wat ontbreekt. Waardering en "Bekijk deze berekening" gebruiken dezelfde functie. |
+| Elk ander gebrek, zoals in de uitkomst, liet het tekenen van de hele pagina mislukken | Het bestaande vangnet van de dialoog staat nu als `Vang` in `melding.tsx`, ook om de drie kaarten en de berekening bij een besluit. De lijst blijft in beeld; een andere keuze probeert opnieuw. |
 
 Proef in de browser op 390 px, met kopieën van een echte bewaarde AD.AS-berekening in de testdatabase. De zone is daarin op KOPEN gezet:
 
@@ -47,8 +49,12 @@ Proef in de browser op 390 px, met kopieën van een echte bewaarde AD.AS-bereken
 | Nieuwste berekening zonder `start`, automatisch geopend (R1-F2) | "ontbreekt: start", lijst zichtbaar; een eerdere, intacte berekening opent daarna gewoon |
 | Alleen `koers` binnen `start` ontbreekt | "ontbreekt: koers bij start"; de geopende berekening blijft staan |
 
-Geen paginafouten. De knop "Bekijk deze berekening" is niet apart beproefd. Een beschadigde uitkomst of grondslag met geldige JSON maar
-ontbrekende velden kan het tekenen van de kaart nog laten mislukken; de controle vóór het tonen geldt voor de invoer.
+| Nieuwste berekening zonder `start` in de grondslag, automatisch geopend (R2-F2) | "ontbreekt: start in de grondslag", lijst zichtbaar; de intacte berekening opent daarna gewoon |
+| Uitkomst zonder `paden` | "Deze berekening is niet te tonen", met de lijst; de positiekaart blijft; een andere berekening opent daarna gewoon |
+| Uitkomst zonder prijsgrenzen (R2-F1) | geopende berekening en besluit geven dezelfde zone |
+| "Bekijk deze berekening" bij vier besluiten | intact, zonder prijsgrenzen en zonder `paden` openen; met kapotte grondslag volgt de reden |
+
+Geen paginafouten.
 
 ## Bewijs
 
@@ -68,7 +74,7 @@ dezelfde database en koersen. Vergeleken zijn de volledige antwoorden van Mijn a
 | Berekening met naam en horizon en een zonder naam, op de startversie bewaard; de eerste aan een besluit gekoppeld | lijst, besluit, invoer en uitkomst gelijk |
 | Berekening zonder `soort`, en een met kapotte grondslag zonder `start` | op beide plekken gemeld, op 390 px breed, zonder paginafout |
 | Architectuurcontrole in een kopie met beide uitzonderingen leeg | geen schendingen; buiten `opslag.py` geen `execute` in `backend/aimm` |
-| Backendtests van ophalen, overgang, opruimen, prijs, waardering, besluit en verdienkracht | 230 geslaagd vóór het herstel; daarna alleen besluit, waardering en prijsgrenzen opnieuw, geslaagd |
+| Backendtests van ophalen, overgang, opruimen, prijs, waardering, besluit en verdienkracht | 230 geslaagd vóór het herstel; daarna besluit, waardering, prijsgrenzen en positie opnieuw, 26 geslaagd |
 
 Voor een onleesbaar bronbestand verwees de database in de proef naar een bestand dat niet bestaat; de gedeelde broncache bleef ongemoeid.
 Er is geen test toegevoegd.

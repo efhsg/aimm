@@ -263,20 +263,27 @@ export function naarServer(i: Invoer): { fouten: string[]; invoer?: unknown } {
   return fouten.length ? { fouten } : { fouten, invoer };
 }
 
-/** Zonder deze gegevens kan het formulier een bewaarde invoer niet tonen. */
-const NODIG: Record<string, readonly string[]> = { start: Object.keys(START).filter(k => k !== "wisseldatum"), kapitaal: Object.keys(KAPITAAL), zoek: ["van", "tot"],
+/** Zonder deze gegevens is een bewaarde berekening niet te tonen: per deel de velden die erin horen. Een leeg veld mag. */
+type Vorm = Record<string, readonly string[]>;
+const INVOER: Vorm = { start: Object.keys(START).filter(k => k !== "wisseldatum"), kapitaal: Object.keys(KAPITAAL), zoek: ["van", "tot"],
   variant: ["schuld", "verhouding"], paden: SLEUTELS, onderbouwing: PADNAMEN.map(([pad]) => pad), oordeel: [] };
-
-/** Een bewaarde invoer terug in de vorm van het formulier, of een fout die noemt wat ontbreekt. */
+const GRONDSLAG: Vorm = { start: ["koers", "koersdatum", "wisselkoers", "aandelen", "omzet", "kas"], koers: [], aandelen: [], jaren: [], jaarcijfers: [], koersvaluta: [], rekenvaluta: [] };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function vanServer(b: any): Invoer {
-  const mist = Object.entries(NODIG).flatMap(([deel, velden]) => !b[deel] ? [deel] : velden.filter(v => !(v in b[deel])).map(v => `${v} bij ${deel}`));
+const gemis = (b: any, vorm: Vorm) => Object.entries(vorm).flatMap(([deel, velden]) => !b[deel] ? [deel] : velden.filter(v => !(v in b[deel])).map(v => `${v} bij ${deel}`));
+
+/** Een bewaarde berekening zoals de server haar gaf, in de vorm van het scherm, of een fout die noemt wat ontbreekt. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function heropend(b: any): { invoer: Invoer; uitkomst: Uitkomst; basis: Basis } {
+  let mist: string[] = [];
   try {
-    if (!mist.length) return zetOm(b);
+    const basis = JSON.parse(b.basis.tekst);
+    mist = [...gemis(b.invoer, INVOER), ...gemis(basis, GRONDSLAG).map(v => `${v} in de grondslag`)];
+    if (!mist.length) return { invoer: zetOm(b.invoer), uitkomst: b.uitkomst, basis };
   } catch { /* Een ander gebrek geeft dezelfde melding, zonder naam. */ }
   throw new Error(`Deze bewaarde berekening is niet volledig te lezen${mist.length ? `; ontbreekt: ${opsomming.format(mist)}` : ""}. Zij is niet gewijzigd.`);
 }
 
+/** Een bewaarde invoer terug in de vorm van het formulier. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function zetOm(b: any): Invoer {
   const start = Object.fromEntries(Object.entries(b.start).map(([k, w]) => [k, DAGVELDEN.includes(k) || k === "toelichting" ? w ?? "" : naarVeld(w as string | null)])) as Invoer["start"];

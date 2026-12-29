@@ -854,13 +854,7 @@ class Waardering(BaseModel):
         if (basis.get("notering") or {}).get("code") != aandeel["code"] or basis["notering"]["isin"] != aandeel["isin"]:
             raise HTTPException(409, "Deze grondslag hoort niet bij deze notering. Er is niets bewaard.")
         invoer = self.invoer.model_dump(mode="json")
-        return self.basis.tekst, invoer, _met_keuzes(invoer, basis, analyse.waardeer(invoer, basis))
-
-
-def _met_keuzes(invoer, basis, uitkomst):
-    """Vult aan wat de uitkomst nog niet heeft; wat eerder is bewaard, blijft staan."""
-    persoonlijk = uitkomst.get("persoonlijk") or analyse.prijsgrenzen(invoer, basis, uitkomst)
-    return {**uitkomst, "persoonlijk": persoonlijk, "positie": uitkomst.get("positie") or analyse.positie(invoer, basis, uitkomst, persoonlijk)}
+        return self.basis.tekst, invoer, analyse.met_keuzes(self.basis.tekst, invoer, analyse.waardeer(invoer, basis))
 
 
 def _grondslagbewijs(tekst):
@@ -890,14 +884,9 @@ def heropen_waardering(id: int, nummer: int, code: str):
         rij = Waarderingen(db).lees(nummer, controleer_notering(db, id, code), code)
     if not rij:
         raise HTTPException(404, "Deze berekening bestaat niet bij deze notering.")
-    rij = _heropen(rij)
-    return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer", "uitkomst")}, "basis": _grondslag(rij["basis"]),
-            "kenmerk": analyse.grondslagkenmerk(json.loads(rij["basis"]))}
-
-
-def _heropen(rij):
     try:
-        return {**rij, "uitkomst": _met_keuzes(rij["invoer"], json.loads(rij["basis"]), rij["uitkomst"])}
+        return {**{k: rij[k] for k in ("id", "bewaard_op", "invoer")}, "uitkomst": analyse.met_keuzes(rij["basis"], rij["invoer"], rij["uitkomst"]),
+                "basis": _grondslag(rij["basis"]), "kenmerk": analyse.grondslagkenmerk(json.loads(rij["basis"]))}
     except Exception as fout:  # noqa: BLE001 - elk gebrek in een bewaarde rij geldt hier hetzelfde
         print(f"Berekening {rij['id']}: niet te openen: {fout!r}", flush=True)
         raise HTTPException(500, "Deze bewaarde berekening is niet te lezen. Zij is niet gewijzigd.") from None

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { haal } from "../toegang";
-import { naarServer, nieuw, opNieuweBasis, vanServer, type Basis, type Grondslag, type Invoer, type Uitkomst } from "./model";
+import { heropend, naarServer, nieuw, opNieuweBasis, type Basis, type Grondslag, type Invoer, type Uitkomst } from "./model";
 
 export type Bewaard = { id: number; bewaard_op: string; naam: string | null; soort: "rekenproef" | "eigen" | null; koers: string | null; koersdatum: string | null; koersvaluta: string | null; horizon: number | null;
   /** Wat van deze berekening niet te lezen is; dat gegeven is null. */ ontbreekt: string[] };
@@ -45,8 +45,8 @@ export function useWaardering({ id, code }: { id: number; code: string }, prijs:
     try {
       const b = await vraag(`/${nummer}`);
       // Omzetten vóór het tonen: mislukt dat, dan blijven de lijst en wat er al stond in beeld.
-      const invoer = vanServer(b.invoer), basis = JSON.parse(b.basis.tekst) as Basis;
-      zet(c => ({ ronde: c?.ronde, invoer, uitkomst: b.uitkomst, grondslag: b.basis, basis, kenmerk: b.kenmerk, van: nummer, gewijzigd: false }));
+      const deel = heropend(b);
+      zet(c => ({ ronde: c?.ronde, ...deel, grondslag: b.basis, kenmerk: b.kenmerk, van: nummer, gewijzigd: false }));
       meld("");
     } catch (f) {
       meld(uitleg(f));

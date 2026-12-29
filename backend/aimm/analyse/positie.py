@@ -4,15 +4,23 @@ Volgt docs/theorie/ondernemingen/rekenkader.md, A.10. Rekent met de ontvangsten,
 verandert die niet; gewichten tellen hier niet mee. Rekent in breuken, zodat een belang precies op een grens ook precies gelijk is.
 """
 
+import json
 from decimal import Decimal
 from fractions import Fraction
 
-from .prijsgrenzen import grondslag, verkoopkeuze
+from .prijsgrenzen import grondslag, van_berekening, verkoopkeuze
 from .waardering import ONDERBOUWING, PADEN, _d, _json, _plaats
 
 NORMEN = {"budget": Decimal(4), "concentratie": Decimal(10)}
 _NAMEN = {"budget": "Je verliesbudget", "concentratie": "Je concentratiegrens", "belang": "Je huidige belang"}
 _LEEG = {"pad": None, "keuzes": {}, "budget": None, "concentratie": None, "belang": None, "normmotivering": ""}
+
+
+def met_keuzes(basis, invoer, uitkomst):
+    """De uitkomst met de prijsgrenzen en de positiegrootte erbij als zij die nog niet heeft; wat eerder is bewaard, blijft staan.
+    `basis` is de letterlijke tekst van de grondslag."""
+    grenzen = van_berekening(basis, invoer, uitkomst)
+    return {**uitkomst, "persoonlijk": grenzen, "positie": uitkomst.get("positie") or positie(invoer, json.loads(basis), uitkomst, grenzen)}
 
 
 def positie(invoer, basis, uitkomst, grenzen):
