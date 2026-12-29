@@ -178,8 +178,8 @@
 .lijst col:nth-child(1) { width: min(295px, 50vw - 337px); }
 .lijst col:nth-child(3) { width: 77px; }
 .lijst col:nth-child(4) { width: 147px; }
-.lijst col:nth-child(5) { width: 75px; }
-.lijst col:nth-child(6) { width: 69px; }
+.lijst col:nth-child(5) { width: 64px; }
+.lijst col:nth-child(6) { width: 80px; }
 .lijst col:nth-child(7) { width: 209px; }
 .lijst col:nth-child(8) { width: 46px; }
 
@@ -242,7 +242,7 @@
   position: relative;
 }
 
-.rij:has(.open:hover), .treffer {
+.rij:has(:is(.open, .staafjes):hover), .treffer {
   background: var(--elevated);
 }
 
@@ -291,6 +291,31 @@
   font-size: var(--fs-4);
   line-height: 1;
   font-weight: 600;
+}
+
+/* Het boekjaar en vijf staafjes passen samen in de cel. */
+.winstjaar {
+  white-space: nowrap;
+}
+
+.staafjes {
+  position: relative;
+  display: inline-block;
+  height: 20px;
+  margin-left: 5px;
+  vertical-align: top;
+}
+
+.staafjes svg {
+  display: block;
+}
+
+.staafjes rect {
+  fill: var(--border-strong);
+}
+
+.staafjes .laatste {
+  fill: var(--text);
 }
 
 .lijst .rij > :last-child {
@@ -549,6 +574,10 @@
 
 .menu dd, .menu dd p {
   margin: 0;
+}
+
+.winstperjaar {
+  margin: 0 0 var(--s1);
 }
 
 .menu .regels {

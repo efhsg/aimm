@@ -1,7 +1,7 @@
 # Mijn aandelen: de winst per jaar naast koers / winst
 
-**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
-[Mijn aandelen: koers / winst in de lijst](../.archive/mijn-aandelen-koers-winst/spec.md)
+**Status:** accepted · op de [roadmap](../../../../docs/roadmap.md) · vervolg op
+[Mijn aandelen: koers / winst in de lijst](../mijn-aandelen-koers-winst/spec.md)
 
 ## Resultaat
 
@@ -26,10 +26,10 @@ Er komt geen drempel en geen waarschuwing. Elk aandeel wijkt wel iets van zijn g
 af, dus een grens zou verzonnen zijn. De staafjes tonen bekende bedragen en ik oordeel zelf.
 
 De bedragen zijn die van de tegel
-[winst per jaar, per aandeel van het laatste boekjaar](../../../docs/ontwerp/design.md#de-tegel-winst-per-jaar-per-aandeel-van-het-laatste-boekjaar)
+[winst per jaar, per aandeel van het laatste boekjaar](../../../../docs/ontwerp/design.md#de-tegel-winst-per-jaar-per-aandeel-van-het-laatste-boekjaar)
 op het tabblad Prijs, uit de opgeslagen uitkomst van Prijs. Er komt geen nieuwe bron, berekening
 of maat bij. Analyse geeft de lijst de reeks en het verschil die Prijs al bewaart; Rapportage
-toont ze. Volg het [ontwerp](../../../docs/ontwerp/design.md) en werk daarin de paragraaf
+toont ze. Volg het [ontwerp](../../../../docs/ontwerp/design.md) en werk daarin de paragraaf
 Mijn aandelen bij.
 
 ## Schermontwerp
@@ -37,12 +37,12 @@ Mijn aandelen bij.
 De voorbeelden staan op het [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-WinstStaafjes)
 en in de repository. De getallen zijn die van de live app op 29 december 2026.
 
-- [Lijst](../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/lijst.html): alle twaalf op naam.
-- [Gesorteerd](../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/gesorteerd.html): op koers /
+- [Lijst](../../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/lijst.html): alle twaalf op naam.
+- [Gesorteerd](../../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/gesorteerd.html): op koers /
   winst, met Micron bovenaan en Genuine Parts onderaan.
-- [Venster](../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/venster.html): ⋮ open bij
+- [Venster](../../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/venster.html): ⋮ open bij
   Genuine Parts.
-- [Vier gevallen](../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/vier-gevallen.html): één
+- [Vier gevallen](../../../../docs/ontwerp/mijn-aandelen-winst-per-jaar/vier-gevallen.html): één
   slecht jaar, één topjaar, een verliesjaar en een bank zonder reeks.
 
 De voorbeelden zijn schetsen. Bij een verschil met de tegel op Prijs geldt de tegel.
@@ -86,7 +86,7 @@ De voorbeelden zijn schetsen. Bij een verschil met de tegel op Prijs geldt de te
   afwijkt. Rapportage rekent niet; zij schaalt alleen de staafjes binnen één aandeel.
 - Geen oordeel: de staafjes zeggen niet of een aandeel duur of goedkoop is.
 - Het overzicht blijft snel. De standen van twaalf aandelen komen live binnen een halve
-  seconde, zoals na [AIMM #283](../../bugfix/.archive/standen-lezen-traag/report.md).
+  seconde, zoals na [AIMM #283](../../../bugfix/.archive/standen-lezen-traag/report.md).
 - Het vlak blijft buiten deze stap omdat de ruimte ontbreekt; zie de bronproef.
 
 ## Bronproef

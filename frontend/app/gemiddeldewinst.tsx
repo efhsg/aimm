@@ -30,7 +30,9 @@ export type Gemiddeldewinst<Feit = unknown> = Status & {
   /** Het gewogen gemiddelde aantal verwaterde aandelen van dat boekjaar. */
   aantal?: Status & { waarde?: string; methode?: "gemeld" | "afgeleid"; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
   /** De laatste winst tegenover het gemiddelde, in procenten. */
-  verschil?: (Status & { jaar: number; waarde?: string; onbeslist?: boolean; zonder_winst?: string }) | null;
+  verschil?: (Status & { jaar: number; waarde?: string; onbeslist?: boolean; zonder_winst?: string;
+    /** Wat het verschil bewijst; `grens` geldt voor de afstand en `ook` is de kant die zij openlaat. Ontbreekt in een ouder gesprek. */
+    conclusie?: { plaats: "boven" | "onder" | "gelijk"; grens?: Status["grens"]; ook?: "erboven" | "eronder" } }) | null;
   voorbehoud?: string[];
   koers_winst?: Status & { waarde?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null };
 };
@@ -52,6 +54,8 @@ const jaarbasis = (g: Gemiddeldewinst) => g.basisjaar ? `, per aandeel van ${g.b
 export const staafnaam = (g: Gemiddeldewinst) => g.basisjaar ? `Winst per jaar, per aandeel van ${g.basisjaar}` : "Verwaterde winst per aandeel";
 /** Wat het getal en zijn status vraagt; meer krijgt Mijn aandelen niet. */
 export type Gemiddeldekw = Status & Pick<Gemiddeldewinst, "basisjaar" | "mee" | "koers_winst">;
+/** De winst per jaar, per aandeel van `basisjaar`, die Mijn aandelen toont. */
+export type Winstreeks = Pick<Gemiddeldewinst, "basisjaar" | "valuta" | "jaren" | "mee" | "verschil">;
 export const kwstatus = (g: Gemiddeldekw): Status => g.basisjaar ? g.koers_winst! : g;
 
 /** Een uitkomst van 100 of meer die op afronding rust, heeft geen betekenisvolle decimaal. */
@@ -70,11 +74,10 @@ export function verschilzin({ verschil: v, mee = [] }: Gemiddeldewinst) {
   const gemiddelde = `het gemiddelde over ${jarenreeks(mee)}`;
   if (v.zonder_winst) return `Over ${v.jaar} is er ${v.zonder_winst}; gemiddeld is er winst over ${jarenreeks(mee)}.`;
   if (v.onbeslist) return `Of de winst over ${v.jaar} boven of onder ${gemiddelde} ligt, is door afronding niet vast te stellen.`;
-  const onder = Number(v.waarde) < 0, tekst = verschilgetal(v.waarde!);
-  if (!/[1-9]/.test(tekst)) return `De winst over ${v.jaar} is vrijwel gelijk aan ${gemiddelde}.`;
-  // Een ondergrens van een negatief verschil is een bovengrens van hoever de winst eronder ligt.
-  const grens = onder && v.grens ? v.grens === "minstens" ? "hoogstens" : "minstens" : v.grens;
-  return `De winst over ${v.jaar} ligt ${metStatus({ ...v, grens }, `${tekst}%`)} ${onder ? "onder" : "boven"} ${gemiddelde}.`;
+  if (!v.conclusie) return undefined;
+  const { plaats, grens, ook } = v.conclusie, slot = `${gemiddelde}${ook ? ` en kan ook ${ook} liggen` : ""}.`;
+  if (plaats === "gelijk") return `De winst over ${v.jaar} is ${grens ? `${grens} ` : ""}${v.geschat ? "naar schatting " : ""}vrijwel gelijk aan ${slot}`;
+  return `De winst over ${v.jaar} ligt ${metStatus({ grens, geschat: v.geschat }, `${verschilgetal(v.waarde!)}%`)} ${plaats} ${slot}`;
 }
 /** Zonder teken; vanaf 100 zegt een decimaal niets meer. */
 export const verschilgetal = (waarde: string) => percentage(Math.abs(Number(waarde)), Math.abs(Number(waarde)) >= 100 ? 0 : 1);
@@ -124,6 +127,10 @@ export const buitenGemiddelde = (g: Gemiddeldewinst, bij: (j: Winstjaar) => stri
   perTekst(g.jaren.filter(j => j.waarde == null).map(j => [String(j.jaar), zin(j.reden!) + bij(j)]))
     .map(([jaren, reden]) => `${jaren} ${/[^0-9]/.test(jaren) ? "tellen" : "telt"} niet mee: ${reden}`);
 
+/** De staven in woorden: de naam van de tegel met elk boekjaar en zijn bedrag. */
+export const staventekst = (g: Winstreeks) => `${g.basisjaar ? staafnaam(g) : "Verwaterde winst per aandeel per boekjaar"}. ${
+  g.jaren.map(j => `${j.jaar}: ${j.waarde == null ? "open" : metStatus(j, perAandeel(j.waarde, g.valuta!))}`).join("; ")}.`;
+
 /** Eén staaf per boekjaar met het gemiddelde als streeplijn. De legendaregel erboven noemt het gemiddelde. */
 export function Jaarstaven({ winst: g }: { winst: Gemiddeldewinst }) {
   const ruimte = staafruimte(g.jaren);
@@ -134,7 +141,7 @@ export function Jaarstaven({ winst: g }: { winst: Gemiddeldewinst }) {
       <svg width={26} height={10} aria-hidden="true"><line x1={0} x2={26} y1={5} y2={5} className={styles.minigemiddeld}/></svg>
       <span>gemiddeld {metStatus(g, eps(g.waarde))} {over}</span></span></AlleenScherm>}
     <Winststaven id="jaarwinst-verlies" staven={g.jaren} breed={breed || ruimte} plot={96} gemiddeld={g.waarde}
-      label={`${g.basisjaar ? staafnaam(g) : "Verwaterde winst per aandeel per boekjaar"}. ${g.jaren.map(j => `${j.jaar}: ${j.waarde == null ? "open" : metStatus(j, perAandeel(j.waarde, g.valuta!))}`).join("; ")}.${
+      label={`${staventekst(g)}${
         g.waarde == null ? "" : ` Gemiddeld ${metStatus(g, perAandeel(g.waarde, g.valuta!))} ${over}.`}`}/>
   </span>;
 }
