@@ -383,6 +383,7 @@ blijft een latere stap.
 | [D5 · De specialist raadpleegt zelf bronnen](../.ai/features/.archive/d5-specialist-raadpleegt-bronnen/spec.md) | Krijg ik een volledig onderbouwd antwoord, en waarop rust het? | De specialist haalt zelfstandig op wat zij mist. Ik zie waarop elk feit rust, en onder het antwoord staan de geopende pagina's met hun herkomst. Een webgetal wordt nooit een cijfer van AIMM. Uitgebracht en [beproefd op Shell en Ahold Delhaize](../.ai/features/.archive/d5-specialist-raadpleegt-bronnen/report.md). Bekende grens: antwoorden verschillen per beurt; slechts één van de drie laatste Shell-antwoorden zei dat het effect van de lagere productie op de groepswinst open blijft. |
 | [D6 · Model en denktijd kiezen](../.ai/features/.archive/d6-model-en-denktijd/spec.md) | Welk model beantwoordt mijn vraag, en hoe grondig? | Ik kies per vraag het model en de denktijd. Bij elk antwoord zie ik waarmee het is gemaakt. Uitgebracht in AIMM #290. |
 | [D7 · Claude als tweede dienst](../.ai/features/.archive/d7-claude-als-dienst/spec.md) | Houdt de verklaring stand als een andere dienst dezelfde vraag beantwoordt? | Ik kies per gesprek Codex of Claude, met dezelfde cijfers, rol en controle. Uitgebracht in AIMM #296, met een [bronproef](../.ai/features/.archive/d7-claude-als-dienst/bronproef.md) op Ahold Delhaize en Shell en een [bouwverslag](../.ai/features/.archive/d7-claude-als-dienst/report.md). De [echte beurten](../.ai/features/.archive/d7-claude-als-dienst/echte-beurten.md) met Claude zijn geslaagd. |
+| [D8 · De vernieuwde dialoog](../.ai/features/d8-vernieuwde-dialoog/spec.md) | Welke vraag kan mijn oordeel nu nog veranderen, en klopt het cijfer waarop het rust? | Ik begin bovenaan met mijn vraag en kies zo nodig uit drie vervolgvragen van de specialist. Een klik op een bevestigd cijfer toont ook de jaarreeks. Eén balk toont dienst, model en verbruik. Gereviewde spec met [klikproef](ontwerp/dialoog-vernieuwd/voorbeeld.html) en [bronproef](../.ai/features/d8-vernieuwde-dialoog/bronproef.md); nog niet gebouwd. |
 
 De [architectuurcontrole](../scripts/architectuur/regels.toml) bewaakt ook de grenzen van Duiding.
 De gespreksroutes en het werkproces gebruiken alleen de publieke ingang van de module.
@@ -393,7 +394,7 @@ Shell-gesprek drie keer een [juist bedrag af](../.ai/bugfix/.archive/juist-bedra
 teken van het bedrag, en een jaar of begrip elders in de zin verdrong wat bij het getal staat. Dat is hersteld met AIMM #209; het Shell-gesprek
 bevestigt nu alle 23 verwijzingen. D4.6 is daarna gebouwd.
 Sinds [AIMM #236](../.ai/bugfix/.archive/doorhaling-valt-weg-in-citaat/report.md) laten citaten doorgehaalde woorden weg en blijft het teken van bedragen behouden.
-Vervolgknoppen en een rustiger schrijfvlak hebben geen spec. Erwin kiest na elke stap wat volgt, ook ten opzichte van
+Vervolgknoppen en een rustiger schrijfvlak staan in D8. Erwin kiest na elke stap wat volgt, ook ten opzichte van
 08 en 10. Verwachtingen van analisten en het bedrijf blijven een aparte wens
 voor modus 1, zichtbaar gescheiden van feiten.
 
