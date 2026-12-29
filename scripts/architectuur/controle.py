@@ -1,7 +1,8 @@
-"""Architectuurcontrole van AIMM: bewaakt de opbouw uit CLAUDE.md met regels A1 tot en met A5.
+"""Architectuurcontrole van AIMM: bewaakt de opbouw uit CLAUDE.md met regels A1 tot en met A6.
 
 A1 en A2 gebruiken import-linter, A3 tot en met A5 de standaardmodules ast, json en tomllib.
 A1 leest daarnaast met ast wie SQL uitvoert en of Opslag in SQL velden uit een uitkomst leest.
+A6 leest de importregels van de schermcode als tekst.
 De norm staat in regels.toml naast dit script. De controle leest alleen bestanden,
 zonder database of netwerk, en voert de gecontroleerde code niet uit.
 """
@@ -22,6 +23,7 @@ REGELS = {
     "A3": "Taxonomiebegrippen",
     "A4": "Tekstinspectie",
     "A5": "Koppeltabellen",
+    "A6": "Cijfers in Rapportage",
 }
 
 
@@ -48,7 +50,7 @@ def main(argv):
     print(f"Architectuurcontrole van {map_}")
 
     controles = {"A1": a1_modulegrenzen, "A2": a2_modellen, "A3": a3_begrippen,
-                 "A4": a4_tekstinspectie, "A5": a5_koppeltabellen}
+                 "A4": a4_tekstinspectie, "A5": a5_koppeltabellen, "A6": a6_cijfers}
     meldingen, tellingen = [], {}
     for regel, controle in controles.items():
         try:
@@ -64,6 +66,8 @@ def main(argv):
 
     for m in meldingen:
         print(f"{m.regel} {m.bestand}:{m.regelnummer}  {m.tekst}\n    {m.uitleg}")
+    for bestand in _van_de_lijst(map_, norm):
+        print(f"A6 {bestand} benoemt geen cijfer meer zelf: haal het uit `nog_zelf` in regels.toml.")
     print("\nTelling per regel")
     for regel, naam in REGELS.items():
         print(f"  {regel} {naam:<25} {tellingen[regel]}")
@@ -530,6 +534,44 @@ def a5_koppeltabellen(map_, code, norm):
     if onleesbaar:
         raise Onvolledig("; ".join(onleesbaar))
     yield from meldingen
+
+
+# ---------------------------------------------------------------- A6: cijfers in Rapportage
+
+
+def _benoemers(map_, norm):
+    """Elk schermbestand dat een cijfer zelf benoemt: (pad binnen de schermcode, regelnummer, importregel)."""
+    norm = norm["rapportage"]
+    scherm = map_ / norm["schermcode"]
+    patroon = re.compile(r'import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*"(?:\.{1,2}/)+' + re.escape(norm["module"]) + '"')
+    for pad in sorted(p for p in scherm.rglob("*.ts*") if p.suffix in (".ts", ".tsx")) if scherm.is_dir() else ():
+        try:
+            bron = pad.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as fout:
+            raise Onvolledig(f"{pad.relative_to(map_).as_posix()} is niet te lezen: {fout}")
+        for gevonden in patroon.finditer(bron):
+            namen = {deel.strip().removeprefix("type ").split(" as ")[0].strip() for deel in gevonden[1].split(",")}
+            if norm["naam"] in namen:
+                yield pad.relative_to(scherm).as_posix(), bron.count("\n", 0, gevonden.start()) + 1, " ".join(gevonden[0].split())
+
+
+def a6_cijfers(map_, code, norm):
+    """A6: een schermbestand benoemt een cijfer niet zelf, behalve de bestanden die de norm nog noemt."""
+    nog_zelf = set(norm["rapportage"]["nog_zelf"])
+    for bestand, regelnummer, tekst in _benoemers(map_, norm):
+        if bestand not in nog_zelf:
+            yield Melding("A6", f"{norm['rapportage']['schermcode']}/{bestand}", regelnummer, tekst[:100],
+                          "Rapportage toont het cijfer dat Analyse levert en wijst het alleen aan; naam, status en reden staan in de uitkomst.")
+
+
+def _van_de_lijst(map_, norm):
+    """De bestaande bestanden in de norm die geen cijfer meer zelf benoemen. Dat is geen schending: de lijst mag vooruitlopen."""
+    scherm = map_ / norm["rapportage"]["schermcode"]
+    try:
+        benoemers = {bestand for bestand, *_ in _benoemers(map_, norm)}
+    except Onvolledig:
+        return []
+    return sorted(b for b in set(norm["rapportage"]["nog_zelf"]) - benoemers if (scherm / b).is_file())
 
 
 if __name__ == "__main__":

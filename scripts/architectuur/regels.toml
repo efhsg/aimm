@@ -64,3 +64,25 @@ methoden = [
 [tabellen]
 # A5: toegestane bestandstypen.
 extensies = [".json", ".toml"]
+
+[rapportage]
+# A6: Rapportage toont een cijfer zoals Analyse het levert (backend/aimm/analyse/cijfer.py) en benoemt het niet zelf.
+# Een schermbestand dat dat nog wel doet, importeert daarvoor `naam` uit `module`. Alleen de bestanden in `nog_zelf`
+# mogen dat nog. De lijst krimpt per kaart en is leeg als elke kaart het contract gebruikt. Een bestand dat hier
+# staat en de naam niet meer importeert, noemt de controle zonder te falen: haal het dan van de lijst.
+# Bekende afwijking: zie docs/roadmap.md, Architectuur: bekende afwijkingen.
+schermcode = "frontend/app"
+module = "cijferkenmerk"
+naam = "cijfer"
+nog_zelf = [
+    "prijstabel.tsx",
+    "verdienkracht/bronverantwoording.tsx",
+    "verdienkracht/groei.tsx",
+    "verdienkracht/kapitaalallocatie.tsx",
+    "verdienkracht/kasbrug.tsx",
+    "verdienkracht/kerncijfers.tsx",
+    "verdienkracht/weerbaarheid.tsx",
+    "verdienkracht/winstbrug.tsx",
+    "verdienkracht/winstkwaliteit.tsx",
+    "vereistegroei.tsx",
+]
