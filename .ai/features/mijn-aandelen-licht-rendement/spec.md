@@ -206,4 +206,4 @@ dat van Sligro 123 px.
     - In de donkere weergave is het lichte getal leesbaar en van een vet getal te onderscheiden.
     - Een schermlezer leest bij Shell “11,3%” gevolgd door de kop van het kaartje.
     - De bouwer meet het lezen van de standen op main en op zijn versie om en om, in dezelfde
-      minuten en met evenveel aandelen. De nieuwe versie is niet trager.
+      minuten en met evenveel aandelen. De nieuwe versie is niet merkbaar trager.
