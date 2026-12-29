@@ -1,0 +1,28 @@
+import type { Herkomst } from "./verdienkracht/model";
+
+/** De periode van een cijfer: een boekjaar, de jaren van een gemiddelde, of begin en eind van een verandering. */
+export type Periode = { jaar?: number; start?: string; eind?: string; jaren?: number[]; van?: Periode; tot?: Periode };
+/** Eén getoond cijfer met zijn betekenis, zoals Analyse het levert; `backend/aimm/analyse/cijfer.py` beschrijft elk veld. Elke lezer toont
+    wat erin staat en vult niets aan. Zonder `waarde` en `woorden` is het open en zegt `reden` waarom. */
+export type Uitkomstcijfer = {
+  begrip: string; voluit?: string; periode: Periode; peildatum?: string; basis?: string;
+  waarde?: string; eenheid?: string; per?: string; woorden?: string; grens?: string; reden?: string;
+  status?: string; geschat?: string; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string;
+};
+/** Wat voor elk punt van een reeks geldt. `status` gaat over de reeks als geheel. */
+export type Reeks = { begrip: string; eenheid?: string; status?: string; formule?: string; voorbehoud?: string };
+/** Een punt van een reeks: het cijfer zonder wat de reeks deelt. */
+export type Punt = Omit<Uitkomstcijfer, "begrip">;
+
+/** Het hele cijfer: het punt met wat zijn reeks deelt. De status van de reeks is niet die van een punt. */
+export const uitReeks = ({ begrip, eenheid, voorbehoud }: Reeks, punt: Punt): Uitkomstcijfer =>
+  ({ begrip, ...eenheid && { eenheid }, ...voorbehoud && { voorbehoud }, ...punt });
+
+/** Het woord vóór een bedrag dat een grens is. */
+export const grenswoord = ({ grens }: Pick<Uitkomstcijfer, "grens">) => grens ? `${grens} ` : "";
+/** Een bedrag in miljoenen met zijn eenheid. De kaart kiest alleen hoeveel cijfers zij toont. */
+export const inMiljoenen = (bedrag: string, { eenheid, per }: Pick<Uitkomstcijfer, "eenheid" | "per">) =>
+  `${bedrag} miljoen ${eenheid}${per ? ` per ${per}` : ""}`;
+/** De waarde met hoe zij is vastgesteld. */
+export const metStatus = (waarde: string, { status, geschat }: Pick<Uitkomstcijfer, "status" | "geschat">) =>
+  [waarde, status, geschat].filter(Boolean).join(" · ");

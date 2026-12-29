@@ -1,3 +1,4 @@
+import { inMiljoenen } from "../cijfer";
 import { uitBasis, type Basisinhoud } from "../cijferpakket";
 import { stelKaartvraag, type Duiding, type Rol } from "../duiding";
 import { KOERSBEGIN } from "../koersgrafiek";
@@ -11,7 +12,7 @@ import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
 import { kostprijsnamen, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
-import { herinvesteringsnamen, kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
+import { kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, ongeveer, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
 import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
@@ -100,12 +101,9 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     return [[`${klein(namen.groepswinst)} ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], [klein(namen.operationeel), bedrag(b?.totalen.operationeel)]];
   },
   herinvestering({ analyse, periode }) {
-    const h = analyse?.herinvestering;
-    const p = h?.perioden[periode];
-    const w = p?.gemiddelden?.verschil;
-    const namen = herinvesteringsnamen(analyse);
-    return [[`gemiddeld ${klein(namen.verschil)} tussen ${klein(namen.investeringen)} en ${klein(namen.vervanging)} ${p ? jarenreeks(p.jaren) : ""}`,
-      met(w && `${ongeveer({ geschat: p?.geschat?.verschil })}${metTeken(Number(w), miljoen(w).replace(/^\u2212/, ""))} miljoen ${p!.valuta} per jaar`, p?.status?.verschil)]];
+    const c = analyse?.herinvestering?.perioden[periode]?.gemiddelden.verschil;
+    return c ? [[`${klein(c.voluit ?? c.begrip)} ${jarenreeks(c.periode.jaren ?? [])}`,
+      met(c.waarde && ongeveer(c) + inMiljoenen(metTeken(Number(c.waarde), miljoen(c.waarde).replace(/^\u2212/, "")), c), c.status)]] : [["herinvestering"]];
   },
   weerbaarheid({ analyse }) {
     const w = analyse?.weerbaarheid;
@@ -161,7 +159,7 @@ const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
   },
   winstbrug: ({ analyse, periode }) => analyse ? brugvoorbehoud(analyse, periode) : [],
   aandeelhouder: ({ analyse, periode }) => analyse?.kapitaalallocatie?.perioden[periode]?.voorbehoud ?? [],
-  herinvestering: ({ analyse, periode }) => [analyse?.herinvestering?.perioden[periode]?.voorbehoud],
+  herinvestering: ({ analyse, periode }) => [analyse?.herinvestering?.perioden[periode]?.gemiddelden.verschil.voorbehoud],
   koers({ a, keuze }) {
     const w = a?.verloop.perioden[keuze ?? KOERSBEGIN]?.winst;
     return a?.koers.datum ? [w?.leeszin.reden, w && koerswinstTekst.leeftijd(a.verloop.winst!, a), geenOordeel] : [];

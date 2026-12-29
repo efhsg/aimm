@@ -1,98 +1,117 @@
-import type { Jaar, Uitkomst } from "./model";
+import type { Uitkomst } from "./model";
 import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, ongeveer, opsomming, perTekst } from "./notatie";
-import { kasbedrag } from "./kasmaat";
-import { formuleVan, herinvesteringsnamen } from "./namen";
-import { Opbouwzinnen, kasopbouw, Herkomst } from "./herkomst";
+import { Opbouwzinnen, Herkomst, toelichting } from "./herkomst";
 import { Sluiting, bedragsom } from "./optelsom";
-import { Verschilgrafiek, verschiltekst, type Verschiljaar } from "./verschilgrafiek";
+import { VELDEN, Verschilgrafiek, verschiltekst, type Veld } from "./verschilgrafiek";
 import { AlleenScherm } from "../tekstvorm";
-import { Bespreek } from "../dialoog/kaarten";
-import { cijfer } from "../cijferkenmerk";
+import { Bespreek, KAARTEN } from "../dialoog/kaarten";
+import type { Cijfer } from "../dialoog/cijfers";
+import { grenswoord, inMiljoenen, metStatus, uitReeks, type Uitkomstcijfer } from "../cijfer";
+import { plaats } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
+
+const open = (c: Uitkomstcijfer) => c.waarde == null;
+const eenheidskop = ({ eenheid }: Uitkomstcijfer) => eenheid && `miljoenen ${eenheid}`;
+
+/** Per boekjaar de cijfers van de kaart, compleet met wat hun reeks deelt. */
+function cijferjaren({ jaren, herinvestering }: Uitkomst["analyse"], periode: number) {
+  const reeksen = herinvestering?.perioden[periode]?.reeksen;
+  return reeksen ? jaren.flatMap(rij => rij.herinvestering ? [{ jaar: rij.jaar, rij, cijfers: Object.fromEntries(VELDEN.map(veld =>
+    [veld, uitReeks(reeksen[veld], rij.herinvestering![veld])])) as Record<Veld, Uitkomstcijfer> }] : []) : [];
+}
+type Cijferjaar = ReturnType<typeof cijferjaren>[number];
+
+/** Een bedrag voluit; alle bedragen van de kaart hebben evenveel decimalen. */
+function voluit(jaren: Cijferjaar[]) {
+  const notatie = bedragNotatie(jaren.flatMap(({ cijfers }) => VELDEN.map(veld => cijfers[veld].waarde)));
+  return (c: Uitkomstcijfer) => grenswoord(c) + inMiljoenen(notatie(c.waarde).replace(/^-/, MIN), c);
+}
+
+/** De cijfers van de kaart in woorden, voor het cijferpakket en het gesprek: rechtstreeks uit de uitkomst. */
+export function herinvesteringscijfers(analyse: Uitkomst["analyse"], periode: number): Cijfer[] {
+  const jaren = cijferjaren(analyse, periode), bedrag = voluit(jaren);
+  return jaren.toReversed().flatMap(({ jaar, rij, cijfers }) => VELDEN.map(veld => {
+    const c = cijfers[veld];
+    return { ...sleutel(c, jaar), kaart: KAARTEN.herinvestering[1], tekst: open(c) ? "open" : metStatus(bedrag(c), c), geschat: !!c.geschat,
+      toelichting: [...new Set([...c.herkomst ? toelichting(rij, c.herkomst, `${c.begrip} ${jaar}`, eenheidskop(c)) : [],
+        ...c.voorbehoud ? [`Voorbehoud · ${c.voorbehoud}`] : []])] };
+  }));
+}
+const sleutel = ({ begrip }: Uitkomstcijfer, jaar: number) => ({ id: `herinvestering|${begrip}|${jaar}`, begrip, jaar: String(jaar) });
 
 /** Bruto kasinvesteringen tegenover de geschatte vervangingsbehoefte: het verschil per jaar en gemiddeld over de periode. */
 export function Herinvestering({ analyse, periode }: Uitkomst & { periode: number }) {
-  const { regels, perioden } = analyse.herinvestering ?? {};
-  const selectie = perioden?.[periode];
-  if (!regels || !selectie) return null;
-  const reeks = analyse.jaren;
-  const namen = herinvesteringsnamen(analyse);
-  const waarde = ({ kas, herinvestering }: Jaar, veld: string) =>
-    veld === "verschil" ? herinvestering?.verschil : kasbedrag(kas, veld);
-  const notatie = bedragNotatie(reeks.flatMap(r => regels.map(([veld]) => waarde(r, veld))));
-  const bedrag = (w?: string) => notatie(w).replace(/^-/, MIN);
-  const grens = ({ herinvestering }: Jaar, veld: string) =>
-    herinvestering?.grenzen?.[veld] ? `${herinvestering.grenzen[veld]} ` : "";
-  const bekend = reeks.filter(r => regels.some(([veld]) => waarde(r, veld) != null));
-  const valutas = new Set(bekend.map(r => r.kas?.valuta));
+  const selectie = analyse.herinvestering?.perioden[periode];
+  if (!selectie) return null;
+  const { reeksen, gemiddelden } = selectie;
+  const reeks = cijferjaren(analyse, periode);
+  const bedrag = voluit(reeks);
+  const bekend = reeks.filter(({ cijfers }) => VELDEN.some(veld => !open(cijfers[veld])));
+  const valutas = new Set(bekend.map(({ cijfers }) => cijfers.investeringen.eenheid));
   const grafiek = valutas.size === 1;
-  const getal = (w?: string) => w == null ? undefined : Number(w);
-  const kolommen: Verschiljaar[] = reeks.map(r => ({ jaar: r.jaar, grenzen: r.herinvestering?.grenzen ?? {}, betekenis: r.herinvestering?.betekenis,
-    investeringen: getal(waarde(r, "investeringen")), vervanging: getal(waarde(r, "vervanging")), verschil: getal(waarde(r, "verschil")), geschat: r.herinvestering?.geschat }));
-  const beantwoord = grafiek && selectie.beantwoord;
-  const jaarzin = (r: Jaar) => `${r.jaar}: ${regels.map(([veld, naam]) => {
-    const w = getal(waarde(r, veld));
-    return `${naam.toLowerCase()} ${w == null ? "ontbreekt" : grens(r, veld) + ongeveer({ geschat: r.herinvestering?.geschat?.[veld] }) + (veld === "verschil" ? verschiltekst(w, grens(r, veld)) : miljoen(w))}`;
+  const jaarzin = ({ jaar, cijfers }: Cijferjaar) => `${jaar}: ${VELDEN.map(veld => {
+    const c = cijfers[veld];
+    return `${c.begrip.toLowerCase()} ${open(c) ? "ontbreekt" : grenswoord(c) + ongeveer(c) + (veld === "verschil" ? verschiltekst(c) : miljoen(c.waarde))}`;
   }).join(", ")}`;
-  // Regels met dezelfde status staan samen; geldt zij voor elk jaar met een vervangingsbehoefte, dan zonder jaren.
-  const statussen = perTekst(reeks.flatMap(({ jaar, herinvestering }) => {
-    const status = herinvestering?.status ?? {};
-    return [...new Set(Object.values(status))].map(tekst => [String(jaar), `${opsomming.format(regels
-      .filter(([veld]) => status[veld] === tekst).map(([, naam], i) => i ? naam.toLowerCase() : naam))} · ${tekst}`] as [string, string]);
-  }));
-  const metStatus = jarenreeks(reeks.filter(r => waarde(r, "vervanging") != null).map(r => r.jaar));
-  const formule = formuleVan(reeks, ["herinvestering", "verschil"]) ?? `${namen.investeringen} − ${klein(namen.vervanging)}`;
-  const { gemiddelden, jaren, valuta } = selectie;
-  const gemiddeld = Number(gemiddelden?.verschil);
+  // Bij een schatting staat in woorden hoe zij is vastgesteld; de status van een gemeld bedrag staat bij zijn herkomst.
+  const status = (c: Uitkomstcijfer) => c.geschat ? c.status : undefined;
+  // Cijfers met dezelfde status staan samen; geldt zij voor elk jaar met een schatting, dan zonder jaren.
+  const statussen = perTekst(reeks.flatMap(({ jaar, cijfers }) => [...new Set(VELDEN.flatMap(veld => status(cijfers[veld]) ?? []))].map(tekst =>
+    [String(jaar), `${opsomming.format(VELDEN.filter(veld => status(cijfers[veld]) === tekst).map((veld, i) =>
+      i ? cijfers[veld].begrip.toLowerCase() : cijfers[veld].begrip))} · ${tekst}`] as [string, string])));
+  const metSchatting = jarenreeks(reeks.filter(({ cijfers }) => VELDEN.some(veld => cijfers[veld].geschat)).map(({ jaar }) => jaar));
+  const { investeringen, vervanging, verschil } = gemiddelden;
+  const gemiddeld = Number(verschil.waarde);
+  const over = jarenreeks(verschil.periode.jaren ?? []);
+  const kort = (c: Uitkomstcijfer, tekst = miljoen(c.waarde)) => ongeveer(c) + tekst;
   // Per jaar en gemiddeld: investeringen min vervanging is het verschil.
-  const sommen = [...reeks.map(r => [r.kas?.valuta, ...["verschil", "investeringen", "vervanging"].map(veld => waarde(r, veld))]),
-    [valuta, gemiddelden?.verschil, gemiddelden?.investeringen, gemiddelden?.vervanging]].flatMap(([munt, saldo, op, af]) =>
-    saldo == null || op == null || af == null ? [] : [bedragsom(munt, saldo, [op, -Number(af)])]);
+  const sommen = [...reeks.map(({ cijfers }) => cijfers), gemiddelden].flatMap(({ investeringen: op, vervanging: af, verschil: saldo }) =>
+    saldo.waarde == null || op.waarde == null || af.waarde == null ? [] : [bedragsom(saldo.eenheid, saldo.waarde, [op.waarde, -Number(af.waarde)])]);
   return <div className="card" id="herinvestering">
-    <div className="card-h"><h2>{beantwoord ? "Investeert het bedrijf meer dan vervanging vraagt?" : "Groei en herinvestering"}</h2><Bespreek kaart="herinvestering"/></div>
+    <div className="card-h"><h2>{grafiek && selectie.beantwoord ? "Investeert het bedrijf meer dan vervanging vraagt?" : "Groei en herinvestering"}</h2><Bespreek kaart="herinvestering"/></div>
     <div className="card-b">
       <div className={styles.kerncijfer}>
-        <div className="muted">Gemiddeld {namen.verschil.toLowerCase()}{gemiddelden && ` · ${jarenreeks(jaren)}`}</div>
-        {gemiddelden ? <>
-          <div><strong>{ongeveer({ geschat: selectie.geschat?.verschil })}{metTeken(gemiddeld, afgerond(gemiddelden.verschil))}</strong> miljoen {valuta} per jaar</div>
-          <div className="muted">{miljoen(gemiddelden.investeringen)} geïnvesteerd tegenover {ongeveer({ geschat: selectie.geschat?.vervanging })}{miljoen(gemiddelden.vervanging)} {namen.vervanging.toLowerCase()}</div>
-        </> : <><div className={styles.ontbreekt}>Ontbreekt</div><div>{selectie.reden}</div></>}
+        <div className="muted">{verschil.begrip}{!open(verschil) && ` · ${over}`}</div>
+        {!open(verschil) ? <>
+          <div><strong>{kort(verschil, metTeken(gemiddeld, afgerond(verschil.waarde)))}</strong>{inMiljoenen("", verschil)}</div>
+          <div className="muted">{kort(investeringen)} geïnvesteerd tegenover {kort(vervanging)} {vervanging.begrip.toLowerCase()}</div>
+        </> : <><div className={styles.ontbreekt}>Ontbreekt</div><div>{verschil.reden}</div></>}
       </div>
       {grafiek ? <>
         <AlleenScherm><p className="muted">Bedragen in miljoenen {[...valutas][0]}</p></AlleenScherm>
-        <Verschilgrafiek kolommen={kolommen} namen={namen} basis={analyse.herinvestering!.basis}
+        <Verschilgrafiek jaren={reeks} reeksen={reeksen}
           label={`Bedragen in miljoenen ${[...valutas][0]}. ${reeks.map(jaarzin).join(". ")}.`}/>
-      </> : bekend.map(r => <p key={r.jaar}>{jaarzin(r)} · miljoenen {r.kas?.valuta}</p>)}
+      </> : bekend.map(r => <p key={r.jaar}>{jaarzin(r)} · miljoenen {r.cijfers.investeringen.eenheid}</p>)}
       <Sluiting sommen={sommen}/>
-      {gemiddelden && <p><strong>Wat vaststaat:</strong> over {jarenreeks(jaren)} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
-        : `${ongeveer({ geschat: selectie.geschat?.verschil })}${miljoen(Math.abs(gemiddeld))} miljoen ${valuta} per jaar ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
-      {selectie.geschat && <p>≈ staat bij de {klein(namen.vervanging)}, die uit de afschrijvingen komt, en bij het {klein(namen.verschil)}.</p>}
-      {(selectie.voorbehoud || kolommen.some(k => k.verschil != null)) && <p><strong>Let op:</strong> het {klein(namen.verschil)} bewijst geen
-        groei of onderinvestering. Een positief verschil kan ook duurdere vervanging zijn en een tekort kan tijdelijk
-        zijn.{selectie.voorbehoud && ` ${selectie.voorbehoud}`}</p>}
+      {!open(verschil) && <p><strong>Wat vaststaat:</strong> over {over} investeerde het bedrijf gemiddeld {gemiddeld === 0 ? "evenveel als"
+        : `${inMiljoenen(kort(verschil, miljoen(Math.abs(gemiddeld))), verschil)} ${gemiddeld > 0 ? "meer" : "minder"} dan`} het afschreef op dezelfde soorten activa.</p>}
+      {selectie.merk_uitleg && <p>{selectie.merk_uitleg}</p>}
+      {selectie.let_op && <p><strong>Let op:</strong> {klein(selectie.let_op)}{verschil.voorbehoud && ` ${verschil.voorbehoud}`}</p>}
       {selectie.grens_uitleg && <p>{selectie.grens_uitleg}</p>}
       {/* Bij een open verschil noemt de analyse de grens van de investeringen niet in haar reden per jaar. */}
-      {perTekst(reeks.flatMap(({ jaar, kas, herinvestering }) => herinvestering?.reden && kas?.grenzen?.investeringen
-        ? [[String(jaar), kas.grenzen.investeringen.reden] as [string, string]] : [])).map(([jaar, reden]) =>
-        <p key={reden}>{jaar} · {namen.investeringen} minstens · {reden}</p>)}
+      {perTekst(reeks.flatMap(({ jaar, cijfers: { investeringen: c, verschil: saldo } }) => open(saldo) && c.grens && c.reden
+        ? [[String(jaar), `${c.begrip} ${c.grens} · ${c.reden}`] as [string, string]] : [])).map(([jaar, tekst]) => <p key={tekst}>{jaar} · {tekst}</p>)}
       {perTekst(Object.entries(selectie.uitgesloten)).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Telt niet mee in de gemiddelden · {reden}</p>)}
-      {statussen.map(([jaar, tekst]) => <p key={tekst} className="muted">{jaar !== metStatus && `${jaar} · `}{tekst}</p>)}
-      <Opbouwzinnen reeks={reeks} posten={regels} opbouw={kasopbouw}/>
+      {statussen.map(([jaar, tekst]) => <p key={tekst} className="muted">{jaar !== metSchatting && `${jaar} · `}{tekst}</p>)}
+      <Opbouwzinnen reeks={reeks} posten={VELDEN.map(veld => [veld, reeksen[veld].begrip] as const)} opbouw={({ cijfers }, veld) => cijfers[veld as Veld].herkomst?.opbouw}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
       <div className="card-b">
-        <p className="muted">{namen.vervanging} = afschrijvingen op dezelfde soorten activa als de {klein(namen.investeringen)}, zonder bijzondere waardeverminderingen. {namen.verschil} = {klein(formule)}. Door inflatie en veroudering is dit een ruwe schatting: vervanging kan meer kosten dan de
+        <p className="muted">{VELDEN.map(veld => reeksen[veld]).filter(r => r.formule).map(r => `${r.begrip} = ${klein(r.formule!)}. `)}Door inflatie en veroudering is dit een ruwe schatting: vervanging kan meer kosten dan de
           afschrijving. De aankoop van hele ondernemingen telt niet mee.</p>
-        {reeks.toReversed().map(rij => <section key={rij.jaar} className={styles.kasbron}>
-          <h3>{[rij.jaar, ...(rij.kas?.bedragen ? [rij.kas.basis, rij.kas.valuta, `${rij.kas.start} t/m ${rij.kas.datum}`] : [])].join(" · ")}</h3>
-          <ul>{regels.map(([veld, naam]) => <li key={veld} {...cijfer(naam, rij.jaar, { status: rij.herinvestering?.geschat?.[veld], geschat: !!rij.herinvestering?.geschat?.[veld],
-            voorbehoud: veld !== "investeringen" && [`De ${klein(namen.vervanging)} komt uit de afschrijvingen op dezelfde soorten activa. Vervanging kan meer kosten dan de afschrijving.`,
-              selectie.voorbehoud].filter(Boolean).join(" ") })}>{naam} · {waarde(rij, veld) == null ? "—"
-            : `${grens(rij, veld)}${bedrag(waarde(rij, veld))} miljoen ${rij.kas?.valuta}`}{rij.herinvestering?.status?.[veld] && ` · ${rij.herinvestering.status[veld]}`}{waarde(rij, veld) != null && rij.herinvestering?.geschat?.[veld] && ` · ${rij.herinvestering.geschat[veld]}`}
-            <Herkomst rij={rij} pad={veld === "verschil" ? ["herinvestering", veld] : ["kas", veld]} naam={`${naam} ${rij.jaar}`}
-              eenheid={rij.kas?.valuta && `miljoenen ${rij.kas.valuta}`}/></li>)}</ul>
-        </section>)}</div>
+        {reeks.toReversed().map(({ jaar, rij, cijfers }) => {
+          const { basis, eenheid, periode: { start, eind } } = cijfers.investeringen;
+          return <section key={jaar} className={styles.kasbron}>
+            <h3>{[jaar, ...start ? [basis, eenheid, `${start} t/m ${eind}`] : []].join(" · ")}</h3>
+            <ul>{VELDEN.map(veld => {
+              const c = cijfers[veld];
+              const waarde = open(c) ? undefined : bedrag(c);
+              return <li key={veld} {...plaats(sleutel(c, jaar).id, waarde ?? "open")}>{c.begrip} · {waarde ? c.geschat ? metStatus(waarde, c) : waarde : "—"}
+                <Herkomst rij={rij} bron={c.herkomst} naam={`${c.begrip} ${jaar}`} eenheid={eenheidskop(c)}/></li>;
+            })}</ul>
+          </section>;
+        })}</div>
     </details>
   </div>;
 }

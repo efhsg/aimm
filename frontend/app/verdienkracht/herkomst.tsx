@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Feit, Herkomst as Bron, Jaar } from "./model";
 import { ONBENOEMD } from "./namen";
 import { MIN, groot, ongeveer, opsomming, perTekst } from "./notatie";
@@ -5,11 +6,12 @@ import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
-/** De herkomst waar een pad in de jaarrij naar wijst: het laatste deel is de sleutel binnen `herkomst`. */
+/** De herkomst waar een pad in de jaarrij naar wijst: het laatste deel is de sleutel binnen `herkomst`, of een cijfer met een eigen herkomst. */
 export function vind(rij: Jaar, pad: string[]): Bron | undefined {
   let deel: unknown = rij;
   for (const stap of pad.slice(0, -1)) deel = (deel as Record<string, unknown> | undefined)?.[stap];
-  return (deel as { herkomst?: Record<string, Bron> } | undefined)?.herkomst?.[pad.at(-1)!];
+  const houder = deel as Record<string, { herkomst?: Bron } | undefined> & { herkomst?: Record<string, Bron> } | undefined;
+  return houder?.herkomst?.[pad.at(-1)!] ?? houder?.[pad.at(-1)!]?.herkomst;
 }
 
 /** Welke bedragen AIMM zelf samenstelde en in welke jaren: per opbouw uit de uitkomst één zin. */
@@ -69,15 +71,43 @@ function koppeling(naam: string, { feiten = [], uit_posten }: Bron, verslag: str
   return `${uit_posten ? `${meervoud ? "zijn" : "is"} ${uit_posten}` : komt} uit ${posten.length > 3 ? `${posten.length} posten` : `de posten ${opsomming.format(posten)}`} van ${bron}`;
 }
 
-function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = "jaarverslag" }: {
+const VERSLAG = "jaarverslag";
+const redenregel = (h: Bron) => `${rekentermen(h.feiten ?? []).length ? "Alleen een grens bekend" : "Open"} · ${h.reden}`;
+const voorbehoudregel = ({ tekst, posten }: NonNullable<Bron["voorbehoud"]>) => ` · ${tekst}: ${opsomming.format(posten)}.`;
+const [ZELFDE, CONTROLE] = ["Elk begrip meldt hetzelfde bedrag.", "Controle vanuit de gerapporteerde winst"];
+const [IN_BEDRAG, NIET_GEBRUIKT] = ["Zit al in dit bedrag", "Gemeld, niet gebruikt"];
+const samen = ({ feiten = [] }: Bron) => feiten.length > 1 && feiten.every(f => f.teken == null);
+
+/** Hetzelfde blok als regels tekst, zonder technisch bewijs: hoe het bedrag volgens de vastgelegde herkomst tot stand kwam. Van een
+    gebruikt bedrag telt hoe AIMM het vaststelde; een rechtstreeks gemeld bedrag spreekt voor zich. */
+export function toelichting(rij: Jaar, h: Bron, naam: string, eenheid?: string): string[] {
+  const uit = koppeling(naam, h, VERSLAG);
+  const posten = (kop: string, feiten: Feit[] = []) => feiten.length ? [`${kop}: ${feiten.map(f => [`${postnaam(f)} · ${postbedrag(f)}`, f.reden && `${f.reden}.`]
+    .filter(Boolean).join(" · ")).join("; ")}`] : [];
+  return [
+    ...uit || !eenheid ? [[[naam, uit].filter(Boolean).join(" "), eenheid].filter(Boolean).join(" · ")] : [],
+    ...h.reden != null ? [redenregel(h)] : [],
+    ...h.voorbehoud ? [`Voorbehoud${voorbehoudregel(h.voorbehoud)}`] : [],
+    ...h.formule ? [`Berekening · ${h.formule}`, ...h.invoer?.flatMap(i => {
+      const [post, invoer] = [i.naam || ONBENOEMD, vind(rij, i.pad)];
+      return !invoer?.status || invoer.rechtstreeks ? [] : toelichting(rij, invoer, post, eenheidVan(rij, invoer)).map(regel => `${post} · ${regel}`);
+    }) ?? []] : [],
+    ...h.strategie ? [[`Strategie · ${h.strategie}`, ...berekening(h.feiten ?? [])].join("; ")] : [],
+    ...h.uitleg ? [`Toelichting · ${h.uitleg}`] : [],
+    ...samen(h) ? [ZELFDE] : [],
+    ...h.tegenproef ? [[CONTROLE, ...berekening(h.tegenproef.feiten, h.tegenproef.uitkomst)].join("; ")] : [],
+    ...posten(IN_BEDRAG, h.onderdelen), ...posten(NIET_GEBRUIKT, h.niet_gebruikt),
+  ];
+}
+
+function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = VERSLAG }: {
   rij: Jaar; h: Bron; naam: string; eenheid?: string; uitkomst?: string; geschat?: boolean; verslag?: string;
 }) {
   const feiten = h.feiten ?? [];
-  const samen = feiten.length > 1 && feiten.every(f => f.teken == null);
   return <div className={styles.herkomstblok} data-status={h.status} data-rechtstreeks={h.rechtstreeks && ""} data-eenheid={eenheid}>
     <p><strong>{naam}</strong> {koppeling(naam, h, verslag)}{eenheid && <> · {eenheid}</>}</p>
-    {h.reden != null && <p>{rekentermen(feiten).length ? "Alleen een grens bekend" : "Open"} · {h.reden}</p>}
-    {h.voorbehoud && <p><strong>Voorbehoud</strong> · {h.voorbehoud.tekst}: {opsomming.format(h.voorbehoud.posten)}.</p>}
+    {h.reden != null && <p>{redenregel(h)}</p>}
+    {h.voorbehoud && <p><strong>Voorbehoud</strong>{voorbehoudregel(h.voorbehoud)}</p>}
     {h.formule && <>
       <p>Berekening · {h.formule}</p>
       <ul>{h.invoer?.map(i => {
@@ -92,15 +122,15 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = "jaarversl
     </>}
     {h.strategie && <p>Strategie · {h.strategie}<Berekening feiten={feiten} uitkomst={uitkomst} geschat={geschat}/></p>}
     {h.uitleg && <p>Toelichting · {h.uitleg}</p>}
-    {samen && <p>Elk begrip meldt hetzelfde bedrag.</p>}
+    {samen(h) && <p>{ZELFDE}</p>}
     <Feiten feiten={feiten}/>
     {h.tegenproef && <>
-      <p>Controle vanuit de gerapporteerde winst<Berekening feiten={h.tegenproef.feiten}
+      <p>{CONTROLE}<Berekening feiten={h.tegenproef.feiten}
         uitkomst={h.tegenproef.uitkomst}/></p>
       <Feiten feiten={h.tegenproef.feiten}/>
     </>}
-    <Posten kop="Zit al in dit bedrag" feiten={h.onderdelen}/>
-    <Posten kop="Gemeld, niet gebruikt" feiten={h.niet_gebruikt}/>
+    <Posten kop={IN_BEDRAG} feiten={h.onderdelen}/>
+    <Posten kop={NIET_GEBRUIKT} feiten={h.niet_gebruikt}/>
     {h.bevestigd && h.bevestigd.length > 0 && <p {...BEWIJS}>Ook bevestigd in {opsomming.format(h.bevestigd)}.</p>}
   </div>;
 }
@@ -122,13 +152,18 @@ function rekentermen(feiten: Feit[]) {
   return telt.length || !feiten.some(f => f.teken == null) ? telt : feiten.slice(0, 1);
 }
 
-function Berekening({ feiten, uitkomst, geschat }: { feiten: Feit[]; uitkomst?: string; geschat?: boolean }) {
+const Berekening = (deel: { feiten: Feit[]; uitkomst?: string; geschat?: boolean }) =>
+  berekening(deel.feiten, deel.uitkomst, deel.geschat).map(regel => <Fragment key={regel}><br/>{regel}</Fragment>);
+
+/** De rekenregel met de bronposten en daaronder met hun bedragen. */
+function berekening(feiten: Feit[], uitkomst?: string, geschat?: boolean) {
   const telt = rekentermen(feiten);
-  const som = uitkomst != null ? ` = ${ongeveer({ geschat })}${miljoenen(uitkomst)}` : "";
-  if (!telt.length) return <><br/>Berekening · 0{feiten.length > 0 && " · de feiten hieronder tellen niet mee"}</>;
-  return <><br/>Berekening · {term(telt, f => f.tabel ? `${f.tabel.regel}${f.tabel.voetnoot ? " (voetnoot)" : ""}` : f.begrip)}
-    <br/>In miljoenen · {term(telt, f => miljoenen(f.waarde, true))}{som}</>;
+  if (!telt.length) return [`Berekening · 0${feiten.length ? " · de feiten hieronder tellen niet mee" : ""}`];
+  return [`Berekening · ${term(telt, f => f.tabel ? `${f.tabel.regel}${f.tabel.voetnoot ? " (voetnoot)" : ""}` : f.begrip)}`,
+    `In miljoenen · ${term(telt, f => miljoenen(f.waarde, true))}${uitkomst != null ? ` = ${ongeveer({ geschat })}${miljoenen(uitkomst)}` : ""}`];
 }
+
+const postbedrag = (f: Feit) => `${miljoenen(f.waarde)} miljoen ${f.valuta}`;
 
 /** Een bedrag in miljoenen; als term staat een negatief bedrag tussen haakjes. */
 function miljoenen(waarde: string, term = false) {

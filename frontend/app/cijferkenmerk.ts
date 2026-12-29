@@ -13,6 +13,8 @@ export const cijfer = (begrip: string, jaar: number | string = "", bij: {
   /** Wat het cijfer begrenst en alleen elders op de kaart staat. */ voorbehoud?: string | false;
 } = {}) => ({ "data-cijfer": begrip, "data-jaar": String(jaar), "data-tekst": bij.tekst, "data-status": bij.status || undefined, "data-geschat": bij.geschat ? "" : undefined,
   "data-voorbehoud": bij.voorbehoud || undefined, "data-uit": bij.uit && JSON.stringify(bij.uit) });
+/** De plek van een cijfer dat elke lezer rechtstreeks uit de uitkomst haalt: alleen om het op de kaart aan te wijzen. */
+export const plaats = (id: string, waarde: string) => ({ "data-cijfer-id": id, "data-waarde": waarde });
 /** Een balk of waarde in een grafiek die dit cijfer toont; zijn herkomst staat elders op dezelfde kaart. */
 export const beeld = (begrip: string, jaar: number | string) => ({ "data-beeld": `${begrip}|${jaar}` });
 /** Technisch bewijs: het staat bij de herkomst op het scherm, niet in de korte toelichting bij een cijfer. */

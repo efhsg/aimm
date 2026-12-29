@@ -2,87 +2,118 @@
 
 from decimal import Decimal
 
+from .cijfer import cijfer, reeks
 from .herkomst import formule
 from .kasstroom import waarde
+from .vaststelling import BEREKEND, UIT_AFSCHRIJVINGEN, als_schatting, uit_herkomst, van_reeks
 
-_VELDEN = {"investeringen": "Bruto kasinvesteringen", "vervanging": "Geschatte vervangingsbehoefte"}
-_VERSCHIL = f"{_VELDEN['investeringen']} − {_VELDEN['vervanging'].lower()}"
+_INVESTERINGEN, _VERVANGING = "Bruto kasinvesteringen", "Geschatte vervangingsbehoefte"
+_INVOER = {"investeringen": _INVESTERINGEN, "vervanging": _VERVANGING}
+_FORMULES = {"vervanging": f"Afschrijvingen op dezelfde soorten activa als de {_INVESTERINGEN.lower()}, zonder bijzondere waardeverminderingen",
+             "verschil": f"{_INVESTERINGEN} − {_VERVANGING.lower()}"}
 _GRENS = ("Hoogstens en minstens gelden voor de gerapporteerde bedragen. Alleen onzeker is of de afschrijvingen een "
           "leaselast bevatten die er niet in hoort. "
           "Aftrek daarvan kan de vervangingsbehoefte alleen verlagen en het verschil alleen vergroten. Een negatieve "
           "ondergrens bewijst daarom geen tekort.")
+_SCHATTING = (f"De {_VERVANGING.lower()} komt uit de afschrijvingen op dezelfde soorten activa. "
+              "Vervanging kan meer kosten dan de afschrijving.")
 _IMMATERIEEL = ("De afschrijvingen kunnen ook gaan over immateriële activa die met overnames zijn verkregen. De "
                 "geschatte vervangingsbehoefte kan daardoor te hoog zijn en het verschil te laag.")
+_MERK = f"≈ staat bij de {_VERVANGING.lower()}, die uit de afschrijvingen komt, en bij het verschil."
+_GEEN_BEWIJS = ("Het verschil bewijst geen groei of onderinvestering. Een positief verschil kan ook duurdere vervanging zijn en een "
+                "tekort kan tijdelijk zijn.")
 
 
-def _jaar(kas):
-    """Het verschil van één jaar, als grens als de leaselast of een deel van de aankopen onzeker is, of de reden
-    waarom het open blijft."""
-    bedragen, herkomst = kas.get("bedragen", {}), kas["herkomst"]
+def _jaar(jaar, kas):
+    """De drie cijfers van één jaar. Is de leaselast of een deel van de aankopen onzeker, dan is het verschil een grens."""
+    herkomst = kas["herkomst"]
     # Zonder kasopgave geldt de reden van het jaar voor elk bedrag.
-    herkomst.setdefault("vervanging", {"reden": kas["reden"], "feiten": []})
+    blokken = {veld: herkomst.get(veld) or {"reden": kas["reden"], "feiten": []} for veld in _INVOER}
     aankoop = kas.get("grenzen", {}).get("investeringen")
-    # Welke bedragen een grens zijn, ook als het verschil open blijft.
-    grenzen = {**({"investeringen": "minstens"} if aankoop else {}), **({"vervanging": "hoogstens"} if "bovengrens" in kas else {})}
-    if open_ := [v for v in _VELDEN if waarde(kas, v) is None]:
-        redenen = {herkomst[v]["reden"].rstrip(". "): _VELDEN[v] for v in open_}
+    grenzen = {**({"investeringen": ("minstens", aankoop["reden"])} if aankoop else {}),
+               **({"vervanging": ("hoogstens", kas["bovengrens"])} if "bovengrens" in kas else {})}
+    deelt = {"periode": {"jaar": jaar, **({"start": kas["start"], "eind": kas["datum"]} if kas.get("bedragen") else {})},
+             "basis": kas.get("basis"), "eenheid": kas.get("valuta")}
+
+    def invoer(veld, vaststelling):
+        if (bedrag := waarde(kas, veld)) is None:
+            return cijfer(**deelt, reden=blokken[veld]["reden"], herkomst=blokken[veld])
+        grens, reden = grenzen.get(veld, (None, None))
+        return cijfer(**deelt, waarde=bedrag, grens=grens, reden=reden, herkomst=blokken[veld], **vaststelling)
+
+    schatting = als_schatting(blokken["vervanging"])
+    cijfers = {"investeringen": invoer("investeringen", {"status": uit_herkomst(blokken["investeringen"])}), "vervanging": invoer("vervanging", schatting)}
+    if open_ := {veld: c["reden"].rstrip(". ") for veld, c in cijfers.items() if "waarde" not in c}:
+        redenen = {reden: _INVOER[veld] for veld, reden in open_.items()}
         # Eén gedeelde reden geldt voor beide bedragen.
         reden = ". ".join([f"{naam} open: {r}" for r, naam in redenen.items()] if len(redenen) == len(open_) else redenen)
-        return {"reden": reden, "herkomst": {"verschil": {"reden": reden, "feiten": []}},
-                **({"grenzen": grenzen} if grenzen else {})}
-    verschil = Decimal(waarde(kas, "investeringen")) - Decimal(bedragen["vervanging"])
-    uitkomst = {"verschil": str(verschil),
-                # Een ondergrens onder nul bewijst geen tekort.
-                "betekenis": "overschot" if verschil >= 0 else "ondergrens" if grenzen else "tekort",
-                "herkomst": {"verschil": formule(_VERSCHIL, *((naam, ["kas", v]) for v, naam in _VELDEN.items()))}}
-    # Normalisatie bepaalt de status; het verschil rust op hetzelfde bedrag.
-    if status := herkomst["vervanging"].get("status"):
-        uitkomst["status"] = dict.fromkeys(("vervanging", "verschil"), status)
-    if grenzen:
-        uitkomst["grens"] = ". ".join(r for r in ((aankoop or {}).get("reden"), kas.get("bovengrens")) if r)
-        uitkomst["grenzen"] = {**grenzen, "verschil": "minstens"}
-    return uitkomst
+        return {**cijfers, "verschil": cijfer(**deelt, reden=reden, herkomst={"reden": reden, "feiten": []})}
+    verschil = Decimal(cijfers["investeringen"]["waarde"]) - Decimal(cijfers["vervanging"]["waarde"])
+    return {**cijfers, "verschil": cijfer(
+        **deelt, waarde=str(verschil), **schatting,
+        # Een ondergrens onder nul bewijst geen tekort.
+        betekenis="overschot" if verschil >= 0 else "ondergrens" if grenzen else "tekort",
+        **({"grens": "minstens", "reden": ". ".join(reden for _, reden in grenzen.values())} if grenzen else {}),
+        # Normalisatie bepaalt hoe de vervanging is vastgesteld; het verschil rust op hetzelfde bedrag.
+        herkomst=formule(_FORMULES["verschil"], *((naam, ["herinvestering", veld]) for veld, naam in _INVOER.items())))}
 
 
-def _beantwoordt(uitkomst):
+def _beantwoordt(verschil):
     """Of dit jaar zegt of het bedrijf meer investeert dan vervanging vraagt. Een ondergrens zegt dat alleen boven nul."""
-    return "verschil" in uitkomst and ("verschil" not in uitkomst.get("grenzen", {}) or Decimal(uitkomst["verschil"]) > 0)
+    return "waarde" in verschil and ("grens" not in verschil or Decimal(verschil["waarde"]) > 0)
 
 
 def _periode(jaren):
-    """De drie gemiddelden over dezelfde volledige paren, op de basis en in de valuta van het recentste paar."""
-    paren, uitgesloten = [], {}
+    """Wat elke reeks over deze jaren deelt, met de drie gemiddelden over dezelfde volledige paren, op de basis en in de valuta van het
+    recentste paar."""
+    paren, uitgesloten = {}, {}
     for rij in reversed(jaren):
-        kas, uitkomst = rij["kas"], rij["herinvestering"]
-        anker = paren[0]["kas"] if paren else kas
-        if reden := uitkomst.get("reden"):
-            pass
-        elif "grens" in uitkomst:
-            reden = f"Alleen een grens bekend. {uitkomst['grens']}"
-        elif kas["valuta"] != anker["valuta"]:
-            reden = f"Andere valuta dan {anker['valuta']}"
-        elif kas["basis"] != anker["basis"]:
+        verschil = rij["herinvestering"]["verschil"]
+        anker = next(iter(paren.values()))["verschil"] if paren else verschil
+        if "waarde" not in verschil:
+            reden = verschil["reden"]
+        elif "grens" in verschil:
+            reden = f"Alleen een grens bekend. {verschil['reden']}"
+        elif verschil["eenheid"] != anker["eenheid"]:
+            reden = f"Andere valuta dan {anker['eenheid']}"
+        elif verschil["basis"] != anker["basis"]:
             reden = "Andere activiteiten dan in het recentste volledige jaar"
-        if reden:
-            uitgesloten[str(rij["jaar"])] = reden
         else:
-            paren.append(rij)
-    periode = {"jaren": sorted(r["jaar"] for r in paren), "uitgesloten": uitgesloten,
-               "beantwoord": any(map(_beantwoordt, (r["herinvestering"] for r in jaren)))}
-    if any("vervanging" in r["herinvestering"].get("grenzen", {}) for r in jaren):
-        periode["grens_uitleg"] = _GRENS
-    if any(r["kas"].get("met_immaterieel") for r in jaren):
-        periode["voorbehoud"] = _IMMATERIEEL
-    if len(paren) < 2:
-        periode["reden"] = "Geen gemiddelden: daarvoor zijn minstens twee volledige jaren nodig."
-        return periode
-    reeksen = {**{v: [r["kas"]["bedragen"][v] for r in paren] for v in _VELDEN},
-               "verschil": [r["herinvestering"]["verschil"] for r in paren]}
-    periode["valuta"] = paren[0]["kas"]["valuta"]
-    periode["gemiddelden"] = {v: str(sum(map(Decimal, reeks)) / len(paren)) for v, reeks in reeksen.items()}
-    if status := {v: s for r in paren for v, s in r["herinvestering"].get("status", {}).items()}:
-        periode["status"] = status
-    return periode
+            paren[rij["jaar"]] = rij["herinvestering"]
+            continue
+        uitgesloten[str(rij["jaar"])] = reden
+    punten = {veld: [rij["herinvestering"][veld] for rij in jaren] for veld in (*_INVOER, "verschil")}
+    immaterieel = _IMMATERIEEL if any(r["kas"].get("met_immaterieel") for r in jaren) else None
+    bekend = any("waarde" in c for c in punten["verschil"])
+    voorbehoud = " ".join(filter(None, (_SCHATTING, immaterieel)))
+    return {
+        "reeksen": {
+            "investeringen": reeks(begrip=_INVESTERINGEN, status=van_reeks(c.get("status") for c in punten["investeringen"] if "waarde" in c)),
+            "vervanging": reeks(begrip=_VERVANGING, status=UIT_AFSCHRIJVINGEN, formule=_FORMULES["vervanging"], voorbehoud=voorbehoud),
+            "verschil": reeks(begrip="Verschil", formule=_FORMULES["verschil"], voorbehoud=voorbehoud)},
+        "gemiddelden": _gemiddelden(dict(sorted(paren.items())), immaterieel),
+        "uitgesloten": uitgesloten, "beantwoord": any(map(_beantwoordt, punten["verschil"])),
+        # Wat de kaart als geheel bij deze cijfers uitlegt.
+        **({"merk_uitleg": _MERK} if len(paren) > 1 else {}),
+        **({"let_op": _GEEN_BEWIJS} if immaterieel or bekend else {}),
+        **({"grens_uitleg": _GRENS} if any("grens" in c for c in punten["vervanging"]) else {})}
+
+
+def _gemiddelden(paren, voorbehoud):
+    def gemiddelde(veld, begrip, **bij):
+        periode, cijfers = {"jaren": list(paren)}, [p[veld] for p in paren.values()]
+        if len(paren) < 2:
+            return cijfer(begrip=begrip, periode=periode, reden="Geen gemiddelden: daarvoor zijn minstens twee volledige jaren nodig.", **bij)
+        # Een schatting blijft vastgesteld zoals in de jaren zelf; het gemiddelde van gemelde bedragen berekent AIMM.
+        geschat = cijfers[0].get("geschat")
+        return cijfer(begrip=begrip, periode=periode, basis=cijfers[0]["basis"], eenheid=cijfers[0]["eenheid"], per="jaar",
+                      waarde=str(sum(Decimal(c["waarde"]) for c in cijfers) / len(cijfers)),
+                      status=van_reeks(c.get("status") for c in cijfers) if geschat else BEREKEND, geschat=geschat,
+                      herkomst=formule("Som van de jaren / aantal jaren", *((str(jaar), ["herinvestering", veld], jaar) for jaar in paren)), **bij)
+
+    return {"investeringen": gemiddelde("investeringen", _INVESTERINGEN), "vervanging": gemiddelde("vervanging", _VERVANGING, voorbehoud=voorbehoud),
+            "verschil": gemiddelde("verschil", "Gemiddeld verschil", voorbehoud=voorbehoud,
+                                   voluit=f"Gemiddeld verschil tussen {_INVESTERINGEN.lower()} en {_VERVANGING.lower()}")}
 
 
 def herinvestering(jaren):
@@ -90,6 +121,5 @@ def herinvestering(jaren):
     if not all("jaar" in rij for rij in jaren):
         return None
     for rij in jaren:
-        rij["herinvestering"] = _jaar(rij["kas"])
-    return {"regels": [*_VELDEN.items(), ("verschil", "Verschil")],
-            "perioden": {str(n): _periode(jaren[-n:]) for n in (5, 10)}}
+        rij["herinvestering"] = _jaar(rij["jaar"], rij["kas"])
+    return {"perioden": {str(n): _periode(jaren[-n:]) for n in (5, 10)}}

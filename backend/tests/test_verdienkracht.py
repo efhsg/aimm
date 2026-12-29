@@ -7,7 +7,7 @@ from aimm import analyse, normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.lezers.xbrl import beste_feit
 from aimm.analyse import analyseer
-from aimm.analyse.vaststelling import bij_verdienkracht
+from aimm.analyse.herinvestering import herinvestering
 
 
 def normaliseer(bestanden):
@@ -539,7 +539,7 @@ def test_kastotalen_volgen_het_laatste_vergelijkbare_paar():
         bedragen = dict(groepswinst="10", operationeel="20", investeringen="4", leases="2")
         if rente is not None:
             bedragen["rente"] = rente
-        return dict(jaar=n, valuta=valuta, kas=dict(valuta=valuta, basis=basis, winstbasis=basis, bedragen=bedragen))
+        return dict(jaar=n, valuta=valuta, kas=dict(start=f"{n}-01-01", datum=f"{n}-12-31", valuta=valuta, basis=basis, winstbasis=basis, bedragen=bedragen))
 
     reeks = [jaar(2020), jaar(2021, "USD"), jaar(2022, basis="Voortgezette activiteiten"),
              jaar(2023), jaar(2024), jaar(2025, "USD", rente=None)]
@@ -563,8 +563,8 @@ def test_een_post_houdt_over_de_periode_zijn_betekenis():
 
     def jaar(n, verwerkt=(), operationeel="100", investeringen="120", **posten):
         bedragen = dict(groepswinst="10", operationeel=operationeel, investeringen=investeringen, **posten)
-        return dict(jaar=n, valuta="EUR", kas=dict(valuta="EUR", basis="Groep", winstbasis="Groep",
-                                                   bedragen=bedragen, verwerkt=list(verwerkt)))
+        return dict(jaar=n, valuta="EUR", kas=dict(start=f"{n}-01-01", datum=f"{n}-12-31", valuta="EUR", basis="Groep", winstbasis="Groep",
+                                                     bedragen=bedragen, verwerkt=list(verwerkt)))
 
     def periode(*jaren):
         analyse = analyseer(dict(model="onderneming", reden=None, jaren=list(jaren)))
@@ -994,10 +994,12 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
 
 
 def test_vervanging_blijft_een_schatting_als_het_verschil_openblijft():
-    """De vervanging staat bij de kas en het merk bij de herinvestering. Zonder merk lijkt zij rechtstreeks gemeld."""
-    jaar = {"jaar": 2025, "kas": {"bedragen": {"vervanging": "717"}}, "herinvestering": {"reden": "open"}}
-    [uit] = bij_verdienkracht({"jaren": [jaar]})["jaren"]
-    assert uit["herinvestering"]["geschat"] == {"vervanging": "geschat"}
+    """Zonder merk lijkt de vervanging rechtstreeks gemeld."""
+    kas = {"bedragen": {"vervanging": "717"}, "valuta": "EUR", "start": "2025-01-01", "datum": "2025-12-31",
+           "herkomst": {"investeringen": {"reden": "open", "feiten": []}, "vervanging": {"feiten": []}}}
+    rij = {"jaar": 2025, "kas": kas}
+    herinvestering([rij])
+    assert rij["herinvestering"]["vervanging"]["geschat"] and "waarde" not in rij["herinvestering"]["verschil"]
 
 
 def test_rendement_met_deelnemingen_vraagt_voor_elk_jaar_bewijs_en_bedrag():

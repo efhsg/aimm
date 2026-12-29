@@ -12,6 +12,7 @@ OPGETELD, OPTELSOM = "opgeteld uit gerapporteerde posten", "een optelsom van ger
 REST = "berekende rest"
 OMGEREKEND = "omgerekend voor een splitsing"
 GRENS, BENADERING = "grens", "benadering"
+UIT_AFSCHRIJVINGEN = "geschat uit afschrijvingen"
 # De status van het bedrijfsresultaat bij Normalisatie; zonder vaststelling blijft er alleen een reden.
 _RESULTAAT = {"gerapporteerd": {"status": GERAPPORTEERD}, "afgeleid": {"status": VOLGENS_AIMM, "opbouw": VOLGENS_AIMM}}
 # Bewerkingen van een balanspost die alleen het teken raken: het bedrag blijft wat het verslag meldt.
@@ -41,6 +42,18 @@ def uit_herkomst(blok):
 def rest(*invoer):
     """De status van wat overblijft tussen bedragen met deze statussen."""
     return REST + (", rust op een afgeleid bedrag" if any(map(is_afgeleid, invoer)) else "")
+
+
+def als_schatting(blok):
+    """De vaststelling van een bedrag met deze herkomst dat een ander begrip benadert, zoals afschrijvingen de vervanging. Een gemeld
+    bedrag is dan nog steeds een schatting; alleen wat Normalisatie vastlegde, staat er als status bij."""
+    return {"status": (blok or {}).get("status"), "geschat": GESCHAT}
+
+
+def van_reeks(statussen):
+    """De ene status die voor elk punt van een reeks geldt. Verschillen zij, dan zegt zij wat voor een deel geldt."""
+    soorten = list(dict.fromkeys(statussen))
+    return soorten[0] if len(soorten) == 1 else ", ".join(f"deels {s}" for s in soorten if s not in (None, GERAPPORTEERD)) or None
 
 
 def is_afgeleid(status):
@@ -183,15 +196,6 @@ def _brugregel(regel):
     return {"status": status} if (status := {"eigen": "eigen post", "afgeleid": VOLGENS_AIMM}.get(regel["soort"])) else {}
 
 
-def _herinvestering(rij):
-    """De afschrijvingen zijn een schatting van de vervanging, en het verschil rust daarop. De vervanging zelf staat bij de kas."""
-    if not (deel := rij.get("herinvestering")):
-        return {}
-    bedragen = {"vervanging": rij.get("kas", {}).get("bedragen", {}).get("vervanging"), "verschil": deel.get("verschil")}
-    bekend = [veld for veld, bedrag in bedragen.items() if bedrag is not None]
-    return {"herinvestering": {**deel, "geschat": dict.fromkeys(bekend, GESCHAT)}} if bekend else {}
-
-
 def _aantal(deel):
     """Een aantal zonder methode en zonder feit uit het verslag komt van EODHD en krijgt geen status. `uitleg` vult het merk of de status
     aan tot een zin bij de herkomst van een aantal uit een ESEF-jaarverslag."""
@@ -226,11 +230,6 @@ def _kas_per_winst(deel):
     markeringen = (deel.get("kasmaat") or {}).get("markeringen")
     return {**_vast(BEREKEND, "verhouding")(deel),
             **({"bedragmarkeringen": {"leases": markeringen, "vrij": markeringen}} if "totalen" in deel and markeringen else {})}
-
-
-def _gemiddelde_vervanging(periode):
-    """De gemiddelde vervanging komt uit de afschrijvingen, en het verschil rust daarop."""
-    return {"geschat": {"vervanging": True, "verschil": True}} if periode.get("gemiddelden") else {}
 
 
 def _kasrendement(deel):
@@ -292,10 +291,7 @@ def _eigen_groei(deel):
 
 # Per plaats in de uitkomst de regel; `*` is elk jaar, elke periode of elke regel.
 _VERDIENKRACHT = (
-    ("jaren/*", _herinvestering),
     ("jaren/*/kas", _kasjaar),
-    ("herinvestering", lambda _: {"basis": {"investeringen": GERAPPORTEERD, "vervanging": "geschat uit afschrijvingen"}}),
-    ("herinvestering/perioden/*", _gemiddelde_vervanging),
     ("kerncijfers/perioden/*/kas_per_winst", _kas_per_winst),
     ("groei/perioden/*/reeksen/*/groei", _groei),
     ("kasbrug/perioden/*/regels/*", _brugregel),

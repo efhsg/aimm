@@ -1,28 +1,38 @@
 import { afgerond, metTeken, miljoen, ongeveer } from "./notatie";
 import { raaktLijn, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
+import type { Reeks, Uitkomstcijfer } from "../cijfer";
 import { AlleenScherm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
-type Reeks = "investeringen" | "vervanging";
-export type Verschiljaar = { jaar: number; grenzen: Record<string, string | undefined>; betekenis?: "overschot" | "ondergrens" | "tekort";
-  /** Welke bedragen volgens de uitkomst een schatting zijn. */ geschat?: Record<string, string> }
-  & Partial<Record<Reeks | "verschil", number>>;
+/** De cijfers van de kaart in hun vaste volgorde. */
+export const VELDEN = ["investeringen", "vervanging", "verschil"] as const;
+export type Veld = typeof VELDEN[number];
+type Lijn = Exclude<Veld, "verschil">;
+/** De getallen waarmee het beeld meet; wat het erbij schrijft, staat in `cijfers`. */
+type Verschiljaar = { jaar: number; cijfers: Record<Veld, Uitkomstcijfer> } & Partial<Record<Veld, number>>;
 
 const REEKSEN = ["investeringen", "vervanging"] as const;
-/** Ruimte tussen punt en verschil, breedte van de namen rechts, hoogte van een regel op een smal scherm. */
-const [AF, NAAM, RIJ] = [10, 190, 52];
+/** Ruimte tussen punt en verschil, hoogte van een regel op een smal scherm. */
+const [AF, RIJ] = [10, 52];
+/** Het korte teken voor een grens waar geen woord past. */
+const GRENSTEKEN: Record<string, string> = { hoogstens: "≤", minstens: "≥" };
+const grensteken = (grens: string) => GRENSTEKEN[grens] ?? grens;
 
 /** Een verschil krijgt een teken; bij een grens staat het woord ervoor en houdt alleen een tekort zijn minteken. */
-export const verschiltekst = (w: number, grens?: string) => grens ? miljoen(w) : metTeken(w, afgerond(String(w)));
+export const verschiltekst = ({ waarde, grens }: Uitkomstcijfer) => grens ? miljoen(waarde) : metTeken(Number(waarde), afgerond(waarde));
 
-const merk = (k: Verschiljaar, veld: Reeks | "verschil") => ongeveer({ geschat: k.geschat?.[veld] });
-const punttekst = (k: Verschiljaar, r: Reeks) => merk(k, r) + miljoen(k[r]!);
-const bandtekst = (k: Verschiljaar) => merk(k, "verschil") + verschiltekst(k.verschil!, k.grenzen.verschil);
+const grensVan = (k: Verschiljaar, veld: Veld) => k[veld] == null ? undefined : k.cijfers[veld].grens;
+const punttekst = (k: Verschiljaar, r: Lijn) => ongeveer(k.cijfers[r]) + miljoen(k[r]!);
+const bandtekst = (k: Verschiljaar) => ongeveer(k.cijfers.verschil) + verschiltekst(k.cijfers.verschil);
 
 /** Twee lijnen op dezelfde jaren met de band ertussen als verschil. Te smal voor kolommen: elk jaar op een eigen regel. */
-export function Verschilgrafiek({ kolommen, namen, basis, label }: {
-  kolommen: Verschiljaar[]; namen: Record<string, string>; /** Hoe elke reeks is vastgesteld. */ basis: Record<Reeks, string>; label: string;
+export function Verschilgrafiek({ jaren, reeksen, label }: {
+  jaren: { jaar: number; cijfers: Record<Veld, Uitkomstcijfer> }[]; reeksen: Record<Veld, Reeks>; label: string;
 }) {
+  const kolommen: Verschiljaar[] = jaren.map(({ jaar, cijfers }) => ({ jaar, cijfers,
+    ...Object.fromEntries(VELDEN.flatMap(veld => cijfers[veld].waarde == null ? [] : [[veld, Number(cijfers[veld].waarde)]])) }));
+  /** De breedte van de namen rechts; een lange status krijgt meer. */
+  const NAAM = Math.max(190, ...REEKSEN.map(r => (reeksen[r].status?.length ?? 0) * 6.7));
   const [svg, breed] = useBreedte(760);
   const laatste = kolommen.length - 1;
   const waarden = kolommen.flatMap(k => REEKSEN.flatMap(r => k[r] ?? []));
@@ -32,12 +42,12 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
   const stap = rondeStap((hoog - begin) / 3);
   const bodem = Math.floor(begin / stap) * stap;
   const bereik = hoog - bodem || 1;
-  const metGrens = kolommen.some(k => REEKSEN.some(r => k.grenzen[r]));
+  const metGrens = kolommen.some(k => REEKSEN.some(r => grensVan(k, r)));
   const cijfers = (tekst: string[], breedte: number) => Math.max(0, ...tekst.map(t => t.length)) * breedte;
   const asbreed = cijfers(waarden.map(miljoen), 7.3);
   const bedragbreed = cijfers(kolommen.flatMap(k => REEKSEN.flatMap(r => k[r] == null ? [] : punttekst(k, r))), 7.3);
   const verschilbreed = cijfers(kolommen.flatMap(k => k.verschil == null ? [] : bandtekst(k)), 8.5);
-  const woord = kolommen.some(k => k.grenzen.verschil) ? 56 : 0;
+  const woord = kolommen.some(k => grensVan(k, "verschil")) ? 56 : 0;
   const volledig = (k?: Verschiljaar) => k?.investeringen != null && k.vervanging != null;
   /** Of het volgende jaar aansluit; over een ontbrekend boekjaar loopt geen lijn. */
   const sluitAan = (i: number) => kolommen[i + 1]?.jaar === kolommen[i]!.jaar + 1;
@@ -46,7 +56,7 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
   /** Welk deel van de afstand tussen twee jaren nog bij het eerste hoort: tot de lijnen kruisen, anders tot halverwege. */
   const omslag = (a: Verschiljaar, b: Verschiljaar) => {
     const [da, db] = [a.investeringen! - a.vervanging!, b.investeringen! - b.vervanging!];
-    return a.betekenis === b.betekenis ? 1 : (da >= 0) !== (db >= 0) ? da / (da - db) : 0.5;
+    return a.cijfers.verschil.betekenis === b.cijfers.verschil.betekenis ? 1 : (da >= 0) !== (db >= 0) ? da / (da - db) : 0.5;
   };
   /** Of een verschil bij zijn eigen jaar blijft en niet in een band met een andere betekenis komt.
       `d` is de verschuiving langs de jaren en `half` de halve maat van de tekst, als deel van de afstand tussen twee jaren. */
@@ -74,9 +84,9 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
   const staandVerschil = Math.max(verschilbreed, woord);
   const plot = 210;
   /** Het nieuwste jaar staat staand alleen in het eindlabel, onder de naam van de reeks. */
-  const eindwaarde = (r: Reeks) => {
+  const eindwaarde = (r: Lijn) => {
     const k = kolommen[laatste];
-    return k?.[r] == null ? undefined : `${k.grenzen[r] ? `${k.grenzen[r]} ` : ""}${punttekst(k, r)}`;
+    return k?.[r] == null ? undefined : `${grensVan(k, r) ? `${grensVan(k, r)} ` : ""}${punttekst(k, r)}`;
   };
   // Het eerste punt houdt afstand tot de as, zodat zijn bedrag niet als aslabel leest.
   const [staandLinks, staandRechts] = [asbreed + 34 + labelbreed / 2, Math.max(labelbreed, staandVerschil) / 2 + AF + NAAM];
@@ -85,11 +95,11 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
   const kolom = (breed - staandLinks - staandRechts) / Math.max(1, laatste);
   const tekstbreed = (k: Verschiljaar, gestapeld: boolean) => {
     const cijferbreed = cijfers([bandtekst(k)], 8.5);
-    return !k.grenzen.verschil ? cijferbreed : gestapeld ? Math.max(cijferbreed, woord) : cijferbreed + woord + 6;
+    return !grensVan(k, "verschil") ? cijferbreed : gestapeld ? Math.max(cijferbreed, woord) : cijferbreed + woord + 6;
   };
   const midden = (k: Verschiljaar) => (k.investeringen! + k.vervanging!) / 2;
   /** Het bedrag staat aan de buitenkant van de band: bij een tekort wisselen de lijnen van kant. */
-  const buitenkant = (k: Verschiljaar, r: Reeks) => {
+  const buitenkant = (k: Verschiljaar, r: Lijn) => {
     const ander = k[r === "investeringen" ? "vervanging" : "investeringen"];
     return ander == null || ander === k[r] ? r === "investeringen" : k[r]! > ander;
   };
@@ -107,7 +117,7 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
   /** De plaats van een waarde; `i` mag tussen twee jaren liggen. */
   const plek = (i: number, w: number) => liggend ? [schaal(w), boven + i * RIJ] as const : [links + i * kolom, schaal(w)] as const;
 
-  const lijn = (r: Reeks) => {
+  const lijn = (r: Lijn) => {
     const delen: string[][] = [[]];
     kolommen.forEach((k, i) => {
       if (k[r] != null) delen.at(-1)!.push(plek(i, k[r]).join(","));
@@ -118,19 +128,19 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
 
   // De band per paar jaren, geknipt bij de omslag.
   const banden = { band: "", tekort: "" };
-  const vlak = (soort: keyof typeof banden, van: number, tot: number, w: (t: number, r: Reeks) => number) => {
+  const vlak = (soort: keyof typeof banden, van: number, tot: number, w: (t: number, r: Lijn) => number) => {
     banden[soort] += `M${[plek(van, w(van, "investeringen")), plek(tot, w(tot, "investeringen")),
       plek(tot, w(tot, "vervanging")), plek(van, w(van, "vervanging"))].map(p => p.join(",")).join("L")}Z`;
   };
   kolommen.forEach((a, i) => {
     if (!volledig(a)) return;
     // Alleen een bewezen tekort krijgt arcering.
-    const soort = (k: Verschiljaar) => k.betekenis === "tekort" ? "tekort" : "band";
+    const soort = (k: Verschiljaar) => k.cijfers.verschil.betekenis === "tekort" ? "tekort" : "band";
     const [vorige, volgende] = buren(i);
     if (volgende) {
       const b = kolommen[i + 1]!;
       const knip = omslag(a, b);
-      const w = (t: number, r: Reeks) => a[r]! + (t - i) * (b[r]! - a[r]!);
+      const w = (t: number, r: Lijn) => a[r]! + (t - i) * (b[r]! - a[r]!);
       vlak(soort(a), i, i + knip, w);
       if (knip < 1) vlak(soort(b), i + knip, i + 1, w);
     } else if (!vorige) vlak(soort(a), i - 8 / afstand, i + 8 / afstand, (_, r) => a[r]!);
@@ -143,9 +153,9 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
     const bezet: Vak[] = kolommen.flatMap((k, i) => REEKSEN.flatMap(r => k[r] == null ? [] : [{ x: i * kolom, y: y(k[r]), b: 10, h: 10 }]));
     return kolommen.slice(0, -1).flatMap((k, i) => REEKSEN.flatMap(r => {
       if (k[r] == null) return [];
-      const gelijk = volledig(k) && !k.grenzen.investeringen && !k.grenzen.vervanging && punttekst(k, "investeringen") === punttekst(k, "vervanging");
+      const gelijk = volledig(k) && !grensVan(k, "investeringen") && !grensVan(k, "vervanging") && punttekst(k, "investeringen") === punttekst(k, "vervanging");
       if (gelijk && r === "vervanging") return [];
-      const [afstand, b, h] = k.grenzen[r] ? [21, 58, 26] : [14, punttekst(k, r).length * 7.3, 13];
+      const [afstand, b, h] = grensVan(k, r) ? [21, 58, 26] : [14, punttekst(k, r).length * 7.3, 13];
       const kant = buitenkant(k, r) ? -1 : 1;
       const vak = vrijePlek({ i, r, x: i * kolom, y: y(k[r]) + kant * afstand, b, h }, kant, lijnen, bezet);
       bezet.push(vak);
@@ -166,7 +176,7 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
       const k = kolommen[i]!;
       const [vorige, volgende] = buren(i);
       const breedte = tekstbreed(k, true);
-      const regels = k.grenzen.verschil ? 28 : 14;
+      const regels = grensVan(k, "verschil") ? 28 : 14;
       const naast = [AF + breedte / 2, labelbreed / 2 + 4 + breedte / 2];
       const kanten = [...volgende ? [1] : [], ...vorige ? [-1] : [], ...!volgende && !vorige ? [i < laatste ? 1 : -1] : []];
       const keuze = [...ruimte(i, plot) >= regels + 20 ? [0] : [], ...kanten.flatMap(kant => naast.map(d => kant * d))].find(d => {
@@ -198,7 +208,7 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
 
   function verschil(k: Verschiljaar, i: number) {
     if (k.verschil == null || !volledig(k)) return null;
-    const grens = k.grenzen.verschil;
+    const grens = grensVan(k, "verschil");
     const deel = plaatsen ? plaatsen[i] : liggendePlaats(i);
     const tekst = bandtekst(k);
     // Zonder plek in de band staat het verschil onder zijn eigen jaartal, links van de schaal.
@@ -210,16 +220,16 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
         : <>{grens && <tspan className={styles.grenswoord}>{grens} </tspan>}{tekst}</>}</text>;
   }
 
-  function bedrag(k: Verschiljaar, i: number, r: Reeks) {
+  function bedrag(k: Verschiljaar, i: number, r: Lijn) {
     const w = k[r];
     if (w == null) return null;
-    const grens = k.grenzen[r];
+    const grens = grensVan(k, r);
     if (liggend) {
       const hoogste = buitenkant(k, r);
       const [x, y] = plek(i, w);
       return <text x={hoogste ? x + AF : x - AF} y={y + 4} textAnchor={hoogste ? "start" : "end"}
         className={`${styles.puntbedrag} ${i === laatste ? styles.nu : ""}`}>
-        {grens && (grens === "hoogstens" ? "≤ " : "≥ ")}{punttekst(k, r)}</text>;
+        {grens && `${grensteken(grens)} `}{punttekst(k, r)}</text>;
     }
     const vak = bedragen.find(v => v.i === i && v.r === r);
     if (!vak) return null;
@@ -244,10 +254,9 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
   return <>
     {liggend && <AlleenScherm><ul className={styles.indexlegenda}>
       {getoond.map(r => <li key={r}><svg width="28" height="12" aria-hidden="true" className={styles[`lijn_${r}`]}>
-        <polyline points="1,6 27,6"/><circle cx="14" cy="6" r="4"/></svg> {namen[r]} <small className="muted">{basis[r]}</small></li>)}
-      {metBand && <li><i className={`${styles.blokje} ${styles.bandkleur}`}/> {namen.verschil}</li>}
-      {(["hoogstens", "minstens"] as const).filter(g => kolommen.some(k => REEKSEN.some(r => k.grenzen[r] === g)))
-        .map(g => <li key={g}>{g === "hoogstens" ? "≤" : "≥"} {g}</li>)}
+        <polyline points="1,6 27,6"/><circle cx="14" cy="6" r="4"/></svg> {reeksen[r].begrip} <small className="muted">{reeksen[r].status}</small></li>)}
+      {metBand && <li><i className={`${styles.blokje} ${styles.bandkleur}`}/> {reeksen.verschil.begrip}</li>}
+      {[...new Set(kolommen.flatMap(k => REEKSEN.flatMap(r => grensVan(k, r) ?? [])))].toSorted().map(g => <li key={g}>{grensteken(g)} {g}</li>)}
     </ul></AlleenScherm>}
     <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.verschilgrafiek} role="img" aria-label={label}
       style={{ maxWidth: Math.max(520, staandLinks + staandRechts + laatste * 140) }}>
@@ -277,9 +286,9 @@ export function Verschilgrafiek({ kolommen, namen, basis, label }: {
       </g>)}
       {kolommen.map(verschil)}
       {!liggend && eind.map(({ r, y }) => <text key={r} x={naamx} y={y + 1}>
-        <tspan className={styles.reeksnaam}>{namen[r]} </tspan>{eindwaarde(r) && <tspan x={naamx} y={y + 15} className={styles.nu}>{eindwaarde(r)} </tspan>}
-        <tspan x={naamx} y={y + (eindwaarde(r) ? 29 : 15)}>{basis[r]}</tspan></text>)}
-      {!liggend && metBand && eind[1] && <text x={naamx} y={(eind[0]!.y + eind[1].y) / 2 + 15}>{namen.verschil?.toLowerCase()}</text>}
+        <tspan className={styles.reeksnaam}>{reeksen[r].begrip} </tspan>{eindwaarde(r) && <tspan x={naamx} y={y + 15} className={styles.nu}>{eindwaarde(r)} </tspan>}
+        <tspan x={naamx} y={y + (eindwaarde(r) ? 29 : 15)}>{reeksen[r].status}</tspan></text>)}
+      {!liggend && metBand && eind[1] && <text x={naamx} y={(eind[0]!.y + eind[1].y) / 2 + 15}>{reeksen.verschil.begrip.toLowerCase()}</text>}
     </svg>
   </>;
 }
