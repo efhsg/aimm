@@ -1,13 +1,14 @@
 # Mijn aandelen: licht rendement met uitleg bij aanwijzen
 
-**Status:** concept · op de [roadmap](../../../docs/roadmap.md) · vervolg op
+**Status:** accepted · op de [roadmap](../../../docs/roadmap.md) · vervolg op
 [Mijn aandelen: de reden bij het rendement](../.archive/mijn-aandelen-reden-bij-rendement/spec.md)
 
 ## Resultaat
 
 **Zie ik in één blik welk rendement een opmerking heeft, zonder dat de lijst onrustig wordt?**
 Een rendement met een opmerking staat licht en niet vet. Wijs ik het aan, dan lees ik wat er
-aan de hand is. De regel onder het rendement vervalt en elke rij is weer even hoog.
+aan de hand is. Ook op de telefoon en met het toetsenbord lees ik achter ⋮ dezelfde uitleg van
+Analyse naast de bestaande informatie. De regel onder het rendement vervalt en elke rij is weer even hoog.
 
 ```
 Gem. rendement
@@ -71,8 +72,8 @@ afspraken hieronder gelden de afspraken.
   - `Afgeleid volgens AIMM` en `Deels afgeleid volgens AIMM`: “De publicatie noemt geen passend
     bedrijfsresultaat. AIMM leidt het af uit de winststaat; de herkomst per jaar staat op
     Verdienkracht.” Bij “Deels” begint zij met de jaren.
-  - De afwijkende maat: de volledige naam van de maat, daarna “De meeste aandelen in je lijst
-    tonen ⟨de gewone maat⟩. De getallen zijn niet zonder meer te vergelijken.”
+  - De afwijkende maat: de volledige naam van de maat, daarna “De gewone maat in je lijst is
+    ⟨de gewone maat⟩. De getallen zijn niet zonder meer te vergelijken.”
 - **Rapportage kiest niet.** Zij toont de kop en de uitleg die Analyse levert en zoekt niet zelf
   de passende tekst bij een regel.
 - **Klikken blijft openen.** Een klik op het rendement opent Verdienkracht, zoals de rest van de
@@ -84,7 +85,7 @@ afspraken hieronder gelden de afspraken.
 - **Uitleg van de kolommen.** De zin over de regel onder een rendement wordt: “Licht rendement:
   er hoort een opmerking bij. Wijs het getal aan of open ⋮.”
 - **Wat blijft.** De volgorde van voorrang en de teksten van de regel, het rendement met
-  deelnemingen, alles achter ⋮, sorteren en de groep “Andere maat”, de melding onder de naam
+  deelnemingen, de bestaande informatie achter ⋮, sorteren en de groep “Andere maat”, de melding onder de naam
   zoals bij Sligro, koers / winst met de staafjes, de koersregel, en alles buiten Mijn aandelen.
 
 ## Wat voorgaat als eisen botsen
@@ -105,8 +106,9 @@ afspraken hieronder gelden de afspraken.
   Zij gaat over ontbrekende jaarcijfers, niet over het rendement.
 - Bank of America valt in de lijst niet meer op door oranje. De andere maat staat in de kop van
   het kaartje, achter ⋮ en in de eigen groep bij sorteren op rendement.
-- De tekst achter ⋮ blijft zoals zij is, ook de korte zin “Het bedrijfsresultaat is afgeleid
-  volgens AIMM.”
+- Vul achter ⋮ alleen aan wat van de uitleg van Analyse nog ontbreekt. Bij een afwijkende maat
+  lees ik ook de gewone maat en de waarschuwing over vergelijkbaarheid. Bepaalt een gehele of
+  gedeeltelijke afleiding de regel, dan komt de vollere uitleg naast de bestaande toelichting.
 - De pijltjestoetsen uit [Mijn aandelen: pijltjestoetsen](../mijn-aandelen-pijltjestoetsen/spec.md)
   tonen het kaartje niet.
 - Het overzicht wordt niet trager: de uitleg komt mee in het antwoord dat de standen al geeft.
@@ -170,8 +172,10 @@ dat van Sligro 123 px.
    bronproef en “Meer achter ⋮.” Ga met de muis weg: het kaartje verdwijnt. Klik op 11,3%:
    Verdienkracht van Shell opent.
 3. Wijs 12,2% bij Bank of America aan. De kop “Rendement op eigen vermogen” is oranje. Eronder:
-   “Rendement op eigen vermogen vóór belasting. De meeste aandelen in je lijst tonen rendement op
-   aangewend kapitaal (ROCE). De getallen zijn niet zonder meer te vergelijken.”
+   “Rendement op eigen vermogen vóór belasting. De gewone maat in je lijst is rendement op
+   aangewend kapitaal (ROCE). De getallen zijn niet zonder meer te vergelijken.” Dit klopt ook
+   bij gelijke aantallen, zoals in de lijst met alleen Airbus en Bank of America uit
+   [AIMM #301](../.archive/mijn-aandelen-reden-bij-rendement/report.md).
 4. Wijs 18,9% bij Nike aan. De kop is “Afgeleid volgens AIMM”. Eronder: “De publicatie noemt
    geen passend bedrijfsresultaat. AIMM leidt het af uit de winststaat; de herkomst per jaar
    staat op Verdienkracht.”
@@ -185,10 +189,13 @@ dat van Sligro 123 px.
    #301. De zes rendementen zijn licht en niet vet. Wijs 11,3% bij Shell aan: hetzelfde kaartje.
 9. Open het overzicht op 375 × 812. De blokken zijn even hoog als vóór AIMM #301. De zes
    rendementen zijn licht en niet vet, zonder stippellijn. Tik op een blok: Verdienkracht opent
-   en er verschijnt geen kaartje. Achter ⋮ staat de uitleg voluit.
+   en er verschijnt geen kaartje. Achter ⋮ staat de uitleg voluit. Bij Bank of America lees ik
+   naast de formule en grondslag de gewone maat en de waarschuwing uit stap 3. Bij Nike lees ik
+   “Het bedrijfsresultaat is afgeleid volgens AIMM.” en de uitleg uit stap 4.
 10. Open “Uitleg van de kolommen”. Ik lees: “Licht rendement: er hoort een opmerking bij. Wijs
     het getal aan of open ⋮.”
-11. Ga met Tab door de lijst. Het aantal stops per rij is als vóór deze stap.
+11. Ga met Tab door de lijst. Het aantal stops per rij is als vóór deze stap. Open ⋮ met het
+    toetsenbord bij Bank of America en Nike. Ik lees dezelfde uitleg als in stap 9.
 12. Voor wat ik niet zelf kan oproepen volstaat een browserproef van de bouwer op 1280 × 800,
     met ondernemingen uit de gedeelde broncache.
     - Voeg bij Shell in een kopie de waarschuwing over een ongecontroleerde herziening toe. De
