@@ -5,6 +5,7 @@ import { groeitekst } from "./groei";
 import { ontbreekt, Tegel } from "./kerncijfers";
 import { Groeistaven } from "./minigrafiek";
 import { dagen, gemeld, klein, lengtetekst, metTeken, miljoen, percentage, perTekst } from "./notatie";
+import { postnamen } from "./namen";
 import { verhouding } from "../prijshistorie";
 import { miljoenbedrag, WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
@@ -299,7 +300,7 @@ function Boekjaar({ j, p, analyse, bron }: Uitkomst & { j: Jaarbedragen; p: Comp
     <ul>
       <li {...cijfer("Winst voor aandeelhouders", j.jaar, { status: moederwinst.waarde != null && "gerapporteerd" })}>Winst voor aandeelhouders · {moederwinst.waarde == null ? `open · ${moederwinst.reden}` : bedrag(moederwinst.waarde)}
         {moederwinst.feiten && <Bron naam={`winst voor aandeelhouders ${j.jaar}`}>
-          {moederwinst.groepswinst && <p>Het verslag meldt geen winst voor minderheden. De groepswinst is dan volledig voor de aandeelhouders.</p>}
+          {moederwinst.groepswinst && <p>Het verslag meldt geen winst voor minderheden. De {klein(postnamen(analyse).groepswinst)} is dan volledig voor de aandeelhouders.</p>}
           {moederwinst.feiten.map(f => <Winstbron key={f.begrip} feit={f}/>)}</Bron>}</li>
       {eigen && <li {...cijfer("Winst voor gewone aandeelhouders", j.jaar, { status: (teller.feiten?.length ?? 0) > 1 ? "afgeleid uit meerdere posten" : "gerapporteerd" })}>Winst voor gewone aandeelhouders · {bedrag(teller.waarde)}
         <Bron naam={`winst voor gewone aandeelhouders ${j.jaar}`}>{teller.feiten?.map(f => <div key={f.begrip}>{f.teken === -1 && <p><strong>Afgetrokken</strong></p>}<Winstbron feit={f}/></div>)}

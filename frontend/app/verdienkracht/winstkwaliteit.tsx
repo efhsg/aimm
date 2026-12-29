@@ -17,6 +17,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
   if (!tabel || !selectie) return null;
   const { regels } = tabel;
   const namen = Object.fromEntries(regels);
+  const naam = (veld: string) => klein(namen[veld]!);
   const reeks = analyse.jaren;
   const bedrag = bedragNotatie([...reeks.flatMap(r => [...Object.values(r.kas?.bedragen ?? {}),
     ...Object.values(r.kas?.grenzen ?? {}).map(g => g.bedrag)]),
@@ -47,11 +48,11 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">
-      <p className="muted">Kas na leases en rente = operationele kasstroom − bruto investeringen − leasebetalingen − betaalde
-        rente + ontvangen rente + ontvangen dividend. Wat al in de operationele kasstroom zit, telt niet opnieuw mee. Ontbreekt
+      <p className="muted">{namen.vrij} = {naam("operationeel")} − {naam("investeringen")} − {naam("leases")} − {naam("rente")} +{" "}
+        {naam("rente_ontvangen")} + {naam("dividend_ontvangen")}. Wat al in de {naam("operationeel")} zit, telt niet opnieuw mee. Ontbreekt
         een betaling, dan is het getal de som van de bekende posten, vóór die betaling. Niet in te delen ontvangsten tellen
         niet mee; ze bepalen alleen of een conclusie standhoudt. Desinvesteringen en financiële beleggingen tellen niet mee.
-        Aandelenbeloning kan het verschil met de groepswinst deels verklaren en wordt niet opnieuw afgetrokken. De cijfers
+        Aandelenbeloning kan het verschil met de {naam("groepswinst")} deels verklaren en wordt niet opnieuw afgetrokken. De cijfers
         laten niet zien welk deel van de investeringen voor groei is.</p>
       {dekking?.totalen && <p>Opgeteld over {jarenreeks(dekking.jaren ?? [])}, in miljoenen {dekking.valuta}: {regels
         .filter(([veld]) => dekking.totalen?.[veld] != null).map(([veld, naam]) => {
@@ -70,7 +71,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
           <th scope="row">{naam}</th>
           {reeks.map(r => <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { status: vaststelling(r.kas, veld), geschat: geschat(markeringen(r.kas, veld)),
             voorbehoud: veld === "vrij" && [...voorbehoud(r.kas?.kasmaat, r.kas?.valuta), r.kas?.grenzen?.vrij?.reden].filter(Boolean).join(" · ") })}>{kasgrens(r.kas, veld) && <><small>{kasgrens(r.kas, veld)}</small><br/></>}{bedrag(kasbedrag(r.kas, veld))}
-            {r.kas?.verwerkt?.includes(veld) && <small className="muted"> al in operationele kasstroom</small>}
+            {r.kas?.verwerkt?.includes(veld) && <small className="muted"> al in {klein(namen.operationeel!)}</small>}
             {veld === "groepswinst" && winstvaluta(r.kas) !== r.kas?.valuta && ` ${winstvaluta(r.kas)}`}
             <Status tekst={vaststelling(r.kas, veld)}/>
             {r.kas && <Herkomst rij={r} pad={["kas", veld]} naam={`${naam} ${r.jaar}`} uitkomst={vastgesteld(r.kas, veld)}
@@ -155,7 +156,7 @@ function Begrenzing({ reeks, getoond, dekking, namen }: {
   const opgeteld = !!kasmaat && Number(kasmaat.ontvangsten ?? 0) > 0 && `${ontvangsten(kasmaat, valuta)}`;
   return <>
     {schatting.length > 0 && <p>≈ is geschat: {opsomming.format(schatting.map(([bij, tekst]) => `${tekst} (${bij})`))}. Dat geldt ook
-      voor kas na leases en rente en voor elke uitkomst die daarop rust.</p>}
+      voor {klein(namen.vrij!)} en voor elke uitkomst die daarop rust.</p>}
     {posten(true).map(([bij, tekst]) => <p key={tekst}>{groot(tekst)} ({bij}).</p>)}
     {[...open].map(([tekst, rijen]) => {
       const bedragen = [...rijen.filter(r => r.kas?.kasmaat?.reden === "ontvangsten").map(r => `${ontvangsten(r.kas!.kasmaat!, r.kas?.valuta)} in ${r.jaar}`),
@@ -332,7 +333,7 @@ function Kasjaren({ reeks, vergelijking, namen }: { reeks: Jaar[]; vergelijking:
     : `${k.jaar}: ${zin(naam("operationeel"), k.op)}, ${zin(`${naam("vrij")}${k.grens ? ` ${k.grens.soort}` : ""}`, k.vrij)}${bij(k) ? ` (${bij(k)})` : ""}, ${winstzin(k)}`);
 
   return <div id="kasjaren">
-    <h3>Kas en groepswinst per jaar {valuta && <small className="muted">miljoenen {valuta}</small>}</h3>
+    <h3>Kas en {naam("groepswinst")} per jaar {valuta && <small className="muted">miljoenen {valuta}</small>}</h3>
     {waarden.length > 0 && <>
       <AlleenScherm><p className={styles.legenda}>
         <span><i className={styles.kasstroom}/>{namen.operationeel}</span>
@@ -342,7 +343,7 @@ function Kasjaren({ reeks, vergelijking, namen }: { reeks: Jaar[]; vergelijking:
         {kolommen.some(k => k.winst != null) && <span><i className={styles.winstmerk}/>{namen.groepswinst}{kolommen.some(k => (k.winst ?? 0) < 0) && " · onder de nullijn is verlies"}</span>}
       </p></AlleenScherm>
       <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} className={styles.kasjaren} role="img"
-        aria-label={`Kas en groepswinst per jaar in miljoenen ${valuta}. ${perJaar.join(". ")}.`}>
+        aria-label={`Kas en ${naam("groepswinst")} per jaar in miljoenen ${valuta}. ${perJaar.join(". ")}.`}>
         <defs><pattern id="kas-negatief" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="6" height="6" className={styles.arcering_grond}/><rect width="3" height="6" className={styles.arcering}/>
         </pattern></defs>
@@ -404,14 +405,14 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
   const delen = soorten.filter(([k]) => deel(k) > 0);
   // Elke post met zijn betekenis uit de analyse: een aandeel (ook nul), ontbrekend of al verwerkt.
   const legenda = soorten.map(([k, soort]) => {
-    const stand = k === "leases" || k === "saldo_rente" ? poststand(kasmaat, k).join(", ") : "";
+    const stand = k === "leases" || k === "saldo_rente" ? poststand(kasmaat, k, namen).join(", ") : "";
     if (totalen[k] == null) return { k, soort: styles.leeg, tekst: `${naam(k)} ${stand || "ontbreekt"}` };
     const opgeteld = k === "saldo_rente" && saldo > 0;
     return { k, soort: opgeteld ? styles.optelling : soort,
       tekst: `${naam(k)} ${opgeteld ? `+${pct("optelling")} opgeteld` : `${grens(k)}${teken(k)}${pct(k)}`}${stand && ` (${stand})`}` };
   });
   return <div className={styles.periodebalk}>
-    <h3>Waar ging de operationele kasstroom heen? <small className="muted">{jarenreeks(jaren)} · {miljoen(totalen.operationeel)} miljoen {valuta}
+    <h3>Waar ging de {naam("operationeel")} heen? <small className="muted">{jarenreeks(jaren)} · {miljoen(totalen.operationeel)} miljoen {valuta}
       {saldo > 0 && ` plus ${miljoen(saldo)} ${naam("saldo_rente")}`}</small></h3>
     {verdeling ? <>
       <AlleenScherm><div className={styles.somvak}>
@@ -420,7 +421,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
           <i className={styles.kasstroom} style={{ width: `${100 - deel("optelling")}%` }}/>
           <i className={styles.optelling} style={{ width: `${verdeling.optelling}%` }}/>
         </div>}
-        <div className={styles.som} role="img" aria-label={`Van de operationele kasstroom: ${delen.map(([k]) =>
+        <div className={styles.som} role="img" aria-label={`Van de ${naam("operationeel")}: ${delen.map(([k]) =>
           `${naam(k)} ${grens(k)}${pct(k)}${teken(k) && " (geschat)"}`).join(", ")}`}>
           {delen.map(([k, soort]) => <i key={k} className={soort} style={{ width: `${verdeling[k]}%` }}/>)}
         </div>
@@ -432,7 +433,7 @@ function Periode({ dekking, namen }: { dekking: Periodecijfers["kas_per_winst"];
       </ul>
     </> : <p>{grens("vrij")}{teken("vrij")}{miljoen(totalen.vrij)} {naam("vrij")} na {grens("investeringen")}{miljoen(totalen.investeringen)}
       {" "}{naam("investeringen")}, {(["leases", "saldo_rente"] as const).map(k => {
-        const stand = poststand(kasmaat, k).join(", ");
+        const stand = poststand(kasmaat, k, namen).join(", ");
         return totalen[k] == null ? `${naam(k)} ${stand || "ontbreekt"}` : `${teken(k)}${miljoen(totalen[k])} ${naam(k)}${stand && ` (${stand})`}`;
       }).join(" en ")}. Geen balk: {dekking.verdeling_reden}</p>}
     {dekking.grens && <p>Alleen een bovengrens bekend in {jarenreeks(dekking.grens.jaren)}. Daarom zijn de som en het percentage hoogstens.</p>}

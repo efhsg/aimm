@@ -61,9 +61,9 @@ export function Weerbaarheidskaart({ w, grondslag, resultaatnaam }: { resultaatn
       <p className={eigen.antwoord}>{openingszinnen(w)}</p>
       {alsTekst ? <ul>{jaren.map(j => <li key={j.jaar}>{jaarzin(j, w)}</li>)}</ul> : <>
         <Legenda w={w}/>
-        <Beeld w={w}/>
+        <Beeld w={w} resultaatnaam={resultaatnaam}/>
       </>}
-      <p><strong>Stel.</strong> {groot(steltekst(w))}</p>
+      <p><strong>Stel.</strong> {groot(steltekst(w, resultaatnaam))}</p>
       <Toelichting w={w} grondslag={grondslag} resultaatnaam={resultaatnaam}/>
     </div>
     <Bedragen w={w} resultaatnaam={resultaatnaam}/>
@@ -132,15 +132,16 @@ function kaszin({ kasdekking: k, kas }: Weerbaarjaar) {
 }
 
 /** Wat de kolom "stel" zegt, of waarom zij ontbreekt. */
-export function steltekst({ stel: s, jaren, zonder }: Weerbaarheid) {
+export function steltekst({ stel: s, jaren, zonder }: Weerbaarheid, resultaatnaam: string) {
   const nu = jaren.at(-1)!;
+  const naam = klein(resultaatnaam);
   const gaten = zonder.resultaat.filter(j => j !== nu.jaar);
-  const buiten = gaten.length && zonder.resultaat.length < jaren.length ? ` Het bedrijfsresultaat over ${jarenreeks(gaten)} is open; dit geldt alleen voor de bekende jaren.` : "";
+  const buiten = gaten.length && zonder.resultaat.length < jaren.length ? ` Het ${naam} over ${jarenreeks(gaten)} is open; dit geldt alleen voor de bekende jaren.` : "";
   if (s.soort === "verlies") return `verlies, zoals in ${jarenreeks(s.jaren)}; een verlies is niet om te rekenen naar nu, dus staat er geen bedrag.${buiten}`;
   if (s.soort === "daling") return `daalt het resultaat van ${nu.jaar} met ${punt(s.percentage)}%, zoals van ${s.van} naar ${s.tot}, dan blijft ${
     miljoen(s.resultaat.waarde)} over, ${dekkingtekst(s.dekking)} de rente van nu; dit is een rekensom en geen verwachting.${buiten}`;
-  if (s.soort === "geen_daling") return `het bedrijfsresultaat daalde in geen van deze jaren; zij laten dus niet zien hoe het bedrijf een tegenvaller opvangt.${buiten}`;
-  if (s.soort === "te_kort") return `er is maar één bekend bedrijfsresultaat; een daling is dan niet te zien.${buiten}`;
+  if (s.soort === "geen_daling") return `het ${naam} daalde in geen van deze jaren; zij laten dus niet zien hoe het bedrijf een tegenvaller opvangt.${buiten}`;
+  if (s.soort === "te_kort") return `er is maar één bekend ${naam}; een daling is dan niet te zien.${buiten}`;
   return `geen berekening, want ${s.soort === "nu_verlies" ? `${nu.jaar} is zelf een verliesjaar` : `de rentedekking van ${nu.jaar} is open`}.${buiten}`;
 }
 
@@ -230,12 +231,12 @@ const RIJNAMEN = [["Resultaat", ["tegenover rente"], ["resultaat", "rente"]],
 const [LINKS, REGEL, PLOT, LAAG] = [112, 16, 140, 30];
 
 /** Twee rijen op dezelfde jaarkolommen, elk met een eigen schaal. Is een kolom te smal voor haar bedragen, dan ligt het raster een kwartslag. */
-function Beeld({ w }: { w: Weerbaarheid }) {
+function Beeld({ w, resultaatnaam }: { w: Weerbaarheid; resultaatnaam: string }) {
   const [svg, breed] = useBreedte(760, 300);
   const alle = kolommen(w);
   const kolom = (breed - LINKS) / alle.length;
   const label = `Resultaat tegenover rente en kas tegenover ${VERVALT}, per boekjaar in miljoenen ${w.jaren.at(-1)!.valuta ?? ""}. ${
-    w.jaren.map(j => jaarzin(j, w)).join(". ")}. Stel: ${steltekst(w)}`;
+    w.jaren.map(j => jaarzin(j, w)).join(". ")}. Stel: ${steltekst(w, resultaatnaam)}`;
   return kolom < 56 ? <Liggend svg={svg} breed={breed} alle={alle} label={label}/> : <Staand svg={svg} breed={breed} kolom={kolom} alle={alle} label={label}/>;
 }
 

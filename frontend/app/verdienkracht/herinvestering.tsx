@@ -1,5 +1,5 @@
 import type { Jaar, Uitkomst } from "./model";
-import { MIN, afgerond, bedragNotatie, jarenreeks, metTeken, miljoen, opsomming, perTekst } from "./notatie";
+import { MIN, afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst } from "./notatie";
 import { kasbedrag } from "./kasmaat";
 import { Afgeleid, Herkomst } from "./herkomst";
 import { Sluiting, bedragsom } from "./optelsom";
@@ -80,9 +80,8 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
       <div className="card-b">
-        <p className="muted">Geschatte vervangingsbehoefte = afschrijvingen op dezelfde soorten activa als de bruto
-          kasinvesteringen, zonder bijzondere waardeverminderingen. Verschil = bruto kasinvesteringen − geschatte
-          vervangingsbehoefte. Door inflatie en veroudering is dit een ruwe schatting: vervanging kan meer kosten dan de
+        <p className="muted">{namen.vervanging} = afschrijvingen op dezelfde soorten activa als de {klein(namen.investeringen!)}, zonder bijzondere waardeverminderingen. {namen.verschil} = {klein(namen.investeringen!)} −{" "}
+          {klein(namen.vervanging!)}. Door inflatie en veroudering is dit een ruwe schatting: vervanging kan meer kosten dan de
           afschrijving. De aankoop van hele ondernemingen telt niet mee.</p>
         {reeks.toReversed().map(rij => <section key={rij.jaar} className={styles.kasbron}>
           <h3>{[rij.jaar, ...(rij.kas?.bedragen ? [rij.kas.basis, rij.kas.valuta, `${rij.kas.start} t/m ${rij.kas.datum}`] : [])].join(" · ")}</h3>

@@ -91,12 +91,12 @@ export function ontvangsten(maat: Kasmaat, valuta?: string) {
 }
 
 /** Waarom een post niet of niet in elk jaar meetelt; een bekend nulbedrag geeft geen tekst. */
-export function poststand(maat: Kasmaat | undefined, post: Kaspost) {
+export function poststand(maat: Kasmaat | undefined, post: Kaspost, namen: Record<string, string>) {
   const jaren = maat?.posten_jaren?.[post] ?? {};
   const alle = Object.values(jaren).flat().length;
   const bij = (lijst: number[]) => lijst.length < alle ? ` in ${jarenreeks(lijst)}` : "";
   return [
     jaren.ontbreekt && `ontbreekt${bij(jaren.ontbreekt)}`,
-    jaren.verwerkt && `al verwerkt in de operationele kasstroom${bij(jaren.verwerkt)}`,
+    jaren.verwerkt && `al verwerkt in de ${klein(namen.operationeel!)}${bij(jaren.verwerkt)}`,
   ].filter((t): t is string => !!t);
 }

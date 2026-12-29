@@ -1,6 +1,6 @@
 import type { Jaar, Periodecijfers, Uitkomst } from "./model";
 import { postnamen } from "./namen";
-import { afgerond, bedragNotatie, jarenreeks, lengtetekst, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
+import { afgerond, bedragNotatie, jarenreeks, klein, lengtetekst, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Staven, rondeStap } from "./grafieken";
 import { Sluiting, procentsom } from "./optelsom";
@@ -24,13 +24,13 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
   // Bij jaargroei gaat het om het boekjaar en zijn voorganger, bij periodegroei om begin- en eindjaar.
   const lengtes = [...new Set([...Object.entries(groei?.lengtes ?? {}).map(([jaar, l]) => lengtetekst(Number(jaar) - 1, jaar, l)),
     ...(groei?.periode?.lengte ? [lengtetekst(groei.periode.van, groei.periode.tot, groei.periode.lengte)] : [])])];
+  const { inkomsten: omzetnaam, resultaat: resultaatnaam } = postnamen(analyse);
   const status = perTekst(reeks.flatMap(r => {
     const keuze = r.onderbouwing?.resultaat?.status;
     return keuze && keuze !== "onbekend"
-      ? [[String(r.jaar), `bedrijfsresultaat ${keuze === "afgeleid" ? "afgeleid volgens AIMM" : keuze}`] as [string, string]] : [];
+      ? [[String(r.jaar), `${klein(resultaatnaam)} ${keuze === "afgeleid" ? "afgeleid volgens AIMM" : keuze}`] as [string, string]] : [];
   }));
   const bedrag = bedragNotatie(reeks.flatMap(r => [r.omzet, r.kostprijs, r.brutowinst, r.resultaat]));
-  const { inkomsten: omzetnaam, resultaat: resultaatnaam } = postnamen(analyse);
   const kolommen: Kolom[] = [
     postkolom("omzet", omzetnaam, bedrag),
   ];
@@ -50,7 +50,7 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
         <p key={tekst}><strong>Voorbehoud</strong> bij de omzet en de marge van {jaren}{groei?.voorbehoud && ` en bij de omzetgroei in ${jarenreeks(groei.voorbehoud.jaren)}`}
           {groei?.periode?.voorbehoud && ` en over ${groei.periode.van}–${groei.periode.tot}`} · {tekst}.</p>)}
       <p className="muted">{status.map(([jaren, tekst]) => `${jaren}: ${tekst}`).join(" · ")}{status.length > 0 && ". "}
-        {analyse.uitleg}.<AlleenScherm> In de staaf: marge en bedrijfsresultaat in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</AlleenScherm></p>
+        {analyse.uitleg}.<AlleenScherm> In de staaf: marge en {klein(resultaatnaam)} in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</AlleenScherm></p>
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse}/>
   </>;

@@ -1,5 +1,5 @@
 import type { Jaar, Post, Uitkomst } from "./model";
-import { bedragNotatie, miljoen, opsomming, procent } from "./notatie";
+import { bedragNotatie, klein, miljoen, opsomming, procent } from "./notatie";
 import { Herkomst, Status, uitPosten } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { BEWIJS, cijfer } from "../cijferkenmerk";
@@ -56,12 +56,12 @@ export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: s
       {keuze.reden && <> · {keuze.reden}</>}
       {keuze.controle ? <>
         {keuze.methode === "uitsplitsing" ? <>
-          <br/>Bedrijfsresultaat uit de operationele posten
+          <br/>{naam} uit de operationele posten
           <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
           <br/>Controle vanuit de gerapporteerde winst
           <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
         </> : keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
-          <br/>Geen afzonderlijk bedrijfsresultaat gerapporteerd. AIMM laat in {rij.jaar} {opsomming.format(
+          <br/>Geen afzonderlijk {klein(naam)} gerapporteerd. AIMM laat in {rij.jaar} {opsomming.format(
             (keuze.buiten ?? []).map(tag => `${begripnaam(tag)} van ${bedrag(keuze.posten?.[tag])} miljoen ${rij.valuta ?? ""}`))} buiten
           de berekening.
           <br/>Netto-omzet − totale lasten + uitgesloten lasten

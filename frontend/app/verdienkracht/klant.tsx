@@ -1,6 +1,6 @@
 import type { Jaar, Uitkomst } from "./model";
 import { postnamen } from "./namen";
-import { bedragNotatie, percentage, perTekst } from "./notatie";
+import { bedragNotatie, klein, percentage, perTekst } from "./notatie";
 import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst } from "./herkomst";
 import { Staven } from "./grafieken";
@@ -55,7 +55,7 @@ export function Klant({ analyse }: Uitkomst) {
       <AlleenScherm><p className="muted">Wat klanten kiezen en waarom, staat niet in de cijfers. Bespreek deze kaart met een specialist. Je ziet
         vooraf welke tekst uit het jaarverslag meegaat, of waarom die ontbreekt.</p></AlleenScherm>
     </div>
-    <Bedragen reeks={reeks} analyse={analyse} uitleg="Kostprijs per 100 omzet = kostprijs / netto-omzet × 100"
+    <Bedragen reeks={reeks} analyse={analyse} uitleg={`Kostprijs per 100 omzet = kostprijs / ${klein(omzetnaam)} × 100`}
       kolommen={[postkolom("omzet", omzetnaam, bedrag), postkolom("kostprijs", "Kostprijs", bedrag), maat]}/>
   </div>;
 }

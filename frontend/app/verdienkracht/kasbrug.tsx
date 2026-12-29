@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import type { Brugregel, Jaar, Kasbrug as Brug, Uitkomst } from "./model";
-import { bedragNotatie, jarenreeks, metTeken, miljoen, perTekst } from "./notatie";
+import { bedragNotatie, jarenreeks, klein, metTeken, miljoen, perTekst } from "./notatie";
 import { Herkomst, postnaam } from "./herkomst";
 import { kasnamen } from "./namen";
 import { Sluiting, bedragsom } from "./optelsom";
@@ -37,7 +37,7 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
   const namen = kasnamen(analyse);
   const redenen = perTekst(Object.entries(brug.redenen));
   return <div className="card" id="kasbrug">
-    <div className="card-h"><h2>{metPosten ? "Waardoor verschilt de kas van de winst?" : "Van winst naar operationele kasstroom"}</h2><Bespreek kaart="kasbrug"/></div>
+    <div className="card-h"><h2>{metPosten ? "Waardoor verschilt de kas van de winst?" : `Van winst naar ${klein(namen.operationeel!)}`}</h2><Bespreek kaart="kasbrug"/></div>
     <div className="card-b">
       <div className="muted">{jarenreeks(brug.jaren)} · miljoenen {brug.valuta}</div>
       <Antwoord brug={brug} namen={namen}/>
@@ -72,7 +72,7 @@ function sommen({ valuta, totalen: t }: Brug, metPosten?: Metbrug) {
   })];
 }
 
-const VOOR = "vóór investeringen, leases en rente, voor zover die niet in de operationele kasstroom zitten";
+const voor = (namen: Record<string, string>) => `vóór investeringen, leases en rente, voor zover die niet in de ${klein(namen.operationeel!)} zitten`;
 
 /** Winst, verschil en kas onder elkaar op één schaal vanaf nul. */
 function Antwoord({ brug, namen }: { brug: Brug; namen: Record<string, string> }) {
@@ -81,7 +81,7 @@ function Antwoord({ brug, namen }: { brug: Brug; namen: Record<string, string> }
   const naam = verschil < 0 ? "Minder operationele kas dan winst" : verschil > 0 ? "Meer operationele kas dan winst" : "Evenveel operationele kas als winst";
   if (alsTekst) return <ul>
     <li>{namen.groepswinst}: {miljoen(winst)}</li>
-    <li>{naam}: {effect(verschil)} ({VOOR})</li>
+    <li>{naam}: {effect(verschil)} ({voor(namen)})</li>
     <li>{namen.operationeel}: {miljoen(kas)}</li>
   </ul>;
   const laag = Math.min(0, winst, kas);
@@ -96,7 +96,7 @@ function Antwoord({ brug, namen }: { brug: Brug; namen: Record<string, string> }
   return <ol className={`${styles.waterval} ${styles.vergelijk}`}>
     <li><span className={styles.wnaam}>{namen.groepswinst}</span><span className={styles.wbedrag}>{miljoen(winst)}</span>
       <Spoor van={0} tot={winst} soort={styles.winst} onder={winst}/></li>
-    <li className={styles.antwoord}><span className={styles.wnaam}><span>{naam}<small>{VOOR}</small></span></span>
+    <li className={styles.antwoord}><span className={styles.wnaam}><span>{naam}<small>{voor(namen)}</small></span></span>
       <span className={styles.wbedrag}>{effect(verschil)}</span>
       <Spoor van={winst} tot={kas} soort={!brug.regels ? styles.open : verschil < 0 ? styles.netmin : styles.netplus} boven={winst} onder={kas}/></li>
     <li><span className={styles.wnaam}>{namen.operationeel}</span><span className={styles.wbedrag}>{miljoen(kas)}</span>

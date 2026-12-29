@@ -153,14 +153,15 @@ type Maten = { a: Prijsuitkomst; analyse?: Uitkomst["analyse"]; naam: string; ac
 
 /** De kaarten van het rekenmodel in hun vaste volgorde. `achterstand` meldt dat de jaarcijfers achterlopen. */
 export function prijskaarten({ a, analyse, naam, achterstand, verdienkracht }: Maten): [Kaart, ReactNode][] {
+  const kasnaam = kasnamen(analyse).vrij ?? "";
   const melding = achterstand?.replace(/\.$/, "");
   const maatstaven = (tegels: ReactNode, bedragen: ReactNode): [Kaart, ReactNode] =>
     ["prijsmaatstaven", <>{tegels}<Bespreek kaart="prijsmaatstaven"/>{bedragen}</>];
   return "boekwaarde" in a ? [
     maatstaven(<Boektegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, <Boekbedragen a={a}/>),
   ] : [
-    maatstaven(<Tegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, null),
-    ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam} kasnaam={kasnamen(analyse).vrij ?? ""}/>],
+    maatstaven(<Tegels a={a} kasnaam={kasnaam} achterstand={melding} verdienkracht={verdienkracht}/>, null),
+    ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam} kasnaam={kasnaam}/>],
     ...a.vereiste_groei ? [["vereistegroei", <VereisteGroeikaart a={a} analyse={analyse} v={a.vereiste_groei}/>] as [Kaart, ReactNode]] : [],
     ["prijshistorie", <Perspectief a={a} achterstand={achterstand !== undefined}/>],
   ];
@@ -225,7 +226,7 @@ function gevolg(bron: string, a: NonNullable<Antwoord["analyse"]>) {
     : `Zonder wisselkoers blijven k${omgerekend} open.`;
 }
 
-function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstand?: string; verdienkracht: string }) {
+function Tegels({ a, kasnaam, achterstand, verdienkracht }: { a: Prijsanalyse; kasnaam: string; achterstand?: string; verdienkracht: string }) {
   const { koers, winst, koers_winst: kw, twaalf_maanden: twaalf, gemiddelde_winst: gem, aantal, beurswaarde: bw } = a;
   const { reden: jaarreden, terugval, voortgezet } = jaarwinst(a);
   const { banden, reden: zonderBand } = historiebanden(a.historie);
@@ -257,7 +258,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
       vergelijking={bw.waarde ? `${perAandeel(koers.waarde!, koers.valuta!)} × ${aandelen(aantal.waarde!)} aandelen` : bw.reden}
       status={[bw.waarde && `Aantal ${aantal.peildatum ? `per ${dag(aantal.peildatum)}` : "zonder peildatum"}${aantalverschil(aantal)}`]}/>
     <Kasrendement k={a.kasrendement} koersdag={koers.datum}/>
-    <Uitkeringsrendement u={a.uitkering} kas={a.kasrendement} koersdag={koers.datum}/>
+    <Uitkeringsrendement u={a.uitkering} kas={a.kasrendement} kasnaam={kasnaam} koersdag={koers.datum}/>
   </ul>;
 }
 

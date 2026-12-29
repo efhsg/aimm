@@ -127,7 +127,7 @@ function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst
   return <Tegel naam={naam} {...inhoud}
     kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij!, j]), status: kas.verhouding ? "berekend" : "open",
       geschat: geschat(kas.kasmaat?.markeringen),
-      voorbehoud: `Som van de kas gedeeld door de som van de groepswinst over de jaren die meetellen${
+      voorbehoud: `Som van de kas gedeeld door de som van de ${klein(namen.groepswinst!)} over de jaren die meetellen${
         kas.totalen ? `: ${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}. ${
         [periodeontvangsten(kas.kasmaat, kas.valuta, jarenreeks(mee)), perJaarTekst].filter(Boolean).join(" ")}` })}
     beeld={verloop && <AlleenScherm>

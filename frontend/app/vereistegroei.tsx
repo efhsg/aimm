@@ -87,7 +87,8 @@ export function VereisteGroeikaart({ a, analyse, v }: { a: Prijsanalyse; analyse
   const { kasrendement: k, koers } = a;
   const { rente, zonder_groei: z } = v;
   const alsTekst = useTekstvorm();
-  const lijst = rijen(v, k, kasnamen(analyse).vrij ?? "");
+  const kasnaam = kasnamen(analyse).vrij ?? "";
+  const lijst = rijen(v, k, kasnaam);
   const cellen = lijst.flatMap(r => r.regel.cellen ?? []);
   const krimp = lijst.some(r => r.regel.cellen?.some(c => procent(c.waarde).startsWith("\u2212")));
   const heeft = (toets: Cel["toets"]) => cellen.some(c => c.toets === toets);
@@ -120,7 +121,7 @@ export function VereisteGroeikaart({ a, analyse, v }: { a: Prijsanalyse; analyse
         v.regels && rente?.waarde && `rente van ${dag(rente.datum!)} (${rente.bron})`].filter(Boolean).join(" · ")}
         {k.terugval && <><br/>Berekend op {dag(k.datum!)}; voor {dag(koers.datum!)} ontbreekt nog de wisselkoers.</>}</p>
     </div>
-    {lijst.length > 0 && <Bedragen v={v} k={k} lijst={lijst}/>}
+    {lijst.length > 0 && <Bedragen v={v} k={k} lijst={lijst} kasnaam={kasnaam}/>}
   </div>;
 }
 
@@ -158,12 +159,12 @@ function EigenGroei({ eigen: e, namen }: { eigen: VereisteGroei["eigen"]; namen:
 }
 
 /** De invoer en de uitkomst met twee decimalen, om na te rekenen. */
-function Bedragen({ v, k, lijst }: { v: VereisteGroei; k: Kas; lijst: Rij[] }) {
+function Bedragen({ v, k, lijst, kasnaam }: { kasnaam: string; v: VereisteGroei; k: Kas; lijst: Rij[] }) {
   const { rente } = v;
   const rijnaam = (r: Rij) => <th scope="row">{r.naam}</th>;
   return <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van de vereiste groei</span></summary>
     <div className="card-b">
-      <p>Vereiste groei = (rendementseis − kasrendement) ÷ (1 + kasrendement), met onafgeronde bedragen. Kasrendement = kas na leases en rente ÷ beurswaarde.</p>
+      <p>Vereiste groei = (rendementseis − kasrendement) ÷ (1 + kasrendement), met onafgeronde bedragen. Kasrendement = {klein(kasnaam)} ÷ beurswaarde.</p>
       <ul>
         <li>Beurswaarde · {miljoenbedrag(v.beurswaarde!)} {k.valuta}{k.wisselkoers && ` = ${miljoenbedrag(k.beurswaarde!)} ${k.koersvaluta} × ${miljoenen.format(Number(k.wisselkoers))} ${k.valuta} per ${k.koersvaluta}`}
           {" "}· slotkoers {perAandeel(k.koers!, k.koersvaluta!, 8)} op {dag(k.datum!)}</li>

@@ -143,7 +143,7 @@ function maatstaven(analyses: Analyse[]): Groep[] {
         const kas = a.kerncijfers?.perioden[PERIODE]?.kas_per_winst;
         return kas ? kasPerWinst(kas, a.jaren, kasnamen(a), "voluit").inhoud : NIET_OPGESLAGEN;
       } }]],
-    ["Groei", reeksnamen(eerste).map(([veld, naam]) => ({ naam, bron: "verdienkracht", kaart: "groei", lees: a => groeimaatstaf(a.groei?.perioden[PERIODE], veld) }))],
+    ["Groei", reeksnamen(eerste).map(([veld, naam]) => ({ naam, bron: "verdienkracht", kaart: "groei", lees: a => groeimaatstaf(a, PERIODE, veld) }))],
     ["Prijs", ([["jaarwinst", "Koers / winst op de jaarwinst"], ["gemiddelde", "Koers / winst op de gemiddelde winst"],
       ["kasrendement", "Kasrendement", KASRENDEMENT_GRENS]] as const).map(([veld, naam, uitleg]) => ({ naam, uitleg, bron: "prijs",
       lees: a => prijsmaatstaven(a as Prijsanalyse)[veld] }))],

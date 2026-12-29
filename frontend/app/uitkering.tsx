@@ -50,15 +50,15 @@ function delen(j: Jaar) {
 }
 
 /** Wat het laatste boekjaar uitkeerde tegenover de beurswaarde, met het kasrendement op dezelfde schaal. */
-export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas: Kasrendement; koersdag?: string }) {
+export function Uitkeringsrendement({ u, kas: k, kasnaam, koersdag }: { u: Uitkering; kas: Kasrendement; kasnaam: string; koersdag?: string }) {
   if (u.reden !== undefined) return <Tegel naam="Uitkeringsrendement" getal={<Ontbreekt/>} vergelijking={u.reden} status={[]}/>;
   const { rendement: r } = u;
   const j = u.jaren.at(-1)!;
   const aandeel = j.van_de_kas;
   const maat = j.kas.kasmaat;
   const bedragen = SOORTEN.some(s => j[s].waarde != null) && delen(j);
-  const tegenKas = aandeel.waarde != null ? `${vanDeKas(aandeel, j.kas)} van de kas na leases en rente`
-    : aandeel.niet_zinvol && `${j.kas.grens ?? ""} ${kasgetal(j.kas)} miljoen ${j.kas.valuta} kas na leases en rente`.trim();
+  const tegenKas = aandeel.waarde != null ? `${vanDeKas(aandeel, j.kas)} van de ${klein(kasnaam)}`
+    : aandeel.niet_zinvol && `${j.kas.grens ?? ""} ${kasgetal(j.kas)} miljoen ${j.kas.valuta} ${klein(kasnaam)}`.trim();
   const percentages = opsomming.format(SOORTEN.map(s => r[s]?.waarde == null ? `${s} open` : `${met(r[s].grens, punt(r[s].waarde))}% ${s}`));
   return <Tegel naam="Uitkeringsrendement" periode={`uitkering ${j.jaar}`}
     getal={r.waarde == null ? <Ontbreekt/>

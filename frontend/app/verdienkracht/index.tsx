@@ -7,8 +7,8 @@ import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmel
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
-import { postnamen } from "./namen";
-import { afgerond, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
+import { kasnamen, postnamen } from "./namen";
+import { afgerond, klein, miljoenen, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
@@ -192,7 +192,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   if (analyse.model === "onderneming") {
     maten.set(`${postnamen(analyse).inkomsten} in miljoenen`, new Map(analyse.jaren.map(r =>
       [r.jaar, r.omzet == null ? undefined : `${afgerond(r.omzet)} ${r.omloopbasis?.valuta ?? r.valuta ?? ""}`.trim()])));
-    for (const [naam, perJaar] of bijdragen(analyse.jaren)) maten.set(naam, perJaar);
+    for (const [naam, perJaar] of bijdragen(analyse)) maten.set(naam, perJaar);
     maten.set(MAAT, new Map(analyse.jaren.map(r => [r.jaar, per100(r)])));
     maten.set("Winst per aandeel", new Map(analyse.jaren.map(({ jaar }) => {
       const winst = analyse.groei?.winst_per_aandeel[jaar];
@@ -221,7 +221,7 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
     if (analyse.herinvestering) maten.set(`${Object.fromEntries(analyse.herinvestering.regels).vervanging} in miljoenen`, new Map(analyse.jaren.map(
       ({ jaar, kas, herinvestering }) => [jaar, kas?.bedragen?.vervanging == null ? undefined
         : `${herinvestering?.grenzen?.vervanging ? `${herinvestering.grenzen.vervanging} ` : ""}${miljoenen.format(Number(kas.bedragen.vervanging) / 1e6)} ${kas.valuta}`])));
-    maten.set("Vergelijking winst en kas na leases en rente", new Map(analyse.jaren.map(({ jaar }) =>
+    maten.set(`Vergelijking winst en ${klein(kasnamen(analyse).vrij!)}`, new Map(analyse.jaren.map(({ jaar }) =>
       [jaar, selectie?.uitgesloten[jaar] ?? selectie?.grensjaren?.[jaar] ?? (selectie?.totalen ? "Telt mee" : "Vergelijkbaar")])));
   }
   return maten;

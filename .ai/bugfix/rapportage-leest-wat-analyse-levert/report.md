@@ -200,3 +200,41 @@ groeikaart al deed. Zonder jaarcijfers bij beide aandelen vervalt de tabel met a
 weerbaarheidskaart, de maten van aandeelhouders en prijs, kostprijs, brutowinst, netto rentebaten en overige baten. Een deel
 daarvan noemt de uitkomst alleen als invoer van een berekend jaar. De waardering onder Beslissing schrijft "Operationele
 marge" zelf; zij rust op een eigen uitkomst die geen naam levert.
+
+### Derde herstelronde: R2-F1 en R2-F2
+
+**Gedeelde oorzaak.** De vorige rondes zetten labels om, en telden een naam midden in een zin als vaste uitleg. Dat was onjuist:
+een zin met een cijfer, jaar of status hangt af van de uitkomst. Bovendien is steeds per kaart gezocht, niet per maat.
+Daarom zijn nu alle zinnen, titels, formules, schermlezerteksten en gespreksvragen bij dezelfde maten nagelopen.
+
+**R2-F1 · de naam van de kasmaat.** De tegel met het uitkeringsrendement, de uitkeringskaart en de gespreksvraag lezen "kas na leases en rente"
+uit `winstkwaliteit.regels`. Hetzelfde geldt voor de formule van het kasrendement en voor de zinnen op de kaarten van groei, winstbrug,
+winst en kas, kasbrug, herinvestering, weerbaarheid, klant en aandeelhouder, en voor de bronverantwoording.
+Zonder jaarcijfers is er geen naam. De gespreksvraag bij Uitkering en kas zegt dan "de kas", met "open" als uitkomst.
+
+**R2-F2 · de status van het gemiddelde verschil.** De gespreksvraag over herinvestering leest `status.verschil` van de periode en verzamelt
+geen jaarstatussen meer. Hetzelfde patroon zat in de vraag over groei: "afgeleid" komt nu uit `groei.afgeleid` van de reeks.
+
+**Correctie op de tweede ronde.** De uitspraken daar dat de gespreksvragen gelijk zijn en in de naamproef volgden, hadden geen bewijs.
+De proef vulde de cijfers niet in de vraag in. Zij is hersteld en opnieuw gedaan. Ook "in lopende uitleg" gold daar ten onrechte als reden om oude woorden te laten staan.
+
+**Bewijs van deze ronde**, tegen het scherm van `main`:
+
+- **Gespreksvragen.** Alle kaarten van twaalf aandelen en vijftien bases, over 5 en 10 jaar: 918 ingevulde vragen. Bij ondernemingen wijzigt alleen
+  de naam in de vraag over herinvestering, zie hieronder. Alle bedragen en statussen zijn gelijk, ook "afgeleid uit tabel" bij Ahold Delhaize en Shell.
+  Bij Bank of America wijzigen alleen vragen met "open" over kaarten die het scherm bij een bank niet toont.
+- **Scherm en cijferpakket.** Dezelfde aandelen en bases. Er verschilt niets buiten wat de vorige rondes al noemen: de staaf
+  "Saldo van rente en dividend", het voorbehoud in één oud gesprek over Shell en de naam in een uitkomst van Bank of America van vóór versie 43.
+- **Naamproef.** Een kopie van de uitkomst van Ahold Delhaize kreeg andere namen en een andere status voor herinvestering. Tegel, kaarten en
+  ingevulde vragen volgen. Oude woorden blijven alleen in tekst uit de uitkomst zelf en in de vaste teksten hieronder.
+- **Vergelijking.** Alle 104 groeicellen van dertien uitkomsten zijn gelijk. De vergelijkingspagina als geheel is deze ronde niet opnieuw opgebouwd.
+- De typecontrole en de architectuurcontrole slagen. De backend is niet gewijzigd en niet opnieuw getest. Er is geen browserproef gedaan.
+
+**Zichtbaar anders door deze ronde:** de gespreksvraag over herinvestering noemt "bruto kasinvesteringen" in plaats van "investeringen", zoals de uitkomst.
+
+**Blijft zelf geschreven:**
+
+- Vaste tekst: de kaartnaam "Van bedrijfsresultaat naar groepswinst" in de keuzelijst van een gesprek, de uitleg over het vergelijken van rendementen,
+  de methodebeschrijving in de bronverantwoording en de korte uitleg dat de vervangingsbehoefte is geschat uit de afschrijvingen.
+- Voor deel 2: het teken `≈` bij herinvestering en de status per jaar die bij "Resultaat" op andere kaarten hoort. De uitkomst levert die niet voor de hele maat.
+- "Aandelenbeloning" in de kaszin. De uitkomst noemt haar "Aandelenbeloning (toelichting)"; overnemen zou het cijferpakket verder wijzigen dan de acceptatie toestaat.
