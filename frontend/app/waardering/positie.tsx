@@ -1,5 +1,6 @@
 import { Bewaarknop, berekeningstand } from ".";
 import { dag, groot, klein, opsomming, perAandeel, punt } from "../verdienkracht/notatie";
+import { Soort } from "./bewaard";
 import type { Waarderingsstand } from "./gegevens";
 import { Keuze, Veldje } from "./invoer";
 import { KAPITAAL, KERN, OVERIG, PADEN, PADNAMEN, START, VERKOOP, naarVeld, uitVeld, type Basis, type Invoer, type Pad, type Positie, type Positiekeuze, type Stressmoment, type Uitkomst } from "./model";
@@ -35,7 +36,7 @@ export function Positiekaart({ w }: { w: Waarderingsstand }) {
   return <div className="card" id="positiegrootte">
     <div className="card-h"><h2>Hoe groot mag mijn belang zijn als het tegenzit?</h2><div className={styles.knoppen}><Bewaarknop w={w}/></div></div>
     <div className={`card-b ${styles.kaart}`}>
-      <p><strong>Jouw maximale positie</strong> · {i.soort === "rekenproef" ? <mark>Rekenproef met aannames, geen verwachting over dit aandeel</mark> : "eigen verwachting"}
+      <p><strong>Jouw maximale positie</strong> · <Soort soort={i.soort} rekenproef="Rekenproef met aannames, geen verwachting over dit aandeel"/>
         <br/><span role="status" className="muted">{berekeningstand(w)} · gebruikt de paden, horizon en verkoop <a href="#prijsgrenzen">hierboven</a> en verandert je prijsgrenzen niet</span></p>
       <div className={w.bijgewerkt ? undefined : styles.oud} aria-busy={w.rekent}>
         <Antwoord {...eigen}/>

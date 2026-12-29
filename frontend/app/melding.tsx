@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 
 /** Een uitkomst voor de belegger. Alleen een fout krijgt een kader. */
 export function Melding({ soort, kop, children, knop }: {
@@ -18,4 +18,12 @@ export function Melding({ soort, kop, children, knop }: {
       {knop}
     </div>
   );
+}
+
+/** Is de inhoud niet te tekenen, dan komt `terugval` in beeld en blijft de rest van de pagina staan. Een andere waarde van `bij` probeert opnieuw. */
+export class Vang extends Component<{ children: ReactNode; terugval: ReactNode; bij?: unknown }, { stuk: boolean; bij?: unknown }> {
+  state = { stuk: false, bij: this.props.bij };
+  static getDerivedStateFromError() { return { stuk: true }; }
+  static getDerivedStateFromProps({ bij }: { bij?: unknown }, stand: { bij?: unknown }) { return bij === stand.bij ? null : { stuk: false, bij }; }
+  render() { return this.state.stuk ? this.props.terugval : this.props.children; }
 }

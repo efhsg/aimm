@@ -20,6 +20,12 @@ _LEEG = {"horizon": None, "koopnorm": None, "houdnorm": None, "houdnorm_uit": Fa
          "verkoop": {}, "realisatie": None, "peil": None, "krediet": {}}
 
 
+def van_berekening(basis, invoer, uitkomst):
+    """De grenzen van een berekening: die bij haar uitkomst staan, blijven gelden; alleen als zij ontbreken, volgen zij uit invoer en `basis`,
+    de letterlijke tekst van de grondslag. Openen en vergelijken met een besluit gebruiken allebei deze."""
+    return uitkomst.get("persoonlijk") or prijsgrenzen(invoer, json.loads(basis), uitkomst)
+
+
 def prijsgrenzen(invoer, basis, uitkomst):
     """`uitkomst`: wat `waardeer` bij deze invoer gaf, ook als die eerder is bewaard. Zonder persoonlijke invoer blijft open wat de belegger kiest."""
     p = _LEEG | (invoer.get("persoonlijk") or {})

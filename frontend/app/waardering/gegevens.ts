@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { haal } from "../toegang";
-import { naarServer, nieuw, opNieuweBasis, vanServer, type Basis, type Grondslag, type Invoer, type Uitkomst } from "./model";
+import { heropend, naarServer, nieuw, opNieuweBasis, type Basis, type Grondslag, type Invoer, type Uitkomst } from "./model";
 
-export type Bewaard = { id: number; bewaard_op: string; naam: string; soort: Invoer["soort"]; koers: string | null; koersdatum: string | null; koersvaluta: string; horizon: number | null };
+export type Bewaard = { id: number; bewaard_op: string; naam: string | null; soort: "rekenproef" | "eigen" | null; koers: string | null; koersdatum: string | null; koersvaluta: string | null; horizon: number | null;
+  /** Wat van deze berekening niet te lezen is; dat gegeven is null. */ ontbreekt: string[] };
 type Concept = {
   invoer: Invoer; grondslag: Grondslag; basis: Basis; uitkomst?: Uitkomst;
   /** De jaarcijfers waarop de grondslag volgens de server rust. */ kenmerk: string | null;
@@ -43,7 +44,9 @@ export function useWaardering({ id, code }: { id: number; code: string }, prijs:
     zetBezig("openen");
     try {
       const b = await vraag(`/${nummer}`);
-      zet(c => ({ ronde: c?.ronde, invoer: vanServer(b.invoer), uitkomst: b.uitkomst, grondslag: b.basis, basis: JSON.parse(b.basis.tekst), kenmerk: b.kenmerk, van: nummer, gewijzigd: false }));
+      // Omzetten vóór het tonen: mislukt dat, dan blijven de lijst en wat er al stond in beeld.
+      const deel = heropend(b);
+      zet(c => ({ ronde: c?.ronde, ...deel, grondslag: b.basis, kenmerk: b.kenmerk, van: nummer, gewijzigd: false }));
       meld("");
     } catch (f) {
       meld(uitleg(f));
