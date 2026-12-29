@@ -159,11 +159,13 @@ Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
 kan en waarop dat berust. Een bronproef onderbouwt de uitkomst. De bouwer beslist
 welke bewerking de software daarvoor nodig heeft. Geef onder `## Acceptatietest eigenaar`
 een korte proef met een controleerbare uitkomst, te bewijzen met de leveringen in de
-gedeelde broncache. Noem per proef wat de startversie nu toont; het verschil met de gewenste
-uitkomst is de opdracht. Neem ook het geval op waarin het gewijzigde onderdeel het eerst misgaat.
+gedeelde broncache. Een proef laat zien wat de belegger straks anders ziet dan nu, of dat alles
+gelijk blijft. Neem ook het geval op waarin het gewijzigde onderdeel het eerst misgaat.
 Denk aan een onderneming met een andere opbouw of een ontbrekend bedrag, de langste periode
 of de smalste schermbreedte. Kies alleen wat de wijziging raakt.
 Vraagt een stap nieuwe brongegevens, noem dan welk bewijs volstaat.
+Geef mee wat je al hebt uitgezocht, zoals een inventaris: bouwer en review hoeven het dan
+niet opnieuw te vinden.
 
 Volg de [testinstructies](README.md#testen-in-de-worktree). Houd geheimen uit Git,
 logs en testbestanden. Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
