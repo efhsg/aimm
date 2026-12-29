@@ -53,12 +53,7 @@ gaat ook naar het model.
 
 ## Gewenst gedrag
 
-Geen bedrag wijzigt. Een status of merk wijzigt alleen volgens het besluit hieronder. De bouwer kiest de bewerking.
-
-**Besluit Erwin, 29 december 2026.** Op de vraag "Sta je toe dat het merk van Analyse overal geldt, ook waar het
-scherm daardoor iets anders toont dan de startversie?" antwoordde hij: "Sta toe". Geeft Analyse bij een bedrag een merk
-voor een schatting, of juist niet, dan toont elke weergave van dat bedrag hetzelfde. Het bouwverslag noemt elke
-zichtbare wijziging.
+Geen bedrag en geen status op het scherm wijzigt. De bouwer kiest de bewerking.
 
 1. **De uitkomst zegt hoe een bedrag is vastgesteld.** De opgeslagen uitkomst levert bij elk getoond
    bedrag de status in de woorden die het scherm toont. Het scherm toont die en leidt niets af uit
@@ -89,7 +84,7 @@ Telling per bestand, als startpunt:
 ## Acceptatie
 
 Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde broncache. Elke proef toont
-dat de belegger hetzelfde ziet als op de startversie, op het merk voor een schatting uit het besluit na.
+dat de belegger hetzelfde ziet als op de startversie.
 
 1. Kopieer het cijferpakket van **Verdienkracht** van Ahold Delhaize (`AD.AS`, 5 jaar). Het is woord voor
    woord gelijk aan dat van de startversie. Daar heeft de geschatte vervangingsbehoefte over 2025 de tekst
@@ -104,8 +99,8 @@ dat de belegger hetzelfde ziet als op de startversie, op het merk voor een schat
    "113.097 miljoen USD · afgeleid uit meerdere posten", zoals op de startversie.
 5. Het geval dat het eerst misgaat, een bedrag zonder meetellende posten: bij Sligro (`SLIGR.AS`) blijft
    "Kas na leases en rente / groepswinst" open met dezelfde reden.
-6. Alle twaalf aandelen over 5 en 10 jaar: elk cijfer in het cijferpakket heeft hetzelfde getal en dezelfde status
-   als op de startversie. Alleen het merk voor een schatting mag afwijken, volgens het besluit onder "Gewenst gedrag". Meting op `a25f006` over 5 jaar, als houvast: 2.632 keer "gerapporteerd", 1.990 keer
+6. Alle twaalf aandelen over 5 en 10 jaar: elk cijfer in het cijferpakket heeft dezelfde tekst als op de
+   startversie. Meting op `a25f006` over 5 jaar, als houvast: 2.632 keer "gerapporteerd", 1.990 keer
    "berekend", 264 keer "geschat", 167 keer "afgeleid volgens AIMM", 65 keer "afgeleid uit meerdere
    posten", 50 keer "berekende rest", 34 keer "afgeleid uit toelichting", 18 keer "afgeleid uit tabel",
    7 keer "open" en 5 keer "opgeteld uit gerapporteerde posten".
