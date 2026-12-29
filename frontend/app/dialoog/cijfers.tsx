@@ -118,7 +118,7 @@ function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
   });
   const geschat = element.dataset.geschat !== undefined;
   return { kaart, begrip, jaar, geschat, tekst: geschat && !metStatus.includes("geschat") ? `${metStatus} · geschat` : metStatus,
-    toelichting: [...new Set([...open ? delen : [], ...rest, ...uitleg, ...voorbehoud ? [`Voorbehoud · ${voorbehoud}`] : []])].filter(Boolean) };
+    toelichting: [...new Set([...open ? delen : [], ...rest, ...uitleg, ...voorbehoud ? voorbehoud.split("\n").map(v => `Voorbehoud · ${v}`) : []])].filter(Boolean) };
 }
 
 /** Een regel uit de herkomst; een kop krijgt de posten mee waar hij bij hoort. */

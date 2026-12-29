@@ -1,6 +1,7 @@
 import { createContext, Fragment, useContext, type ComponentProps, type ReactNode } from "react";
 import Markdown, { type Components, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Minireeks, type Reeks } from "./jaarreeks";
 import type { Gekozen } from "./kaarten";
 import { geopendAdres, type Geopend } from "./raadpleging";
 import { PLEK, PLEKKEN, sleutelVan, verzamel, type Vindplaats } from "./uitspraak";
@@ -27,7 +28,8 @@ export type Omgeving = Betekenis & {
   openKaart: (kaart: string) => void; openPassage: (nummer: number) => void;
   /** Of deze plek het teken krijgt. */ twijfel: (plek?: number) => boolean;
   gekozen?: number; kies: (plek: number, knop: HTMLElement) => void;
-  /** De onderbouwing of reden onder de alinea of tabel met de gekozen plek, als zij niet naast het gesprek staat. */ blok?: ReactNode;
+  /** De onderbouwing of reden, direct onder de alinea of tabel met de gekozen plek. */ blok?: ReactNode;
+  /** De jaarreeks als de bevestigde cijfers op deze plekken van één begrip zijn, met de jaren die er staan. */ reeks: (plekken: number[]) => { reeks: Reeks; jaren: string[] } | undefined;
 };
 const Beurtbron = createContext<Omgeving | undefined>(undefined);
 
@@ -52,7 +54,7 @@ function vindplaats({ href, tekst }: Link, geopend: Geopend, passage?: Aangehaal
 /** Het teken bij een vermelding die AIMM niet kon controleren. De vorm komt uit de stijl, zodat zij niet meegaat in een selectie of citaat. */
 export const Teken = () => <span className={styles.teken} role="img" aria-label="niet te controleren" title="Niet te controleren" data-toevoeging=""/>;
 
-type Deel<Naam extends "a" | "p" | "li" | "table" | "h1"> = ComponentProps<Naam> & ExtraProps;
+type Deel<Naam extends "a" | "p" | "li" | "table" | "tr" | "td" | "h1"> = ComponentProps<Naam> & ExtraProps;
 const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naam];
 
 /** Te openen zijn een meegegeven kaart, een gecontroleerd gegeven en een webpagina die de specialist zelf opende. Elke andere link blijft
@@ -91,10 +93,21 @@ const metBlok = (Naam: "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6") => functio
   return <><Naam>{children}</Naam>{useBlok(node)}</>;
 };
 const Punt = ({ node, children }: Deel<"li">) => <li>{children}{useBlok(node)}</li>;
-const Tabel = ({ node, children }: Deel<"table">) => <><div className="table-box"><table className="table">{children}</table></div>{useBlok(node)}</>;
+const Tabel = ({ node, children }: Deel<"table">) => <><div className={`table-box ${styles.tabelvak}`}><table className="table" data-kolommen={String(plekVan(node, KOLOMMEN))}>{children}</table></div>{useBlok(node)}</>;
+/** Een tabelrij met bevestigde cijfers van één begrip krijgt een klein beeld van de jaarreeks, in haar eerste cel. */
+function Rij({ node, children }: Deel<"tr">) {
+  const { reeks } = useContext(Beurtbron)!;
+  const beeld = reeks(alle(node as Boom).flatMap(k => typeof k.properties?.[PLEK] === "number" ? [k.properties[PLEK]] : []));
+  return <tr><Rijbeeld value={beeld && <Minireeks {...beeld}/>}>{children}</Rijbeeld></tr>;
+}
+const Rijbeeld = createContext<ReactNode>(undefined);
+function Cel({ node, children, style }: Deel<"td">) {
+  const beeld = useContext(Rijbeeld), kop = plekVan(node, KOP);
+  return <td style={style} data-kop={kop === undefined ? undefined : String(kop)}>{children}{plekVan(node, EERSTE) ? beeld : null}</td>;
+}
 
 // Vast, zodat een keuze de tekst en mijn selectie daarin laat staan.
-const DELEN: Components = { a: Verwijzing, img: ({ alt }) => <>{alt}</>, table: Tabel, li: Punt, p: metBlok("p"),
+const DELEN: Components = { a: Verwijzing, img: ({ alt }) => <>{alt}</>, table: Tabel, tr: Rij, td: Cel, li: Punt, p: metBlok("p"),
   h1: metBlok("h1"), h2: metBlok("h2"), h3: metBlok("h3"), h4: metBlok("h4"), h5: metBlok("h5"), h6: metBlok("h6") };
 
 /** Een stuk Markdown dat de kopie vervangt: door vaste tekst of door wat AIMM achter de link zet. */
@@ -167,6 +180,17 @@ function leestekst(boom: Boom) {
   return regels(lees(boom)).join("\n");
 }
 
+const KOLOMMEN = "aimmKolommen", KOP = "aimmKop", EERSTE = "aimmEerste";
+/** Geef elke cel de kop van haar kolom mee, zodat een brede tabel op een smal vak rij voor rij leesbaar blijft. */
+const benoemCellen = () => (boom: unknown) => {
+  for (const tabel of alle(boom as Boom).filter(k => k.tagName === "table")) {
+    const rijen = alle(tabel).filter(k => k.tagName === "tr").map(rij => rij.children!.filter(k => k.tagName));
+    const koppen = rijen[0]?.map(cel => zonderWit(tekstVan(cel)).trim()) ?? [];
+    tabel.properties = { ...tabel.properties, [KOLOMMEN]: koppen.length };
+    for (const rij of rijen.slice(1)) rij.forEach((cel, i) => { cel.properties = { ...cel.properties, ...i ? { [KOP]: koppen[i] ?? "" } : { [EERSTE]: true } }; });
+  }
+};
+
 /** Elke link wordt haar tekst en elk beeld zijn beschrijving, zoals op het scherm. */
 const wisselLinks = (wissels: Wissel[], links: Link[]) => () => (boom: unknown) => {
   for (const knoop of alle(boom as Boom)) {
@@ -195,7 +219,7 @@ const wisselRest = (wissels: Wissel[], bron: string) => () => (boom: unknown) =>
 export function leesAntwoord(tekst: string) {
   const vindplaatsen: Vindplaats[] = [], wissels: Wissel[] = [], begin: Zindeel[] = [], links: Link[] = [];
   let boom: Boom;
-  const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels, links),
+  const inhoud = Markdown({ children: tekst, remarkPlugins: [...UITBREIDINGEN, wisselRest(wissels, tekst)], rehypePlugins: [verzamel(vindplaatsen), wisselLinks(wissels, links), benoemCellen,
     () => (gelezen: unknown) => { boom = gelezen as Boom; begin.push(...eersteZin(boom.children ?? []) ?? []); }],
     urlTransform: url => url, components: DELEN });
   const alsMarkdown = (betekenis: Betekenis) => {
@@ -362,7 +386,7 @@ function punt(blok: Element, index: number): [Node, number] {
 
 /** Elke zin uit de antwoorden, om zonder selecteren te citeren. */
 export function zinnen(wortel: Element): Passage[] {
-  return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].reverse().flatMap(antwoord =>
+  return [...wortel.querySelectorAll<HTMLElement>("[data-antwoord]")].flatMap(antwoord =>
     [...antwoord.querySelectorAll("p, li, tr, h1, h2, h3, h4, h5, h6, pre")].filter(blok => !blok.closest("[data-onderbouwing]") && !blok.querySelector(":is(p, li):not([data-onderbouwing] *)"))
       .flatMap(blok => knipZinnen(passagetekst(blok)).map(zin => ({ beurt: antwoord.dataset.antwoord!, passage: alsCitaat(zin) })))
       .filter(({ passage }) => WOORD.test(passage)));

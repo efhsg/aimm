@@ -2,7 +2,7 @@ import type { Jaar, Periodecijfers, Uitkomst } from "./model";
 import { kostprijsnamen } from "./klant";
 import { invoernaam, postnamen } from "./namen";
 import { afgerond, bedragNotatie, jarenreeks, klein, lengtetekst, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
-import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
+import { Bedragen, breukgrenzen, Breuken, postkolom, voorbehoudgrenzen, type Kolom } from "./bronverantwoording";
 import { Staven, rondeStap } from "./grafieken";
 import { Sluiting, procentsom } from "./optelsom";
 import { AlleenScherm, AlleenTekst, reeksregel } from "../tekstvorm";
@@ -25,8 +25,9 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
       .map(([, reden]) => [String(r.jaar), `Groei van de ${klein(omzetnaam)} niet vast te stellen: ${reden}`] as [string, string]),
   ]));
   // Bij jaargroei gaat het om het boekjaar en zijn voorganger, bij periodegroei om begin- en eindjaar.
-  const lengtes = [...new Set([...Object.entries(groei?.lengtes ?? {}).map(([jaar, l]) => lengtetekst(Number(jaar) - 1, jaar, l)),
-    ...(groei?.periode?.lengte ? [lengtetekst(groei.periode.van, groei.periode.tot, groei.periode.lengte)] : [])])];
+  const lengteverschillen = [...Object.entries(groei?.lengtes ?? {}).map(([jaar, lengte]) => ({ van: Number(jaar) - 1, tot: Number(jaar), lengte })),
+    ...(groei?.periode?.lengte ? [{ ...groei.periode, lengte: groei.periode.lengte }] : [])].map(({ van, tot, lengte }) => ({ jaren: [van, tot], tekst: lengtetekst(van, tot, lengte) }));
+  const lengtes = [...new Set(lengteverschillen.map(l => l.tekst))];
   const status = perTekst(reeks.flatMap(r => {
     const keuze = r.onderbouwing?.resultaat?.status;
     return keuze ? [[String(r.jaar), `${klein(resultaatnaam)} ${keuze}`] as [string, string]] : [];
@@ -53,7 +54,9 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
       <p className="muted">{status.map(([jaren, tekst]) => `${jaren}: ${tekst}`).join(" · ")}{status.length > 0 && ". "}
         {analyse.uitleg}.<AlleenScherm> In de staaf: {klein(analyse.maat ?? "")} en {klein(resultaatnaam)} in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</AlleenScherm></p>
     </div>
-    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse}/>
+    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} grenzen={[
+      ...lengteverschillen.map(({ jaren, tekst }) => ({ begrippen: kolommen.map(([naam]) => naam), jaren, tekst: `Beperkt vergelijkbaar: ${tekst}. De bedragen zijn niet omgerekend.` })),
+      ...breukgrenzen(reeks, [analyse.maat ?? ""]), ...voorbehoudgrenzen(reeks, [omzetnaam, analyse.maat ?? ""], r => r.voorbehoud)]}/>
   </>;
 }
 
@@ -83,7 +86,7 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
       </AlleenScherm>}
       <Breuken reeks={reeks}/>
     </div>
-    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonGrafiek}/>
+    <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonGrafiek} grenzen={breukgrenzen(reeks, [analyse.maat ?? ""])}/>
   </>;
 }
 

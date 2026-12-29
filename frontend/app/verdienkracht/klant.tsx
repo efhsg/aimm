@@ -1,7 +1,7 @@
 import type { Jaar, Uitkomst } from "./model";
 import { formuleVan, invoernaam, postnamen } from "./namen";
 import { bedragNotatie, klein, percentage, perTekst } from "./notatie";
-import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
+import { Bedragen, breukgrenzen, Breuken, postkolom, voorbehoudgrenzen, type Kolom } from "./bronverantwoording";
 import { Herkomst } from "./herkomst";
 import { Staven } from "./grafieken";
 import { AlleenScherm, openTekst } from "../tekstvorm";
@@ -63,7 +63,9 @@ export function Klant({ analyse }: Uitkomst) {
       <AlleenScherm><p className="muted">Wat klanten kiezen en waarom, staat niet in de cijfers. Bespreek deze kaart met een specialist. Je ziet
         vooraf welke tekst uit het jaarverslag meegaat, of waarom die ontbreekt.</p></AlleenScherm>
     </div>
-    <Bedragen reeks={reeks} analyse={analyse} uitleg={`${maatnaam} = ${formule ? klein(formule) : `${klein(kostprijsnaam)} / ${klein(omzetnaam)} × 100`}`}
+    <Bedragen reeks={reeks} analyse={analyse} grenzen={[
+      ...breukgrenzen(reeks.map(r => ({ jaar: r.jaar, breuk: r.kostprijs_per_100?.breuk })), [maatnaam]),
+      ...voorbehoudgrenzen(reeks, [omzetnaam, maatnaam], r => r.kostprijs_per_100?.voorbehoud)]} uitleg={`${maatnaam} = ${formule ? klein(formule) : `${klein(kostprijsnaam)} / ${klein(omzetnaam)} × 100`}`}
       kolommen={[postkolom("omzet", omzetnaam, bedrag), postkolom("kostprijs", kostprijsnaam, bedrag), maat]}/>
   </div>;
 }

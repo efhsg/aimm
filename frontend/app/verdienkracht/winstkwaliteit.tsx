@@ -76,7 +76,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
           <th scope="row">{naam}</th>
           {reeks.map(r => <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { status: vaststelling(r.kas, veld), geschat: geschat(markeringen(r.kas, veld)),
-            voorbehoud: veld === "vrij" && [...voorbehoud(r.kas?.kasmaat, r.kas?.valuta), r.kas?.grenzen?.vrij?.reden].filter(Boolean).join(" · ") })}>{kasgrens(r.kas, veld) && <><small>{kasgrens(r.kas, veld)}</small><br/></>}{bedrag(kasbedrag(r.kas, veld))}
+            voorbehoud: [veld === "vrij" && [...voorbehoud(r.kas?.kasmaat, r.kas?.valuta), r.kas?.grenzen?.vrij?.reden].filter(Boolean).join(" · "),
+              (veld === "vrij" || veld === "groepswinst") && selectie.uitgesloten[r.jaar] && `${r.jaar} telt niet mee in de som: ${selectie.uitgesloten[r.jaar]}`].filter(Boolean).join("\n") })}>{kasgrens(r.kas, veld) && <><small>{kasgrens(r.kas, veld)}</small><br/></>}{bedrag(kasbedrag(r.kas, veld))}
             {r.kas?.verwerkt?.includes(veld) && <small className="muted"> al in {klein(namen.operationeel)}</small>}
             {veld === "groepswinst" && winstvaluta(r.kas) !== r.kas?.valuta && ` ${winstvaluta(r.kas)}`}
             <Status tekst={vaststelling(r.kas, veld)}/>

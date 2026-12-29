@@ -7,7 +7,7 @@ import { verhouding } from "../prijshistorie";
 import { WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { cijfer } from "../cijferkenmerk";
+import { cijfer, jaargrens, type Jaargrens } from "../cijferkenmerk";
 import { winstbrugvraag } from "./winstbrug";
 import styles from "../verdienkracht.module.css";
 
@@ -234,9 +234,30 @@ function vaststaat(namen: Reeksnaam[], van: number, tot: number, reeksen: NonNul
   ].join("; ")}.`;
 }
 
+/** Welke jaarbedragen beperkt of niet met het beginjaar te vergelijken zijn, met de reden uit de uitkomst. */
+function jaargrenzen(van: number, reeksen: NonNullable<Periodegroei["reeksen"]>, namen: Reeksnaam[]): Jaargrens[] {
+  return namen.flatMap(([veld, naam]) => {
+    const { punten, groei: { voorbehoud } } = reeksen[veld];
+    /** Punten met dezelfde grens samen, met het beginjaar erbij als de grens daar ook over gaat. */
+    const samen = (sleutel: (p: Groeipunt) => string | undefined, tekst: (p: Groeipunt, jaren: string) => string, metBegin = true) =>
+      [...Map.groupBy(punten.filter(sleutel), sleutel).values()].map(groep => {
+        const jaren = groep.map(p => p.jaar);
+        return { begrippen: [naam], jaren: metBegin ? [van, ...jaren] : jaren, tekst: tekst(groep[0]!, jarenreeks(jaren)) };
+      });
+    return [
+      ...samen(p => p.lengte && `${p.lengte.van}-${p.lengte.tot}`, (p, jaren) => `Beperkt vergelijkbaar: ${lengtetekst(van, jaren, p.lengte!)}. De bedragen zijn niet omgerekend.`),
+      ...samen(p => p.vaststelling && `${p.vaststelling.van}-${p.vaststelling.tot}`, (p, jaren) => `Beperkt vergelijkbaar: ${vaststellingzin(van, jaren, p.vaststelling!)}`),
+      ...samen(p => p.onvergelijkbaar, (p, jaren) => `Niet te vergelijken met ${van}: ${jaren}. ${p.onvergelijkbaar}`),
+      ...samen(p => p.basis_onzeker?.join(" "), (p, jaren) => `${groot(ONZEKER)} in ${jaren}. ${p.basis_onzeker!.join(" ")}`, false),
+      ...voorbehoud ? [{ begrippen: [naam], jaren: voorbehoud.jaren, tekst: `${jarenreeks(voorbehoud.jaren)}: ${voorbehoud.tekst}.` }] : [],
+    ];
+  });
+}
+
 /** Per boekjaar de vier bedragen met hun herkomst. */
 function Bedragen({ analyse, reeksen, namen }: Uitkomst & { namen: Reeksnaam[]; reeksen: NonNullable<Periodegroei["reeksen"]> }) {
   const rijen = new Map(analyse.jaren.map(r => [r.jaar, r]));
+  const grenzen = jaargrenzen(reeksen.omzet.punten[0]!.jaar, reeksen, namen);
   const notatie = bedragNotatie(namen.filter(([veld]) => inMiljoenen(veld)).flatMap(([veld]) => reeksen[veld].punten.map(p => p.bedrag)));
   const paden: Record<Groeireeks, string[] | undefined> = { omzet: ["omzet"], resultaat: ["resultaat"], groepswinst: ["kas", "groepswinst"], per_aandeel: undefined };
   return <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
@@ -251,7 +272,7 @@ function Bedragen({ analyse, reeksen, namen }: Uitkomst & { namen: Reeksnaam[]; 
           <ul>{namen.map(([veld, naam]) => {
             const p = reeksen[veld].punten.find(q => q.jaar === jaar)!;
             const pad = paden[veld];
-            return <li key={veld} {...cijfer(naam, jaar)}>{naam} · {p.bedrag == null ? `open · ${p.reden}`
+            return <li key={veld} {...cijfer(naam, jaar, { voorbehoud: jaargrens(grenzen, naam, jaar) })}>{naam} · {p.bedrag == null ? `open · ${p.reden}`
               : <>{pad ? `${notatie(p.bedrag).replace(/^-/, MIN)} ` : `${getal(veld, p.bedrag)} `}{eenheid(veld, p.valuta)} · {status(veld, p, p)}</>}
               {pad ? rij && <Herkomst rij={rij} pad={pad} naam={`${naam} ${jaar}`} eenheid={p.valuta && `miljoenen ${p.valuta}`}/>
                 : <>{p.basis_onzeker?.map(reden => <p key={reden}>{reden}</p>)}<Aandeelbron jaar={jaar} analyse={analyse}/></>}</li>;

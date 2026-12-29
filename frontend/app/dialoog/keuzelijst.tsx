@@ -1,13 +1,13 @@
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import styles from "./dialoog.module.css";
 
-export type Keuze = { sleutel: string; naam: string; bij?: string; /** Waarop de lijst zoekt, of eerst zoekt als er een zoekveld is; anders naam en toelichting. */ zoek?: string; /** Waarom deze keuze nu niet kan. */ dicht?: string; kies: () => void };
+export type Keuze = { sleutel: string; naam: string; bij?: string; /** Waarop de lijst zoekt, of eerst zoekt als er een zoekveld is; anders naam en toelichting. */ zoek?: string; /** Waarom deze keuze nu niet kan. */ dicht?: string; /** Dit is mijn huidige keuze. */ gekozen?: boolean; kies: () => void };
 /** Handelt een toets af die elders is ingedrukt, zoals in het schrijfvlak. */
 export type Toetsen = { toets: (event: Pick<KeyboardEvent, "key">) => boolean };
 
 const HOOGSTENS = 60;
 
-/** Eén lijst om uit te kiezen, boven het schrijfdeel. Pijlen lopen door de lijst, Enter kiest, Escape sluit. Getypt in de tekst blijft de
+/** Eén lijst om uit te kiezen, onder het schrijfvlak. Pijlen lopen door de lijst, Enter kiest, Escape sluit. Getypt in de tekst blijft de
     cursor daar en komt `zoek` van de aanroeper; anders krijgt de lijst of haar zoekveld de focus. */
 export function Keuzelijst({ titel, keuzes, zoek: getypt, zoekveld, begin = "", leeg, sluit, ref }: {
   titel: string; keuzes: Keuze[]; zoek?: string; zoekveld?: string; begin?: string; leeg: string; sluit: () => void; ref: Ref<Toetsen>;
@@ -53,7 +53,7 @@ export function Keuzelijst({ titel, keuzes, zoek: getypt, zoekveld, begin = "", 
       event.stopPropagation();
     },
   };
-  return <div className={styles.keuzevak}><div className={styles.keuzelijst} role="group" aria-label={titel}>
+  return <div className={styles.keuzelijst} role="group" aria-label={titel}>
     <div className={styles.keuzekop}><strong>{titel}</strong><button type="button" className={styles.weg} aria-label="Keuzelijst sluiten" onClick={sluit}>×</button></div>
     {zoekveld && getypt === undefined && <input autoFocus type="search" value={eigen} placeholder={zoekveld} aria-label={zoekveld} role="combobox" aria-expanded
       aria-controls={id} onChange={event => zetEigen(event.target.value)} {...bediening}/>}
@@ -61,12 +61,12 @@ export function Keuzelijst({ titel, keuzes, zoek: getypt, zoekveld, begin = "", 
       {getoond.map((k, i) => <li key={k.sleutel} id={`${id}-${i}`} role="option" aria-selected={i === nu} aria-disabled={!!k.dicht}
         // De cursor en de selectie blijven staan waar zij stonden.
         onMouseDown={event => event.preventDefault()} onMouseMove={() => zetActief(i)} onClick={() => kies(k)}>
-        <span>{k.naam}</span>{(k.dicht ?? k.bij) && <small>{k.dicht ?? k.bij}</small>}</li>)}
+        <span>{k.naam}{k.gekozen && <b> <span aria-hidden="true">✓</span><span className="visually-hidden">gekozen</span></b>}</span>{(k.dicht ?? k.bij) && <small>{k.dicht ?? k.bij}</small>}</li>)}
     </ul>
     {!getoond.length ? <p role="status" className={styles.klein}>{leeg}</p>
       : gevonden.length > HOOGSTENS && <p className={styles.klein}>Nog {gevonden.length - HOOGSTENS} andere. Zoek verder op kaart, begrip of jaar.</p>}
     {getypt !== undefined && <span className="visually-hidden" role="status">{getoond[nu]!.naam}, {nu + 1} van {getoond.length}. Enter kiest.</span>}
-  </div></div>;
+  </div>;
 }
 
 /** Tekst om op te zoeken: hoofdletters, accenten en streepjes maken geen verschil. */

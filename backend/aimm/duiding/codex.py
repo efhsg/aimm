@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from .programma import MAXIMUM, WACHT, Gestopt, Mislukt, Programma
+from .verbruik import context, limiet
 
 LOGIN = Path("/data/codex")  # login en sessies van AIMM, op een eigen volume
 _UIT = ("shell_tool", "unified_exec", "view_image", "multi_agent", "goals", "sleep_tool", "apps", "plugins", "image_generation",
@@ -59,7 +60,7 @@ class Codex(Programma):
             raise Mislukt("Codex is niet aangemeld met je abonnement. Meld AIMM eerst aan (README, De dialoog).")
 
     def modellen(self):
-        """Zonder aanmelding zou Codex een ingebouwde lijst geven, die niet van dit abonnement is."""
+        """Zonder aanmelding zou Codex een ingebouwde lijst geven, die niet van dit abonnement is. Leest ook het verbruik: Codex meldt dat zonder beurt."""
         self._meld_aan()
         lijst, verder = [], None
         while True:
@@ -72,7 +73,19 @@ class Codex(Programma):
                 break
         if not lijst:
             raise Mislukt("Codex noemde geen modellen.")
+        try:
+            self._meld_limieten(self._vraag("account/rateLimits/read", None))
+        except Mislukt:
+            pass  # de keuze werkt ook zonder verbruik; de vorige meting blijft staan met haar tijdstip
         return lijst
+
+    def _meld_limieten(self, melding):
+        """Een vast en soms een tweede venster. Een melding mag onvolledig zijn en wist dan niets. Een limiet van een los model telt niet mee."""
+        stand = melding["rateLimits"]
+        if stand.get("limitId") in (None, "codex"):
+            for venster in (stand.get("primary"), stand.get("secondary")):
+                if venster and venster.get("windowDurationMins"):
+                    self.limieten[str(venster["windowDurationMins"])] = limiet(venster["usedPercent"], venster.get("resetsAt"))
 
     def beurt(self, tekst, sessie, model, denktijd, begonnen, omgeleid):
         if denktijd in _NIET_IN_BEURT:
@@ -101,7 +114,7 @@ class Codex(Programma):
         try:
             return self._volg(id_, model, omgeleid)
         except Gestopt:
-            self.breek_af({"id": 0, "method": "turn/interrupt", "params": {"threadId": sessie, "turnId": id_}}, lambda b: b.get("method") == "turn/completed")
+            self.rond_uit({"id": 0, "method": "turn/interrupt", "params": {"threadId": sessie, "turnId": id_}}, lambda b: b.get("method") == "turn/completed")
             raise
 
     def _volg(self, id_, model, omgeleid):
@@ -124,6 +137,12 @@ class Codex(Programma):
                 self.ruw += gegevens["delta"].replace("\0", "")
             elif methode == "model/rerouted" and gegevens["turnId"] == id_:
                 omgeleid(gegevens["toModel"])
+            elif methode == "account/rateLimits/updated":
+                self._meld_limieten(gegevens)
+            elif methode == "thread/tokenUsage/updated" and gegevens["turnId"] == id_:
+                # `total` telt alle stappen op en kan dus groter zijn dan het geheugen.
+                gebruik = gegevens["tokenUsage"]
+                self.context = context(gebruik["last"]["totalTokens"], gebruik.get("modelContextWindow"))
             elif methode == "turn/completed" and gegevens["turn"]["id"] == id_:
                 return self._rond_af(gegevens["turn"], model)
 

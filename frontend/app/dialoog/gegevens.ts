@@ -23,7 +23,11 @@ export type Beurt = {
   verwijzingen: Record<string, Cijfer>;
   /** Hetzelfde voor de passages uit het jaarverslag. */ passages: Record<string, Aangehaald>;
   /** Leeg bij een beurt van vóór het raadplegen van bronnen en zolang zij niet is begonnen. */ raadpleging: Raadpleging | null;
+  /** Wat de specialist voorstelt om verder te vragen, los van het antwoord. Zonder `rol` geldt mijn eigen keuze. */ vervolg: Vervolgvraag[] | null;
+  /** Het deel van het geheugen van het gesprek dat de laatste stap van deze beurt gebruikte, als de dienst dat meldde. */ context: Context | null;
 };
+export type Vervolgvraag = { vraag: string; reden: string; rol: string | null };
+export type Context = { gebruikt: number; ruimte: number; /** In hele procenten. */ deel: number };
 export type Gesprek = { id: string; onderwerp: string; dienst: string; sessie_verloren: boolean; open_tegenvraag: string | null; beurten: Beurt[] };
 export type Vermelding = { id: string; onderwerp: string; vraag: string; activiteit: string; status: Status; wacht_op_jou: boolean };
 export type Meegestuurd = { basis: Basis | null; fout: string | null; modelinvoer: string; instructieversie: string };

@@ -4,7 +4,10 @@ Draait via scripts/proef_dialoog.sh in de containers van een testomgeving. `aan`
 op poort 18777 gebruiken in plaats van het abonnement; `uit` haalt dat weg. De dienst bewaart elke modelinvoer; `invoer`
 toont de laatste, met dienst, model en denktijd. Een vraag met "ondanks" krijgt alleen een eerste deel en wacht dan; een vraag met "tegenvraag" krijgt
 een tegenvraag; een vraag met "weiger" krijgt een fout alsof het model niet bestaat. Elk ander antwoord verwijst naar beide groeicijfers en het geschatte aantal aandelen; met "zonder links"
-staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. Gaat er verslagtekst mee, dan verwijst het
+staat er geen verwijzing in en met "foute links" twee goede naast vijf onjuiste. Met "tabel" staat de groepswinst per jaar in een tabel en met "koers"
+noemt het antwoord een koersverandering. Onder elk antwoord staan drie vervolgvragen; "onbekende rol", "zonder reden", "vijf vragen", "onleesbaar", "open blok" en
+"geen vragen" wijken daarvan af. Beide diensten melden hun verbruik: Codex 6% van de week en 27% context, Claude 53% van de week naast 74% van een onbekende limiet; met
+"verlopen" ligt het herstartmoment in het verleden en met "zonder meting" melden zij niets. Gaat er verslagtekst mee, dan verwijst het
 ook naar twee passages en naar een plaats die niet bestaat. Alleen bij Claude: met "bronnen" zoekt zij en opent zij echte webpagina's, waaronder een
 die niet bestaat, een pdf waarvan zij de eerste bladzijden krijgt en een waarvan zij het gevraagde deel niet kan lezen; met "bladzijde 7" of "bladzijde 1-20" vraagt zij
 daarna in hetzelfde gesprek eerst vergeefs 1-30 van de pdf, leest zij dat deel en neemt zij een andere bron; met "middenin" weigert zij na de eerste regels; met "limiet" is de
@@ -28,6 +31,12 @@ PDF = "https://media.aholddelhaize.com/media/voehurnq/ahold-delhaize-q3-2026-int
 LANG = "https://arxiv.org/pdf/2303.18223"
 CONFIG, DIENST, INVOER = CODEX / "config.toml", CODEX / "proefdienst.py", CODEX / "proefinvoer.jsonl"
 MERK = "# Proefdienst van scripts/proef_dialoog.sh\n"
+GOED = ["Hoeveel van de winst is ook kas geworden? | Toetst hoe hard de winst is | Forensisch accountant",
+        "Houdt de marge stand als de prijzen in Amerika verder dalen? | De Amerikaanse marge draagt de winst | Fundamentele belegger",
+        "Wat pleit ervoor dat de groei alleen door inkoop van aandelen komt? | Dan groeit het bedrijf zelf nauwelijks | Tegenstem"]
+VERVOLG = {"onbekende rol": ["Hoe hard zijn deze cijfers? | De conclusie rust erop | Waarzegger", GOED[2]], "zonder reden": ["Hoeveel van de winst is ook kas geworden? | | Forensisch accountant", GOED[1]],
+           "vijf vragen": [*GOED, "Wat is de vierde vraag? | Die valt weg | Tegenstem", "Wat is de vijfde vraag? | Die ook | Sectorkenner"],
+           "onleesbaar": ["{'vragen': [", "", "]}"], "geen vragen": []}
 OUD_NIEUW = {"2264000000.0": "2444000000.0", "2.50": "2.90"}  # groepswinst en winst per aandeel 2025
 
 
@@ -36,6 +45,17 @@ def vraag_in(tekst):
 
 
 def antwoord(beurten):
+    tekst, wacht = _antwoord(beurten)
+    vraag = vraag_in(beurten[-1]).lower()
+    vragen = next((v for naam, v in VERVOLG.items() if naam in vraag), GOED)
+    if not vragen or "tegenvraag" in vraag:
+        return tekst, wacht
+    if "open blok" in vraag:
+        return "\n\n".join([tekst, "```vervolg\n" + "\n".join(vragen), "Deze laatste alinea hoort nog bij het antwoord."]), wacht
+    return "\n\n".join([tekst, "```vervolg\n" + "\n".join(vragen) + "\n```"]), wacht
+
+
+def _antwoord(beurten):
     tekst = beurten[-1]
     vraag = vraag_in(tekst)
     rol = re.search(r"===== JE ROL =====\n\n# (.+)", tekst)[1]
@@ -58,6 +78,7 @@ def antwoord(beurten):
             "**Ontbrekend gegeven** — De inkoopprijs was [31,40 EUR](aimm:inkoopprijs) per aandeel."]), False
     if "tegenvraag" in vraag.lower():
         return "Dat hangt af van je termijn.\n\n```tegenvraag\nOver welke termijn wil je dit beoordelen?\n- Vijf jaar\n- Tien jaar\n```", False
+    winsten, koers = links(tekst, "Groepswinst"), links(tekst, "Koersverandering zonder dividend")
     kop = "**Ziet** — " if "Dit wordt je eerste antwoord" in tekst else ""
     return "\n\n".join([
         f"{kop}Proefantwoord van de {rol.lower()} op “{vraag}”. Eerdere beurten in deze sessie: {len(beurten) - 1}.",
@@ -65,6 +86,9 @@ def antwoord(beurten):
         *([f"Van {begin} naar {eind} groeide de winst per aandeel met {winst[jaren]}, tegenover {groei[jaren]} voor de groepswinst. "
            f"In {eind} telde het bedrijf gemiddeld {stuks[eind].replace(' aandelen]', ']')} aandelen, een schatting.",
            f"| Groei {jaren} | Verandering |\n|---|---|\n| Groepswinst | {groei[jaren]} |\n| Omzet | niet besproken |"] if jaren and "zonder links" not in vraag.lower() else []),
+        *([f"De groepswinst was {winsten[eind]} in {eind}."] if eind in winsten and "zonder links" not in vraag.lower() else []),
+        *([f"| Begrip | {' | '.join(winsten)} |\n|{'---|' * (len(winsten) + 1)}\n| Groepswinst | {' | '.join(winsten.values())} |"] if "tabel" in vraag.lower() else []),
+        *([f"Van {periode} was de koersverandering {link}." for periode, link in koers.items()][:1] if "koers" in vraag.lower() else []),
         *([f"De winst per aandeel groeide **harder** door inkoop. Het geschatte aantal aandelen daalde van {aantal[1]} naar {aantal[2]} miljoen."] if aantal else []),
         *([f"**Uit het verslag** — Het bedrijf meldt dit zelf ({passages[0]}). [Een andere passage]{passages[-1][passages[-1].index(']') + 1:]} spreekt "
            "dat deels tegen. Een verzonnen plaats: [jaarverslag, p. 999](aimm:0000-t99)."] if passages else []),
@@ -76,7 +100,11 @@ def antwoord(beurten):
 def links(tekst, begrip):
     """Per jaar of periode de link die de opdracht voor dit begrip meegeeft."""
     regel = re.search(rf"^- {begrip}: (.+)$", tekst.partition("===== DIT GESPREK =====")[2], re.M)
-    return dict(re.findall(r"([\d–]+) (\[[^]]+\]\(aimm:[^)]+\))", regel[1])) if regel else {}
+    return dict(re.findall(r"([\d–]+|\d+ \w+ \d{4} t/m \d+ \w+ \d{4}) (\[[^]]+\]\(aimm:[^)]+\))", regel[1])) if regel else {}
+
+
+def opnieuw_vanaf(vraag):
+    return str(int(time.time()) + (-60 if "verlopen" in vraag else 5 * 86400))
 
 
 def teksten(berichten):
@@ -107,9 +135,10 @@ class Dienst(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps({"type": "error", "error": {"type": soort, "code": soort, "message": tekst}}).encode())
 
-    def begin(self):
+    def begin(self, **koppen):
         self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
+        for naam, waarde in {"Content-Type": "text/event-stream", **koppen}.items():
+            self.send_header(naam, waarde)
         self.end_headers()
 
     def claude(self, verzoek):
@@ -149,11 +178,15 @@ class Dienst(BaseHTTPRequestHandler):
         if "bronnen" in vraag:
             tekst += (f"\n\nDe marge staat in [het tussentijdse verslag]({PDF}). [Het lange document]({LANG}) kon ik niet lezen."
                       f"\n\n```herkomst\n{PAGINA} IANA (beheerder)\n{PDF} Ahold Delhaize, tussentijds verslag (onderneming zelf)\n```")
-        self.zend(verzoek, [{"type": "text", "text": tekst}], "refusal" if "middenin" in vraag else "end_turn", wacht, deel=0.4 if "middenin" in vraag else 1)
+        self.zend(verzoek, [{"type": "text", "text": tekst}], "refusal" if "middenin" in vraag else "end_turn", wacht, deel=0.4 if "middenin" in vraag else 1, vraag=vraag)
 
-    def zend(self, verzoek, blokken, einde="end_turn", wacht=False, deel=1):
+    def zend(self, verzoek, blokken, einde="end_turn", wacht=False, deel=1, vraag="zonder meting"):
         """Eén bericht van Claude. Met `deel` onder 1 valt de rest van de tekst weg."""
-        self.begin()
+        opnieuw = opnieuw_vanaf(vraag)
+        self.begin(**{} if "zonder meting" in vraag else {
+            "anthropic-ratelimit-unified-status": "allowed", "anthropic-ratelimit-unified-representative-claim": "seven_day", "anthropic-ratelimit-unified-reset": opnieuw,
+            "anthropic-ratelimit-unified-7d-utilization": "0.53", "anthropic-ratelimit-unified-7d-reset": opnieuw,
+            "anthropic-ratelimit-unified-usage-scopes": json.dumps({"others": {"264d05e766ec": {"utilization": 0.74, "resets_at": int(opnieuw)}}})})
         self.meld("message_start", message={"id": f"msg_{time.time_ns()}", "type": "message", "role": "assistant", "model": verzoek["model"], "content": [],
                                             "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}})
         for i, blok in enumerate(blokken):
@@ -181,7 +214,9 @@ class Dienst(BaseHTTPRequestHandler):
         tekst, wacht = antwoord(opdrachten)
         if "weiger" in vraag_in(opdrachten[-1]).lower():
             return self.fout(404, "model_not_found", f"The model '{verzoek['model']}' does not exist.")
-        self.begin()
+        vraag = vraag_in(opdrachten[-1]).lower()
+        self.begin(**{} if "zonder meting" in vraag else {
+            "x-codex-primary-used-percent": "6", "x-codex-primary-window-minutes": "10080", "x-codex-primary-reset-at": opnieuw_vanaf(vraag)})
         bericht = {"type": "message", "role": "assistant", "id": "proef", "content": []}
         self.meld("response.created", response={"id": "proef"})
         self.meld("response.output_item.added", output_index=0, item=bericht)
@@ -189,7 +224,7 @@ class Dienst(BaseHTTPRequestHandler):
         bericht["content"] = [{"type": "output_text", "text": tekst, "annotations": []}]
         self.meld("response.output_item.done", output_index=0, item=bericht)
         self.meld("response.completed", response={"id": "proef", "usage": {
-            "input_tokens": 1, "output_tokens": 1, "total_tokens": 2, "input_tokens_details": None, "output_tokens_details": None}})
+            "input_tokens": 69000, "output_tokens": 1137, "total_tokens": 70137, "input_tokens_details": None, "output_tokens_details": None}})
 
     def meld(self, soort, **gegevens):
         self.wfile.write(f"event: {soort}\ndata: {json.dumps({'type': soort, **gegevens})}\n\n".encode())
@@ -202,7 +237,7 @@ class Dienst(BaseHTTPRequestHandler):
 def aan():
     if CONFIG.exists() and not CONFIG.read_text().startswith(MERK) or CLAUDE.exists() and ADRES not in CLAUDE.read_text():
         sys.exit(f"Geweigerd: {CONFIG} of {CLAUDE} bestaat al en is niet van deze proef. Er is niets gewijzigd.")
-    CONFIG.write_text(MERK + 'model = "proefmodel"\nmodel_provider = "proef"\n[model_providers.proef]\nname = "proef"\n'
+    CONFIG.write_text(MERK + 'model = "proefmodel"\nmodel_provider = "proef"\nmodel_context_window = 272000\n[model_providers.proef]\nname = "proef"\n'
                       f'base_url = "{ADRES}/v1"\nwire_api = "responses"\n')
     CLAUDE.write_text(json.dumps({"env": {"ANTHROPIC_BASE_URL": ADRES}}))
     print("Codex en Claude gebruiken nu de proefdienst. Geen vraag gaat naar je abonnement.")

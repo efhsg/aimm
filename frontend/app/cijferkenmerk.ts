@@ -10,9 +10,14 @@ export const cijfer = (begrip: string, jaar: number | string = "", bij: {
   /** Hoe het bedrag is vastgesteld, als dat niet bij het bedrag staat. */ status?: string | false;
   /** Of het cijfer volgens de uitkomst is geschat. */ geschat?: boolean;
   /** De cijfers waaruit dit cijfer volgt. Hun herkomst en voorbehoud gelden dan ook hier. */ uit?: Uit;
-  /** Wat het cijfer begrenst en alleen elders op de kaart staat. */ voorbehoud?: string | false;
+  /** Wat het cijfer begrenst en alleen elders op de kaart staat, met elk voorbehoud op een eigen regel. */ voorbehoud?: string | false;
 } = {}) => ({ "data-cijfer": begrip, "data-jaar": String(jaar), "data-tekst": bij.tekst, "data-status": bij.status || undefined, "data-geschat": bij.geschat ? "" : undefined,
   "data-voorbehoud": bij.voorbehoud || undefined, "data-uit": bij.uit && JSON.stringify(bij.uit) });
+/** Wat de vergelijking tussen boekjaren op een kaart begrenst, voor welke jaren en waarom. Zonder `begrippen` geldt het voor elk cijfer. */
+export type Jaargrens = { begrippen?: string[]; jaren: number[]; tekst: string };
+/** De grenzen die voor één cijfer in één jaar gelden, als voorbehoud. */
+export const jaargrens = (grenzen: Jaargrens[], begrip: string, jaar: number) =>
+  grenzen.filter(g => g.jaren.includes(jaar) && (!g.begrippen || g.begrippen.includes(begrip))).map(g => g.tekst).join("\n");
 /** De plek van een cijfer dat elke lezer rechtstreeks uit de uitkomst haalt: alleen om het op de kaart aan te wijzen. */
 export const plaats = (id: string, waarde: string) => ({ "data-cijfer-id": id, "data-waarde": waarde });
 /** Een balk of waarde in een grafiek die dit cijfer toont; zijn herkomst staat elders op dezelfde kaart. */

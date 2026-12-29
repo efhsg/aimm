@@ -22,6 +22,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from .programma import MAXIMUM, WACHT, Gestopt, Mislukt, Programma
+from .verbruik import context, limiet
 
 THUIS = Path("/data/claude")  # sessies en opgeslagen pagina's van AIMM, op een eigen volume
 _GEREEDSCHAP = {"WebSearch", "WebFetch", "Read"}
@@ -34,6 +35,7 @@ _OPDRACHT = (
     "Van een pdf geeft WebFetch geen leesbare tekst, maar het pad van een opgeslagen kopie. Open die kopie met Read, een lang document in delen met `pages`. "
     "Dat hoort bij je lezen op het web; andere bestanden kun je niet openen. Kon je een pagina of het gevraagde deel van een document niet lezen, "
     "zeg dat dan in je antwoord en zeg wat je daardoor niet kon nagaan.")
+_VENSTERS = {"five_hour": 5 * 60, "seven_day": 7 * 24 * 60}  # de limieten van het abonnement, met hun duur in minuten
 _BEWAARD = re.compile(r"\[Binary content \([^\n]*\) also saved to (/[^\n]+)\]\s*\Z")
 _AANMELDEN = "Maak een token volgens de README (De dialoog, Aanmelden bij Claude). Een gesprek met een andere dienst werkt gewoon."
 
@@ -93,10 +95,25 @@ class Claude(Programma):
             return self._volg(model, lambda gevraagd: begonnen(id_, gevraagd, denktijd), omgeleid)
         except Gestopt:
             self._stop()
+            self._meet_context()
             raise
 
     def _stop(self):
-        self.breek_af({"type": "control_request", "request_id": "stop", "request": {"subtype": "interrupt"}}, lambda b: b.get("type") == "result")
+        self.rond_uit({"type": "control_request", "request_id": "stop", "request": {"subtype": "interrupt"}}, lambda b: b.get("type") == "result")
+
+    def _meet_context(self):
+        """`result.usage` telt alle stappen van de beurt op en is dus geen context; alleen dit verzoek noemt haar, met het venster dat werkelijk geldt."""
+        antwoord = self.rond_uit({"type": "control_request", "request_id": "context", "request": {"subtype": "get_context_usage"}},
+                                 lambda b: b.get("type") == "control_response" and b["response"].get("request_id") == "context")
+        stand = antwoord and antwoord["response"].get("response") or {}
+        self.context = context(stand.get("totalTokens"), stand.get("maxTokens"))
+
+    def _meld_limieten(self, stand):
+        """Alleen de vensters van het abonnement zelf. Van wat onder `usageScopes` staat, zegt Claude niet wat het begrenst."""
+        for naam, duur in _VENSTERS.items():
+            venster = (stand.get("unifiedWindows") or {}).get(naam) or {}
+            if venster.get("utilization") is not None:
+                self.limieten[str(duur)] = limiet(100 * venster["utilization"], venster.get("resetsAt"))
 
     def _volg(self, gevraagd, begonnen, omgeleid):
         einde, bezig, web, vrij_vanaf = time.monotonic() + MAXIMUM, False, True, None
@@ -113,6 +130,7 @@ class Claude(Programma):
                 self.mislukt(_verlopen())  # Claude Code probeert het anders nog minutenlang
             elif soort == "rate_limit_event":
                 stand = bericht["rate_limit_info"]
+                self._meld_limieten(stand)
                 if stand.get("isUsingOverage"):
                     self._weg_met(_limiet(stand.get("resetsAt")))
                 if stand["status"] == "rejected":
@@ -222,7 +240,9 @@ class Claude(Programma):
             self.mislukt(_oorzaak(uitkomst, model, vrij_vanaf))
         if uitkomst["stop_reason"] != "end_turn":
             self.mislukt(f"Claude stopte voordat het antwoord af was ({uitkomst['stop_reason'] or 'geen reden'}).")
-        return self.voltooi()
+        antwoord = self.voltooi()
+        self._meet_context()
+        return antwoord
 
 
 def _eerdere_kopieen(bestand):
