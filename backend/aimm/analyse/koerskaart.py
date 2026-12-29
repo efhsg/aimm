@@ -18,6 +18,7 @@ from .vaststelling import BEREKEND, GERAPPORTEERD, OMGEREKEND
 _KANTEN = {"begin": "begin", "eind": "einde"}
 _VERANDERING = "(einde ÷ begin − 1) × 100%"
 _KOERS_WINST = "slotkoers ÷ winst per aandeel"
+_MET_WISSELKOERS = "slotkoers × wisselkoers ÷ winst per aandeel"
 _BEKEND = {"publicatie": "gepubliceerd", "register": "in het register sinds die dag; de publicatiedag is onzeker", "indiening": "ingediend bij de SEC",
            "bekend": "die dag aantoonbaar bekend", "onbekend": "het boekjaareinde; de dag van het verslag is niet vastgelegd"}
 # Hoe een bedrag uit ESEF bekend werd.
@@ -149,7 +150,7 @@ class _Kaart:
                 winsten.append(cijfer(
                     begrip=f"op winst {jaar}", peildatum=koers["datum"], periode={"jaar": jaar}, waarde=e[veld]["waarde"], status=BEREKEND,
                     voorbehoud=_zinnen(self.per_jaar.get(jaar), [ONBEVESTIGD] if self.onbevestigd else None, oud, self._geen_strook()),
-                    herkomst={**formule("slotkoers × wisselkoers ÷ winst per aandeel" if wissel else _KOERS_WINST, *delen),
+                    herkomst={**formule(_MET_WISSELKOERS if wissel else _KOERS_WINST, *delen),
                               # Zo komt de slotkoers op de aandelenbasis van deze winst.
                               **({"stappen": splitsstappen(splitsingen)} if splitsingen else {})}))
             return {"jaar": e["jaar"], "eind": e["eind"], "winsten": winsten, "invoer": invoer}
@@ -163,8 +164,9 @@ class _Kaart:
 
     def uitkomst(self):
         begin = beginbronnen(self.begin, self.notering["isin"])
-        vreemd = {v["valuta"] for v in self.vakken if "waarde" in v} & self.wisselbronnen.keys()
-        dagelijks = formule(_KOERS_WINST, ("slotkoers", ["koers"]), ("winst per aandeel", ["winst"]))
+        wisselkoersen = self.winst["wisselkoersen"]
+        per_dag = formule(_MET_WISSELKOERS if wisselkoersen else _KOERS_WINST, ("slotkoers", ["koers"]), ("winst per aandeel", ["winst"]),
+                          *(("wisselkoers", ["wisselkoersen", v]) for v in wisselkoersen))
         return {
             "koers": reeks(begrip="Koers", voluit="slotkoers", eenheid=self.valuta, per="aandeel", punten=self.punten, voorbehoud=[ONBEVESTIGD] if self.onbevestigd else None,
                            herkomst={"bronnen": [koersbron(self.koers, self.notering), *begin]}),
@@ -173,9 +175,12 @@ class _Kaart:
             "splitsingen": self.splitsingen,
             "winst": reeks(begrip="Winst per aandeel", voluit="Verwaterde winst per aandeel", per="aandeel", punten=self.per_vak,
                            reden=f"Geen jaarwinst in deze periode. {self.winst['reden']}" if "reden" in self.winst else None, herkomst={"bronnen": [bron("jaarverslag")]}),
-            "koers_winst": reeks(begrip="Koers / winst", eenheid="keer", formule=_KOERS_WINST, punten=self.winst["verhoudingen"], status=BEREKEND,
-                                 herkomst={"invoer": dagelijks["invoer"], "bronnen": self._wisselbron(vreemd)}) | {
+            "koers_winst": reeks(begrip="Koers / winst", eenheid="keer", formule=per_dag["formule"], punten=self.winst["verhoudingen"], status=BEREKEND,
+                                 herkomst={"invoer": per_dag["invoer"]}) | {
                 "zonder": [{**cijfer(woorden=_NIET_ZINVOL if z["niet_zinvol"] else None, reden=z["reden"]), "dagen": z["dagen"]} for z in self.winst["zonder"]]},
+            # Per winstvaluta de koers van elke dag waarop koers / winst een winst in die valuta omrekent.
+            "wisselkoersen": {v: reeks(begrip="Wisselkoers", eenheid=f"{v} per {self.valuta}", punten=dagen, herkomst={"bronnen": self._wisselbron([v])})
+                              for v, dagen in wisselkoersen.items()},
             "jaareinden": self.jaareinden,
             "perioden": {naam: self._periode(naam, v) for naam, v in self.perioden.items()},
             # Wat voor de hele lijn geldt, ook als een kortere periode er niet aan raakt.

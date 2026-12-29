@@ -26,9 +26,10 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
     `jaren`: per boekjaar de dag waarop zijn verslag bekend was (`vanaf`) en `waarde`, de winst per aandeel op de aandelenbasis van de
     lijn, of de `reden` waarom die niet telt. `vensters`: per periode begin, einde en verandering van de koers.
     `eerder`: waarom er geen ouder jaarverslag telt; het staat bij een begin zonder bekend verslag.
-    In `verloop` staan de dagen met een uitkomst in `verhoudingen` en alle andere in `zonder`: per reden de dagen, met `niet_zinvol` bij verlies."""
+    In `verloop` staan de dagen met een uitkomst in `verhoudingen` en alle andere in `zonder`: per reden de dagen, met `niet_zinvol` bij verlies.
+    `wisselkoersen` heeft per winstvaluta de onafgeronde koers van elke dag waarop een winst is omgerekend."""
     vakken = [{**v, **_soort(v)} for v in _vakken(jaren) if v["vanaf"] <= punten[-1][0]] if punten else []
-    dagen, verhoudingen, zonder_waarde, gemist = {}, [], {}, []
+    dagen, verhoudingen, zonder_waarde, gemist, omgerekend = {}, [], {}, [], {}
     # Vóór het eerste bekende verslag noemt de reden dat verslag, ook als het pas na de laatste koers bekend werd.
     eerste = min(jaren, key=lambda j: (j["vanaf"], -j["jaar"]), default=None)
     eerste = eerste and {**eerste, "eerder": f" {eerder}" if eerder else ""}
@@ -37,6 +38,8 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
         while volgende < len(vakken) and vakken[volgende]["vanaf"] <= dag:
             volgende += 1
         dagen[dag] = punt = _punt(vakken[volgende - 1] if volgende else None, dag, koers, valuta, wisselkoersen)
+        if "wisselkoers" in punt:
+            omgerekend.setdefault(punt["valuta"], []).append([dag, punt["wisselkoers"]])
         if "koers_winst" in punt:
             verhoudingen.append([dag, punt["koers_winst"]])
             continue
@@ -54,7 +57,7 @@ def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, histor
                 **({"zonder_wisselkoers": {"aantal": len(zonder), "eerste": zonder[0][0], "laatste": zonder[-1][0], "van": valuta,
                                            "naar": sorted({naar for _, naar in zonder})}} if zonder else {})}
 
-    return ({"vakken": vakken, "verhoudingen": verhoudingen, "strook": strook,
+    return ({"vakken": vakken, "verhoudingen": verhoudingen, "wisselkoersen": omgerekend, "strook": strook,
              "zonder": [{"niet_zinvol": zinloos, "reden": waarom, "dagen": data} for (zinloos, waarom), data in zonder_waarde.items()],
              **({} if vakken else {"reden": _onbekend("Tot en met de laatste koers was", eerste, reden)})},
             {naam: venster(v) for naam, v in vensters.items() if v["verandering"] is not None})

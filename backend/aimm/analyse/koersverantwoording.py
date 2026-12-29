@@ -52,10 +52,11 @@ def _verwerkt_op(verslag):
 
 def _omruil(omruil):
     """Wat het verslag over de omruil zegt, bijvoorbeeld "elk A- of B-aandeel één gewoon aandeel"."""
+    # Jaarcijfers van een eerdere versie kennen de nieuwe soort niet; zij blijven gelden zolang hun levering niet te lezen is.
     *eerste, laatste = omruil["soorten"] or [""]
     letters = all(len(s) == 1 for s in (*eerste, laatste))
     oud = f"{', '.join(f'{s}-' for s in eerste)}{' of ' if eerste else ''}{laatste}-aandeel" if letters else "oud aandeel"
-    return f"elk {oud} één {omruil['nieuwe_soort'] or 'nieuw'} aandeel"
+    return f"elk {oud} één {omruil.get('nieuwe_soort') or 'nieuw'} aandeel"
 
 
 def doorloop(wissel):

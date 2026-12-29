@@ -25,10 +25,12 @@ noemt: bij de jaarwinst, de beginwinst, de veranderingen en de koers / winst die
 
 | Aanname | Waar zij besliste | Nu |
 |---|---|---|
-| Wat vóór het eerste " · " staat, is de hele waarde | Aanwijzen op de kaart, terugzoeken in de vastgelegde cijfers, de controle van een getal in een antwoord, de lijst met links voor de specialist, de kopie van een antwoord | Een cijfer met twee bedragen noemt ze apart (`waarden`). Beide zoekroutes vergelijken de hele waarde. Een bericht van vóór deze versie blijft vindbaar |
+| Wat vóór het eerste " · " staat, is de hele waarde | Aanwijzen op de kaart, terugzoeken in de vastgelegde cijfers, de controle van een getal in een antwoord, de lijst met links voor de specialist, de kopie van een antwoord | Een cijfer met twee bedragen noemt ze apart (`waarden`), elk met zijn winstjaar. Beide zoekroutes vergelijken de hele waarde. Een bericht van vóór deze versie blijft vindbaar |
 | Analyse kan uit het citaat aflezen wat voor aandeel het nieuwe is | De zin over de omruil bij Shell | De jaarverslaglezer geeft de nieuwe soort mee uit dezelfde herkende zin; Analyse schrijft alleen de toelichting |
 | De slotkoers van een boekjaar is van de laatste dag van dat boekjaar | De peildatum van elk jaareinde en de toets of een ISIN-wissel erna kwam | Beide gebruiken de handelsdag van de koers |
-| Een formule of afgeronde stap volstaat als herkomst | Jaareinden, koers / winst per dag en de omrekening naar koersvaluta | De invoer staat onafgerond in de uitkomst, de bron eenmaal bij de reeks |
+| Een getal dat bij een van de twee bedragen past, is bevestigd; het jaar van het jaareinde volstaat als controle | De controle van een getal in een antwoord | Het bedrag telt alleen als het er met zijn eigen winstjaar staat, zoals "18,29 op winst 2024". Anders blijft de uitspraak onbevestigd |
+| Opgeslagen jaarcijfers hebben altijd de velden van de nieuwste lezer | De zin over de omruil, als een levering niet te lezen is en de oude jaarcijfers blijven gelden | Ontbreekt de nieuwe soort, dan staat er "één nieuw aandeel" |
+| Een formule of afgeronde stap volstaat als herkomst | Jaareinden, koers / winst per dag en de omrekening naar koersvaluta | De invoer staat onafgerond in de uitkomst, ook de wisselkoers van elke dag, met de bron eenmaal bij de reeks |
 
 Bij de herkomst bleek ook dat een stap over een splitsing altijd "÷" schreef, ook als AIMM naar de aandelenbasis van ervoor terugrekent. Daar staat nu "×".
 
@@ -42,12 +44,19 @@ reeks draagt ook bron, reden en punten; de herkomst kent uitgeschreven `stappen`
 
 - **Ahold Delhaize, eind boekjaar 2025.** Kaart en gesprek noemen allebei "18,29 op winst 2024 · 13,83 op winst 2025". Van alle 152 cijfers op
   deze kaart waren er vóór het herstel 25 niet terug te vinden, alle jaareinden. Nu zijn ze in beide richtingen vindbaar, net als de 299 van Shell.
-  Een antwoord dat 18,29 of 13,83 noemt, wordt bevestigd; 15,00 niet.
+- **Uitspraken over Ahold eind 2025.** "18,29 op winst 2024" en "13,83 op winst 2025" worden bevestigd, apart en samen in één zin. Verwisseld
+  ("13,83 op winst 2024", "18,29 op winst 2025"), zonder winstjaar erachter, bij een ander jaareinde of met een ander bedrag blijven zij onbevestigd.
+  De specialist krijgt elk bedrag met zijn winstjaar in de linktekst.
 - **Koersdag.** Peildatum 24 december 2025 (slotkoers 34,57 EUR), boekjaareinde 28 december 2025. De kaart toont nog steeds het boekjaareinde.
 - **Shell, omruil.** Het jaarverslag is opnieuw gelezen uit de broncache. In de jaarcijfers kwam alleen de soort "gewoon" erbij. De zin "elk A- of
   B-aandeel één gewoon aandeel" is gelijk gebleven.
 - **Shell, valuta.** Eind 2025: 31,475 EUR × 1,17566 USD per EUR ÷ 3,00 USD = 12,33. Slotkoers, wisselkoers en winst staan onafgerond in de uitkomst,
   met de link naar het jaarverslag en de bron `EURUSD.FOREX` met ophaaltijd.
+- **Shell, per dag.** 29 december 2025: 31,125 EUR × 1,17674 USD per EUR ÷ 2,53 USD = 14,48. De uitkomst heeft per winstvaluta één reeks met de
+  gebruikte dagwisselkoersen (bij Shell 2.241 dagen, 61 kB). Alle 77.240 dagen van 56 gevallen volgen uit de opgeslagen reeksen. Op 29 december 2026
+  ontbreekt de wisselkoers nog; die dag houdt dezelfde reden.
+- **Shell, oude jaarcijfers.** Met de nu opgeslagen jaarcijfers, zonder nieuwe soort, brak de berekening af met een KeyError. Nu slaagt zij, met "elk
+  A- of B-aandeel één nieuw aandeel". Verder is de uitkomst gelijk.
 - **Narekenen.** 521 uitkomsten aan jaareinden en 28 omrekeningen naar koersvaluta volgen exact uit hun vastgelegde invoer. De twee met een splitsing,
   Netflix 2025 en Alphabet 2022, volgen na de genoemde stap.
 - **Verder gelijk.** Vóór en na het herstel zijn alle 280 kaarten per breedte (breed en op telefoonbreedte), 280 openingsvragen, 68 pakketteksten en
@@ -114,7 +123,9 @@ cijferlijst en openingsvraag.
 
 ## Resterend
 
-- Van koers / winst per dag staat de wisselkoers niet per dag in de uitkomst, wel de bron en code. De dagkoersen zelf staan in de opgeslagen gegevens bij de notering.
+- Een antwoord dat het winstjaar anders formuleert, zoals "13,83 op de winst van 2025" of in een aparte tabelkolom, blijft onbevestigd. Dat is de
+  veilige kant; AIMM herkent alleen de vastgelegde woorden.
+- Bij een beurt van vóór analyseversie 47 is alleen het eerste bedrag van een jaareinde bekend. De controle van het winstjaar geldt daar niet.
 - De melding dat het ophalen van een bron is mislukt en de kaart Prijsmaatstaven noemen EODHD en ESMA FIRDS nog in de schermcode. Dat valt buiten deze kaart.
 - Geen conflict met de architectuur gevonden.
 

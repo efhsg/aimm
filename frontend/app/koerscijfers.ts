@@ -33,6 +33,7 @@ export type Verloop = {
   winst: Van<Winstvak>;
   /** `zonder`: de dagen zonder verhouding, met waarom. */
   koers_winst: Van<Dagpunt> & { zonder: (Punt & { dagen: string[] })[] };
+  /** Per winstvaluta de koers van elke dag waarop `koers_winst` een winst omrekent. */ wisselkoersen: Record<string, Van<Dagpunt>>;
   /** `eind`: het boekjaareinde; de peildatum van een cijfer is de handelsdag van zijn slotkoers. `invoer`: de bedragen waaruit `winsten` volgt. */
   jaareinden: Van<{ jaar: number; eind: string; winsten: Uitkomstcijfer[]; invoer: Record<string, Uitkomstcijfer> }> & { laagste?: Punt; hoogste?: Punt };
   perioden: Record<string, Venster>; toelichting: Zin[];

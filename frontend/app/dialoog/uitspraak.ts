@@ -198,16 +198,13 @@ function weerlegd(plek: Vindplaats, { noem, past, uitgesloten, komend, heleZin }
 
 /** Waarom dit getal het vastgelegde cijfer niet aantoonbaar toont, of niets als getal, eenheid, status, jaar en begrip kloppen. */
 export function afwijkendeWeergave(plek: Vindplaats, cijfer: Cijfer, omgeving: Omgeving) {
-  // Staan er meer waarden onder één naam, dan toont het getal er een van.
-  const redenen = waardenVan(cijfer).map(waarde => afwijking(plek, cijfer, waarde, omgeving));
-  return redenen.every(Boolean) ? redenen[0] : undefined;
-}
-
-function afwijking(plek: Vindplaats, cijfer: Cijfer, waarde: string, omgeving: Omgeving) {
   const { blok: { tekst }, begin, eind, rij, kolom, boven } = plek;
   const getoond = tekst.slice(begin, eind), voor = tekst.slice(0, begin), na = tekst.slice(eind);
-  const vast = ontleed(waarde), zelf = ontleed(getoond, voor, na);
   const anders = `AIMM legde ${waardetekst(cijfer)} vast`;
+  // Bij meer waarden onder één naam zegt het woord erachter welke het is, zoals "18,29 op winst 2024". Zonder dat hele stuk staat niet vast waar het getal bij hoort.
+  const waarde = cijfer.waarden ? cijfer.waarden.find(w => tekst.startsWith(w, begin)) : waardetekst(cijfer);
+  if (waarde === undefined) return anders;
+  const vast = ontleed(waarde), zelf = ontleed(getoond, voor, na);
   if (!vast || !zelf) return "hier staat niet precies één getal";
   // Een percentage staat op de kaart ook korter afgerond, zoals 3,8% bij 3,84%.
   const afgerond = vast.schaal === "%" && zelf.decimalen > 0 && zelf.decimalen < vast.decimalen
@@ -224,8 +221,8 @@ function afwijking(plek: Vindplaats, cijfer: Cijfer, waarde: string, omgeving: O
     const { van, tot } = zinVan(plek), status = [tekst.slice(van, tot), rij, kolom, ...boven].join(" ");
     if (isGeschat(cijfer) ? !SCHATTING.test(status) : zelf!.circa) return isGeschat(cijfer) ? "het is geschat, en dat staat er niet bij" : `${anders}, zonder schatting`;
     for (const vorm of Object.values(GRENZEN)) {
-      if (vorm.test(waarde) && !vorm.test(status)) return `het is een grens: ${waarde}`;
-      if (!vorm.test(waarde) && vorm.test(getoond + voor.slice(-12))) return `${anders}, geen grens`;
+      if (vorm.test(waarde!) && !vorm.test(status)) return `het is een grens: ${waarde}`;
+      if (!vorm.test(waarde!) && vorm.test(getoond + voor.slice(-12))) return `${anders}, geen grens`;
     }
   }
 }
@@ -261,12 +258,15 @@ const jaren = (tekst: string): Vermelding[] => [...tekst.matchAll(/(?<!\d)(?:19|
 /** Wat tussen de jaren van één periode of vergelijking staat. */
 const PERIODE = /^\s*(?:[-–/→]|naar|en|tegen(?:over)?|tot(?: en met)?|t\/m)\s*$/;
 /** Een cijfer over een periode heeft een begin- en eindjaar. Een los begin- of eindjaar geeft geen uitsluitsel. */
-function anderJaar(plek: Vindplaats, { begrip, jaar, tekst }: Cijfer, { vindplaatsen, cijferVan, basis }: Omgeving) {
+function anderJaar(plek: Vindplaats, cijfer: Cijfer, { vindplaatsen, cijferVan, basis }: Omgeving) {
+  const { begrip, jaar, tekst } = cijfer;
   const periode = jaren(jaar).map(j => j.wat), reeks = periode.length > 1 && periode[0] !== periode.at(-1);
   // Een dividend of slotkoers heeft zelf een datum. De periode van de grafiek ernaast zegt daar niets over.
   const datum = [begrip, reeks ? tekst : ""].map(t => [...new Set(jaren(t).map(j => j.wat))]);
   const eigen = datum[0]!.length ? datum[0]! : datum[1]!.length === 1 ? datum[1]! : undefined;
-  const noem = (deel: string) => jaren(eigen ? deel.replaceAll(jaar, " ".repeat(jaar.length)) : deel).map((m, i, alle) => ({
+  // Het jaar in zo'n waarde hoort bij haar en is al vergeleken.
+  const terzijde = [...eigen ? [jaar] : [], ...cijfer.waarden ?? []];
+  const noem = (deel: string) => jaren(terzijde.reduce((over, stuk) => over.replaceAll(stuk, " ".repeat(stuk.length)), deel)).map((m, i, alle) => ({
     ...m, periode: [alle[i - 1], alle[i + 1]].filter(d => d && PERIODE.test(deel.slice(Math.min(d.eind, m.eind), Math.max(d.begin, m.begin)))).map(d => d!.wat) }));
   const over = reeks && !eigen ? [periode[0]!, periode.at(-1)!] : undefined;
   const past = (genoemd: Vermelding[]) => {
