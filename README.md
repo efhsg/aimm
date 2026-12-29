@@ -218,7 +218,8 @@ met haar oorspronkelijke SHA-256) staat in `scripts/cachemap.sh`.
   van de werkmap, zonder netwerk en zonder database, en zet jaarcijfers en analyse streng om naar JSON
   zoals Opslag ze bewaart. Rood noemt per levering de notering, de fout en het pad naar de waarde,
   en bij een tegenstrijdige koppeling het ISIN en de sleutels.
-  Groen zegt niets over de juistheid van bedragen. Ze duurt ongeveer een halve minuut.
+  Groen zegt niets over de juistheid van bedragen. Ze duurt enkele minuten en gebruikt tot 5,5 GB geheugen.
+  Breekt de computer een proces af, dan volgt één nieuwe poging; daarna is die levering rood.
   Als informatie noemt ze per onderneming hoeveel omzet, bedrijfsresultaat, investeringen en leases over de laatste
   vijf boekjaren beschikbaar zijn, het nieuwste jaar waarin zo'n bedrag open is terwijl een post wel is gemeld, en
   wie geen jaarcijfers heeft. Dat maakt de controle niet rood. Ze ziet alleen posten die AIMM via de koppeltabellen herkent.

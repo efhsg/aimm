@@ -115,3 +115,23 @@ geen adres en blijft onvermeld.
 - Opent Codex een eerder mislukte pagina daarna onder een ander adres, en noemt die stap het eerste adres niet, dan blijft het eerste
   adres als niet gelezen staan. AIMM kan dan niet vaststellen dat het dezelfde pagina is.
 - Een beurt met het echte model van Codex is niet uitgevoerd.
+
+### Herstel van de opslagcontrole
+
+**Oorzaak.** `sh scripts/opslagcontrole.sh` liep in de tijdslimiet door geheugentekort, niet door het herstel van Codex: de controle gebruikt
+Duiding niet. In de achtergebleven container stond `oom_kill 1`: Linux had één deelproces afgebroken. De overige processen deden niets meer.
+`multiprocessing.Pool` meldt zo'n afgebroken proces niet. De levering was kwijt en het script bleef erop wachten.
+
+**Herstel.** [opslagcontrole.py](../../../scripts/opslagcontrole.py) verwerkt elke levering nu in een eigen proces en merkt het als dat wegvalt.
+Dan volgt één nieuwe poging. Valt het proces weer weg, dan is die levering rood met de reden. Wat de controle per levering toetst, is gelijk
+gebleven. Geen ander script gebruikt zo'n `Pool`. De README noemt de duur, het geheugen en de nieuwe poging.
+
+**Bewijs.**
+
+- Volledige controle waarin het proces van TotalEnergies met opzet werd afgebroken (`SIGKILL`, zoals Linux bij geheugentekort doet): de levering werd
+  opnieuw verwerkt en de controle eindigde groen, 37 van 37 leveringen in 242 s.
+- Nagebootst: een proces dat eenmaal wegvalt, slaagt alsnog. Een proces dat altijd wegvalt, geeft rood. De andere leveringen lopen door.
+- `sh scripts/architectuur.sh`: geen schendingen.
+
+**Grens.** De controle gebruikte tot 5,5 GB. Volgens de Loopmonitor delen lussen samen 8 GB. Draaien er twee tegelijk, dan kan een proces dus opnieuw
+worden afgebroken. Gebeurt dat twee keer bij dezelfde levering, dan is de controle rood met de reden.
