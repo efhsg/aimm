@@ -1,13 +1,13 @@
 # Een onleesbare levering met bewijs heet ten onrechte zonder gevolg
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** concept · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 gevonden op 30 december 2026 bij het nalezen van de beslisregels in de applicatie
 
 ## Symptoom
 
 Kan AIMM een bronbestand van een oudere levering niet lezen en is er verder geen melding over de jaarcijfers,
 dan staat op elk tabblad de opmerking "Niet elk bronbestand is beschikbaar. De getoonde cijfers veranderen hierdoor niet."
-([verslagmelding.tsx](../../../frontend/app/verslagmelding.tsx)). Dat klopt voor de jaarcijfers, maar niet altijd
+([verslagmelding.tsx](../../../../frontend/app/verslagmelding.tsx)). Dat klopt voor de jaarcijfers, maar niet altijd
 voor Prijs. Na een mislukte opvraag noemt de foutmelding het onleesbare bestand zonder het gevolg voor Prijs.
 Bij een onleesbare gekozen of nieuwere levering ontbreekt dat gevolg ook bij de melding "De opgeslagen cijfers blijven staan."
 
@@ -17,7 +17,7 @@ wel meer dan één levering. Het doet zich voor zodra een oudere levering als en
 een dag bekend was, of als enige een SEC-jaarverslag van vóór ESEF las, en haar bronbestand na een nieuwe versie van
 de normalisatie niet te lezen is. Dan kan een historisch winstjaar ontbreken. Ook kan Prijs de vorige jaarwinst
 blijven gebruiken terwijl de koers / winst per dag vanaf de eerste bekende dag van het nieuwe verslag open hoort te staan.
-In de [eerdere proef met Netflix](../.archive/oude-winst-bij-haperende-sec-bron/report.md) bleef zonder dat bewijs
+In de [eerdere proef met Netflix](../oude-winst-bij-haperende-sec-bron/report.md) bleef zonder dat bewijs
 de winst van 2024 meetellen tot 24 december 2026 (koers / winst 33,1). Met bewijs stond de koers / winst vanaf
 23 januari 2026 open in het dagelijkse verloop. De tegel koers / winst hield de laatst gelezen jaarwinst
 en vermeldde het nieuwere verslag.
@@ -25,10 +25,10 @@ en vermeldde het nieuwere verslag.
 ## Oorzaak
 
 De applicatie beslist zelf of een onleesbare levering de getoonde cijfers raakt
-([app.py](../../../backend/aimm/app.py), `_raakt_cijfers`): alleen de gekozen levering, een nieuwere, of elke levering
+([app.py](../../../../backend/aimm/app.py), `_raakt_cijfers`): alleen de gekozen levering, een nieuwere, of elke levering
 als er geen jaarcijfers zijn. "Een oudere levering doet dat niet."
 
-Normalisatie weet meer. [`prijsreeks`](../../../backend/aimm/normalisatie/__init__.py) vult de gekozen reeks aan met
+Normalisatie weet meer. [`prijsreeks`](../../../../backend/aimm/normalisatie/__init__.py) vult de gekozen reeks aan met
 wat andere leveringen bewijzen: jaarverslagen uit `verslagbewijs`, indieningen uit `sec_bewijs` en de nieuwste
 zoekopdracht naar tussentijdse berichten. Ook een nieuwere, niet gekozen levering kan als enige een volgend
 jaarverslag aantonen. Alle drie de aanvullingen slaan verouderde reeksen over. Is de gekozen
@@ -92,7 +92,7 @@ Het bouwverslag noemt per stap de onderneming, de leveringen en de getoonde teks
 **Oorzaak.** `app._raakt_cijfers` besliste zelf en kende alleen de keuze van de jaarcijfers, niet de aanvullingen
 die `prijsreeks` uit andere leveringen haalt.
 
-**Herstel.** [Normalisatie](../../../backend/aimm/normalisatie/__init__.py) beslist nu beide:
+**Herstel.** [Normalisatie](../../../../backend/aimm/normalisatie/__init__.py) beslist nu beide:
 
 - `raakt_jaarcijfers`: de bestaande regel, ongewijzigd verhuisd uit de applicatie. Zij bepaalt de status.
 - `raakt_prijs`: telt de opgeslagen, verouderde reeksen van de onleesbare leveringen weer mee en vergelijkt de uitkomst
@@ -100,7 +100,7 @@ die `prijsreeks` uit andere leveringen haalt.
   Is de gekozen reeks onleesbaar, dan geldt de vergelijking met de gekozen reeks alleen. Onzeker, en dus een voorbehoud,
   is een ontbrekende reeks, een reeks in een oudere vorm of een reeks die nog geen SEC-bewijs of zoekuitkomst bewaarde.
 
-[De applicatie](../../../backend/aimm/app.py) vraagt het en kiest de tekst, in `opmerking` en in `melding`.
+[De applicatie](../../../../backend/aimm/app.py) vraagt het en kiest de tekst, in `opmerking` en in `melding`.
 Rapportage toont die tekst zoals voorheen; daar wijzigde alleen commentaar.
 
 **Tekst.** Opmerking, eerste zin vóór: "De getoonde cijfers veranderen hierdoor niet." Na, als Prijs bewijs mist of kan
@@ -168,3 +168,56 @@ schermproeven hierboven zijn daarom niet herhaald.
 
 **Grens.** Vindt een volgende versie meer of ander bewijs, dan moet `BEWIJS_SINDS` mee omhoog. Dat staat bij de constante;
 geen controle dwingt het af. Een onleesbare levering van vóór 157 krijgt altijd het voorbehoud, ook als zij niets bijdraagt.
+
+<!-- promptmanager-loop-run-trace run=914 -->
+### Runspoor AIMM #319
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #319 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #319
+- Keten: `Bugfix`
+- Branch: `delivery/run-914-onleesbare-levering-met-bewijs` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `0973e69abe81`, spec `dddcb00d4072`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-30 01:52:39 na een positieve acceptatieproef (item #15729).
+- Releasecommit: `0fcfc6a0ed05`
+- Mergecommit: `ac44239d7e0a`
+- Gedeployde commit: `ac44239d7e0a`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0973e69abe81`, spec `dddcb00d4072`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0973e69abe81`, spec `dddcb00d4072`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `0973e69abe81`, spec `dddcb00d4072`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `594d5e3b308f` samengevoegd na de acceptatie: merge `0fcfc6a0ed05`
+- Controles op het samengevoegde resultaat (item #15758): overgenomen van item #15721, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `f07de05719fa`, spec `dddcb00d4072`, bevindingen: 2
+  - hoog: De vergelijking behandelt verouderde reeksen als actueel en controleert ontbrekende bewijsvelden alleen voor 'voor\_esef' en 'tussentijds', waardoor mijn proef met Netflix’ echte 10-K 0001065280-26-000034 van 23 januari 2026 bij de opslagvorm van publicatiekeuze 144 zonder 'zonder\_winst' geen waarsc…
+  - hoog: Bij alleen lezen maakt 'raakt\_prijs' ook leesbare maar nog verouderde reeksen kunstmatig actueel, waardoor in mijn Netflix-proef een tweede verouderde kopie van hetzelfde verslagbewijs het voorbehoud onderdrukte terwijl de werkelijke 'prijsreeks' beide kopieën overslaat en de belegger dus geen zeke…
+  - Tegelijk met de controles (item #15714): controles green in 329 s, review in 187 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `0973e69abe81`, spec `dddcb00d4072`, bevindingen: 1
+  - middel: De applicatie vraagt alle ophaaltijden vooraf afzonderlijk op, zelfs tweemaal voor een onleesbare gekozen levering, terwijl Normalisatie bij die levering of ontbrekende jaarcijfers zonder tijdvergelijking beslist en de startversie deze databasevragen oversloeg.
+  - Tegelijk met de controles (item #15721): controles green in 441 s, review in 132 s
+
+#### Acceptatieproeven
+
+- Versie `ea0c49e850f2`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

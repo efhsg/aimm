@@ -74,4 +74,4 @@ De volledige [bronproef](bronproef.md) van 30 december 2026 leest de lijst `loop
 - **Een naam per strategie in de herkomst.**
 - **Beslisregels in de applicatie.** Nagelezen op 30 december: een algemene verhuizing is niet gerechtvaardigd. Het
   ene geval met gevolg voor de belegger staat in het
-  [bugfixrapport](../../bugfix/onleesbare-levering-met-bewijs/report.md).
+  [bugfixrapport](../../bugfix/.archive/onleesbare-levering-met-bewijs/report.md).

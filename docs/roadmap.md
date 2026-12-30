@@ -261,7 +261,7 @@ belegger raakt of de volgende stap blokkeert.
   geen bedrag of prijsregel staat dubbel en de bewaarregels horen volgens README en docstring in `opruimen.py`. Een
   algemene verhuizing is daarom niet gerechtvaardigd. Eén regel kan onterechte zekerheid geven: `_raakt_cijfers`
   noemt een oudere onleesbare levering zonder gevolg, terwijl Prijs er bewijs uit kan halen; zie het
-  [bugfixrapport](../.ai/bugfix/onleesbare-levering-met-bewijs/report.md) (gereviewd op 30 dec, lus #318; nagebootst). De review toonde het zwaarste gevolg: valt het bewijs weg, dan telt een oude jaarwinst door en toont Prijs per dag een koers / winst die open hoort te staan. Klein en open: de
+  [bugfixrapport](../.ai/bugfix/.archive/onleesbare-levering-met-bewijs/report.md) (gereviewd op 30 dec, lus #318; nagebootst). De review toonde het zwaarste gevolg: valt het bewijs weg, dan telt een oude jaarwinst door en toont Prijs per dag een koers / winst die open hoort te staan. Klein en open: de
   vervalregel van een opvraagfout staat twee keer in `app.py` (`>=` en `>`), "open wedervraag" is in `dialoog.py` en
   `opslag.py` verschillend bepaald, en een voorbehoud na een geslaagde verversing krijgt de status "mislukt".
 - Analyse verwijdert interne velden van Normalisatie met een uitsluitlijst. In de spec
