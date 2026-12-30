@@ -17,15 +17,16 @@ De [eerdere bronproef](../../features/.archive/een-vorm-voor-een-cijfer/report.m
 ### Bewijs en reproductie
 
 De fout is nagebootst in een eigen testomgeving met echte leveringen uit de alleen-lezen broncache.
-Een optreden op de liveversie is niet vastgesteld. De proef herhaalt de [opslagfout uit AIMM #79](../../features/.archive/06a-kas-na-leases/implementation/report.md#L67).
+Of dit live is gebeurd, is onbekend. De proef bootst de [opslagfout uit AIMM #79](../../features/.archive/06a-kas-na-leases/implementation/report.md#L68) na.
 
 1. [Zet Ahold en Nike klaar](../../../README.md#ondernemingen-klaarzetten) uit `loop-65` met
    `sh scripts/klaarzetten.sh AD.AS NKE.US`. Ahold is levering 2 op de lijst (13 bestanden), Nike 16 (54 bestanden).
    Open beide aandelen over vijf jaar en bewaar de uitgangsstand.
-2. Laat AIMM de bewaarde levering opnieuw verwerken zoals na een versiewijziging. Verander alleen in het
+2. Laat AIMM de bewaarde levering opnieuw verwerken door in het proefproces `PUBLICATIEKEUZE` van 164
+   naar 165 te zetten en na het eerste herstel terug naar 164. Verander alleen in het
    proefproces bij Ahold 2025 het teken van bronfeit `f-329` onder `kas.herkomst.overige_ontvangsten.feiten`
-   van het gehele getal `1` in `Decimal(1)`. Doe dit vlak vóór het bewaren, eerst alleen in de jaarcijfers,
-   na herstel alleen in de analyse-uitkomst. Laat de echte opslag en schermroute hun werk doen.
+   van het gehele getal `1` in `Decimal(1)`. Doe dit vlak vóór het bewaren, bij de overgang naar 165
+   alleen in de jaarcijfers en bij de terugkeer naar 164 alleen in de analyse-uitkomst.
 3. Houd de fout actief bij het openen in een nieuw browservenster. Open ook Nike. Neem de fout weg en open
    Ahold opnieuw. De proef hergebruikte bij herhaalde pogingen de normalisatie van dezelfde invoer en versie.
 
