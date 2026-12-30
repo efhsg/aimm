@@ -1,6 +1,6 @@
 # D9 — De actieve beurt bovenaan
 
-**Status:** draft · [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
 [klikproef](../../../docs/ontwerp/dialoog-actieve-beurt/voorbeeld.html) ·
 [huisstijl](../../../docs/ontwerp/design.md) · vervolg op [D8](../.archive/d8-vernieuwde-dialoog/spec.md)
 
@@ -96,14 +96,15 @@ toont een last als negatieve bijdrage. Bedragen in miljoenen USD.
 | Winst vóór belasting | f-37 | 29.756 |
 | Belastinglast | f-40, `ifrs-full:IncomeTaxExpenseContinuingOperations` | 11.637, dus −11.637 op de winstbrug |
 | Groepswinst | f-43 | 29.756 − 11.637 = 18.119 |
-| Betaalde winstbelasting | f-402, `ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities` | 11.638, uitgaande kasstroom |
+| Betaalde winstbelasting | f-402, `ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities` | 11.638, dus −11.638 op de kasbrug (uitgaande kasstroom) |
 
 11.637 / 29.756 geeft 39,1%. Shell rapporteert afgerond 39% in *Annual Report and Accounts 2025*,
 noot 23, p. 283. Dezelfde tabel geeft 45% over 2024. Het gewogen wettelijke tarief van 43% in 2025
 gebruikt een andere winstgrondslag. In 2024 lagen last en betaling verder uiteen, 13.401 en 12.002
 (f-41 en f-403). De bijdragen op de winstbrug over 2021–2025 zijn −9.199, −21.941, −12.991, −13.401
-en −11.637. De kasbetaling en de toelichting vragen aanvullend bewijs. Alleen de winstbrug meesturen
-bevestigt die bedragen en uitspraken niet.
+en −11.637. Ook als ik de winstbrug kies, bevat het [meegestuurde cijferpakket](../.archive/brug-van-winst-naar-kas/report.md)
+de post *Betaalde winstbelasting* uit *Brug van winst naar kas*. De toelichting op het belastingtarief
+en de sectorvergelijking vragen aanvullend bewijs.
 
 ## Toets aan PM en taakverdeling
 
@@ -153,5 +154,7 @@ De oorspronkelijke belastingpost blijft bereikbaar en het concept blijft intact.
    van −11.637 miljoen USD in 2025. Open de editor onder het antwoord. De cursor staat nu boven het leesbare antwoord.
 3. Vraag “Hoeveel winstbelasting heeft Shell in 2025 daadwerkelijk betaald?” De specialist staat direct
    weer bovenaan. Open tijdens het wachten het eerste paar. Na afloop kan ik beide paren tegelijk lezen.
-   Bij de tweede vraag hoort 11.638 miljoen USD als de specialist de kasbetaling kan onderbouwen.
-   Anders blijft die vraag open. Sluit het tweede paar. Het eerste houdt zijn eigen vraag, antwoord en bron.
+   Het tweede antwoord noemt 11.638 miljoen USD betaald. Controleer via de meegestuurde cijfers
+   de post *Betaalde winstbelasting* (−11.638) op de kasbrug en de herkomst ervan.
+   Alleen als de post in de vastgelegde levering ontbreekt, mag de kasbetaling openblijven.
+   Sluit het tweede paar. Het eerste houdt zijn eigen vraag, antwoord en bron.
