@@ -13,15 +13,40 @@ houdt bij twaalf aandelen elk bestaand cijfer zijn bedrag, grens, status en scha
 
 De proef legde geen verschil bloot tussen het getal op de ene en de andere plek.
 
+## Herstel na de review
+
+De gedeelde aanname was: *Rapportage kan uit teken, veldnaam of losse kasvelden afleiden hoe Analyse rekende, en elk cijfer heeft een plek op de kaart.*
+Zij besliste op deze plekken en doet dat daar niet meer:
+
+| Bevinding | Waar de aanname besliste | Nu |
+|---|---|---|
+| R1-F1 | De cijferlijst las van elk cijfer het kaartelement. Een open leasetotaal zonder balk en een nulsaldo van "Overige posten" hadden er geen, en het hele pakket brak af | De lijst volgt alleen uit de uitkomst. Het open totaal is aan te wijzen in de zin zonder balk, het nulsaldo bij het jaartal |
+| R1-F2 | `kaskaart.py` schreef de formule van een percentage los van de berekening in `kerncijfers.py` | `kerncijfers.py` levert bij de verdeling het teken en de noemer; formule en gebruikte bedragen volgen daaruit |
+| R1-F3 | De kaart bepaalde uit het teken wat is opgeteld, wat samen 100 is en welke brugposten plus of min zijn, en schreef zelf wat niet meetelt | Analyse levert `samenstelling`, per som de gebruikte posten, en de uitleg |
+| R1-F4 | De kaart koos `winstbron`, las bronposten en uitleg uit losse kasvelden en maakte een postnaam uit het begrip. `brugkaart.py` ontleedde de ESEF-referentie | Elk jaarbedrag draagt zijn verslag, posten en uitleg. Normalisatie legt bij de brug de naam van het gebruikte verslag vast. Een ontbrekende naam heet "Onbenoemd bedrag" |
+| R1-F5 | "Overige posten" had per jaar geen berekening, en de plussen en minnen noemden hun posten niet | Elk jaarbedrag verwijst naar de posten die dat jaar meetellen. In de plussen en minnen staat "Overige posten (10), gesaldeerd" |
+
+De formules in de cijferlijst:
+
+| Cijfer | Formule | Bedragen, miljoen EUR |
+|---|---|---|
+| Ahold Delhaize 2021–2025, deel saldo van rente en dividend 1,065% | − saldo van rente en dividend ÷ operationele kasstroom × 100% | −333 en 31.257 |
+| ASML 2024–2025, saldo van rente en dividend 2,041% opgeteld | saldo van rente en dividend ÷ (operationele kasstroom + saldo van rente en dividend) × 100% | 545,9 en 26.196,2 |
+
+**Gevolg buiten deze kaarten.** `PUBLICATIEKEUZE` gaat van 165 naar 166, omdat opgeslagen jaarcijfers de naam van het brugverslag nog niet hebben. AIMM
+verwerkt elke levering daardoor eenmaal opnieuw uit de broncache, zonder bronvraag. Bij de twaalf aandelen veranderde alleen die naam (en het versienummer).
+Zonder vastgelegde naam noemt de reden de bronreferentie.
+
 ## Hoe het werkt
 
 - [kaskaart.py](../../../backend/aimm/analyse/kaskaart.py) en [brugkaart.py](../../../backend/aimm/analyse/brugkaart.py) zetten de bestaande uitkomsten
-  in de vorm van [cijfer.py](../../../backend/aimm/analyse/cijfer.py). Zij rekenen niets opnieuw uit. Analyse kiest nu ook de conclusie van de brug
+  in de vorm van [cijfer.py](../../../backend/aimm/analyse/cijfer.py). De bedragen en hun samenstelling komen uit `kerncijfers.py` en `kasbrug.py`. Analyse kiest nu ook de conclusie van de brug
   (minder, meer of evenveel) en de woorden van Winst en kas.
 - De kaarten kiezen opmaak, volgorde, grafiekvorm en afronding, en groeperen jaren met dezelfde reden.
 - **De vorm heeft vier nieuwe velden.** `kort` is de uitkomst of het voorbehoud in enkele woorden, `inbegrepen` zegt in welk ander bedrag een post al
   zit, `buiten` wijst aan wat niet in de waarde telt en `vergelijking` bevat wat de vergelijking met andere jaren begrenst.
-- `herkomst` mag ook een `pad` zijn naar de herkomst die al in de jaarcijfers staat. Zo staat zij maar één keer in de uitkomst.
+- `herkomst` mag ook een `pad` zijn naar de herkomst die al in de jaarcijfers staat. Bij een jaarbedrag van Winst en kas staan daarnaast `verslag`, `posten`
+  en `uitleg`, voor de bronregels onder Bekijk bedragen.
 - Analyseversie 51: Verdienkracht wordt opnieuw berekend. Een ouder gesprek krijgt de bestaande melding; Prijs blijft leesbaar vanaf versie 50.
 - Beide bestanden zijn uit `nog_zelf` in [regels.toml](../../../scripts/architectuur/regels.toml) gehaald. Verder is daar niets gewijzigd. Het bestand is
   beschermd; de spec vraagt hiervoor een besluit van de eigenaar.
@@ -64,7 +89,7 @@ Kas na leases en rente als bovengrens met een ontbrekende betaling, ASML 2021. D
  "kort": ["vóór leasebetalingen en betaalde rente"],
  "voorbehoud": ["Vóór leasebetalingen en betaalde rente: niet bekend en niet afgetrokken.",
   "Alleen een bovengrens bekend. Onzeker of afzonderlijk gemelde investeringen al zijn inbegrepen."],
- "herkomst": {"pad": ["kas", "vrij"]}}
+ "herkomst": {"pad": ["kas", "vrij"], "verslag": {"publicatie": null, "referentie": "724500Y6DUVHQD6OXN27-2021-12-31-ESEF-NL-0, …"}}}
 ```
 
 Periodetotaal, Ahold Delhaize:
@@ -87,7 +112,7 @@ Brugpost, ASML: de reeks met een open en een bekend jaar:
 
 ### Kaart
 
-Alleen "Herkomst" met de reden bij een open brugpost.
+"Herkomst" met de reden bij een open brugpost. Verder kreeg de uitleg onder Bekijk bedragen één ontbrekende spatie terug ("mee.Aandelenbeloning").
 
 ### Pakkettekst
 
@@ -151,24 +176,29 @@ van "700 miljoen EUR aan ontvangsten is niet in te delen".
 
 ## Bewijs
 
-Beide versies rekenden Verdienkracht opnieuw uit dezelfde opgeslagen jaarcijfers, voor twaalf aandelen over 5 en 10 jaar.
+Beide versies rekenden Verdienkracht opnieuw uit dezelfde opgeslagen leveringen, voor twaalf aandelen over 5 en 10 jaar. De herstelde versie gebruikt
+jaarcijfers die Normalisatie opnieuw uit de broncache maakte. "Vorige" is de versie vóór het herstel; die was al gelijk aan de startversie, op de
+toevoegingen hierboven na.
 
-| Controle | Uitkomst |
+| Controle op de herstelde versie | Uitkomst |
 |---|---|
-| Tekst en opbouw van alle kaarten | gelijk, ook bij Bank of America en met grafieken op smalle breedte; alleen de uitleg bij open brugposten is nieuw |
-| Opnamen op 375 pixels, Ahold Delhaize en ASML, dicht en met alle bedragen open | zes van de acht byte voor byte gelijk. ASML open: bij de brug de nieuwe uitleg, bij Winst en kas 93 beeldpunten letterranding in één regel |
-| Bestaande cijfers in de cijferlijst, alle kaarten | geen weg; tekst en merk gelijk |
+| Alle kaarten tegenover de vorige | tekst en opbouw gelijk, op de genoemde spatie na |
+| Pakkettekst en openingsvraag tegenover de vorige | gelijk |
+| Cijferlijst tegenover de vorige | 18.433 cijfers, zelfde volgorde, tekst en merk. De toelichting verschilt alleen bij de percentages van de balk, "Overige posten" en de plussen en minnen |
 | Beide kaarten tegenover de cijferlijst | 4.888 cijfers; elk heeft een plek op de kaart met dezelfde waarde |
-| Verhouding op Winst en kas tegenover Kerncijfers | gelijk bij de elf ondernemingen |
-| Waarden van acceptatieproef 1 tot en met 6 | gelijk aan de spec |
-| Oudere opgeslagen uitkomst | Verdienkracht van versie 49 en 50 geldt als niet leesbaar, Prijs van versie 50 wel. Alleen deze beslissing is getoetst, niet de pagina in de browser |
+| 36 open posten (ASML 14, Genuine Parts 12, Nike 10) | elke reden op de kaart, vooraan in de lijst en in het pakket. De brug sluit in die jaren. Shell noemt over 10 jaar "Het jaarverslag over …" |
+| Genuine Parts, "Overige posten" −364,642 miljoen USD | tien posten over de periode; per jaar alleen de posten van dat jaar, in 2023 negen |
 | Architectuurcontrole, TypeScript, backendtests | geen schendingen; geen fouten; 505 geslaagd |
 
-De opnamen zijn van de los weergegeven kaarten met de stijl van AIMM, niet van de draaiende app. Er is geen test bijgekomen; één bestaande leest de
-waterval nu via de functie die haar bepaalt.
+**Nagebootste gevallen**, gemaakt uit de jaarcijfers van Genuine Parts. In de vorige versie braken beide af met de gemelde fout.
 
-**Proef in drie richtingen**, over kaart, grafiek met beschrijving, pakkettekst, cijferlijst en openingsvraag. Micron heeft over 5 jaar geen brug; die
-kaart is over 10 jaar getoetst.
+- *Negatieve kas:* twee jaren met operationele kasstroom 100, investeringen 110 en een open leasebetaling. Het pakket werkt. De kaart zegt "−20 kas na leases
+  en rente na 220 bruto investeringen, aflossing van financiële leases ontbreekt …" en de lijst "open · Geen bedrag in 2024–2025."
+- *Nulsaldo:* "Overige posten" precies nul in 2024 en 2025. Het pakket werkt en noemt de posten.
+- Zonder enige aanwijsbare plek op de kaarten geven beide dezelfde cijferlijst.
+
+**Proef in drie richtingen** op de herstelde versie, over kaart, grafiek met beschrijving, pakkettekst, cijferlijst en openingsvraag. Micron heeft over
+5 jaar geen brug; die kaart is over 10 jaar getoetst, nu ook op de keuze.
 
 | Cijfers per richting | Winst en kas | Brug |
 |---|---|---|
@@ -177,13 +207,20 @@ kaart is over 10 jaar getoetst.
 | Micron | 66 | 89 |
 | Shell | 85 | 125 |
 
-- *Weg*, 777 cijfers: 1.570 kenmerken verwijderd. Wat blijft, komt niet uit deze cijfers: formules bij de bronposten in de jaarcijfers, het woord
-  "gerapporteerd" in vaste tekst, dezelfde zin op een andere kaart, en een postnaam die uit het begrip van de publicatie volgt.
-- *Erbij*, dezelfde 777 cijfers: elk kenmerk een eigen merkteken. Naam, conclusie, reden en voorbehoud verschijnen waar de startversie ze toont en in de
-  toevoegingen hierboven.
-- *Keuze*, bedragen gelijk: bij Winst en kas volgden bij Ahold Delhaize, ASML en Shell elk 23 cijfers de gewijzigde conclusie, reden, ontbrekende betaling en
-  al verwerkte post, bij Micron 13. Kaart, grafiek, beschrijving en pakkettekst veranderden mee, en de openingsvraag waar zij de conclusie noemt. Bij de brug
-  volgde de conclusie op de kaart, in de pakkettekst en in de lijst bij de drie aandelen met een brug over 5 jaar.
+- *Weg:* 2.711 teksten verwijderd uit de uitkomst. Wat blijft, zijn formules bij de bronposten in de jaarcijfers, het woord "gerapporteerd" in die herkomst en
+  dezelfde zin op een andere kaart. Een verwijderde postnaam komt niet meer terug.
+- *Losse kasvelden weg:* zonder bronposten, uitleg, `winstbron` en verslagnamen in de jaarcijfers blijven beide kaarten letterlijk gelijk.
+- *Erbij:* elke tekst een eigen merkteken. Naam, conclusie, voorbehoud, uitleg, posten en verslag verschijnen waar de kaart ze toont. Niet apart getoond worden
+  de naam van een invoer (die staat in de formule), de activiteiten per bedrag (die staan boven het jaar) en de reden van een grens die al als voorbehoud staat.
+- *Keuze, bedragen gelijk:* conclusie, uitleg, verslag en waterval volgen op de kaart. Telt Analyse het saldo bij ASML niet meer op, dan verdwijnen de bijtelling uit
+  titel en balk en het plusteken, en meldt de sluitingscontrole 2 procentpunt verschil. Verplaatst Analyse een brugpost van de plussen naar de minnen, dan volgt
+  de grafiek, ook bij de brug van Micron over 10 jaar.
 
-De proef vond drie fouten in deze bouw, die zijn hersteld: de reden van een open bedrag ontbrak in de pakkettekst, de reden van een brugpost stond dubbel
-in de uitkomst, en het totaal aan niet in te delen ontvangsten had geen aanwijsbare plek op de kaart.
+**Hergebruikt van de vorige versie**, omdat de getoonde tekst en opbouw gelijk bleven: de opnamen op 375 pixels van Ahold Delhaize en ASML (losse kaarten met de stijl
+van AIMM, niet de draaiende app), de acceptatiewaarden 1 tot en met 6, de gelijkheid met Kerncijfers en de leesbaarheid van oudere uitkomsten.
+
+## Wat openblijft
+
+- De draaiende app is niet in een browser bekeken.
+- Er is geen test bijgekomen; de nagebootste gevallen zijn met tijdelijke scripts getoetst.
+- De cijferlijst in het gesprek groeit door de genoemde posten met ongeveer 10%.

@@ -1,4 +1,5 @@
-import type { Jaar, Kaskaart, Uitkomst } from "./model";
+import { Fragment } from "react";
+import type { Herkomst as Herkomstblok, Jaar, Kaskaart, Uitkomst } from "./model";
 import { MIN, bedragNotatie, bereik, groot, jarenreeks, klein, miljoen, ongeveer, opsomming, perTekst, punt } from "./notatie";
 import { useBreedte } from "./grafieken";
 import { Openredenen, Opbouwzinnen, Herkomst, Status, herkomstVan, toelichting, vind } from "./herkomst";
@@ -23,6 +24,7 @@ function kasjaren({ jaren }: Uitkomst["analyse"], { reeksen, jaren: per }: Kaska
   return jaren.flatMap(rij => per[rij.jaar] ? [{ jaar: rij.jaar, rij, conclusie: per[rij.jaar]![CONCLUSIE] as Uitkomstcijfer | undefined,
     cijfers: Object.fromEntries(Object.entries(reeksen).map(([veld, reeks]) => [veld, uitReeks(reeks, per[rij.jaar]![veld]!)])) as Record<string, Uitkomstcijfer> }] : []);
 }
+type Samenstelling = NonNullable<Kaskaart["samenstelling"]>;
 type Kasjaar = ReturnType<typeof kasjaren>[number];
 
 /** Een bedrag voluit; alle bedragen van de kaart hebben evenveel decimalen. */
@@ -49,14 +51,12 @@ export function openreden(c: Uitkomstcijfer, cijfers?: Record<string, Uitkomstci
 /** De uitkomst in woorden. Zonder woorden is de conclusie open. */
 const oordeel = (c: Uitkomstcijfer) => c.woorden ?? `${c.begrip} open`;
 const percentage = (c: Uitkomstcijfer, decimalen: number) => `${grenswoord(c)}${ongeveer(c)}${punt(c.waarde!, decimalen)}%`;
-/** Of een deel bij de operationele kasstroom is opgeteld in plaats van ervan afgegaan. */
-const isOpgeteld = (veld: string, totalen: Kaskaart["totalen"]) => veld === "saldo_rente" && Number(totalen?.[veld]?.waarde ?? 0) > 0;
 /** Een deel van de operationele kasstroom, met waarom een post niet of niet in elk jaar meetelt. */
-function deeltekst(veld: string, c: Uitkomstcijfer, totalen: Kaskaart["totalen"]) {
+function deeltekst(veld: string, c: Uitkomstcijfer, { bijtelling = [] }: Samenstelling) {
   const kort = c.kort ?? [];
   if (open(c)) return c.woorden ?? (kort.join(", ") || "ontbreekt");
   // Wat erbij is opgeteld, zegt dat als eerste.
-  const delen = isOpgeteld(veld, totalen) ? [`+${percentage(c, 0)} ${kort[0] ?? ""}`.trimEnd(), ...kort.slice(1)] : [percentage(c, 0), ...kort];
+  const delen = bijtelling.includes(veld) ? [`+${percentage(c, 0)} ${kort[0] ?? ""}`.trimEnd(), ...kort.slice(1)] : [percentage(c, 0), ...kort];
   return `${delen[0]}${delen.length > 1 ? ` (${delen.slice(1).join(", ")})` : ""}`;
 }
 
@@ -84,8 +84,8 @@ export function kascijfers(analyse: Uitkomst["analyse"], periode: number): Lijst
     ...p.volgorde.flatMap(veld => totalen.filter(([v]) => v === veld)).map(([veld, c]) => maak(`${TOTAAL}.${veld}`, PERIODE, c,
       open(c) ? c.woorden : totaaltekst(c, bedrag, true), [...c.kort ?? [], ...veld === "operationeel" && p.geen_verdeling ? [`Geen balk: ${p.geen_verdeling}`] : []])),
     ...Object.entries(p.buiten ?? {}).map(([veld, c]) => maak(`${TOTAAL}.${veld}`, PERIODE, c, totaaltekst(c, bedrag, true))),
-    ...DELEN.flatMap(veld => p.verdeling?.[veld] ? [maak(`${DEEL}.${veld}`, PERIODE, { ...p.verdeling[veld]!, begrip: `Deel ${klein(p.verdeling[veld]!.begrip)}` },
-      open(p.verdeling[veld]) ? p.verdeling[veld]!.woorden : deeltekst(veld, p.verdeling[veld]!, p.totalen))] : []),
+    ...delenVan(p).flatMap(veld => p.verdeling?.[veld] ? [maak(`${DEEL}.${veld}`, PERIODE, { ...p.verdeling[veld]!, begrip: `Deel ${klein(p.verdeling[veld]!.begrip)}` },
+      open(p.verdeling[veld]) ? p.verdeling[veld]!.woorden : deeltekst(veld, p.verdeling[veld]!, p.samenstelling!))] : []),
     ...reeks.toReversed().flatMap(({ jaar, conclusie: c, cijfers }) => c ? [conclusie(jaar, c, cijfers)] : []),
     ...p.volgorde.flatMap(veld => reeks.map(({ jaar, rij, cijfers }) => {
       const c = cijfers[veld]!;
@@ -99,14 +99,13 @@ const totaaltekst = (c: Uitkomstcijfer, bedrag: (w?: string) => string, metEenhe
   const tekst = `${grenswoord(c)}${bedrag(c.waarde).replace(/^-/, MIN)}`, bij = [samenstelling({ opbouw: c.opbouw }), c.geschat].filter(Boolean).join(" · ");
   return metEenheid ? [inMiljoenen(tekst, c), samenstelling({ opbouw: c.opbouw })].filter(Boolean).join(" · ") : `${tekst}${bij ? ` (${bij})` : ""}`;
 };
-/** De delen van de balk, in de volgorde van de balk. */
-const DELEN = ["vrij", "investeringen", "leases", "saldo_rente", "groepswinst"] as const;
+/** De delen onder de balk: wat overblijft, de posten ervoor en de winst waarmee de kaart vergelijkt. */
+const delenVan = ({ samenstelling }: Kaskaart) => samenstelling ? ["vrij", ...samenstelling.posten, "groepswinst"] : [];
 
 export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
   const p = analyse.kaskaart?.perioden[periode];
   if (!p) return null;
   const { reeksen, volgorde } = p;
-  const naam = (veld: string) => klein(reeksen[veld]?.begrip ?? "");
   const reeks = kasjaren(analyse, p);
   const bedrag = notatie(reeks, p);
   const nieuwste = reeks.at(-1);
@@ -136,11 +135,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">
-      <p className="muted">{["vrij", "na_investeringen", "saldo_rente"].map(veld => reeksen[veld]).filter(r => r?.formule).map(r => `${r!.begrip} = ${klein(r!.formule!)}.`).join(" ")} Wat al in de {naam("operationeel")} zit, telt niet opnieuw mee. Ontbreekt
-        een betaling, dan is het getal de som van de bekende posten, vóór die betaling. {reeksen.overige_ontvangsten?.begrip} tellen
-        niet mee; ze bepalen alleen of een conclusie standhoudt. Desinvesteringen en financiële beleggingen tellen niet mee.
-        {reeksen.beloning?.begrip} kan het verschil met de {naam("groepswinst")} deels verklaren en wordt niet opnieuw afgetrokken. De cijfers
-        laten niet zien welk deel van de investeringen voor groei is.</p>
+      <p className="muted">{p.uitleg.join(" ")}</p>
       {p.totalen && <p>Opgeteld over {jarenreeks(p.verhouding.periode.jaren ?? [])}, in miljoenen {p.totalen.vrij?.eenheid}: {volgorde.filter(veld => !open(p.totalen![veld])).map((veld, i) =>
         <span key={veld} {...wijs(`${TOTAAL}.${veld}`)}>{i > 0 && " · "}{klein(p.totalen![veld]!.begrip)} {totaaltekst(p.totalen![veld]!, bedrag)}</span>)}.</p>}
     </div>
@@ -165,22 +160,22 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
       </table>
     </div>
       <div className="card-b">{reeks.toReversed().map(({ jaar, rij, cijfers }) => {
-        const { kas } = rij, { basis, eenheid, periode: { start, eind } } = cijfers.operationeel!;
+        const { basis, eenheid, herkomst, periode: { start, eind } } = cijfers.operationeel!, bron = bronregel(herkomst);
         return start && <section key={jaar} className={styles.kasbron}>
           <h3>{jaar} · {basis} · {eenheid} · {start} t/m {eind}</h3>
-          <p>{analyse.bron} · {analyse.grondslag ?? "grondslag open"} · {kas?.publicatie} · {kas?.referentie}</p>
+          <p>{analyse.bron} · {analyse.grondslag ?? "grondslag open"} · {bron}</p>
           <ul>{volgorde.map(veld => {
             const c = cijfers[veld]!, h = herkomstVan(c, rij), bij = bijschrift(c, rij);
-            const bron = veld === "groepswinst" && kas?.winstbron;
-            const posten = kas?.bronnen?.[veld];
-            const reden = kas?.ontbreekt?.[veld] && c.reden;
-            if (!posten && !reden && !kas?.uitleg?.[veld]) return null;
-            return <li key={veld}>{c.begrip}{veld === "groepswinst" && ` (${c.basis})`} · {c.grens && `${grenswoord(c)}${bedrag(c.waarde)} miljoen ${c.eenheid}. `}{reden && `${reden}. `}
-              {bron && <span>{bron.publicatie} · {bron.referentie} · {c.periode.start} t/m {c.periode.eind} · </span>}
-              {Object.entries(posten ?? {}).map(([tag, waarde]) =>
-                <span key={tag}>{tag} · {bedrag(waarde)} miljoen {c.eenheid} </span>)}
+            const { posten, uitleg } = c.herkomst!;
+            if (!posten && !uitleg) return null;
+            // De bron staat hierboven, tenzij het bedrag uit een ander verslag of een andere periode komt.
+            const eigen = `${bronregel(c.herkomst)} · ${c.periode.start} t/m ${c.periode.eind}`;
+            return <li key={veld}>{c.begrip}{veld === "groepswinst" && ` (${c.basis})`} · {c.grens && `${grenswoord(c)}${bedrag(c.waarde)} miljoen ${c.eenheid}. `}{c.reden && `${c.reden}. `}
+              {eigen !== `${bron} · ${start} t/m ${eind}` && <span>{eigen} · </span>}
+              {posten?.map(({ begrip, waarde }) =>
+                <span key={begrip}>{begrip} · {bedrag(waarde)} miljoen {c.eenheid} </span>)}
               {bij && `${bedrag(c.waarde)} miljoen ${c.eenheid} · ${bij}. `}
-              {kas?.uitleg?.[veld]}
+              {uitleg}
               <Herkomst rij={rij} bron={h} naam={`${c.begrip} ${jaar}`} uitkomst={bij && c.waarde} geschat={!!c.geschat} eenheid={`miljoenen ${c.eenheid}`}/>
             </li>;
           })}</ul>
@@ -189,6 +184,9 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
     </details>
   </div>;
 }
+
+/** Uit welk verslag een bedrag komt. */
+const bronregel = (h?: Herkomstblok) => `${h?.verslag?.publicatie ?? ""} · ${h?.verslag?.referentie ?? ""}`;
 
 type Wijs = (veld: string, jaar?: number | "periode") => object;
 
@@ -241,10 +239,10 @@ function watervalsommen({ stappen = [] }: Kaskaart["waterval"], cijfers: Kasjaar
 }
 
 /** De som over de periode: de delen van de balk van 100, of zonder balk de bedragen in de zin. */
-function periodesommen({ totalen, verdeling }: Kaskaart): Optelsom[] {
+function periodesommen({ totalen, verdeling, samenstelling }: Kaskaart): Optelsom[] {
   if (!totalen) return [];
   const { waarde, eenheid, herkomst } = totalen.vrij!;
-  return verdeling ? [{ ...procentsom(100, DELEN.filter(veld => veld !== "groepswinst" && !isOpgeteld(veld, totalen)).map(veld => verdeling[veld]?.waarde ?? 0), 0), samen: true }]
+  return verdeling ? [{ ...procentsom(100, samenstelling!.delen!.map(veld => verdeling[veld]!.waarde ?? 0), 0), samen: true }]
     : [bedragsom(eenheid, waarde!, herkomst?.invoer?.map(({ pad, teken = 0 }) => teken * Number(totalen[pad.at(-1)!]?.waarde)) ?? [])];
 }
 
@@ -256,10 +254,10 @@ const SOORTEN: Record<string, string | undefined> = { operationeel: styles.kasst
     elke stap op een eigen regel met een liggende staaf vanaf één nullijn. */
 function Waterval({ p: { waterval, reeksen }, jaar: { jaar, cijfers } }: { p: Kaskaart; jaar: Kasjaar }) {
   const alsTekst = useTekstvorm();
-  const { groepswinst, beloning: b } = cijfers;
-  const beloning = b && !open(b) && <p className={styles.beloning}>
+  const { groepswinst } = cijfers, { naast } = waterval, b = naast && cijfers[naast.veld]!;
+  const beloning = b && <p className={styles.beloning}>
     <strong>{b.begrip} {kortbedrag(b)}</strong>
-    {" "}drukt de winst zonder dezelfde kasuitgave. Dit bedrag is niet opnieuw afgetrokken.</p>;
+    {" "}{naast.uitleg}</p>;
   if (!waterval.stappen) return <div>
     <h3>{waterval.titel}</h3>
     <p>Geen waterval voor {jaar}: {waterval.reden}.</p>
@@ -419,25 +417,24 @@ function Kasjaren({ reeks, p: { reeksen, eenheid }, wijs }: { reeks: Kasjaar[]; 
 
 /** De som over de periode als één balk van 100: van de operationele kasstroom via de uitgaven naar de eindstand. */
 function Periode({ p, wijs }: { p: Kaskaart; wijs: Wijs }) {
-  const { reeksen, totalen, verdeling, verhouding } = p;
-  if (!totalen) return null;
+  const { reeksen, totalen, verdeling, verhouding, samenstelling } = p;
+  if (!totalen || !samenstelling) return null;
   const naam = (veld: string) => klein(reeksen[veld]?.begrip ?? "");
-  const { operationeel, vrij, investeringen, saldo_rente: saldo } = totalen;
+  const { operationeel, vrij } = totalen, { bijtelling = [] } = samenstelling;
   const winst = verdeling && Number(verdeling.groepswinst!.waarde);
   const binnen = winst != null && winst >= 0 && winst <= 100;
-  const opgeteld = isOpgeteld("saldo_rente", totalen);
   const deel = (veld: string) => Number(verdeling?.[veld]?.waarde ?? 0);
-  const posten = DELEN.filter(veld => veld !== "groepswinst");
-  const delen = posten.filter(veld => deel(veld) > 0 && !isOpgeteld(veld, totalen));
+  const delen = samenstelling.delen?.filter(veld => deel(veld) > 0) ?? [];
+  const erbij = bijtelling.reduce((som, veld) => som + deel(veld), 0);
+  const metBijtelling = `${reeksen.operationeel!.begrip}${bijtelling.map(veld => ` plus ${naam(veld)} ${verdeling ? percentage(verdeling[veld]!, 0) : ""}`).join("")}`;
   return <div className={styles.periodebalk}>
     <h3>Waar ging de {naam("operationeel")} heen? <small className="muted">{jarenreeks(verhouding.periode.jaren ?? [])} · {miljoen(operationeel!.waarde)} miljoen {operationeel!.eenheid}
-      {opgeteld && ` plus ${miljoen(saldo!.waarde)} ${naam("saldo_rente")}`}</small></h3>
+      {bijtelling.map(veld => ` plus ${miljoen(totalen[veld]!.waarde)} ${naam(veld)}`)}</small></h3>
     {verdeling ? <>
       <AlleenScherm><div className={styles.somvak}>
-        {opgeteld && deel("saldo_rente") > 0 && <div className={styles.som} role="img"
-          aria-label={`${reeksen.operationeel!.begrip} plus ${naam("saldo_rente")} ${percentage(verdeling.saldo_rente!, 0)}`}>
-          <i className={styles.kasstroom} style={{ width: `${100 - deel("saldo_rente")}%` }}/>
-          <i className={styles.optelling} style={{ width: `${verdeling.saldo_rente!.waarde}%` }}/>
+        {erbij > 0 && <div className={styles.som} role="img" aria-label={metBijtelling}>
+          <i className={styles.kasstroom} style={{ width: `${100 - erbij}%` }}/>
+          {bijtelling.map(veld => <i key={veld} className={styles.optelling} style={{ width: `${verdeling[veld]!.waarde}%` }}/>)}
         </div>}
         <div className={styles.som} role="img" aria-label={`Van de ${naam("operationeel")}: ${delen.map(veld => {
           const c = verdeling[veld]!;
@@ -448,17 +445,18 @@ function Periode({ p, wijs }: { p: Kaskaart; wijs: Wijs }) {
         {binnen && <i className={styles.somwinst} style={{ left: `${winst}%` }}/>}
       </div></AlleenScherm>
       <ul className={styles.somlegenda}>
-        {posten.map(veld => {
+        {["vrij", ...samenstelling.posten].map(veld => {
           const c = verdeling[veld]!;
-          return <li key={veld} {...wijs(`${DEEL}.${veld}`)}><i className={`${styles.blokje} ${open(c) ? styles.leeg : isOpgeteld(veld, totalen) ? styles.optelling : SOORTEN[veld]}`}/> {c.begrip} {deeltekst(veld, c, totalen)}</li>;
+          return <li key={veld} {...wijs(`${DEEL}.${veld}`)}><i className={`${styles.blokje} ${open(c) ? styles.leeg : bijtelling.includes(veld) ? styles.optelling : SOORTEN[veld]}`}/> {c.begrip} {deeltekst(veld, c, samenstelling)}</li>;
         })}
         <li {...wijs(`${DEEL}.groepswinst`)}><i className={`${styles.legendastreep} ${styles.rechtop}`}/> {verdeling.groepswinst!.begrip} {percentage(verdeling.groepswinst!, 0)}{!binnen && ", buiten de balk"}</li>
       </ul>
-    </> : <p>{grenswoord(vrij!)}{ongeveer(vrij)}{miljoen(vrij!.waarde)} {naam("vrij")} na {grenswoord(investeringen!)}{miljoen(investeringen!.waarde)}
-      {" "}{naam("investeringen")}, {(["leases", "saldo_rente"] as const).map(veld => {
+    </> : <p>{grenswoord(vrij!)}{ongeveer(vrij)}{miljoen(vrij!.waarde)} {naam("vrij")} na {samenstelling.posten.map((veld, i, alle) => {
+        // Wat open is, staat niet in de optelling onder Bekijk bedragen; deze zin is dan zijn plek.
         const c = totalen[veld]!, kort = c.kort?.join(", ");
-        return open(c) ? `${naam(veld)} ${c.woorden ?? kort ?? "ontbreekt"}` : `${ongeveer(c)}${miljoen(c.waarde)} ${naam(veld)}${kort ? ` (${kort})` : ""}`;
-      }).join(" en ")}. Geen balk: {p.geen_verdeling}</p>}
+        return <Fragment key={veld}>{i > 0 && (i < alle.length - 1 ? ", " : " en ")}{open(c) ? <span {...wijs(`${TOTAAL}.${veld}`)}>{naam(veld)} {c.woorden ?? kort ?? "ontbreekt"}</span>
+          : `${grenswoord(c)}${ongeveer(c)}${miljoen(c.waarde)} ${naam(veld)}${kort ? ` (${kort})` : ""}`}</Fragment>;
+      })}. Geen balk: {p.geen_verdeling}</p>}
     {vrij!.grens && vrij!.reden && <p>{vrij!.reden}</p>}
   </div>;
 }

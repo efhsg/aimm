@@ -83,7 +83,7 @@ export function Reden({ afwijzing: { nummer, periode, vast, tekst, reden, cijfer
 
 /** De herkomst zoals de vastgelegde kaart haar bij dit cijfer uitklapt. */
 function Bronposten({ gegeven: { cijfer, element } }: { gegeven: Gegeven }) {
-  const inhoud = useMemo(() => [...element.querySelectorAll("details")].filter(d => !element.contains(d.parentElement!.closest("details"))).map(d => {
+  const inhoud = useMemo(() => element && [...element.querySelectorAll("details")].filter(d => !element.contains(d.parentElement!.closest("details"))).map(d => {
     const kopie = d.cloneNode(true) as HTMLElement;
     kopie.querySelector("summary")!.remove();
     kopie.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));

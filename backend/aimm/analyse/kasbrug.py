@@ -47,6 +47,11 @@ def _periode(reeks, vergelijking):
     return uitkomst
 
 
+def sleutel(post):
+    """Waaraan een post of een samengenomen regel binnen de brug te herkennen is."""
+    return post.get("begrip", post["soort"]) if post["soort"] != "afgeleid" else "afgeleid:" + post["begrip"]
+
+
 def _posten(met_brug):
     """Elke post met haar bedrag per jaar, in de volgorde en met de naam van het nieuwste verslag dat haar noemt."""
     afgeleid, gemeld = {}, {}
@@ -73,14 +78,16 @@ def _regels(posten):
     regels = [p for p in posten if p["soort"] == "afgeleid"] + gemeld[:_GROOTSTE]
     if rest := gemeld[_GROOTSTE:]:
         jaren = {jaar for p in rest for jaar in p["bedragen"]}
-        regels.append({"soort": "overig", "aantal": len(rest), "naam": f"Overige posten ({len(rest)})",
+        regels.append({"soort": "overig", "aantal": len(rest), "naam": f"Overige posten ({len(rest)})", "posten": [sleutel(p) for p in rest],
                        "bedragen": {j: sum(p["bedragen"].get(j, 0) for p in rest) for j in sorted(jaren)}})
     return regels
 
 
 def _jaar(rij, regels):
-    bedragen = [r["bedragen"].get(str(rij["jaar"]), Decimal(0)) for r in regels]
-    return {"meer": str(sum(b for b in bedragen if b > 0)), "minder": str(sum(b for b in bedragen if b < 0)),
+    """De plussen en de minnen van dit jaar, met de regels die daarin tellen; de rest telt als één gesaldeerd bedrag."""
+    bedragen = {sleutel(r): r["bedragen"].get(str(rij["jaar"]), Decimal(0)) for r in regels}
+    kanten = {"meer": {s: b for s, b in bedragen.items() if b > 0}, "minder": {s: b for s, b in bedragen.items() if b < 0}}
+    return {**{kant: str(sum(delen.values())) for kant, delen in kanten.items()}, "posten": {kant: list(delen) for kant, delen in kanten.items()},
             "verschil": rij["kas"]["bedragen"]["verschil"]}
 
 

@@ -53,8 +53,9 @@ export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspa
   return { pakket: pakkettekst(uitBasis(inhoud, periode)), cijfers: [...gegevens.values()].map(metInvoer) };
 }
 
-/** Een vastgelegd cijfer op zijn kaart: het element waar het met zijn herkomst staat en de gegevens waaruit het volgt. */
-export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[]; vooraan?: string[] };
+/** Een vastgelegd cijfer op zijn kaart: het element waar het met zijn herkomst staat en de gegevens waaruit het volgt. Een cijfer uit de uitkomst
+    geldt ook als de kaart er geen plek voor heeft. */
+export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element?: HTMLElement; uit: Gegeven[]; vooraan?: string[] };
 
 /** De kaarten waarvan elke lezer de cijfers uit de uitkomst haalt. De andere worden nog uit hun weergave gelezen. */
 const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number }) => Lijstcijfer[]>> = {
@@ -81,10 +82,10 @@ export function vasteGegevens(inhoud: Basisinhoud, periode: number) {
     const plekken = new Map(vindCijfers(delen, kaart).toReversed().map(p => [p.id, p.element]));
     return lees(bron).map(({ uit, vooraan, ...cijfer }): [string, Gegeven] => {
       if (uit) volgtUit.set(cijfer.id, uit);
-      return [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id)!, uit: [], vooraan }];
+      return [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id), uit: [], vooraan }];
     });
   }));
-  for (const gegeven of gegevens.values()) gegeven.uit = (volgtUit.get(gegeven.cijfer.id) ?? JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
+  for (const gegeven of gegevens.values()) gegeven.uit = (volgtUit.get(gegeven.cijfer.id) ?? JSON.parse(gegeven.element?.dataset.uit ?? "[]") as Uit)
     .flatMap(([kaart, begrip, jaar = ""]) => gegevens.get(sleutel(kaart, begrip, jaar)) ?? []);
   return gegevens;
 }

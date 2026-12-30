@@ -4,8 +4,6 @@ de conclusie.
 Rekent niets uit: de bedragen, welke daarvan meetellen en de conclusie komen uit `kasstroom.py` en `kerncijfers.py`.
 """
 
-from decimal import Decimal
-
 from .cijfer import cijfer, reeks
 from .herkomst import formule, saldo
 from .jaargrenzen import tekst_bij
@@ -24,11 +22,16 @@ _DELEN = {"investeringen": -1, "leases": -1, "saldo_rente": 1}
 # De posten die de ene onderneming wel en de andere niet afzonderlijk meldt.
 _POSTEN = ("leases", "saldo_rente")
 _FORMULES = ("vrij", "na_investeringen", "saldo_rente")
+_UITLEG = ("Wat al in de {operationeel} zit, telt niet opnieuw mee. Ontbreekt een betaling, dan is het getal de som van de bekende posten, vóór die betaling. "
+           "{Overige_ontvangsten} tellen niet mee; ze bepalen alleen of een conclusie standhoudt. Desinvesteringen en financiële beleggingen tellen niet mee. "
+           "{Beloning} kan het verschil met de {groepswinst} deels verklaren en wordt niet opnieuw afgetrokken. De cijfers laten niet zien welk deel van de "
+           "investeringen voor groei is.")
 
 
 def kaskaart(analyse):
     """Per periode: `volgorde` (de velden zoals de kaart ze toont), `reeksen` (wat voor een bedrag in elk jaar geldt), `jaren`, `waterval`, `totalen`, `buiten` (wat niet in de som telt),
-    `verdeling`, `verhouding` en `conclusie`.
+    `verdeling`, `verhouding` en `conclusie`. `samenstelling`: de `posten` tussen de operationele kasstroom en wat overblijft en, met een verdeling, de `delen` die
+    samen 100 zijn en de `bijtelling` die bij de operationele kasstroom is opgeteld. `uitleg`: hoe de bedragen zijn berekend en wat niet meetelt.
     `beantwoord`: of minstens één jaar zegt of de winst ook kas wordt. `eenheid`: de valuta van de vergelijkbare jaren. `toelichting`: welke
     jaren niet in de som tellen."""
     kwaliteit, grenzen = analyse["winstkwaliteit"], analyse["jaargrenzen"]
@@ -45,7 +48,8 @@ def _periode(rijen, selectie, dekking, namen, grenzen):
     if not geteld:
         # Zonder kas na leases en rente in een vergelijkbaar jaar stelt de kaart de vraag niet.
         jaren = {jaar: {veld: c for veld, c in j.items() if veld != "conclusie"} for jaar, j in jaren.items()}
-    return {"volgorde": list(namen), "reeksen": _reeksen(rijen, namen), "jaren": jaren, "waterval": _waterval(rijen[-1], namen), **_som(dekking, rijen, namen),
+    reeksen = _reeksen(rijen, namen)
+    return {"volgorde": list(namen), "reeksen": reeksen, "uitleg": _uitleg(reeksen, namen), "jaren": jaren, "waterval": _waterval(rijen[-1], namen), **_som(dekking, rijen, namen),
             "beantwoord": any("woorden" in c for c in geteld), **({"eenheid": vergelijking["valuta"]} if "valuta" in vergelijking else {}),
             "merk_uitleg": _merken(rijen, namen), "toelichting": _toelichting(rijen, selectie)}
 
@@ -58,6 +62,11 @@ def _reeksen(rijen, namen):
         delen = ("operationeel", "investeringen", "leases", "rente"), ("rente_ontvangen", "dividend_ontvangen")
         formules = {"vrij": " + ".join([" − ".join(klein(namen[v]) for v in delen[0]), *(klein(namen[v]) for v in delen[1])])}
     return {veld: reeks(begrip=naam, formule=formules.get(veld)) for veld, naam in namen.items()}
+
+
+def _uitleg(reeksen, namen):
+    woorden = {**{veld: klein(naam) for veld, naam in namen.items()}, **{groot(veld): naam for veld, naam in namen.items()}}
+    return [*(f"{reeksen[v]['begrip']} = {klein(reeksen[v]['formule'])}." for v in _FORMULES if "formule" in reeksen[v]), _UITLEG.format(**woorden)]
 
 
 # ---------------------------------------------------------------- per jaar
@@ -93,7 +102,17 @@ def _bedrag(rij, veld, grenzen):
                   geschat=GESCHAT if GESCHAT in merken else None, opbouw=opbouw_van(blok, status), inbegrepen=_AL_IN if veld in kas.get("verwerkt", ()) else None,
                   buiten=[_ONTVANGSTEN] if maat and ontvangsten(maat, None) else None, voorbehoud=(_kaszinnen(maat, grens) or None) if maat else None,
                   kort=(voorbehouden(maat, kas["valuta"]) or None) if maat else None,
-                  vergelijking=list(dict.fromkeys(z for g in grenzen for z in tekst_bij(g, f"kas.{veld}", rij["jaar"]))) or None, herkomst={"pad": ["kas", veld]})
+                  vergelijking=list(dict.fromkeys(z for g in grenzen for z in tekst_bij(g, f"kas.{veld}", rij["jaar"])))  or None,
+                  herkomst={"pad": ["kas", veld], **_bronnen(kas, bron, veld)})
+
+
+def _bronnen(kas, bron, veld):
+    """Het `verslag` waaruit het bedrag komt, met de gemelde `posten` en de `uitleg` van Normalisatie. Een bedrag dat AIMM uit andere bedragen berekent,
+    heeft geen eigen posten."""
+    posten = kas.get("bronnen", {}).get(veld, {} if veld in kas.get("ontbreekt", {}) else None)
+    return {"verslag": {k: bron.get(k) for k in ("publicatie", "referentie")},
+            **({"posten": [{"begrip": begrip, "waarde": bedrag} for begrip, bedrag in posten.items()]} if posten is not None else {}),
+            **({"uitleg": kas["uitleg"][veld]} if kas.get("uitleg", {}).get(veld) else {})}
 
 
 def _kaszinnen(maat, grens):
@@ -120,8 +139,11 @@ def _waterval(rij, namen):
     `teken`. Zonder bedrag zegt de stap in `woorden` waarom. `open`: de uitkomst die ontbreekt."""
     kas, jaar = rij["kas"], rij["jaar"]
     stand, maat = na_aankopen(kas), kas.get("kasmaat") or {}
+    # Wat de winst wel drukt en de kas niet.
+    naast = {"naast": {"veld": "beloning", "uitleg": "drukt de winst zonder dezelfde kasuitgave. Dit bedrag is niet opnieuw afgetrokken."}
+             } if waarde(kas, "beloning") is not None else {}
     if stand["status"] == "onbekend":
-        return {"titel": f"{stand['titel']} {jaar}", "reden": stand["uitleg"]}
+        return {"titel": f"{stand['titel']} {jaar}", "reden": stand["uitleg"], **naast}
     stappen = [{"veld": "operationeel", "begrip": namen["operationeel"], "stand": True}, {"veld": stand["uitgave"], "begrip": stand["aftrek"], "teken": -1},
                {"veld": stand["saldo"], "begrip": stand["naam"], "stand": True}]
     volledig = stand["status"] != "tussenstand" and waarde(kas, "vrij") is not None
@@ -132,7 +154,7 @@ def _waterval(rij, namen):
                             **({"woorden": "Al verwerkt" if verwerkt else "Ontbreekt"} if verwerkt or waarde(kas, veld) is None else {})})
         stappen.append({"veld": "vrij", "begrip": namen["vrij"], "stand": True})
     begrensd = stand["status"] == "grens"
-    return {"titel": f"Wat blijft over in {jaar}?" if volledig else f"{stand['titel']} {jaar}", "stappen": stappen,
+    return {"titel": f"Wat blijft over in {jaar}?" if volledig else f"{stand['titel']} {jaar}", "stappen": stappen, **naast,
             **({"uitleg": stand["uitleg"] + ("." if begrensd else "")} if stand.get("uitleg") else {}), **({"open": "vrij"} if begrensd and not volledig else {})}
 
 
@@ -167,13 +189,15 @@ def _som(dekking, rijen, namen):
                           [f"met het groepsverlies van {jarenreeks(verlies)}"] if veld == "groepswinst" and verlies else voor if veld == "vrij" else None),
                       herkomst=opbouw if veld == "vrij" else formule(f"Som over {jarenreeks(jaren)}"))
 
-    def aandeel(veld, waarde_, eenheid="%", **bij):
-        return cijfer(**{**deelt(veld), "kort": _stand(maat, veld, namen).get("kort"), **bij}, waarde=waarde_, eenheid=eenheid, status=BEREKEND,
-                      herkomst=formule(f"{klein(namen[veld])} ÷ {basis} × 100%", (namen[veld], ["totalen", veld])))
+    def aandeel(veld):
+        """Het deel zoals `kerncijfers.py` het berekende: met welk teken het telt en waarvan het een deel is."""
+        noemer = " + ".join(klein(namen[v]) for v in basis)
+        return cijfer(**deelt(veld), kort=["opgeteld"] * (veld in basis) + _stand(maat, veld, namen).get("kort", []) or None, waarde=verdeling[veld], eenheid="%",
+                      status=BEREKEND, herkomst=formule(f"{'− ' if tekens[veld] < 0 else ''}{klein(namen[veld])} ÷ {f'({noemer})' if len(basis) > 1 else noemer} × 100%",
+                                                        *((namen[v], ["totalen", v]) for v in dict.fromkeys([veld, *basis]))))
 
     verdeling = dekking.get("verdeling")
-    opgeteld = bool(verdeling) and Decimal(verdeling.get("optelling", 0)) > 0
-    basis = klein(namen["operationeel"]) + (f" plus {klein(namen['saldo_rente'])}" if opgeteld else "")
+    basis, tekens = (dekking.get("verdeling_opbouw", {}).get(k, []) for k in ("basis", "tekens"))
     volgorde = [v for v in namen if v in totalen or v in _POSTEN]
     los = ontvangsten(maat, valuta)
     waarom = {"meer": "; die conclusie houdt stand: als ze meetellen, is de kas alleen hoger",
@@ -192,12 +216,10 @@ def _som(dekking, rijen, namen):
     if per_jaar := dekking.get("per_jaar"):
         uit["per_jaar"] = ", ".join(f"{tekst} in {jarenreeks(per_jaar[k])}" for k, tekst in _PER_JAAR if k in per_jaar)
     if not verdeling:
-        return {**uit, "geen_verdeling": dekking["verdeling_reden"]}
-    # Een positief saldo telt op bij de operationele kasstroom; de andere delen zijn dan delen van beide samen.
-    return {**uit, "verdeling": {veld: aandeel(veld, verdeling["optelling"], kort=["opgeteld", *_stand(maat, veld, namen).get("kort", ())])
-                                 if veld == "saldo_rente" and opgeteld else aandeel(veld, verdeling[veld]) if veld in verdeling
-                                 else cijfer(begrip=namen[veld], periode=periode, eenheid="%", **_stand(maat, veld, namen))
-                                 for veld in ("vrij", *_DELEN, "groepswinst")}}
+        return {**uit, "samenstelling": {"posten": list(_DELEN)}, "geen_verdeling": dekking["verdeling_reden"]}
+    return {**uit, "samenstelling": {"posten": list(_DELEN), "bijtelling": [v for v in _DELEN if v in basis], "delen": ["vrij", *(v for v in _DELEN if v not in basis)]},
+            "verdeling": {veld: aandeel(veld) if veld in verdeling else cijfer(begrip=namen[veld], periode=periode, eenheid="%", **_stand(maat, veld, namen))
+                          for veld in ("vrij", *_DELEN, "groepswinst")}}
 
 
 def _stand(maat, post, namen):

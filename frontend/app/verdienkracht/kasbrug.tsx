@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import type { Brugpost, Kasbrug as Brug, Uitkomst } from "./model";
 import { bedragNotatie, jarenreeks, metTeken, miljoen, klein, perTekst } from "./notatie";
-import { Herkomst, Openredenen, herkomstVan, postnaam, toelichting } from "./herkomst";
+import { Herkomst, Openredenen, herkomstVan, toelichting } from "./herkomst";
 import { Sluiting, bedragsom } from "./optelsom";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
@@ -29,15 +29,18 @@ const legenda = (posten: Brugpost[]) => Object.entries(TEKENS).flatMap(([soort, 
   const status = posten.find(p => p.soort === soort)?.reeks.status;
   return status ? [[teken, status] as const] : [];
 });
-/** Normalisatie geeft elke post de naam van de publicatie; zonder die naam volstaat het begrip in losse woorden. */
-const naamtekst = (sleutel: string, { reeks: { begrip } }: Brugpost) => postnaam({ naam: begrip || null, begrip: sleutel });
 const Merk = ({ post: { soort, reeks: { status } } }: { post: Brugpost }) => status ? <i className={styles.merk} title={status}>{TEKENS[soort]}</i> : null;
-const regelsVan = ({ grafiek, posten }: Metbrug) => grafiek.map(sleutel => ({ sleutel, post: posten[sleutel]!, naam: naamtekst(sleutel, posten[sleutel]!) }));
-const tabelposten = ({ volgorde, posten }: Metbrug) => volgorde.map(sleutel => ({ sleutel, post: posten[sleutel]!, naam: naamtekst(sleutel, posten[sleutel]!) }));
+const metNaam = (sleutels: string[], { posten }: Metbrug) => sleutels.map(sleutel => ({ sleutel, post: posten[sleutel]!, naam: posten[sleutel]!.reeks.begrip }));
+const regelsVan = (brug: Metbrug) => metNaam(brug.grafiek, brug);
+const tabelposten = (brug: Metbrug) => metNaam(brug.volgorde, brug);
+/** De posten die volgens de uitkomst in de som van de plussen of de minnen van dit jaar tellen. */
+const postenIn = ({ per_jaar }: Metbrug, jaar: number, kant: "meer" | "minder") => per_jaar[jaar]![kant].herkomst?.invoer?.map(({ pad }) => pad[1]!) ?? [];
 
 const sleutelVan = (veld: string, jaar: number | "periode") => `kasbrug|${veld}|${jaar}`;
 const PERIODE = "periode", TOTAAL = "totaal", VAST = ["groepswinst", "operationeel"] as const;
-const uitInvoer = (c: Uitkomstcijfer): Uit | undefined => c.herkomst?.invoer?.map(({ pad }) => ["kasbrug", `${TOTAAL}.${pad.at(-1)}`, PERIODE] as const);
+/** De cijfers waaruit een cijfer volgens zijn herkomst volgt: een post in één jaar of een bedrag over de periode. */
+const uitInvoer = (c: Uitkomstcijfer): Uit | undefined => c.herkomst?.invoer?.map(({ pad: [, veld, deel, jaar] }) =>
+  deel === "jaren" ? ["kasbrug", veld!, jaar!] as const : ["kasbrug", `${TOTAAL}.${veld}`, PERIODE] as const);
 
 /** Een bedrag voluit; alle bedragen van de kaart hebben evenveel decimalen. */
 const notatie = ({ totalen, bedragen, posten = {} }: Brug) => bedragNotatie([...Object.values(totalen), ...VAST.flatMap(veld => Object.values(bedragen[veld])),
@@ -52,10 +55,10 @@ export function brugcijfers(analyse: Uitkomst["analyse"], periode: number): Lijs
   if (!brug) return [];
   const { totalen, jaren, bedragen, conclusie } = brug, bedrag = notatie(brug);
   const rijen = new Map(analyse.jaren.map(r => [r.jaar, r]));
-  const maak = (veld: string, jaar: number | "periode", c: Uitkomstcijfer, tekst: string | undefined, uitleg: string[] = [], uit?: Uit): Lijstcijfer => {
+  const maak = (veld: string, jaar: number | "periode", c: Uitkomstcijfer, tekst: string | undefined, uitleg: string[] = []): Lijstcijfer => {
     const rij = jaar === PERIODE ? undefined : rijen.get(jaar), h = herkomstVan(c, rij);
     return { id: sleutelVan(veld, jaar), kaart: KAARTEN.kasbrug[1], begrip: c.begrip, jaar: jaar === PERIODE ? jarenreeks(c.periode.jaren ?? []) : String(jaar), geschat: !!c.geschat,
-      tekst: tekst == null ? "open" : metStatus(tekst, c), uit, vooraan: tekst == null && c.reden ? [`Open · ${c.reden}`] : [],
+      tekst: tekst == null ? "open" : metStatus(tekst, c), uit: uitInvoer(c), vooraan: tekst == null && c.reden ? [`Open · ${c.reden}`] : [],
       toelichting: [...new Set([...rij && c.herkomst?.pad && h ? toelichting(rij, h, `${c.begrip} ${jaar}`, `miljoenen ${c.eenheid}`) : h?.formule ? [`Berekening · ${h.formule}`] : [],
         ...uitleg, ...voorbehoudregel([...c.voorbehoud ?? [], ...c.vergelijking ?? []])])] };
   };
@@ -65,9 +68,9 @@ export function brugcijfers(analyse: Uitkomst["analyse"], periode: number): Lijs
   const zonder = niet ? perTekst(Object.entries(niet.redenen)).map(([welke, reden], _, alle) => [niet.woorden, alle.length > 1 && welke, reden].filter(Boolean).join(" · ")) : [];
   const vast = (veld: "groepswinst" | "operationeel") => jaren.map(j => maak(veld, j, { ...bedragen[veld][j]!, begrip: totalen[veld].begrip }, voluit({ ...bedragen[veld][j]!, begrip: "" }, false)));
   const periodecijfers = [
-    maak("conclusie", PERIODE, conclusie, conclusie.woorden, buiten, uitInvoer(conclusie)),
+    maak("conclusie", PERIODE, conclusie, conclusie.woorden, buiten),
     ...(["groepswinst", "verschil", "operationeel"] as const).map(veld => maak(`${TOTAAL}.${veld}`, PERIODE, totalen[veld], voluit(totalen[veld], veld === "verschil"),
-      veld === "verschil" ? zonder : [], uitInvoer(totalen[veld]))),
+      veld === "verschil" ? zonder : [])),
   ];
   // Zonder uitsplitsing toont de kaart alleen de periode.
   if (!heeftPosten(brug)) return periodecijfers;
@@ -126,7 +129,7 @@ function sommen(brug: Brug) {
     const { verschil, meer, minder } = brug.per_jaar[jaar]!;
     const posten = regels.flatMap(r => r.jaren[jaar]?.waarde == null ? [] : [r.jaren[jaar]!]);
     return [som(verschil, [meer, minder]), som(verschil, posten),
-      som(meer, posten.filter(p => Number(p.waarde) > 0)), som(minder, posten.filter(p => Number(p.waarde) < 0))];
+      ...([["meer", meer], ["minder", minder]] as const).map(([kant, c]) => som(c, postenIn(brug, jaar, kant).map(sleutel => brug.posten[sleutel]!.jaren[jaar]!)))];
   })];
 }
 
@@ -245,18 +248,22 @@ function Jaren({ brug, wijs }: { brug: Metbrug; wijs: Wijs }) {
   const nul = meer * schaal + regels.length;
   const hoogte = nul + minder * schaal + regels.length;
   const kolommen = jaren.map(jaar => {
-    const delen = regels.map((regel, i) => ({ regel, nr: i + 1, waarde: Number(regel.post.jaren[jaar]?.waarde ?? 0) })).filter(d => d.waarde !== 0);
-    const stapel = (kant: 1 | -1) => {
+    const delen = regels.map((regel, i) => ({ regel, nr: i + 1, waarde: Number(regel.post.jaren[jaar]?.waarde ?? 0) }));
+    // Wat in de som van de plussen telt, staat boven de lijn en wat in die van de minnen telt eronder.
+    const stapel = (kant: "meer" | "minder") => {
       let stand = 1;
-      return delen.filter(d => Math.sign(d.waarde) === kant).sort((a, b) => Math.abs(b.waarde) - Math.abs(a.waarde)).map(d => {
+      const sleutels = postenIn(brug, jaar, kant);
+      return delen.filter(d => sleutels.includes(d.regel.sleutel)).sort((a, b) => Math.abs(b.waarde) - Math.abs(a.waarde)).map(d => {
         const lengte = Math.max(1, Math.abs(d.waarde) * schaal - 1);
-        const top = kant > 0 ? nul - stand - lengte : nul + stand;
+        const top = kant === "meer" ? nul - stand - lengte : nul + stand;
         stand += lengte + 1;
         return { ...d, top, lengte };
       });
     };
-    const [op, neer] = [stapel(1), stapel(-1)];
-    return { jaar, delen: [...op, ...neer], top: op.at(-1)?.top ?? nul, onder: neer.length ? neer.at(-1)!.top + neer.at(-1)!.lengte : nul };
+    const [op, neer] = [stapel("meer"), stapel("minder")];
+    // Een samengenomen bedrag van nul heeft geen staaf; het jaartal wijst het dan aan.
+    const nulpost = regels.find(({ post: { soort, jaren: per } }) => soort === "overig" && per[jaar] && Number(per[jaar].waarde) === 0);
+    return { jaar, nulpost, delen: [...op, ...neer], top: op.at(-1)?.top ?? nul, onder: neer.length ? neer.at(-1)!.top + neer.at(-1)!.lengte : nul };
   });
   const nieuwste = kolommen.at(-1)!;
   // De bedragen naast het nieuwste jaar schuiven uit elkaar tot ze niet overlappen.
@@ -270,12 +277,11 @@ function Jaren({ brug, wijs }: { brug: Metbrug; wijs: Wijs }) {
     <div className={`${styles.touw} ${jaren.length > 6 ? styles.lang : ""}`} style={{ "--n": jaren.length } as React.CSSProperties}
       role="img" aria-label={`${formule} per jaar. ${perJaar(verschillen(brug))}`}>
       <div className={`${styles.kol} ${styles.kop}`}><div style={vak}/><span className={styles.jaar}>&nbsp;</span><strong className={styles.netto}>{formule}</strong></div>
-      {kolommen.map(({ jaar, delen, top, onder }) => {
+      {kolommen.map(({ jaar, nulpost, delen, top, onder }) => {
         const { verschil, meer: plus, minder: min } = per_jaar[jaar]!;
-        // Een som van nul staat niet in beeld; haar kolom wijst haar dan aan.
-        const leeg = Number(plus.waarde) > 0 ? Number(min.waarde) < 0 ? undefined : "minder" : "meer";
-        return <div key={jaar} className={`${styles.kol} ${jaar === nieuwste.jaar ? styles.nu : ""}`} {...leeg && wijs(leeg, jaar)}>
-          <div className={styles.stapel} style={vak}>
+        // Een som van nul staat niet in beeld; haar kolom of het vak van de staven wijst haar dan aan.
+        return <div key={jaar} className={`${styles.kol} ${jaar === nieuwste.jaar ? styles.nu : ""}`} {...!Number(plus.waarde) && wijs("meer", jaar)}>
+          <div className={styles.stapel} style={vak} {...!Number(min.waarde) && wijs("minder", jaar)}>
             {Number(plus.waarde) > 0 && <span className={`${styles.tot} ${styles.op}`} style={{ bottom: `calc(100% - var(--rand) - ${top - 3}px)` }} {...wijs("meer", jaar)}>{effect(plus.waarde)}</span>}
             {delen.map(({ regel, nr, waarde, top: y, lengte }) => <i key={nr} className={`${styles.staaf} ${waarde < 0 ? styles.min : styles.plus}`}
               title={`${regel.naam} ${effect(waarde)}`} style={{ ...boven(y), height: lengte }} {...regel.post.soort === "overig" ? wijs(regel.sleutel, jaar) : {}}/>)}
@@ -283,7 +289,7 @@ function Jaren({ brug, wijs }: { brug: Metbrug; wijs: Wijs }) {
             <i className={styles.streep} style={boven(nul - Number(verschil.waarde) * schaal - 1)}/>
             {Number(min.waarde) < 0 && <span className={styles.tot} style={boven(onder + 3)} {...wijs("minder", jaar)}>{effect(min.waarde)}</span>}
           </div>
-          <span className={styles.jaar}><span className={styles.eeuw}>{String(jaar).slice(0, 2)}</span><span className={styles.kort}>’</span>{String(jaar).slice(2)}</span>
+          <span className={styles.jaar} {...nulpost && wijs(nulpost.sleutel, jaar)}><span className={styles.eeuw}>{String(jaar).slice(0, 2)}</span><span className={styles.kort}>’</span>{String(jaar).slice(2)}</span>
           <strong className={styles.netto} {...wijs("verschil", jaar)}>{effect(verschil.waarde)}</strong>
         </div>;
       })}

@@ -8,12 +8,14 @@ from decimal import Decimal
 from .cijfer import cijfer, reeks
 from .herkomst import formule, saldo
 from .jaargrenzen import tekst_bij
+from .kasbrug import sleutel
 from .notatie import groot, jarenreeks, klein
 from .vaststelling import BEREKEND, VOLGENS_AIMM, uit_herkomst
 
 # Hoe de post zelf is vastgesteld; een standaardbegrip van het verslag heeft geen status nodig.
 _SOORTEN = {"eigen": "eigen post", "afgeleid": VOLGENS_AIMM}
 _KANTEN = {"meer": "Som van de plussen", "minder": "Som van de minnen"}
+_GRENZEN = {"meer": "groter", "minder": "kleiner"}
 
 
 def brugkaart(analyse):
@@ -40,20 +42,20 @@ def _periode(brug, rijen, namen, grenzen):
         "bedragen": {veld: {str(j): _jaarbedrag(rijen[j], veld, eenheid, grenzen) for j in jaren} for veld in ("groepswinst", "operationeel")}}
     if "posten" not in brug:
         return {**uit, "niet_uitgesplitst": {"woorden": "Niet uitgesplitst", "redenen": brug["redenen"]}}
-    gemeld = {_sleutel(p): p for p in brug["posten"]}
-    getoond = {_sleutel(r): r for r in brug["regels"]}
-    # Wat de grafiek samenneemt, is geen post van het verslag.
-    rest = [p["naam"] for sleutel, p in gemeld.items() if sleutel not in getoond]
+    gemeld, getoond = ({sleutel(p): p for p in brug[welke]} for welke in ("posten", "regels"))
+    alle = {**gemeld, **getoond}
     return {**uit, "uitgesloten": brug["redenen"], "volgorde": list(gemeld), "grafiek": list(getoond),
-            "posten": {sleutel: _post(p, [rijen[j] for j in jaren], periode, eenheid, grenzen, rest) for sleutel, p in {**gemeld, **getoond}.items()},
+            "posten": {s: _post(p, [rijen[j] for j in jaren], periode, eenheid, grenzen, gemeld) for s, p in alle.items()},
             "per_jaar": {jaar: {"verschil": cijfer(begrip=naam, periode={"jaar": int(jaar)}, waarde=per["verschil"], eenheid=eenheid, status=BEREKEND, herkomst={"pad": ["kas", "verschil"]}),
                                 **{kant: cijfer(begrip=tekst, periode={"jaar": int(jaar)}, waarde=per[kant], eenheid=eenheid, status=BEREKEND,
-                                                herkomst=formule("som van de posten " + ("groter" if kant == "meer" else "kleiner") + " dan nul")) for kant, tekst in _KANTEN.items()}}
+                                                herkomst=_opgeteld(f"som van de posten {_GRENZEN[kant]} dan nul" + (": " if per["posten"][kant] else ""), alle, per["posten"][kant], "jaren", jaar)) for kant, tekst in _KANTEN.items()}}
                          for jaar, per in brug["per_jaar"].items()}}
 
 
-def _sleutel(post):
-    return post.get("begrip", post["soort"]) if post["soort"] != "afgeleid" else "afgeleid:" + post["begrip"]
+def _opgeteld(tekst, posten, sleutels, *plek):
+    """Een som met de posten die erin tellen. Wat de grafiek samenneemt, telt daarin als één bedrag."""
+    namen = [posten[s]["naam"] + (", gesaldeerd" if posten[s]["soort"] == "overig" else "") for s in sleutels]
+    return saldo(tekst + "; ".join(namen), *((posten[s]["naam"], ["posten", s, *plek], 1) for s in sleutels))
 
 
 def _jaarbedrag(rij, veld, eenheid, grenzen):
@@ -65,8 +67,8 @@ def _vergelijking(grenzen, veld, jaar):
     return list(dict.fromkeys(z for g in grenzen for z in tekst_bij(g, f"kas.{veld}", jaar))) or None
 
 
-def _post(post, rijen, periode, eenheid, grenzen, rest):
-    """Eén post met haar totaal en haar bedrag per jaar. `rest`: de posten achter de regel die de grafiek samenneemt."""
+def _post(post, rijen, periode, eenheid, grenzen, gemeld):
+    """Eén post met haar totaal en haar bedrag per jaar. `gemeld`: de posten van het verslag, ook die achter de regel die de grafiek samenneemt."""
     soort = post["soort"]
     per_jaar = {}
     for rij in rijen:
@@ -74,24 +76,17 @@ def _post(post, rijen, periode, eenheid, grenzen, rest):
         deelt = {"periode": {"jaar": rij["jaar"]}, "eenheid": eenheid}
         if soort == "overig":
             if jaar in post["bedragen"]:
-                per_jaar[jaar] = cijfer(**deelt, waarde=post["bedragen"][jaar], status=BEREKEND)
+                per_jaar[jaar] = cijfer(**deelt, waarde=post["bedragen"][jaar], status=BEREKEND,
+                                       herkomst=_opgeteld("som van ", gemeld, [s for s in post["posten"] if jaar in gemeld[s]["bedragen"]], "jaren", jaar))
             continue
         deelt["vergelijking"] = _vergelijking(grenzen, "brug", rij["jaar"])
         if jaar in post["bedragen"]:
-            sleutel = "afgeleid" if soort == "afgeleid" else post["begrip"]
-            per_jaar[jaar] = cijfer(**deelt, waarde=post["bedragen"][jaar], status=uit_herkomst(brug.get("herkomst", {}).get(sleutel)), herkomst={"pad": ["kas", "brug", sleutel]})
+            plek = "afgeleid" if soort == "afgeleid" else post["begrip"]
+            per_jaar[jaar] = cijfer(**deelt, waarde=post["bedragen"][jaar], status=uit_herkomst(brug.get("herkomst", {}).get(plek)), herkomst={"pad": ["kas", "brug", plek]})
         else:
             reden = ("De brug begint dit jaar niet bij deze winst" if soort == "afgeleid" else
-                     f"{groot(_verslag(rij['kas']))} noemt deze post voor dit jaar niet afzonderlijk in de brug") + ". De brug sluit zonder deze post."
+                     f"{groot(brug.get('verslag') or f"het verslag {brug['referentie']}")} noemt deze post voor dit jaar niet afzonderlijk in de brug") + ". De brug sluit zonder deze post."
             per_jaar[jaar] = cijfer(**deelt, reden=reden, herkomst={"feiten": []})
     return {"soort": soort, "reeks": reeks(begrip=post["naam"], eenheid=eenheid, status=_SOORTEN.get(soort)),
             "totaal": cijfer(periode=periode, waarde=post["totaal"], eenheid=eenheid, status=BEREKEND,
-                             herkomst=formule("som van " + "; ".join(rest) if soort == "overig" else f"Som over {jarenreeks(periode['jaren'])}")), "jaren": per_jaar}
-
-
-def _verslag(kas):
-    """Het verslag waaruit de brug van dit jaar komt. Dat kan een ander zijn dan dat van de overige kascijfers; dan volstaat zijn referentie."""
-    brug, laatste = kas["brug"]["referentie"], kas["referentie"].split(", ")[-1]
-    # Hetzelfde ESEF-verslag kan in meer landen zijn ingediend; de referentie noemt het land na de verslagperiode.
-    zelfde = brug.partition("-ESEF-")[0] == laatste.partition("-ESEF-")[0]
-    return kas["verslag"] if kas.get("verslag") and zelfde else f"het verslag {brug}"
+                             herkomst=_opgeteld("som van ", gemeld, post["posten"], "totaal") if soort == "overig" else formule(f"Som over {jarenreeks(periode['jaren'])}")), "jaren": per_jaar}

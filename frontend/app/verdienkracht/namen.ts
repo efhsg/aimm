@@ -24,6 +24,7 @@ export function metNamen(analyse: Analyse): Analyse {
     ...kaskaart && { kaskaart: { perioden: mapWaarden(kaskaart.perioden, p => ({ ...p, reeksen: mapWaarden(p.reeksen, metNaam), verhouding: metNaam(p.verhouding),
       totalen: cijfers(p.totalen), buiten: cijfers(p.buiten), verdeling: cijfers(p.verdeling), waterval: { ...p.waterval, titel: p.waterval.titel || ONBENOEMD, stappen: p.waterval.stappen?.map(metNaam) } })) } },
     ...kasbrug && { kasbrug: { perioden: mapWaarden(kasbrug.perioden, p => ({ ...p, totalen: mapWaarden(p.totalen, metNaam),
+      ...p.posten && { posten: mapWaarden(p.posten, post => ({ ...post, reeks: metNaam(post.reeks) })) },
       ...p.per_jaar && { per_jaar: mapWaarden(p.per_jaar, j => mapWaarden(j, metNaam)) } }) as Kasbrug) } },
     ...herinvestering && { herinvestering: { perioden: mapWaarden(herinvestering.perioden, p => ({ ...p,
       reeksen: mapWaarden(p.reeksen, metNaam), gemiddelden: mapWaarden(p.gemiddelden, metNaam) })) } },
