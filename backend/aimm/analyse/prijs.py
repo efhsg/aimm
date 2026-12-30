@@ -746,7 +746,10 @@ def _aantal(aantal, koers, eenheid):
         if not passend:
             bron = "SEC-voorblad" if aantal["bron"] == "SEC" else "jaarverslag"
             return {**rest, "waarde": None, "reden": aantal.get("reden") or f"Het {bron} meldt geen totaal aantal aandelen tot en met de koersdatum."}
-        uit = {**rest, **max(passend, key=lambda o: o["peildatum"])}
+        gekozen = max(passend, key=lambda o: o["peildatum"])
+        if (einde := gekozen.get("vervalt")) and einde["vanaf"] <= koers.get("datum", "9999"):
+            return {**rest, "waarde": None, "reden": einde["reden"]}
+        uit = {**rest, **{k: v for k, v in gekozen.items() if k != "vervalt"}}
         if aantal["bron"] == "ESEF":
             # Een jaarverslag kan ruim een jaar oud zijn; dan zegt een later kwartaalcijfer niets over zijn juistheid.
             uit["controlerol"] = "informatief"

@@ -10,7 +10,8 @@ van elk ander jaarverslag dat de SEC-levering kent: het geeft geen winst, maar b
 elk getoond boekjaar op één aandelenbasis, alleen uit de jaarverslagen (`normalisatie/winstreeks.py`).
 
 Het aantal aandelen komt bij ESEF uit XBRL als het laatste jaarverslag het op het verslageinde meldt (`_uitstaand`), en alleen anders
-van EODHD, met de reden. Het komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
+van EODHD, met de reden. Een totaal van het SEC-voorblad telt alleen zolang de onderneming het nog meldt: `vervalt` noemt de dag
+vanaf wanneer het niet meer telt, met de reden. Het aantal komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
 verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag die samen hetzelfde bewijzen. Zonder dat bewijs blijft `enige_soort` open.
 Daarnaast staan er twee gedateerde aantallen van EODHD bij: `jaarcijfer` over het laatste boekjaar en `controle`, het nieuwste
@@ -442,18 +443,29 @@ def _voorblad(alle, bestanden, bron):
     gemeld = sorted(((r["filed"], r["end"], r["accn"], r) for tag, _, r in regels(alle.get(DEI, {}))
                      if samengesteld(DEI, tag) == begrip and r.get("form") in _VERSLAG and _getal(r.get("val"))),
                     key=lambda g: g[:3])
-    opgaven = [{"waarde": str(r["val"]), "peildatum": eind, "feit": feit(begrip, r, "aandelen")}
-               for _, eind, _, r in gemeld[-4:]]
-    uit = {"bron": "SEC", "opgaven": opgaven}
-
     # Het voorblad noemt het aantal van elke soort gewone aandelen. Een totaal zonder uitsplitsing is er één.
     leden = _soorten_op_voorblad(bestanden, jaarverslag)
-    if leden and any(leden):
-        return {**uit, "enige_soort": {"stand": "meer", "bronnen": [],
-                "reden": "Het voorblad van het laatste 10-K meldt het aantal per soort aandelen."}}
-    if not gemeld or gemeld[-1][0] < nieuwste[0]:
-        return {**uit, "enige_soort": {"stand": "open", "bronnen": [],
-                "reden": "Het voorblad van het nieuwste SEC-verslag meldt geen totaal aantal aandelen."}}
+    per_soort = "Het voorblad van het laatste 10-K meldt het aantal per soort aandelen." if any(leden) else None
+    gestopt = ("Het voorblad van het nieuwste SEC-verslag meldt geen totaal aantal aandelen."
+               if not gemeld or gemeld[-1][0] < nieuwste[0] else None)
+    zonder_totaal = sorted({dag for dag, _ in verslagen} - {dag for dag, *_ in gemeld})
+
+    def vervalt(ingediend):
+        """Een totaal telt niet meer vanaf het eerste latere verslag zonder totaal, en ook niet vanaf een laatste 10-K dat per soort meldt."""
+        stop = next((dag for dag in zonder_totaal if dag > ingediend), None)
+        if stop and stop < gemeld[-1][0]:  # een onderbreking: een later verslag meldt weer een totaal
+            return {"vervalt": {"vanaf": stop, "reden": "Het SEC-voorblad meldde op de koersdatum geen totaal aantal aandelen meer."}}
+        if per_soort:
+            return {"vervalt": {"vanaf": min(stop or jaarverslag[0], jaarverslag[0]), "reden": per_soort}}
+        return {"vervalt": {"vanaf": stop, "reden": gestopt}} if stop else {}
+
+    opgaven = [{"waarde": str(r["val"]), "peildatum": eind, "feit": feit(begrip, r, "aandelen"), **vervalt(ingediend)}
+               for ingediend, eind, _, r in gemeld[-4:]]
+    uit = {"bron": "SEC", "opgaven": opgaven}
+    if per_soort:
+        return {**uit, "enige_soort": {"stand": "meer", "bronnen": [], "reden": per_soort}}
+    if gestopt:
+        return {**uit, "enige_soort": {"stand": "open", "bronnen": [], "reden": gestopt}}
     bronnen = [{**opgaven[-1]["feit"], "naam": f"Voorblad {gemeld[-1][3]['form']}: één totaal, zonder uitsplitsing naar soort"}]
     if not leden:
         return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,

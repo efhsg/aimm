@@ -16,7 +16,7 @@ from fastapi import BackgroundTasks
 from aimm import analyse, app, normalisatie
 from aimm.analyse import gemiddeldewinst
 from aimm.analyse.koerswinst import koers_en_winst
-from aimm.analyse.prijs import _basis, _beurswaarde, _herkomst, _jaarvakken, _nagerekend
+from aimm.analyse.prijs import _aantal, _basis, _beurswaarde, _herkomst, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import historie, koersreeks, per_aandeel, voor_esef, wissel
 from aimm.normalisatie.lezers import jaarverslag
@@ -293,6 +293,27 @@ def test_alleen_nul_aandelen_op_het_verslageinde_bewijst_dat_er_geen_preferente_
     assert soort["stand"] == stand
     if stand == "bewezen":
         assert [(b["naam"], b["waarde"]) for b in soort["bronnen"]][1] == ("Uitstaande preferente aandelen", "0")
+
+
+@pytest.mark.parametrize("koersdag, per_soort, waarde", [
+    ("2026-10-19", False, "8"),  # het laatste totaal geldt tot het eerste verslag zonder totaal
+    ("2026-10-20", False, None),  # en daarna niet meer, ook al is het pas een kwartaal oud
+    ("2026-02-19", True, "7"),
+    ("2026-09-30", True, None),  # het laatste 10-K meldt per soort, ook al meldt een later verslag weer een totaal
+])
+def test_een_totaal_van_het_voorblad_telt_alleen_zolang_de_onderneming_het_meldt(koersdag, per_soort, waarde):
+    verslagen = [("1", "10-Q", "2025-10-20", 7), ("2", "10-K", "2026-02-20", None if per_soort else 6), ("3", "10-Q", "2026-07-20", 8), ("4", "10-Q", "2026-10-20", None)]
+    def opgave(accn, vorm, dag, val):
+        return {"accn": accn, "form": vorm, "filed": dag, "end": dag, "val": val}
+
+    feiten = {"dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [opgave(*v) for v in verslagen if v[3]]}}},
+              "us-gaap": {"Assets": {"units": {"USD": [opgave(*v[:3], 1) for v in verslagen]}}}}
+    lid = b'<s><d:explicitMember xmlns:d="http://xbrl.org/2006/xbrldi">x:A</d:explicitMember></s>' if per_soort else b""
+    xml = (b'<x xmlns="http://www.xbrl.org/2003/instance" xmlns:e="http://xbrl.sec.gov/dei/2025"><context id="c">' + lid
+           + b'</context><e:EntityCommonStockSharesOutstanding contextRef="c">6</e:EntityCommonStockSharesOutstanding></x>')
+    aantal = per_aandeel._voorblad(feiten, {"2_htm.xml": Bronbestand(NU, xml)}, Bron())
+    uit = _aantal(aantal, {"datum": koersdag}, {})
+    assert (uit["waarde"], "reden" in uit) == (waarde, waarde is None)
 
 
 def handel(*regels):
