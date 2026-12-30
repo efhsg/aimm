@@ -33,6 +33,7 @@ De lijst noemt ook de periodecijfers en de open groeiregels die eerst alleen op 
 | Een uitleg mag naast het cijfer nog eens als losse tekst in de uitkomst staan | De uitleg van de rentetoets; ook de aanname, de terugval van de wisselkoers en "niet getoetst" bij Vereiste groei, de uitgesloten jaren bij Uitkering en kas en het onbevestigde begin bij Prijs door de jaren | Elke uitleg staat eenmaal in de uitkomst. Die van de toets staat bij het cijfer; wat voor alle cijfers geldt, staat bij de kaart of de periode (R1-F2) |
 | Alleen de uitkering en haar verhouding hebben uitgesloten jaren | De cijferlijst bij de periodekas | De uitleg hoort bij de periode en geldt voor alle drie de cijfers (R1-F3) |
 | Een bron heeft altijd een naam, regels en een ophaaltijd | Bekijk bedragen en de bronregel van Vereiste groei; de gedeelde bronvermelding in [bronnen.tsx](../../../frontend/app/bronnen.tsx) | Alleen wat er is, komt in beeld; het percentage blijft staan (R1-F4) |
+| Verdienkracht en Prijs worden samen onleesbaar zodra de analyseversie stijgt | `leesbaar` in [analyse](../../../backend/aimm/analyse/__init__.py), en via `_bewaarde_analyse` ook `_prijsbasis` in [app.py](../../../backend/aimm/app.py): zonder leesbare Verdienkracht gaf zij Prijs geen jaarreeks | Analyse kent per uitkomst een eigen grens: Verdienkracht vanaf 49, Prijs vanaf 50. Deze stap wijzigt alleen de vorm van Prijs (R5-F1) |
 
 ## Te beslissen door Erwin
 
@@ -157,7 +158,6 @@ staat voor dividend, inkoop en koers / winst aan een jaareinde in het cijfer zel
   - geen cijfer weg, elk bestaand cijfer heeft dezelfde tekst en hetzelfde schattingsmerk, en geen grens op de vergelijkbaarheid ontbreekt;
   - verdwenen toelichting staat alleen bij "Kas min uitkering" en bij de open eigen groei van Disney en Micron. Beide staan onder [Toevoegingen](#toevoegingen).
 - Disney over 2026: betaald dividend 2.634 miljoen USD draagt in de cijferlijst "Beperkt vergelijkbaar: 2026 telt 53 weken, een gangbaar boekjaar 52."
-- Typecontrole en architectuurcontrole slagen. Van vijf backendtestbestanden slagen 233 tests; één vraagt een testdatabase en draaide hier niet.
 
 De openingsvraag en de proef in twee richtingen zijn na de samenvoeging niet opnieuw gedaan. Hun bewijs hieronder is van daarvoor. De opnamen op 375
 pixels zijn wel opnieuw gemaakt; zie de keuzeproef.
@@ -209,12 +209,25 @@ ASML 2022 en 2023 volgen 2021: (dividend ≤ 2.560) en (dividend ≤ 2.348). All
 zijn pixelgelijk aan de versie vóór dit herstel. Vergeleken met de startversie staat er alleen de regel over 53 weken bij, die met `main` meekwam.
 De opnamen tonen de uitgevoerde HTML met de stijlbladen van het project, niet een draaiende app.
 
+**Versieovergang** (R5-F1), in een losse database met de opgeslagen jaarcijfers en koersgegevens van Ahold en Micron. Versie 49 berekende en bewaarde
+beide uitkomsten met publicatiekeuze 163. Daarna opende versie 50 het aandeel terwijl elk bronbestand een leesfout gaf.
+
+| Geval | Vóór dit herstel | Nu |
+|---|---|---|
+| Ongewijzigde jaarreeks | drie kaarten zonder cijfers, geen Verdienkracht | Verdienkracht 49 blijft staan met de melding; Prijs is opnieuw berekend |
+| Vier oudere velden ontbreken (`bevestiging`, `uitleg`, `mogelijk`, `weken`) | idem | dezelfde gecontroleerde cijfers als in de regel hierboven |
+| Jaarreeks heeft een andere ophaaltijd dan Verdienkracht | geblokkeerd | Verdienkracht 49 blijft staan; de drie kaarten blijven geblokkeerd |
+
+- *Ahold*: uitgekeerd 2.078 van 2.378 miljoen EUR kas over 2025 (87,4%), groei 0,4% bij een eis van 8%, historie 10,6 / 13,8 / 16,6 keer.
+- *Micron*: uitgekeerd 522 miljoen USD over 2025, kas hoogstens 1.668, het percentage open zoals eerder.
+- *Grens*: bij een afwijkende jaarreeks blijft ook de oude Prijs van versie 49 niet staan, omdat de kaarten die vorm niet meer lezen.
+
 **Oudere jaarcijfers**: bij AD.AS, MU.US en SLIGR.AS is elk veld dat deze kaarten gebruiken een keer overal weggelaten (55, 50 en 55 proeven). Geen
 veld breekt Prijs af waar de startversie wel doorrekende. Deze proef is van vóór het herstel, dat geen velden van de jaarcijfers raakt.
 
-**Controles**: de typecontrole van de frontend slaagt en de architectuurcontrole vindt geen schendingen. Van de drie backendtestbestanden rond Analyse en Prijs
-slagen 198 tests. Eén kon hier niet draaien omdat zij een testdatabase nodig heeft
-(`test_alleen_een_splitsingshistorie_van_na_de_koers_bevestigt_haar`). De overige backendtests zijn niet gedraaid. Drie bestaande tests van de
-historie lezen de nieuwe vorm; hun verwachte waarden zijn gelijk. Er is geen test bij gekomen.
+**Controles**: alle 501 backendtests slagen, ook die met een testdatabase, en de architectuurcontrole vindt geen schendingen. De typecontrole van de
+frontend slaagde vóór het herstel van R5-F1, dat geen frontend raakt. Drie bestaande tests van de historie lezen de nieuwe vorm; hun verwachte waarden
+zijn gelijk. Er is geen test bij gekomen. De bestaande test op de opslagfout toetst nu ook dat Verdienkracht leesbaar blijft als alleen de vorm van Prijs
+wijzigt.
 
 **Niet getoetst**: klikken in een draaiende app. De opnamen tonen de uitgevoerde HTML met de stijlbladen van het project.
