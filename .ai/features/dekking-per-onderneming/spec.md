@@ -19,17 +19,27 @@ er een antwoord is.
 | Nike | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 3 van 5 | **Open** · 0 van 5 | Vast · 5 van 5 | Vast | **Open** |
 | Bank of America | Vast · 5 van 5 | Vast · 3 van 5 | n.v.t. | n.v.t. | n.v.t. | n.v.t. | Vast | n.v.t. |
 
-Dit zijn de uitkomsten van 30 december 2026. Ze staan nu al in de opgeslagen analyses, maar nergens bij
+De tabel zegt in woorden wat het scherm met blokjes toont. Dit zijn de uitkomsten van 30 december 2026. Ze staan nu al in de opgeslagen analyses, maar nergens bij
 elkaar. Geen bedrag, status of conclusie op de bestaande schermen verandert.
 
 ## Wat ik zie
 
-- **Per cel** het woord *Vast*, *Voorbehoud* of *Open* voor het laatste boekjaar, met daarnaast het aantal
-  beantwoorde jaren. Bij koers / winst en kasrendement gaat het om vandaag en ontbreekt dat aantal.
+- **Per cel** vijf blokjes, één per boekjaar, met rechts het laatste. Gevuld is vast, half gevuld is met
+  voorbehoud, leeg is open. Is het laatste jaar niet vast, dan staat *voorbehoud* of *open* eronder. Koers /
+  winst en kasrendement gelden vandaag en hebben één blokje.
 - **Onder elke kolom** bij hoeveel aandelen het antwoord nu open is. Zo zie ik welk gat het vaakst voorkomt.
 - **Een klik op een aandeel** klapt de redenen uit: per vraag de jaren die open zijn of een voorbehoud
   hebben, met de reden die de kaart ook geeft. Een link opent het tabblad met de kaart.
-- **Zonder kleur leesbaar**, en op 375 pixels breed per aandeel onder elkaar.
+- **Zonder kleur leesbaar.** Op 375 pixels breed staan de aandelen onder elkaar, met alleen wat open is of een
+  voorbehoud heeft. Uitgeklapt staat er ook wat vast is.
+
+## Schermontwerp
+
+Voorstel, nog te beoordelen door Erwin: [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-DekkingLijst).
+Dezelfde schermen staan in de repository: [weergave](../../../docs/ontwerp/mijn-aandelen-dekking/dekking.html),
+[redenen open](../../../docs/ontwerp/mijn-aandelen-dekking/redenen.html) en
+[telefoon](../../../docs/ontwerp/mijn-aandelen-dekking/telefoon.html). De standen zijn echt; alleen bij Shell zijn
+de redenen uitgewerkt. De kolomkoppen zijn korter dan de vragen in deze spec.
 
 ## Afspraken
 
@@ -71,7 +81,8 @@ De volledige lijst staat in [doel en gegevens](../../../docs/theorie/onderneming
 
 Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde broncache.
 
-1. Open **Mijn aandelen** en kies **Dekking**. De vier aandelen uit de tabel bij Resultaat tonen die statussen.
+1. Open **Mijn aandelen** en kies **Dekking**. De vier aandelen uit de tabel bij Resultaat tonen die statussen;
+   *n van 5* telt de blokjes die niet leeg zijn.
    Is een levering intussen ververst, dan geldt wat de kaart toont.
 2. Het geval dat het eerst misgaat: **Alphabet** heeft bij Kas tegenover verplichtingen *Vast · 5 van 5*, al is
    elk bedrag een bereik. **Shell** heeft daar *Open · 0 van 5*, al zijn de grenzen bekend.
