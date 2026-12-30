@@ -1,7 +1,7 @@
 # Bronproef: het bankmodel achter de strategie-interface
 
 30 december 2026, op `6ea63ef` (live). De proef leest alleen: de code van
-[banken.py](../../../backend/aimm/normalisatie/banken.py) en de vaste lijst `loop-65` uit de gedeelde broncache,
+[banken.py](../../../../backend/aimm/normalisatie/banken.py) en de vaste lijst `loop-65` uit de gedeelde broncache,
 genormaliseerd zonder netwerk en zonder database. Daarbij is geteld welke afleiding elke bank gebruikt.
 
 ## Wat het bankmodel nu doet
@@ -13,7 +13,7 @@ rekenrelaties van de publicatie welk totaal past (`_passend`), en waar een passe
 staan als voorwaarden onder elkaar in dezelfde functie, met één naam in de herkomst: `kosten_volgens_verankering`.
 
 De architectuur vraagt strategieën per presentatiewijze achter één interface. Ondernemingen hebben die
-([strategieen](../../../backend/aimm/normalisatie/ondernemingen/strategieen/__init__.py), vijf modules), de
+([strategieen](../../../../backend/aimm/normalisatie/ondernemingen/strategieen/__init__.py), vijf modules), de
 boekwaarde, de kas en de afschrijvingen ook. Het bankmodel niet, en de architectuurcontrole eist het daar niet:
 `regels.toml` noemt alleen `normalisatie/ondernemingen/strategieen` als verplicht.
 

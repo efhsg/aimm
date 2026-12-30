@@ -62,3 +62,54 @@ kostentotaal voorkomt.
 - De proeven bij stap 3 vergeleken de jaarcijfers van de vier Europese banken, in één proces met een aangepaste volgorde.
 - De link naar `banken.py` in de bronproef wijst naar het oude pad. De bouwer wijzigt dat invoerbestand niet.
 - Er is geen test toegevoegd. De bestaande `test_esef.py` slaagt (20 tests).
+
+<!-- promptmanager-loop-run-trace run=917 -->
+## Runspoor AIMM #322
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #322 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #322
+- Keten: `Implementation`
+- Branch: `delivery/run-917-bankmodel-achter-de-strategie-interface` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `6c8d028b3cbb`, spec `e90f9abbde4a`
+
+### Release
+
+- Automatisch geaccepteerd op 2026-12-30 04:38:50 na een positieve acceptatieproef (item #15845) en het oordeel van de Supervisor (item #15875).
+- Releasecommit: `fade96da08f3`
+- Mergecommit: `baca30df2fc9`
+- Gedeployde commit: `baca30df2fc9`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `690862006024`, spec `8cf3bdd80abb`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `690862006024`, spec `8cf3bdd80abb`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `690862006024`, spec `8cf3bdd80abb`
+- Eerdere controlerondes: 1
+
+### Hoofdbranch
+
+- Hoofdbranch `240dfa203771` samengevoegd vóór de review: merge `877ed4460cdf`
+- Controles op het samengevoegde resultaat (item #15823): uitkomst green
+- Hoofdbranch `5ef7236e2a28` samengevoegd na de acceptatie: merge `fade96da08f3`
+- Controles op het samengevoegde resultaat (item #15879): uitkomst green; deze controles gaven de geaccepteerde release vrij
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `690862006024`, spec `8cf3bdd80abb`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #15823): controles green in 538 s, review in 500 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `6c8d028b3cbb`, spec `e90f9abbde4a`, bevindingen: geen bevindingen
+
+### Acceptatieproeven
+
+- Versie `ac3b723d2775`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2026-12-30 03:12:22: beschermde paden geaccepteerd: `scripts/architectuur/regels.toml`, `scripts/architectuur/voorbeelden/schoon/backend/aimm/normalisatie/banken.py`, `scripts/architectuur/voorbeelden/schoon/backend/aimm/normalisatie/banken/__init__.py`, `scripts/architectuur/voorbeelden/schoon/backend/aimm/normalisatie/banken/strategieen/__init__.py`, `scripts/architectuur/voorbeelden/schoon/backend/aimm/normalisatie/banken/strategieen/functie.py`, `scripts/architectuur/voorbeelden/schoon/backend/aimm/normalisatie/banken/strategieen/kostensoort.py`
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
