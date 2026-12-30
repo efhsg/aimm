@@ -38,7 +38,7 @@ export function Klant({ analyse }: Uitkomst) {
   const { omzet: { begrip: omzetnaam }, kostprijs: { begrip: kostprijsnaam }, kostprijs_per_100: { begrip: maatnaam, eenheid } } = nu;
   const notatie = getalnotatie(reeks, KLANTKAART.velden), plek = plaatsVan(KLANTKAART, reeks);
   const post = (veld: "omzet" | "kostprijs", naam: string): Kolom => [naam,
-    r => <>{notatie(r.cijfers![veld]!) ?? "—"}<Bronpost rij={r} veld={veld} naam={naam} omzetnaam=""/></>, posttekst(veld), veld, r => plek(veld, r)];
+    r => <>{notatie(r.cijfers![veld]!) ?? "—"}<Bronpost rij={r} veld={veld} naam={naam}/></>, posttekst(veld), veld, r => plek(veld, r)];
   const kolommen: Kolom[] = [post("omzet", omzetnaam), post("kostprijs", kostprijsnaam), [maatnaam, r => <div className={styles.uitkomst}>
     {per100(r) ? <strong>{per100(r)}</strong> : <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.cijfers!.kostprijs_per_100!.reden}</small></>}
     <Herkomst rij={r} bron={herkomstVan(r.cijfers!.kostprijs_per_100!)} naam={`${maatnaam} ${r.jaar}`} eenheid={eenheid}/></div>,

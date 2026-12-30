@@ -66,7 +66,7 @@ type Standen = { begin?: string; eind?: string; gemiddeld?: string;
   /** Per balans de begrippen achter de uitsplitsing en wat de kortlopende verplichtingen omvatten. */
   toelichting?: Partial<Record<"begin" | "eind", { uitsplitsing?: string; kortlopend?: string }>> };
 /** De plaats van een gedeeld jaarcijfer in de jaarrij; daar staan ook zijn `jaargrenzen`. */
-export type Jaarveld = Post | "kostprijs" | "kostprijs_per_100" | `kapitaal.${Maat | Standveld}` | `kapitaal.omloopbasis.${Standveld}`;
+export type Jaarveld = Post | "kostprijs" | "kostprijs_per_100" | "brutowinst" | "marge" | "rente" | "overig" | "kosten" | "ratio" | `verdeling.${"kostprijs" | "overig" | "verschil"}` | `kapitaal.${Maat | Standveld}` | `kapitaal.omloopbasis.${Standveld}`;
 type Standveld = "begin" | "eind" | "gemiddeld";
 export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   kas?: MetHerkomst & {
@@ -86,8 +86,8 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   /** Bruto kasinvesteringen min vergelijkbare afschrijvingen. Wat elk punt met zijn reeks deelt, staat bij de periode. */
   herinvestering?: Record<Veld, Punt>;
   /** De stroom van bedrijfsresultaat naar groepswinst, elk bedrag als bijdrage aan de winst: een last is negatief. Samen sluiten ze. */
-  winstbrug?: MetHerkomst & Record<Winstbrugpost, Winstbrugpunt> & {
-    per_100: { waarde?: string; status?: string; verlies?: true; reden?: string } };
+  winstbrug?: MetHerkomst & { cijfers: Record<Brugveld, Uitkomstcijfer>;
+    /** De vaststelling van het jaar met wat eronder hoort, en hoe de bedragen zijn samengesteld. */ zinnen: { kern: [string, string?]; uitleg: string[] } };
   begin?: Stand;
   eind?: Stand;
   omloopbasis?: { begin: Stand; eind: Stand; valuta: string; start: string; datum: string };
@@ -181,25 +181,25 @@ export type Groeipunt = Vergeleken & {
   basis_onzeker?: string[];
   /** Met het beginjaar op 100. */
   index?: string;
+  cijfer: Uitkomstcijfer; /** Wat bij een bedrag staat dat geen gewone index heeft. */ merk?: string; /** Beperkt vergelijkbaar met het beginjaar. */ beperkt?: true;
 };
 export type Groei = {
   /** Waarom er geen vergelijking is. */
   reden?: string; van?: number; tot?: number; buiten?: { jaar: number; reden: string }[];
   basisverschil?: { jaar: number; groepswinst: string; per_aandeel: string }[];
+  /** Wat de kaart over de periode zegt. `buiten`: de jaren buiten de vergelijking. `redenen`: waarom een jaarbedrag openblijft. De andere zinnen bestaan alleen met reeksen. */
+  zinnen: { buiten: string[]; basisverschil: string[]; vaststaat?: string; redenen?: string[]; afronding?: string; voorbehoud?: { bij: string; tekst: string } };
   reeksen?: Record<Groeireeks, {
     /** Of het beginbedrag op 100 staat. */
-    index: boolean; punten: Groeipunt[];
+    index: boolean; punten: Groeipunt[]; cijfer: Uitkomstcijfer; /** Hoe beide jaarbedragen zijn vastgesteld en waarover zij gaan. */ bedragstatus: string;
     groei: Vergeleken & { groei?: string; reden?: string; status?: string; merk?: string; voorbehoud?: Voorbehoud;
       tegenover_omzet?: "harder" | "minder" | "gelijk" };
   }>;
 };
 export type Winstbrugpost = "resultaat" | "deelnemingen" | "overig" | "belasting" | "rente" | "groepswinst";
-/** `opbouw`: hoe AIMM het bedrag samenstelde. `soort`: welke rentelast de publicatie meldt. `minstens`: ernaast
-    staat een last die ook rente kan zijn; `uitleg` zegt waarom. */
-export type Winstbrugpunt = { bedrag?: string; valuta?: string; basis?: string; status?: string; opbouw?: string; reden?: string;
-  soort?: "bruto" | "financieringslasten"; uitleg?: string; minstens?: true };
-/** Waarin de bevestigde jaren van de periode verschillen: per lengte in weken en per vaststelling de jaren. */
-export type Winstbrug = { weken?: Record<string, number[]>; vaststelling?: Record<string, number[]> };
+export type Brugveld = Winstbrugpost | "per_100";
+/** Waarover belasting en groepswinst gaan, en waarin de bevestigde jaren van de periode verschillen. */
+export type Winstbrug = { zinnen: { basis?: string; vergelijking: string[] } };
 type Groeiuitkomst = NonNullable<Groei["reeksen"]>[Groeireeks]["groei"];
 /** Een bronbedrag met zijn feiten, of de reden waarom het openblijft. */
 type Bronbedrag = { waarde?: string; reden?: string; status?: string; opbouw?: string; feiten?: (Aandeelfeit & { teken?: number })[] };
@@ -216,6 +216,8 @@ export type Aandeelhoudersjaar = {
   jaar: number;
   aantal: { waarde?: string; laag?: string; hoog?: string; reden?: string; grens?: "hoogstens"; geschat?: true; onzeker?: boolean; ruim?: boolean; verlies?: boolean };
   deel: Deelgroei; inkoop: Muntbedrag; winst: Muntbedrag; maat: Inkoopmaat;
+  /** Elk getoond cijfer van dit jaar. `gewoon` alleen als het verslag die winst bewijst, `deel` niet in het beginjaar. */
+  cijfers: Record<"winst" | "aantal" | "inkoop" | "maat", Uitkomstcijfer> & Partial<Record<"gewoon" | "deel", Uitkomstcijfer>>;
 };
 /** Een bedrag in zijn eigen valuta, of de reden waarom het openblijft. */
 type Muntbedrag = { waarde?: string; valuta?: string; reden?: string };
@@ -227,9 +229,13 @@ export type Kapitaalallocatie = {
     /** Door de afronding in het verslag is een getal van deze periode een schatting. */ afgerond?: true };
   keten?: { soort: "moeder" | "gewoon"; winst: Groeiuitkomst & { status?: string }; moederwinst?: Groeiuitkomst; deel: Deelgroei; per_aandeel: Groeiuitkomst & { status?: string };
     /** Waarom de verklaring openblijft, en het verschil in groei in procentpunt. */
-    reden?: string; verschil?: string };
+    reden?: string; verschil?: string;
+    /** De stappen zoals de kaart ze toont. `aantal` alleen als de verandering daarvan vaststaat. */
+    cijfers: Record<"winst" | "deel" | "per_aandeel", Uitkomstcijfer> & Partial<Record<"moederwinst" | "aantal", Uitkomstcijfer>> };
   jaren?: Aandeelhoudersjaar[];
-  totaal?: { inkoop: Muntbedrag & { grens?: "minstens" }; winst: Muntbedrag; maat: Inkoopmaat };
+  totaal?: { inkoop: Muntbedrag & { grens?: "minstens" }; winst: Muntbedrag; maat: Inkoopmaat; cijfers: Record<"inkoop" | "winst" | "maat", Uitkomstcijfer> };
+  /** De conclusie met de spaties ertussen, wat openblijft, en hoe het aantal is vastgesteld. */
+  zinnen?: { conclusie: [string, string, string]; open: string[]; aantal: string; methode?: string; lengte?: string };
   /** Tekst, kern en vervolg. */
   conclusie?: [string, string, string]; voorbehoud?: string[];
 };
@@ -254,7 +260,17 @@ export type Gemiddelde = {
   voorbehoud?: Voorbehoud;
   invloed?: { jaar: number; waarde: string; soort: "piek" | "laag" | "verlies" }[];
 };
+/** Een regel bij een tegel; `beeld` is dezelfde regel waar een grafiek bij staat. */
+export type Tegelregel = { tekst?: string; beeld?: string };
+/** Een tegel van Kerncijfers: het cijfer, één vergelijking en wat haar begrenst. `voluit` noemt ook de redenen die anders alleen op de kaart staan. */
+export type Kerntegel = {
+  cijfer: Uitkomstcijfer; gemiddelde?: Uitkomstcijfer; vergelijking?: string | null; /** De jaren die iets anders zeggen dan de periode. */ per_jaar?: string;
+  status: Tegelregel[]; voluit?: { vergelijking?: string; status: Tegelregel[] };
+  /** Het verloop in de grafiek, met wat het betekent. */ punten?: { jaar: number; waarde?: string; winst?: string; open?: true; geschat?: true; sluitAan?: true }[];
+  beschrijving?: string; uitleg?: string[];
+};
 export type Periodecijfers = {
+  tegels: Record<"marge" | "rendement" | "kas_per_winst" | "kas_na_leases", Kerntegel>;
   jaren: [number, number];
   /** Eén melding per open invoer; elders staat alleen een korte verwijzing. */
   ontbrekend: { invoer: string; jaren: number[]; maten: Maat[]; tekst: string }[];
@@ -383,7 +399,7 @@ export type Uitkomst = { analyse: {
       /** Waarom er `≈` staat, wat het verschil niet bewijst en wat een grens betekent. */ merk_uitleg?: string; let_op?: string; grens_uitleg?: string;
     }>;
   } | null;
-  groei?: { winst_per_aandeel: Record<string, Aandeelwinst>; perioden: Record<number, Groei> } | null;
+  groei?: { winst_per_aandeel: Record<string, Aandeelwinst>; cijfers: { per_aandeel: Record<string, Uitkomstcijfer> }; perioden: Record<number, Groei> } | null;
   winstbrug?: { perioden: Record<number, Winstbrug> } | null;
   kapitaalallocatie?: { boekjaren: Record<string, Aandeelhoudersbron>; perioden: Record<number, Kapitaalallocatie> } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };

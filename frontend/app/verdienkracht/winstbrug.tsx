@@ -1,68 +1,64 @@
 import { useId, useState } from "react";
-import type { Jaar, Uitkomst, Winstbrug as Verschillen, Winstbrugpost, Winstbrugpunt } from "./model";
-import { MIN, bedragNotatie, groot, jarenreeks, klein, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
+import type { Brugveld, Jaar, Uitkomst, Winstbrugpost } from "./model";
+import { MIN, bedragNotatie, groot, klein, metTeken, miljoen, opsomming, perTekst, samenOfPerJaar } from "./notatie";
 import { useBreedte } from "./grafieken";
-import { Herkomst, vind } from "./herkomst";
-import { invoernaam, postnamen } from "./namen";
+import { Herkomst, toelichting, vind } from "./herkomst";
+import { openregels } from "./jaarkaart";
+import { postnamen } from "./namen";
 import { Sluiting, bedragsom, sluitzin } from "./optelsom";
-import { Bespreek } from "../dialoog/kaarten";
+import { Bespreek, KAARTEN } from "../dialoog/kaarten";
+import type { Lijstcijfer } from "../dialoog/cijfers";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { beeld, cijfer, voorbehoudregels, jaargrens } from "../cijferkenmerk";
+import { grenswoord, isOpen, type Uitkomstcijfer } from "../cijfer";
+import { beeld, jaargrens, plaats, voorbehoudregels } from "../cijferkenmerk";
 import { Grenzen } from "./bronverantwoording";
 import tabel from "../verdienkracht.module.css";
 import styles from "../winstbrug.module.css";
 
-const VOORTGEZET = "Voortgezette activiteiten";
-const POSTEN: [Winstbrugpost, herkomst: string[]][] = [["resultaat", ["resultaat"]], ["deelnemingen", ["winstposten", "deelnemingen"]],
-  ["overig", ["winstbrug", "overig"]], ["belasting", ["winstbelasting", "bedrag"]], ["rente", ["winstposten", "rente"]],
-  ["groepswinst", ["kas", "groepswinst"]]];
+const POSTEN = ["resultaat", "deelnemingen", "overig", "belasting", "rente", "groepswinst"] as const;
+const VELDEN = [...POSTEN, "per_100"] as const;
 /** Wat tussen beide uiteinden erbij komt of eraf gaat. */
 const BIJDRAGEN = ["deelnemingen", "overig", "belasting", "rente"] as const;
-const UITSPLITSINGEN = ["deelnemingen", "rente"] as const;
 type Uiteinden = Pick<ReturnType<typeof postnamen>, "resultaat" | "groepswinst">;
-/** Met de namen van beide uiteinden uit de uitkomst. */
-type Brugjaar = Jaar & Required<Pick<Jaar, "winstbrug">> & { namen: ReturnType<typeof brugnamen> };
+type Brugjaar = Jaar & Required<Pick<Jaar, "winstbrug">>;
 type Getal = (waarde: string) => string;
 
-/** Alleen een jaar met de bedragen van de stroom; een oudere vastgelegde uitkomst heeft ze niet. */
-const brugjaren = (analyse?: Uitkomst["analyse"], namen = brugnamen(analyse)): Brugjaar[] => (analyse?.jaren ?? []).flatMap(r => r.winstbrug?.overig ? [{ ...r, winstbrug: r.winstbrug, namen }] : []);
+/** Alleen een jaar met de cijfers van de stroom. */
+const brugjaren = (analyse?: Uitkomst["analyse"]) => (analyse?.jaren ?? []).filter((r): r is Brugjaar => !!r.winstbrug?.cijfers);
 export const winstbrugvraag = ({ groepswinst, resultaat }: Uiteinden) => `Waardoor verschilt de ${klein(groepswinst)} van het ${klein(resultaat)}?`;
-const per100naam = ({ groepswinst, resultaat }: Uiteinden) => `${groepswinst} per 100 ${klein(resultaat)}`;
-const muntVan = (rijen: Brugjaar[]) => rijen.flatMap(r => POSTEN.flatMap(([veld]) => r.winstbrug[veld].valuta ?? [])).at(-1);
+const muntVan = (rijen: Brugjaar[]) => rijen.flatMap(r => POSTEN.flatMap(veld => r.winstbrug.cijfers[veld].eenheid ?? [])).at(-1);
 
-const REST = ["winstbrug", "overig"];
-/** De namen van de brug. De uitkomst noemt deelnemingen en belasting alleen in de berekening van de rest, en de rest zelf niet. */
-const brugnamen = (analyse?: Uitkomst["analyse"]) => ({ ...postnamen(analyse), overig: "Overig",
-  deelnemingen: invoernaam(analyse?.jaren ?? [], REST, "winstposten.deelnemingen", "Deelnemingen"),
-  belasting: invoernaam(analyse?.jaren ?? [], REST, "winstbelasting.bedrag", "Winstbelasting") });
-const naamVan = (veld: Winstbrugpost, { namen, winstbrug }: Pick<Brugjaar, "namen" | "winstbrug">) => veld !== "rente" ? namen[veld]
-  : winstbrug.rente.soort === "financieringslasten" ? "Financieringslasten" : "Rentelasten";
-
-/** Een bijdrage krijgt een teken; bedrijfsresultaat en groepswinst zijn stand en geen bijdrage. */
-function bedragtekst(veld: Winstbrugpost, p: Winstbrugpunt, getal: Getal) {
-  const tekst = veld === "resultaat" || veld === "groepswinst" ? getal(p.bedrag!).replace(/^-/, MIN) : metTeken(Number(p.bedrag), getal(p.bedrag!.replace(/^-/, "")));
-  return p.minstens ? `minstens ${tekst}` : tekst;
+/** Een bijdrage krijgt een teken; bedrijfsresultaat en groepswinst zijn een stand en geen bijdrage. */
+function bedragtekst(veld: Winstbrugpost, c: Uitkomstcijfer, getal: Getal) {
+  const tekst = veld === "resultaat" || veld === "groepswinst" ? getal(c.waarde!).replace(/^-/, MIN) : metTeken(Number(c.waarde), getal(c.waarde!.replace(/^-/, "")));
+  return grenswoord(c) + tekst;
 }
 
 /** Alle bedragen even precies, zodat zij ook na afronding optellen. */
-const volledig = (rijen: Brugjaar[]): Getal => bedragNotatie(rijen.flatMap(r => POSTEN.map(([veld]) => r.winstbrug[veld].bedrag)));
+const volledig = (rijen: Brugjaar[]): Getal => bedragNotatie(rijen.flatMap(r => POSTEN.map(veld => r.winstbrug.cijfers[veld].waarde)));
 
 /** Hoe een bedrag is vastgesteld en waarover het gaat. */
-function status(veld: Winstbrugpost, p: Winstbrugpunt) {
-  if (p.bedrag == null) return undefined;
-  return [p.status, veld === "belasting" && Number(p.bedrag) > 0 && "belastingbate", p.basis && klein(p.basis)].filter(Boolean).join(", ");
-}
+const status = (c: Uitkomstcijfer) => isOpen(c) ? undefined : [c.status, ...c.kort ?? [], c.basis].filter(Boolean).join(", ");
 
-/** Eén bedrag met eenheid en status, of open. */
-const tekst = (veld: Winstbrugpost, p: Winstbrugpunt, getal: Getal) => p.bedrag == null ? openTekst(p.reden)
-  : `${bedragtekst(veld, p, getal)} miljoen ${p.valuta}, ${status(veld, p)}`;
+/** Eén bedrag met eenheid, of de groepswinst tegenover elke 100 bedrijfsresultaat in hele eenheden. */
+const waarde = (veld: Brugveld, c: Uitkomstcijfer, getal: Getal) => isOpen(c) ? "open"
+  : veld === "per_100" ? per100(c) : `${bedragtekst(veld, c, getal)} miljoen ${c.eenheid}`;
+const per100 = (c: Uitkomstcijfer) => c.woorden ?? (c.waarde == null ? "open" : Math.round(Number(c.waarde)).toLocaleString("nl-NL"));
+/** Hetzelfde met de status, of open met de reden. */
+const tekst = (veld: Brugveld, c: Uitkomstcijfer, getal: Getal) => isOpen(c) ? openTekst(c.reden) : `${waarde(veld, c, getal)}, ${status(c)}`;
 
-/** De groepswinst tegenover elke 100 bedrijfsresultaat in hele eenheden, of waarom dat getal er niet is. */
-const per100 = ({ winstbrug: { per_100: p } }: Brugjaar) => p.waarde != null ? Math.round(Number(p.waarde)).toLocaleString("nl-NL") : p.verlies ? "verlies" : "open";
-function per100tekst(r: Brugjaar) {
-  const p = r.winstbrug.per_100;
-  return p.waarde == null ? p.verlies ? "verlies, geen getal per 100" : openTekst(p.reden)
-    : `${per100(r)}, ${p.status}`;
+const plek = (c: Uitkomstcijfer, jaar: number) => `winstbrug|${c.begrip}|${jaar}`;
+
+/** De cijfers van de kaart in woorden, voor het cijferpakket en het gesprek: rechtstreeks uit de uitkomst. */
+export function winstbruglijst(analyse: Uitkomst["analyse"], periode: number): Lijstcijfer[] {
+  const rijen = analyse.winstbrug?.perioden[periode] ? brugjaren(analyse) : [], getal = volledig(rijen);
+  return VELDEN.flatMap(veld => rijen.map((r): Lijstcijfer => {
+    const c = r.winstbrug.cijfers[veld], open = isOpen(c), h = c.herkomst?.pad && vind(r, c.herkomst.pad), naam = `${c.begrip} ${r.jaar}`;
+    return { id: plek(c, r.jaar), kaart: KAARTEN.winstbrug[1], begrip: c.begrip, jaar: String(r.jaar), geschat: !!c.geschat,
+      tekst: [waarde(veld, c, getal), !c.woorden && status(c)].filter(Boolean).join(" · "), vooraan: open && c.reden ? [c.reden] : undefined,
+      toelichting: [...c.woorden && c.reden ? [groot(c.reden)] : [], ...h ? open ? openregels(h) : toelichting(r, h, naam, c.eenheid && `miljoenen ${c.eenheid}`) : [],
+        ...jaargrens(analyse, grenspad(veld), r.jaar)?.split("\n").filter(Boolean).map(zin => `Voorbehoud · ${zin}`) ?? []] };
+  }));
 }
 
 /** Van bedrijfsresultaat naar groepswinst: per boekjaar één stroom, met een knop per jaar van de gekozen periode. */
@@ -72,49 +68,41 @@ export function Winstbrug({ analyse, periode }: Uitkomst & { periode: number }) 
   const verschillen = analyse.winstbrug?.perioden[periode];
   const rijen = brugjaren(analyse);
   if (!verschillen || !rijen.length) return null;
-  const bevestigd = rijen.filter(r => r.winstbrug.overig.bedrag != null);
   const gekozen = rijen.find(r => r.jaar === keuze) ?? rijen.at(-1)!;
   return <div className="card" id="winstbrug">
-    <div className="card-h"><h2>{winstbrugvraag(gekozen.namen)}</h2><Bespreek kaart="winstbrug"/></div>
+    <div className="card-h"><h2>{winstbrugvraag(postnamen(analyse))}</h2><Bespreek kaart="winstbrug"/></div>
     <div className="card-b">
       {alsTekst ? <Reeksen rijen={rijen}/> : <>
         <Boekjaar rij={gekozen}/>
-        <div className={styles.jaren} role="group" aria-label={`Boekjaar, met de ${klein(per100naam(gekozen.namen))}`}>{rijen.map(r =>
+        <div className={styles.jaren} role="group" aria-label={`Boekjaar, met de ${klein(gekozen.winstbrug.cijfers.per_100.begrip)}`}>{rijen.map(r =>
           <button type="button" key={r.jaar} aria-pressed={r === gekozen} className={r === gekozen ? "btn-primary" : undefined}
-            onClick={() => kies(r.jaar)}>{r.jaar} · {per100(r)}</button>)}</div>
+            onClick={() => kies(r.jaar)}>{r.jaar} · {per100(r.winstbrug.cijfers.per_100)}</button>)}</div>
       </>}
-      {bevestigd.length > 0 && <p className={styles.noot}><strong>Let op:</strong> {winstbasis(bevestigd)}</p>}
-      <Grenzen regels={voorbehoudregels(analyse, rijen.map(r => r.jaar), [...POSTEN.map(([veld]) => grenspad(veld)), "winstbrug.per_100"])}/>
+      {verschillen.zinnen.basis && <p className={styles.noot}><strong>Let op:</strong> {verschillen.zinnen.basis}</p>}
+      <Grenzen regels={voorbehoudregels(analyse, rijen.map(r => r.jaar), VELDEN.map(grenspad))}/>
     </div>
-    <Bedragen analyse={analyse} rijen={rijen}/>
+    <Bedragen rijen={rijen}/>
   </div>;
 }
 
 /** Bedrijfsresultaat en bijdragen tellen op tot de groepswinst. */
-const jaarsom = ({ winstbrug: w }: Brugjaar) =>
-  bedragsom(w.resultaat.valuta, w.groepswinst.bedrag ?? 0, ["resultaat" as const, ...BIJDRAGEN].map(veld => w[veld].bedrag ?? 0));
+const jaarsom = ({ winstbrug: { cijfers: c } }: Brugjaar) =>
+  bedragsom(c.resultaat.eenheid, c.groepswinst.waarde ?? 0, ["resultaat" as const, ...BIJDRAGEN].map(veld => c[veld].waarde ?? 0));
 
 /** Het gekozen jaar: de stroom, bij een verlies de bedragen als tekst, of waarom het jaar openblijft. */
 function Boekjaar({ rij }: { rij: Brugjaar }) {
-  const { jaar, winstbrug: w } = rij;
-  if (w.overig.bedrag == null) return <p aria-live="polite"><strong>{jaar} is open.</strong> {w.per_100.reden}</p>;
-  const munt = w.resultaat.valuta;
-  const getoond = POSTEN.filter(([veld]) => w[veld].bedrag != null);
+  const { jaar, winstbrug: { cijfers, zinnen: { kern: [kop, rest], uitleg } } } = rij;
+  if (isOpen(cijfers.overig)) return <p aria-live="polite"><strong>{kop}</strong> {rest}</p>;
+  const munt = cijfers.resultaat.eenheid, verlies = !!cijfers.per_100.woorden;
   return <>
-    <p aria-live="polite" className={styles.kern}>{w.per_100.verlies
-      ? <><strong>Verlies in {jaar}.</strong> Het {klein(rij.namen.resultaat)} of de {klein(rij.namen.groepswinst)} is niet positief. Daarom is er geen stroom en geen getal per 100.</>
-      : <strong>Tegenover elke 100 {munt} {klein(rij.namen.resultaat)} stond in {jaar} {per100(rij)} {munt} {klein(rij.namen.groepswinst)}.</strong>}</p>
-    {w.per_100.verlies
-      ? <ul>{getoond.map(([veld]) => <li key={veld} {...beeld(naamVan(veld, rij), jaar)}>{naamVan(veld, rij)}: <strong>{
-        bedragtekst(veld, w[veld], miljoen)} miljoen {munt}</strong>, {status(veld, w[veld])}</li>)}</ul>
+    <p aria-live="polite" className={styles.kern}><strong>{kop}</strong>{rest && ` ${rest}`}</p>
+    {verlies
+      ? <ul>{POSTEN.filter(veld => !isOpen(cijfers[veld])).map(veld => <li key={veld} {...beeld(cijfers[veld].begrip, jaar)}>{cijfers[veld].begrip}: <strong>{
+        bedragtekst(veld, cijfers[veld], miljoen)} miljoen {munt}</strong>, {status(cijfers[veld])}</li>)}</ul>
       : <Stroom rij={rij}/>}
     <Sluiting sommen={[jaarsom(rij)]}/>
-    <p className={styles.noot}>{!w.per_100.verlies && <>Miljoen {munt}. De breedte volgt het bedrag; gearceerd gaat eraf. Elk jaar heeft
-      zijn eigen schaal. {w.resultaat.opbouw && `Het ${klein(rij.namen.resultaat)} en het getal per 100 zijn ${w.resultaat.opbouw}. `}
-      Overig is de {w.overig.opbouw}{w.rente.opbouw && `, ${klein(naamVan("rente", rij))} ${w.rente.opbouw}`}. </>}
-      {UITSPLITSINGEN.map(veld => <span key={veld}>{w[veld].reden
-        ? `${naamVan(veld, rij)} staan niet apart: ${w[veld].reden}. `
-        : w[veld].uitleg && `${naamVan(veld, rij)}: ${w[veld].uitleg} `}</span>)}</p>
+    <p className={styles.noot}>{!verlies && <>Miljoen {munt}. De breedte volgt het bedrag; gearceerd gaat eraf. Elk jaar heeft
+      zijn eigen schaal. </>}{uitleg.join(" ")}</p>
   </>;
 }
 
@@ -136,11 +124,11 @@ function kant(velden: Winstbrugpost[], dikte: (veld: Winstbrugpost) => number, b
 /** Links komt binnen, rechts gaat eruit. Bedrijfsresultaat en groepswinst lopen bovenaan op één lijn door; in de stam is de som van
     links gelijk aan die van rechts. Een vastgesteld bedrag van nul staat zonder band aan de gewone kant van zijn post. */
 function Stroom({ rij }: { rij: Brugjaar }) {
-  const { jaar, winstbrug: w } = rij;
+  const { jaar, winstbrug: { cijfers } } = rij;
   const [ref, breedte] = useBreedte<HTMLDivElement>(480, 60);
   const arcering = useId();
-  const waarde = (veld: Winstbrugpost) => Number(w[veld].bedrag ?? 0);
-  const bekend = BIJDRAGEN.filter(veld => w[veld].bedrag != null);
+  const waarde = (veld: Winstbrugpost) => Number(cijfers[veld].waarde ?? 0);
+  const bekend = BIJDRAGEN.filter(veld => !isOpen(cijfers[veld]));
   const gaatEraf = (veld: Winstbrugpost) => waarde(veld) < 0 || waarde(veld) === 0 && (veld === "belasting" || veld === "rente");
   const erbij = bekend.filter(veld => !gaatEraf(veld)), eraf = bekend.filter(gaatEraf);
   const totaal = ["resultaat" as const, ...erbij].reduce((som, veld) => som + waarde(veld), 0);
@@ -157,8 +145,8 @@ function Stroom({ rij }: { rij: Brugjaar }) {
   };
   const m = breedte / 2, [in_, uit] = [boven + links[0]!.dikte, boven + rechts[0]!.dikte];
   const labels = (banden: Band[], klasse?: string) => <ul className={klasse}>{banden.map(({ veld, midden }) =>
-    <li key={veld} style={{ top: midden }} {...beeld(naamVan(veld, rij), jaar)}><span>{naamVan(veld, rij)}</span>{" "}
-      <strong>{bedragtekst(veld, w[veld], miljoen)}</strong></li>)}</ul>;
+    <li key={veld} style={{ top: midden }} {...beeld(cijfers[veld].begrip, jaar)}><span>{cijfers[veld].begrip}</span>{" "}
+      <strong>{bedragtekst(veld, cijfers[veld], miljoen)}</strong></li>)}</ul>;
   return <div className={styles.stroom} style={{ height: hoogte }}>
     {labels(links, styles.links)}
     <div ref={ref}><svg width={breedte} height={hoogte} aria-hidden="true">
@@ -173,103 +161,71 @@ function Stroom({ rij }: { rij: Brugjaar }) {
   </div>;
 }
 
-/** Waarover belasting en groepswinst gaan; een verschil daartussen zit in Overig. */
-function winstbasis(rijen: Brugjaar[]) {
-  const bases = rijen.flatMap(({ jaar, winstbrug: { groepswinst: { basis } } }) => basis ? [{ jaar, voortgezet: basis === VOORTGEZET }] : []);
-  const winst = klein(rijen[0]!.namen.groepswinst);
-  const voortgezet = bases.filter(b => b.voortgezet).map(b => b.jaar);
-  return [`De ${klein(rijen[0]!.namen.belasting)} betreft de ${klein(VOORTGEZET)}.`,
-    voortgezet.length > 0 && `In ${jarenreeks(voortgezet)} betreft ook de ${winst} alleen die activiteiten.`,
-    voortgezet.length < bases.length && `${voortgezet.length ? `In de andere jaren betreft de ${winst}` : `De ${winst} betreft`
-      } de hele groep; een resultaat uit beëindigde activiteiten zit dan in ${rijen[0]!.namen.overig}.`].filter(Boolean).join(" ");
-}
-
-/** Waarin de jaren verder verschillen: de lengte van het boekjaar en hoe het bedrijfsresultaat is vastgesteld. */
-const voorbehouden = ({ weken, vaststelling }: Verschillen, { resultaat }: Uiteinden) => [
-  ...weken ? [`Beperkt vergelijkbaar: ${opsomming.format(Object.entries(weken).map(([n, jaren]) => `${jarenreeks(jaren)} ${jaren.length > 1 ? "tellen" : "telt"} ${n} weken`))
-    }; de bedragen zijn niet omgerekend.`] : [],
-  ...vaststelling ? [`Beperkt vergelijkbaar: het ${klein(resultaat)} is ${opsomming.format(Object.entries(vaststelling).map(([hoe, jaren]) =>
-    `${hoe} in ${jarenreeks(jaren)}`))}. Andere baten en lasten kunnen meetellen.`] : []];
-
 /** Een post en haar jaren per naam: het ene verslag meldt brutorente, het andere alleen de totale financieringslasten. */
-function perNaam(rijen: Brugjaar[], veld: Winstbrugpost) {
-  const enige = rijen.find(r => r.winstbrug[veld].bedrag != null);
-  const namen = new Map<string, Brugjaar[]>();
-  for (const r of rijen) {
-    const naam = naamVan(veld, r.winstbrug[veld].bedrag == null && enige ? enige : r);
-    namen.set(naam, [...namen.get(naam) ?? [], r]);
-  }
-  return [...namen];
-}
+const perNaam = (rijen: Brugjaar[], veld: Winstbrugpost) => [...Map.groupBy(rijen, r => r.winstbrug.cijfers[veld].begrip)];
 
 /** Dezelfde bedragen van elk jaar als tekst. Hier staan zij volledig; wat de belegger bij een jaar op het scherm leest, staat erbij. */
 function Reeksen({ rijen }: { rijen: Brugjaar[] }) {
-  const getal = volledig(rijen);
-  const per100titel = per100naam(rijen[0]!.namen);
-  const afgerond = sluitzin(rijen.filter(r => r.winstbrug.overig.bedrag != null).map(r => ({ ...jaarsom(r), jaar: r.jaar })));
-  return <><p>Een plus telt op bij de winst, een min gaat eraf. De bedragen van een jaar sluiten op de {klein(rijen[0]!.namen.groepswinst)}.</p>
-    <ul>{POSTEN.flatMap(([veld]) => perNaam(rijen, veld).map(([naam, jaren]) => <li key={naam}>{naam} · {
-      reeksregel(jaren.map(r => [r.jaar, tekst(veld, r.winstbrug[veld], getal)]))}</li>))}
-    <li>{per100titel} · {reeksregel(rijen.map(r => [r.jaar, per100tekst(r)]))}</li>
+  const getal = volledig(rijen), { groepswinst, per_100 } = rijen[0]!.winstbrug.cijfers;
+  const afgerond = sluitzin(rijen.filter(r => !isOpen(r.winstbrug.cijfers.overig)).map(r => ({ ...jaarsom(r), jaar: r.jaar })));
+  return <><p>Een plus telt op bij de winst, een min gaat eraf. De bedragen van een jaar sluiten op de {klein(groepswinst.begrip)}.</p>
+    <ul>{POSTEN.flatMap(veld => perNaam(rijen, veld).map(([naam, jaren]) => <li key={naam}>{naam} · {
+      reeksregel(jaren.map(r => [r.jaar, tekst(veld, r.winstbrug.cijfers[veld], getal)]))}</li>))}
+    <li>{per_100.begrip} · {reeksregel(rijen.map(r => [r.jaar, tekst("per_100", r.winstbrug.cijfers.per_100, getal)]))}</li>
     {renteuitleg(rijen).map(regel => <li key={regel}>{regel}</li>)}</ul>
     {afgerond && <p>Het scherm toont deze bedragen afgerond, per boekjaar. {afgerond}.</p>}</>;
 }
 
-const renteuitleg = (rijen: Brugjaar[]) => perTekst(rijen.flatMap(r => r.winstbrug.rente.uitleg
-  ? [[String(r.jaar), `${naamVan("rente", r)} · ${r.winstbrug.rente.uitleg}`] as [string, string]] : [])).map(([jaren, regel]) => `${regel} (${jaren})`);
+const renteuitleg = (rijen: Brugjaar[]) => perTekst(rijen.flatMap(({ jaar, winstbrug: { cijfers: { rente } } }) => rente.betekenis
+  ? [[String(jaar), `${rente.begrip} · ${rente.betekenis}`] as [string, string]] : [])).map(([jaren, regel]) => `${regel} (${jaren})`);
 
 /** De bijdragen per jaar zoals de tabel ze toont, voor de vergelijking na verversen. Resultaat en groepswinst vergelijkt die al. Elk
     bedrag houdt zijn eigen decimalen, zodat een wijziging elders het niet anders laat lijken. */
-export const bijdragen = (analyse: Uitkomst["analyse"]) => BIJDRAGEN.map(veld => [
-  `${veld === "rente" ? "Rentelasten of financieringslasten" : brugnamen(analyse)[veld]}, bijdrage aan de ${klein(postnamen(analyse).groepswinst)}`,
-  new Map(analyse.jaren.map(({ jaar, winstbrug }) => {
-    const p = winstbrug?.[veld];
-    return [jaar, p?.bedrag == null ? undefined : tekst(veld, p, bedragNotatie([p.bedrag]))];
-  }))] as const);
+export function bijdragen(analyse: Uitkomst["analyse"]) {
+  const rijen = brugjaren(analyse);
+  return rijen.length ? BIJDRAGEN.map(veld => [rijen[0]!.winstbrug.cijfers[veld].voluit!, new Map(rijen.map(({ jaar, winstbrug: { cijfers } }) => {
+    const c = cijfers[veld];
+    return [jaar, isOpen(c) ? undefined : tekst(veld, c, bedragNotatie([c.waarde]))];
+  }))] as const) : [];
+}
 
 /** Bedrijfsresultaat en groepswinst zijn dezelfde bedragen als op de andere kaarten. */
-const grenspad = (veld: Winstbrugpost) => veld === "resultaat" ? veld : veld === "groepswinst" ? "kas.groepswinst" : `winstbrug.${veld}`;
+const grenspad = (veld: Brugveld) => veld === "resultaat" ? veld : veld === "groepswinst" ? "kas.groepswinst" : `winstbrug.${veld}`;
 
 /** De bedragen van elk jaar van de periode met hun herkomst. */
-function Bedragen({ analyse, rijen }: Pick<Uitkomst, "analyse"> & { rijen: Brugjaar[] }) {
-  const munt = muntVan(rijen), getal = volledig(rijen), per100titel = per100naam(rijen[0]!.namen);
+function Bedragen({ rijen }: { rijen: Brugjaar[] }) {
+  const munt = muntVan(rijen), getal = volledig(rijen);
   return <details className={tabel.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box"><table className={`table ${tabel.kas}`}>
       <caption>Miljoenen {munt} · een plus telt op bij de winst, een min gaat eraf. Het verslag meldt een belastinglast zelf als positief bedrag en een bate als negatief.</caption>
       <thead><tr><th scope="col">Bedrag</th>{rijen.map(r => <th className="num" scope="col" key={r.jaar}>{r.jaar}</th>)}</tr></thead>
-      <tbody>{POSTEN.map(([veld, pad]) => <tr key={veld}>
-        <th scope="row">{groot(opsomming.format(perNaam(rijen, veld).map(([naam]) => klein(naam))))}<br/><small className="muted">{
-          samenOfPerJaar(rijen.filter(r => r.winstbrug[veld].bedrag != null).map(r => [r.jaar, status(veld, r.winstbrug[veld])]))}</small></th>
-        {rijen.map(r => {
-          const p = r.winstbrug[veld], naam = perNaam(rijen, veld).find(([, jaren]) => jaren.includes(r))![0];
-          return <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { voorbehoud: jaargrens(analyse, grenspad(veld), r.jaar), tekst: p.bedrag != null ? tekst(veld, p, getal).replace(", ", " · ")
-            : vind(r, pad) ? undefined : `open · ${p.reden}` })}>
-            {p.bedrag == null ? "open" : bedragtekst(veld, p, getal)}{p.bedrag != null && p.valuta !== munt && ` ${p.valuta}`}
-            <Herkomst rij={r} pad={pad} naam={`${naam} ${r.jaar}`} eenheid={p.valuta && `miljoenen ${p.valuta}`}/></td>;
-        })}
-      </tr>)}
-      <tr><th scope="row">{per100titel}<br/><small className="muted">{samenOfPerJaar(rijen.filter(r => r.winstbrug.per_100.waarde != null)
-        .map(r => [r.jaar, r.winstbrug.per_100.status]))}</small></th>
-        {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(per100titel, r.jaar, { voorbehoud: jaargrens(analyse, "winstbrug.per_100", r.jaar), tekst: r.winstbrug.per_100.waarde != null
-          ? per100tekst(r).replace(", ", " · ") : `open · ${r.winstbrug.per_100.reden ?? "een verlies geeft geen getal per 100"}` })}>
-          {per100(r)}<Herkomst rij={r} pad={["winstbrug", "per_100"]} naam={`${per100titel} ${r.jaar}`}/></td>)}</tr>
-      </tbody>
+      <tbody>{VELDEN.map(veld => {
+        const cijfers = rijen.map(r => [r, r.winstbrug.cijfers[veld]] as const);
+        const namen = [...new Set(cijfers.map(([, c]) => c.begrip))];
+        return <tr key={veld}>
+          <th scope="row">{groot(opsomming.format(namen.map(klein)))}<br/><small className="muted">{
+            samenOfPerJaar(cijfers.filter(([, c]) => c.waarde != null).map(([r, c]) => [r.jaar, status(c)]))}</small></th>
+          {cijfers.map(([r, c]) => <td className="num" key={r.jaar} {...plaats(plek(c, r.jaar), waarde(veld, c, getal))}>
+            {veld === "per_100" ? per100(c) : isOpen(c) ? "open" : <>{bedragtekst(veld, c, getal)}{c.eenheid !== munt && ` ${c.eenheid}`}</>}
+            <Herkomst rij={r} pad={c.herkomst?.pad} naam={`${c.begrip} ${r.jaar}`} eenheid={c.eenheid && `miljoenen ${c.eenheid}`}/></td>)}
+        </tr>;
+      })}</tbody>
     </table></div>
   </details>;
 }
 
 /** Het getal per 100 van elk jaar en de bedragen van het nieuwste jaar, voor de openingsvraag van een gesprek. */
 export function brugcijfers(analyse: Uitkomst["analyse"] | undefined): [naam: string, tekst?: string][] {
-  const rijen = brugjaren(analyse), nieuwste = rijen.at(-1);
-  return [[klein(per100naam(postnamen(analyse))), rijen.some(r => r.winstbrug.per_100.waarde != null) ? reeksregel(rijen.map(r => [r.jaar, per100tekst(r)])) : undefined],
-    ...POSTEN.map(([veld]): [string, string?] => {
-      const p = nieuwste?.winstbrug[veld];
-      return [klein(nieuwste ? naamVan(veld, nieuwste) : veld), p?.bedrag == null ? undefined : `${nieuwste!.jaar}: ${tekst(veld, p, bedragNotatie([p.bedrag]))}`];
+  const rijen = brugjaren(analyse), nieuwste = rijen.at(-1), getal = volledig(rijen), { groepswinst, resultaat } = postnamen(analyse);
+  return [[klein(nieuwste?.winstbrug.cijfers.per_100.begrip ?? `${groepswinst} per 100 ${klein(resultaat)}`), rijen.some(r => r.winstbrug.cijfers.per_100.waarde != null)
+    ? reeksregel(rijen.map(r => [r.jaar, tekst("per_100", r.winstbrug.cijfers.per_100, getal)])) : undefined],
+    ...POSTEN.map((veld): [string, string?] => {
+      const c = nieuwste?.winstbrug.cijfers[veld];
+      return [klein(c?.begrip ?? veld), !c || isOpen(c) ? undefined : `${nieuwste!.jaar}: ${tekst(veld, c, bedragNotatie([c.waarde]))}`];
     })];
 }
 
 export function brugvoorbehoud(analyse: Uitkomst["analyse"], periode: number) {
-  const verschillen = analyse.winstbrug?.perioden[periode];
-  const rijen = brugjaren(analyse);
-  return verschillen ? [rijen.at(-1)?.winstbrug.per_100.reden, ...renteuitleg(rijen.slice(-1)), ...voorbehouden(verschillen, postnamen(analyse))] : [];
+  const zinnen = analyse.winstbrug?.perioden[periode]?.zinnen, laatste = brugjaren(analyse).slice(-1);
+  return zinnen ? [...laatste.map(({ winstbrug: { cijfers: { per_100: c } } }) => isOpen(c) ? c.reden : undefined), ...renteuitleg(laatste), ...zinnen.vergelijking] : [];
 }

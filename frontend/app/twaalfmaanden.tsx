@@ -1,6 +1,6 @@
 import { type Splitsing } from "./prijshistorie";
-import { Winststaven, eps } from "./winststaven";
-import { dag, groot, klein, MIN, ongeveer, ophaaldatum, perAandeel, percentage } from "./verdienkracht/notatie";
+import { Winststaven } from "./winststaven";
+import { groot, perAandeel } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -38,24 +38,6 @@ export function tussentijds<Feit>(t: Twaalfmaanden<Feit> | null | undefined) {
 }
 type Tussentijds = NonNullable<ReturnType<typeof tussentijds>>;
 
-export const tussenregel = ({ naam, lopend, vorig, valuta }: Tussentijds) =>
-  `${naam} ${lopend.jaar}: ${eps(lopend.waarde)} tegen ${perAandeel(vorig.waarde, valuta)}`;
-
-/** Wat de tegel koers / winst over de laatste twaalf maanden zegt. `bekend`: een reden die er al staat. */
-export function twaalfregels(t?: Twaalfmaanden | null, bekend?: string) {
-  if (!t) return [];
-  const { koers_winst: kw } = t;
-  return [
-    kw?.waarde ? `${ongeveer(kw)}${percentage(Number(kw.waarde))}: ${kw.geschat ? "geschat, " : ""}som van drie gemelde perioden`
-      : kw?.niet_zinvol ? `${twaalfTot(t.eind!)} niet zinvol: ${klein(kw.reden!).replace(/\.$/, "")}`
-      : t.waarde != null ? `${twaalfTot(t.eind!)}: ${ongeveer(t)}${perAandeel(t.waarde, t.valuta!)} per aandeel${
-        kw?.reden && kw.reden !== bekend ? `; ${klein(kw.reden).replace(/\.$/, "")}` : ""}`
-        : `${t.eind ? `${twaalfTot(t.eind)} open: ` : ""}${t.reden!.replace(/\.$/, "")}`,
-    t.gezocht_op && zoekdatum(t.gezocht_op),
-  ];
-}
-export const zoekdatum = (moment: string) => `SEC doorzocht op ${ophaaldatum(moment)}`;
-
 /** Twee staven in een eigen vlak: een deel van een jaar staat zo niet naast een heel boekjaar. */
 export function Tussenwinst({ winst: { naam, lopend, vorig, valuta } }: { winst: Tussentijds }) {
   return <figure className={styles.tussenwinst}>
@@ -63,18 +45,4 @@ export function Tussenwinst({ winst: { naam, lopend, vorig, valuta } }: { winst:
     <Winststaven id="tussenwinst-verlies" staven={[vorig, lopend]} breed={132}
       label={`Verwaterde winst per aandeel, ${naam}. ${[vorig, lopend].map(s => `${s.jaar}: ${perAandeel(s.waarde, valuta)}`).join("; ")}.`}/>
   </figure>;
-}
-
-/** Waarmee vaststaat dat de onderneming bij de SEC dezelfde is als die in ESEF. */
-export function Koppelbewijs({ koppeling: k }: { koppeling: NonNullable<Twaalfmaanden["koppeling"]> }) {
-  const bedrag = (b: Verslagbewijs, waarde: string) => b.per_aandeel ? perAandeel(waarde, b.valuta)
-    : `${Math.round(Number(waarde) / 1e6).toLocaleString("nl-NL").replace("-", MIN)} miljoen ${b.valuta}`;
-  return <>
-    {k.bedragen && <p>Het {k.soort} over {k.jaar} bij de SEC en het jaarverslag in ESEF melden dezelfde bedragen:</p>}
-    {k.bedragen?.map(b => <p key={`${b.begrip} ${b.jaar}`}><code>{b.begrip}</code>
-      <br/>{b.jaar} · ESEF {bedrag(b, b.esef)} · SEC {bedrag(b, b.sec)}</p>)}
-    {k.referentie && <p>SEC-jaarverslag {k.referentie}{k.bekend_op && ` · bekend op ${dag(k.bekend_op)}`}
-      {k.link && <><br/><a href={k.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}
-      {k.link_reden && <><br/>{k.link_reden}</>}</p>}
-  </>;
 }

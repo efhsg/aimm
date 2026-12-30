@@ -93,10 +93,9 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
     </>;
   }
   // Met een ontleding staan deze bedragen al per jaar bij de marge.
-  const inkomsten = "posten" in kaart ? "" : naamVan(kaart.baten);
   const kolommen: Kolom[] = posten.map(veld => {
-    const [kop, , tekst] = postkolom(veld, naamVan(veld), bedrag, inkomsten);
-    const cel = (r: Jaar) => <>{bedrag(r.cijfers?.[veld]?.waarde)}<Bronpost rij={r} veld={veld} naam={kop} omzetnaam={inkomsten}/></>;
+    const [kop, , tekst] = postkolom(veld, naamVan(veld), bedrag);
+    const cel = (r: Jaar) => <>{bedrag(r.cijfers?.[veld]?.waarde)}<Bronpost rij={r} veld={veld} naam={kop}/></>;
     return [kop, cel, ontleding ? undefined : tekst, veld, r => plek(veld, r)];
   });
   const gemiddeld = (r: Jaar, veld: "kapitaal.gemiddeld" | "kapitaal.omloopbasis.gemiddeld") => {

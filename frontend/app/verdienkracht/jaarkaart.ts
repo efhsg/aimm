@@ -45,7 +45,7 @@ const afwijkend = ({ eenheid, periode: { start, eind } }: Uitkomstcijfer, r: Jaa
   start && (eenheid !== r.valuta || start !== r.start || eind !== r.datum) ? `${eenheid} · ${start} t/m ${eind}` : undefined;
 
 /** Wat de herkomst van een open cijfer naast zijn reden zegt. */
-const openregels = (h: NonNullable<ReturnType<typeof herkomstVan>>) => toelichting({} as Jaar, { ...h, reden: undefined, formule: undefined }, "", undefined).filter(Boolean);
+export const openregels = (h: NonNullable<ReturnType<typeof herkomstVan>>) => toelichting({} as Jaar, { ...h, reden: undefined, formule: undefined }, "", undefined).filter(Boolean);
 
 /** De posten waaruit een balansstand volgt: hun bedrag naast de stand, en waar elk vandaan komt. */
 const balansposten = (rij: Jaar, c: Uitkomstcijfer, notatie: (w: string) => string) => !c.peildatum || isOpen(c) ? [] : c.herkomst?.invoer?.flatMap(({ naam, pad }) => {

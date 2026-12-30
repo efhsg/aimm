@@ -75,10 +75,4 @@ schermcode = "frontend/app"
 module = "cijferkenmerk"
 naam = "cijfer"
 nog_zelf = [
-    "prijstabel.tsx",
-    "verdienkracht/bronverantwoording.tsx",
-    "verdienkracht/groei.tsx",
-    "verdienkracht/kapitaalallocatie.tsx",
-    "verdienkracht/kerncijfers.tsx",
-    "verdienkracht/winstbrug.tsx",
 ]

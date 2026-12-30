@@ -66,3 +66,16 @@ def per_tekst(regels):
     for jaar, tekst in regels:
         groepen.setdefault(tekst, []).append(int(jaar))
     return [(jarenreeks(jaren), tekst) for tekst, jaren in groepen.items()]
+
+
+def samen_of_per_jaar(regels):
+    """Eén tekst als zij voor elk jaar geldt; anders noemt elke tekst haar jaren."""
+    delen = per_tekst([(jaar, tekst) for jaar, tekst in regels if tekst])
+    if len(delen) == 1 and all(tekst for _, tekst in regels):
+        return delen[0][1]
+    return opsomming(f"{tekst} ({jaren})" for jaren, tekst in delen) if delen else None
+
+
+def met_teken(waarde, tekst):
+    """Een richting staat in tekens, niet alleen in kleur."""
+    return f"{'+' if Decimal(waarde) > 0 else '−' if Decimal(waarde) < 0 else ''}{tekst}"

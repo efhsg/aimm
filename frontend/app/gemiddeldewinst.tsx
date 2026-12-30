@@ -2,7 +2,7 @@ import type { Splitsing } from "./prijshistorie";
 import type { Schaalpunt } from "./winstschaal";
 import { Winststaven, eps, staafruimte } from "./winststaven";
 import { useBreedte } from "./verdienkracht/grafieken";
-import { getalOfDeel, jarenreeks, klein, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { jarenreeks, perAandeel, percentage } from "./verdienkracht/notatie";
 import { AlleenScherm } from "./tekstvorm";
 import styles from "./verdienkracht.module.css";
 
@@ -34,23 +34,12 @@ export type Gemiddeldewinst<Feit = unknown> = Status & {
   /** Het gewogen gemiddelde aantal verwaterde aandelen van dat boekjaar. */
   aantal?: Status & { waarde?: string; status?: string; merk?: string; onzeker?: boolean; verlies?: boolean; splitsingen?: Splitsing[]; feit?: Feit; reden?: string };
   /** De laatste winst tegenover het gemiddelde, in procenten. */
-  verschil?: (Status & { jaar: number; status?: string; waarde?: string; onbeslist?: boolean; zonder_winst?: string;
+  verschil?: (Status & { jaar: number; status?: string; waarde?: string; onbeslist?: boolean; zonder_winst?: string; /** Het verschil in woorden. */ zin?: string;
     /** Wat het verschil bewijst; `grens` geldt voor de afstand en `ook` is de kant die zij openlaat. Ontbreekt in een ouder gesprek. */
     conclusie?: { plaats: "boven" | "onder" | "gelijk"; grens?: Status["grens"]; ook?: "erboven" | "eronder" } }) | null;
   voorbehoud?: string[];
   koers_winst?: Status & { waarde?: string; status?: string; reden?: string; niet_zinvol?: boolean; datum?: string; koers?: string; wisselkoers?: string | null };
 };
-
-const zin = (tekst: string) => klein(tekst).replace(/\.$/, "");
-const TELWOORD = ["", "één", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf"];
-const telwoord = (w: string | number) => TELWOORD[Number(w)] ?? getalOfDeel(String(w));
-
-/** "de splitsing van tien voor één"; gelijke splitsingen staan er één keer, met hun aantal. */
-function splitsingnaam(splitsingen: Splitsing[]) {
-  const soorten = [...new Set(splitsingen.map(s => `${telwoord(s.nieuw)} voor ${telwoord(s.oud)}`))];
-  const aantal = splitsingen.length;
-  return `${aantal === 1 ? "de splitsing" : `${telwoord(aantal)} splitsingen`} van ${opsomming.format(soorten)}`;
-}
 
 /** Een bedrag met zijn grens en ongeveerteken ervoor. */
 export const metStatus = ({ grens, geschat }: Status, tekst: string) => `${grens ? `${grens} ` : ""}${geschat ? "≈ " : ""}${tekst}`;
@@ -72,64 +61,8 @@ export const gemiddeldpunt = (g: Gemiddeldewinst): Schaalpunt[] => g.koers_winst
   waarde: g.koers_winst.waarde, getal: gemiddeldgetal(g), naam: `gemiddeld ${jarenreeks(g.mee!)}`,
   voluit: `gemiddelde winst over ${jarenreeks(g.mee!)}${jaarbasis(g)}`, soort: "gemiddeld", geschat: kwstatus(g).geschat, grens: kwstatus(g).grens }];
 
-/** Hoeveel de winst van het laatste boekjaar van de gemiddelde winst afwijkt, in één zin. */
-export function verschilzin({ verschil: v, mee = [] }: Gemiddeldewinst) {
-  if (!v) return undefined;
-  const gemiddelde = `het gemiddelde over ${jarenreeks(mee)}`;
-  if (v.zonder_winst) return `Over ${v.jaar} is er ${v.zonder_winst}; gemiddeld is er winst over ${jarenreeks(mee)}.`;
-  if (v.onbeslist) return `Of de winst over ${v.jaar} boven of onder ${gemiddelde} ligt, is door afronding niet vast te stellen.`;
-  if (!v.conclusie) return undefined;
-  const { plaats, grens, ook } = v.conclusie, slot = `${gemiddelde}${ook ? ` en kan ook ${ook} liggen` : ""}.`;
-  if (plaats === "gelijk") return `De winst over ${v.jaar} is ${grens ? `${grens} ` : ""}${v.geschat ? "naar schatting " : ""}vrijwel gelijk aan ${slot}`;
-  return `De winst over ${v.jaar} ligt ${metStatus({ grens, geschat: v.geschat }, `${verschilgetal(v.waarde!)}%`)} ${plaats} ${slot}`;
-}
-/** Zonder teken; vanaf 100 zegt een decimaal niets meer. */
-export const verschilgetal = (waarde: string) => percentage(Math.abs(Number(waarde)), Math.abs(Number(waarde)) >= 100 ? 0 : 1);
-
-/** Wat het gemiddelde begrenst, voor beide tegels: het afgeleide aantal, een grove afronding en een mogelijke vergoeding. */
-function onderbouwing(g: Gemiddeldewinst, ruim?: boolean) {
-  const feiten = [g.aantal?.merk && `aantal aandelen over ${g.basisjaar} ${g.aantal.merk}`,
-    !!g.aantal?.splitsingen?.length && `aantal aandelen omgerekend voor ${splitsingnaam(g.aantal.splitsingen)}`,
-    g.aantal?.verlies && `in verliesjaar ${g.basisjaar} tellen mogelijke aandelen niet mee`,
-    ruim && "afronding van de gemelde bedragen kan dit meer dan 1% veranderen"].filter(Boolean).join(", ");
-  return klein([feiten, ...(g.voorbehoud ?? []).map(t => t.replace(/\.$/, ""))].filter(Boolean).join(". "));
-}
-
-/** Wat de tegel koers / winst over de gemiddelde winst zegt. `bekend`: een reden die er al staat. */
-export function gemiddeldregel(g: Gemiddeldewinst, bekend?: string) {
-  const { koers_winst: kw, mee = [] } = g;
-  if (kw?.waarde) {
-    const uitleg = g.basisjaar ? onderbouwing(g, kw.ruim) : g.geschat ? "afronding van de gemelde jaarwinsten kan dit meer dan 1% veranderen" : "";
-    return uitleg && `${metStatus(kwstatus(g), gemiddeldgetal(g))}: ${uitleg}`;
-  }
-  if (kw?.niet_zinvol) return `gemiddelde winst niet zinvol: ${zin(kw.reden!)}`;
-  const reden = kw?.reden ?? g.reden!;
-  if (reden === bekend) return undefined;
-  return `gemiddelde winst open: ${kw || !g.valuta || g.aantal?.reden ? "" : `${mee.length ? `alleen ${jarenreeks(mee)} ${mee.length > 1 ? "tellen" : "telt"} mee` : "geen enkel jaar telt mee"}; `}${zin(reden)}`;
-}
-
-/** Wat het gemiddelde en de staven begrenst: het aantal aandelen, verlies, afronding en elk jaar dat niet meetelt. */
-export function jaarregels(g: Gemiddeldewinst) {
-  // Met één aantal aandelen voor elk jaar hoeft de gemelde winst per aandeel niet te worden omgerekend.
-  const splitsing = g.basisjaar ? [] : perTekst(g.jaren.filter(j => j.splitsingen?.length).map(j => [String(j.jaar), `omgerekend voor ${splitsingnaam(j.splitsingen!)}`]));
-  const verlies = g.waarde == null ? [] : g.jaren.filter(j => Number(j.waarde) < 0).map(j => j.jaar);
-  const uitleg = g.basisjaar ? onderbouwing(g, g.ruim || g.jaren.some(j => j.ruim))
-    : g.geschat && "≈: afronding van de gemelde jaarwinsten weegt zwaar";
-  const gemeld = (j: Winstjaar) => g.basisjaar && j.gemeld != null
-    ? `; ${Number(j.gemeld) < 0 ? "gemeld verlies" : "gemelde winst"} per aandeel ${perAandeel(Math.abs(Number(j.gemeld)), j.valuta!)}${
-      j.splitsingen?.length ? `, vóór ${splitsingnaam(j.splitsingen)}` : ""}` : "";
-  return [
-    ...splitsing.map(([jaren, tekst]) => `${jaren} ${tekst}`),
-    verlies.length > 0 && `met het verlies van ${jarenreeks(verlies)}`,
-    uitleg,
-    ...buitenGemiddelde(g, gemeld),
-  ];
-}
-
-/** Elk jaar dat niet in het gemiddelde telt, met de reden. */
-export const buitenGemiddelde = (g: Gemiddeldewinst, bij: (j: Winstjaar) => string = () => "") =>
-  perTekst(g.jaren.filter(j => j.waarde == null).map(j => [String(j.jaar), zin(j.reden!) + bij(j)]))
-    .map(([jaren, reden]) => `${jaren} ${/[^0-9]/.test(jaren) ? "tellen" : "telt"} niet mee: ${reden}`);
+/** Hoeveel de winst van het laatste boekjaar van de gemiddelde winst afwijkt, in de zin van Analyse. */
+export const verschilzin = ({ verschil }: Pick<Gemiddeldewinst, "verschil">) => verschil?.zin;
 
 /** De staven in woorden: de naam van de tegel met elk boekjaar en zijn bedrag. */
 export const staventekst = (g: Winstreeks) => `${g.basisjaar ? staafnaam(g) : "Verwaterde winst per aandeel per boekjaar"}. ${

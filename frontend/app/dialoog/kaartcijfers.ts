@@ -9,7 +9,7 @@ import { nogmaals } from "../prijshistorie";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
-import { ONZEKER, basisverschillen, beperkt, groeitekst, reeksnamen } from "../verdienkracht/groei";
+import { groeitekst, groeiwaarde, reeksnamen } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
 import { afleiding, voorbehoud } from "../verdienkracht/kasmaat";
 import { kostprijsnamen, per100 } from "../verdienkracht/klant";
@@ -50,14 +50,11 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   },
   groei({ analyse, periode }) {
     const g = analyse?.groei?.perioden[periode];
-    const namen = reeksnamen(analyse);
+    const namen = new Map(reeksnamen(analyse));
     return (["per_aandeel", "groepswinst"] as const).map((veld, i) => {
-      const naam = klein(namen.find(([v]) => v === veld)![1]);
-      const reeks = g?.reeksen?.[veld];
-      const punten = reeks ? [reeks.punten[0]!, reeks.punten.at(-1)!] : [];
-      return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${naam}`, met(reeks && (groeitekst(reeks.groei) ?? reeks.groei.woorden),
-        reeks?.groei.merk, reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
-        punten.some(p => p.basis_onzeker) && ONZEKER)];
+      const { cijfer: c, punten = [] } = g?.reeksen?.[veld] ?? {};
+      return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${klein(namen.get(veld)!)}`, met(c && groeiwaarde(c), samenstelling(c ?? {}), ...c?.kort ?? [],
+        [punten[0], punten.at(-1)].find(p => p?.cijfer.toets)?.cijfer.toets?.woorden)];
     });
   },
   winstbrug: ({ analyse }) => brugcijfers(analyse),
@@ -157,8 +154,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
 /** Wat de kaart als geheel bij deze cijfers voorbehoudt, in haar eigen woorden. */
 const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
   groei({ analyse, periode }) {
-    const g = analyse?.groei?.perioden[periode];
-    return g ? basisverschillen(g, reeksnamen(analyse)) : [];
+    return analyse?.groei?.perioden[periode]?.zinnen.basisverschil ?? [];
   },
   winstbrug: ({ analyse, periode }) => analyse ? brugvoorbehoud(analyse, periode) : [],
   aandeelhouder: ({ analyse, periode }) => analyse?.kapitaalallocatie?.perioden[periode]?.voorbehoud ?? [],

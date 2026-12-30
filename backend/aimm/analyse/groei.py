@@ -14,7 +14,7 @@ from .vergelijking import lengteverschil
 
 _VOORTGEZET, _HELE_GROEP = "Voortgezette activiteiten", "Hele groep"
 # Per reeks: de naam in een zin en hoe een positief en een negatief bedrag heet.
-_REEKSEN = {"omzet": ("netto-omzet", "omzet", "negatieve omzet"), "resultaat": ("bedrijfsresultaat", "winst", "verlies"),
+REEKSEN = {"omzet": ("netto-omzet", "omzet", "negatieve omzet"), "resultaat": ("bedrijfsresultaat", "winst", "verlies"),
             "groepswinst": ("groepswinst", "winst", "verlies"), "per_aandeel": ("winst per aandeel", "winst", "verlies")}
 
 
@@ -171,9 +171,9 @@ def _periode(jaren):
         uit["buiten"] = buiten
     if van == tot:
         return {**uit, "reden": f"Alleen van {van} staat de netto-omzet vast. Er is geen ander jaar om mee te vergelijken."}
-    reeksen = {veld: _reeks({jaar: p[veld] for jaar, p in jaren.items() if van <= jaar <= tot}, veld) for veld in _REEKSEN}
+    reeksen = {veld: _reeks({jaar: p[veld] for jaar, p in jaren.items() if van <= jaar <= tot}, veld) for veld in REEKSEN}
     omzet = reeksen["omzet"]["groei"]
-    for veld in list(_REEKSEN)[1:]:
+    for veld in list(REEKSEN)[1:]:
         if plaats := _tegenover(reeksen[veld]["groei"], omzet):
             reeksen[veld]["groei"]["tegenover_omzet"] = plaats
     verschil = [jaar for jaar, p in jaren.items() if van <= jaar <= tot
@@ -222,7 +222,7 @@ def vergelijk(van, begin, jaar, punt, veld):
     if voorbehoud := {j: p["voorbehoud"] for j, p in ((van, begin), (jaar, punt)) if p.get("voorbehoud")}:
         uit["voorbehoud"] = {"jaren": list(voorbehoud), "tekst": next(iter(voorbehoud.values()))}
     if was <= 0 or nu <= 0:
-        return {**uit, "woorden": overgang_in_woorden(was, nu, *_REEKSEN[veld][1:])}
+        return {**uit, "woorden": overgang_in_woorden(was, nu, *REEKSEN[veld][1:])}
     verhouding = nu / was
     uit["groei"] = str((verhouding - 1) * 100)
     if jaar != van and (begin["afronding"] or punt["afronding"]):

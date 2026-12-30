@@ -168,7 +168,7 @@ def _wisselkoers(bestand, koers, paar, boekjaareinde):
     van, naar = paar
     dagen = slotkoersen(bestand.inhoud) if bestand else {}
     waarde = dagen.get(koers["datum"])
-    stand = {"van": van, "naar": naar, "datum": koers["datum"]}
+    stand = {**_KOERSDIENST, "van": van, "naar": naar, "datum": koers["datum"]}
     if waarde is None:
         # Alleen dan zoekt de analyse een eerdere dag met een koers en een wisselkoers, na het boekjaar van de winst.
         eerder = {dag: str(w) for dag, w in dagen.items() if boekjaareinde < dag < koers["datum"]}
@@ -326,8 +326,8 @@ def _factor(splits, telt):
 
 def _eenheid(bestand, isin):
     if bestand is None:
-        return {"isin": isin, "soort": None, "reden": "De CFI-code is niet opgehaald bij ESMA FIRDS."}
-    stand = {"isin": isin, "opgehaald_op": bestand.opgehaald_op.isoformat()}
+        return {**_REGISTER, "isin": isin, "soort": None, "reden": "De CFI-code is niet opgehaald bij ESMA FIRDS."}
+    stand = {**_REGISTER, "isin": isin, "opgehaald_op": bestand.opgehaald_op.isoformat()}
     try:
         codes = lezer.cfi(bestand.inhoud, isin)
     except (KeyError, TypeError, ValueError):
