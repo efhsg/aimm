@@ -1,0 +1,67 @@
+# Een aantal aandelen van elf jaar oud staat als het aantal van nu
+
+**Status:** concept · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+gevonden op 30 december 2026 bij de meting voor de kaart Prijsmaatstaven · de start van de bugfixlus wacht op Erwin,
+omdat een getoond getal wijzigt
+
+## Symptoom
+
+Open **Prijs** van Nike (`NKE.US`), kaart Prijsmaatstaven. Daar staat:
+
+> Aantal aandelen · 855.351.589 · per 17 juli 2015 · gerapporteerd
+
+Het controlecijfer op dezelfde kaart is 1.487.100.000 per 30 november 2026 en het jaarcijfer 1.482.900.000 per
+31 mei 2026. Het getoonde aantal komt van het voorblad van een verslag uit 2015, van vóór de splitsing van
+december 2015. De toelichting zegt terecht: "Meer dan één soort aandelen; het voorblad van het laatste 10-K meldt
+het aantal per soort aandelen." De beurswaarde is daarom open, dus er hangt nu geen bedrag van af. Maar het aantal
+zelf staat er met de status "gerapporteerd", en het cijferpakket geeft het zo aan de specialist.
+
+Bij Alphabet (`GOOGL.US`) is de toestand dezelfde en de uitkomst juist: het aantal is open met de reden "Het
+SEC-voorblad meldt geen totaal aantal aandelen tot en met de koersdatum." Het verschil: Alphabet meldde nooit één
+totaal, Nike tot 2015 wel. Bij de andere tien aandelen is de peildatum van 2025 of 2026.
+
+## Oorzaak
+
+Normalisatie leest van het SEC-voorblad de laatste vier totalen zonder uitsplitsing en geeft ze als opgaven mee
+([per_aandeel.py](../../../backend/aimm/normalisatie/per_aandeel.py), `_voorblad`). Zij stelt in dezelfde functie
+vast dat het voorblad van het laatste 10-K het aantal per soort meldt, en ook of het nieuwste verslag nog een totaal
+heeft. Die vaststellingen gaan alleen naar het bewijs voor één soort aandelen. De opgaven zelf blijven staan, hoe
+oud ook.
+
+Analyse kiest daarna de nieuwste opgave tot en met de koersdatum
+([prijs.py](../../../backend/aimm/analyse/prijs.py), `_aantal`). Zij weet niet dat die reeks is gestopt.
+
+De soort: een gegeven uit een eerdere publicatie blijft gelden nadat de onderneming het is gaan uitsplitsen of niet
+meer meldt. Niemand beslist dat het is vervallen.
+
+## Gewenst gedrag
+
+- **Een totaal van het voorblad telt alleen zolang de onderneming het nog meldt.** Meldt het voorblad van het laatste
+  10-K het aantal per soort, of heeft het nieuwste verslag geen totaal meer, dan is het aantal aandelen open, met die
+  reden. Normalisatie beslist dat: zij leest het voorblad.
+- **Bij Nike is het aantal aandelen open**, zoals bij Alphabet, met de reden dat het voorblad het aantal per soort
+  meldt. De controlecijfers blijven zichtbaar zoals nu. De beurswaarde blijft open met dezelfde reden als nu.
+- **Een oudere koers houdt het totaal van toen.** Ligt de koersdatum vóór het nieuwste voorblad, dan telt het laatste
+  totaal tot en met die dag, zoals nu.
+- **Er komt geen leeftijdsgrens.** Een grens in dagen of jaren beslist niet of de reeks is gestopt.
+- **Bij de andere elf aandelen wijzigt geen cijfer.**
+- Buiten dit herstel: het aantal aandelen per soort optellen tot een totaal. Dat is een nieuwe afleiding en hoort bij
+  de stap voor Prijsmaatstaven.
+
+## Acceptatie
+
+Beproef op een proefdatabase met de leveringen uit de gedeelde broncache.
+
+1. **Prijs** van Nike, kaart Prijsmaatstaven: het aantal aandelen is open met de reden dat het voorblad van het
+   laatste 10-K het aantal per soort meldt. Het getal 855.351.589 staat nergens meer als aantal van nu: niet op de
+   kaart, niet in de pakkettekst en niet in de cijferlijst. De controlecijfers en de open beurswaarde zijn gelijk aan
+   de startversie (`main` bij de start van de bouw).
+2. Alphabet is gelijk aan de startversie.
+3. De andere tien aandelen: elk cijfer op Verdienkracht en Prijs is gelijk aan de startversie, ook het aantal
+   aandelen met zijn peildatum bij Netflix, Disney, Bank of America, Micron en Genuine Parts.
+4. Nagebootst in de proefdatabase, op een aandeel met één totaal op het voorblad: haal het totaal uit het nieuwste
+   verslag terwijl het verslag ervoor het nog heeft. Het aantal is open met de reden dat het nieuwste voorblad geen
+   totaal meldt, ook al is het vorige totaal maar één kwartaal oud. Een bouw met een leeftijdsgrens zakt hierop.
+5. De tegenproef: zet bij datzelfde aandeel de koersdatum vóór het nieuwste voorblad. Het aantal is het laatste
+   totaal tot en met die dag, zoals op de startversie.
+6. Het bouwverslag noemt per stap het aandeel, de getoonde tekst vóór en na en de reden.
