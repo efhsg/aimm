@@ -60,13 +60,16 @@ De volledige [bronproef](bronproef.md) van 30 december 2026 leest de lijst `loop
 1. `sh scripts/vergelijk.sh <startcommit> loop-65 6ff48256e093c5b4eb25339391db2c4c37bacb023ad436536857ff88615cbdcd`
    meldt "alles gelijk" voor alle twintig leveringen. De uitvoer noemt ING, ABN AMRO, Nordea, Santander en Bank of
    America. De startcommit is `main` bij de start van de bouw.
-2. Gebruik voor beide versies dezelfde opgeslagen prijsgegevens. Het cijferpakket van **Verdienkracht** en
-   **Prijs** van Bank of America (`BAC.US`) over 5 en 10 jaar is per cijfer gelijk aan de startversie.
-3. Laat in een proefkopie telkens één kostenstrategie weg. Bij de ene afleiding treft dat alleen ING, bij de
+2. Gebruik voor beide versies dezelfde opgeslagen prijsgegevens. Elke versie normaliseert de levering van Bank of
+   America zelf opnieuw en gebruikt geen opgeslagen jaarcijfers van de andere versie. Het cijferpakket van
+   **Verdienkracht** en **Prijs** van Bank of America (`BAC.US`) over 5 en 10 jaar is per cijfer gelijk aan de
+   startversie.
+3. Laat in een proefkopie telkens één kostenstrategie weg: haal haar alleen uit de volgorde van de aanroeper, zonder
+   andere code te wijzigen. Bij de ene afleiding treft dat alleen ING, bij de
    andere alleen Santander en bij het rechtstreekse totaal alleen ABN AMRO en Nordea. In de jaarcijfers die
    op de weggelaten strategie steunen, ontbreken dan alleen de bedrijfskosten met de bestaande reden.
    De inkomsten, de overige jaren en de andere banken blijven gelijk.
-4. De volgorde doet er niet toe voor deze vijf: keer in een proefkopie de volgorde van de strategieën om; de
+4. De volgorde doet er niet toe voor deze vijf: keer in een proefkopie diezelfde volgorde van de aanroeper om; de
    vergelijking uit stap 1 blijft "alles gelijk". Klopt dat niet, dan noemt het bouwverslag welke bank op de volgorde
    leunt en waarom die volgorde de juiste is.
 5. Met de nieuwe strategiemap bij `verplicht` in `regels.toml` slagen zowel `sh scripts/architectuur.sh`

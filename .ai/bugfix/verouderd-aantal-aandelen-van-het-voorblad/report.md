@@ -11,8 +11,7 @@ Open **Prijs** van Nike (`NKE.US`), kaart Prijsmaatstaven. Daar staat:
 > Aantal aandelen · 855.351.589 · per 17 juli 2015 · gerapporteerd
 
 Het controlecijfer op dezelfde kaart is 1.487.100.000 per 30 november 2026 en het jaarcijfer 1.482.900.000 per
-31 mei 2026. Het getoonde aantal komt van het voorblad van een verslag uit 2015, van vóór de splitsing van
-december 2015. De toelichting zegt terecht: "Meer dan één soort aandelen; het voorblad van het laatste 10-K meldt
+31 mei 2026. Het getoonde aantal komt van het voorblad van een verslag uit 2015. De toelichting zegt terecht: "Meer dan één soort aandelen; het voorblad van het laatste 10-K meldt
 het aantal per soort aandelen." De beurswaarde is daarom open, dus er hangt nu geen bedrag van af. Maar het aantal
 zelf staat er met de status "gerapporteerd", en het cijferpakket geeft het zo aan de specialist.
 
