@@ -84,7 +84,8 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       const maat = r?.kapitaal?.[veld];
       return [`${klein(naam)} ${r?.jaar ?? ""}`, met(maat?.waarde && punt(maat.waarde) + eenheid, resultaatstatus(analyse, veld === "omloop" ? undefined : r?.jaar),
         maat?.voorbehoud ? "met voorbehoud" : veld === "rendement" && rendementstatus(bron, r?.jaar))];
-    }), ...zonder ? [[`${klein(zonder.begrip)} ${r!.jaar}`, zonder.waarde && `${grenswoord(zonder)}${punt(zonder.waarde)}%`] as Cijfer] : [],
+    }), ...zonder ? [[`${klein(zonder.begrip)} ${r!.jaar}`, met(zonder.waarde && grenswoord(zonder) + punt(zonder.waarde) + zonder.eenheid,
+      resultaatstatus(analyse, r!.jaar), ...zonder.kort ?? [])] as Cijfer] : [],
       ...conclusie ? [[`${klein(conclusie.begrip)} ${conclusie.periode.van!.jaar}–${conclusie.periode.tot!.jaar}`, conclusie.betekenis?.replace(/\.$/, "") ?? `open, ${conclusie.reden!.replace(/\.$/, "")}`] as Cijfer] : []];
   },
   kas({ analyse, periode }) {

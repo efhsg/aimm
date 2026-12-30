@@ -9,7 +9,7 @@ from itertools import product
 
 from .cijfer import cijfer
 from .herkomst import formule
-from .kerncijfers import maatwaarde
+from .kerncijfers import PERIODEN, maatwaarde
 from .notatie import getal, jarenreeks, klein, miljoen, opsomming, zonder_punt
 from .vaststelling import BEREKEND
 
@@ -31,8 +31,12 @@ def met_zonder_kas(analyse):
         return analyse
     w, basis, jaren = analyse.get("weerbaarheid") or {"jaren": ()}, analyse["kapitaal"]["basis"], analyse["jaren"]
     kas = {j["jaar"]: j for j in (*([w["ervoor"]] if w.get("ervoor") else ()), *w["jaren"])}
+    # Beide rendementen rusten op hetzelfde bedrijfsresultaat. De langste periode omvat alle boekjaren.
+    voorbehoud = analyse["kerncijfers"]["perioden"][str(max(PERIODEN))]["rendement"].get("voorbehoud") or {"jaren": ()}
     for rij in jaren:
         rij["cijfers"] |= {f"{_PLEK}.{veld}": c for veld, c in _cijfers(rij, kas, basis).items()}
+        if rij["jaar"] in voorbehoud["jaren"] and "waarde" in (c := _rendement(rij)):
+            c |= {"voorbehoud": [voorbehoud["tekst"]], "kort": ["met voorbehoud"]}
     if grenzen := analyse.get("jaargrenzen", {}).get("bedragen", {}).get("kapitaal.rendement"):
         # Wat de jaren van het rendement begrenst, begrenst ook die van het rendement zonder kas.
         analyse["jaargrenzen"]["bedragen"][f"{_PLEK}.rendement"] = grenzen
@@ -223,7 +227,7 @@ def _verandering(laag, hoog):
     if laag == hoog == 0:
         return "bleef gelijk"
     grenzen = sorted({abs(laag), abs(hoog)})
-    teksten = _afgerond([100 * w for w in grenzen], 0, lambda t: t[-1].strip("0,"))
+    teksten = _afgerond([100 * w for w in grenzen], 0, lambda t: t[-1].strip("0,") and len(set(t)) == len(t))
     return f"{'groeide' if hoog > 0 else 'kromp'} met {' tot '.join(f'{t}%' for t in dict.fromkeys(teksten))}"
 
 

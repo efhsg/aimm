@@ -206,10 +206,10 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud, zonder }: {
   const oRand = (oHoog - oLaag) * 0.15 || 10;
   const omloop = (w: number) => (oHoog + oRand - w) / (oHoog - oLaag + 2 * oRand) * oPlot;
   const naam = (m: Lijn) => m === "zonder" ? [...zonderkas.values()].find(c => c)?.begrip ?? ONBENOEMD : maatregel(kaart, m)[1];
-  const eenheid = (m: Lijn) => m === "zonder" ? "%" : maatregel(kaart, m)[2];
+  const eenheid = (m: Lijn, j: number) => m === "zonder" ? zonderkas.get(j)?.eenheid ?? "" : maatregel(kaart, m)[2];
   const grens = (m: Lijn, j: number): { grens?: string } => m === "zonder" ? zonderkas.get(j) ?? {} : {};
   const grensteken = (m: Lijn, j: number) => GRENSTEKEN[grens(m, j).grens ?? ""] ?? "";
-  const waarde = (m: Lijn, j: number, teken = grensteken) => { const w = getal(m, j); return w == null ? undefined : teken(m, j) + punt(w) + eenheid(m); };
+  const waarde = (m: Lijn, j: number, teken = grensteken) => { const w = getal(m, j); return w == null ? undefined : teken(m, j) + punt(w) + eenheid(m, j); };
   const voluit = (m: Lijn, j: number) => waarde(m, j, () => grenswoord(grens(m, j)));
   const waarschuwingen = (["rendement", "marge", "omloop"] as const).flatMap(m => maten[m].waarschuwingen.map(w => ({ ...w, maat: m })));
   // Een beperking die voor meer maten in dezelfde jaren geldt, staat één keer.

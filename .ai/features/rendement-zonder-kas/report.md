@@ -8,6 +8,8 @@ terwijl het kapitaal groeide, dan staat die conclusie boven de grafiek. In elk a
 - **Analyse beslist.** [zonderkas.py](../../../backend/aimm/analyse/zonderkas.py) berekent de lijn, de grenzen en de conclusie en levert de zinnen.
   Is de kas alleen als maximum bekend, dan rekent zij elke combinatie van uitersten door. De conclusie telt alleen als alle combinaties hetzelfde zeggen.
 - **Eén kasbedrag.** De kas komt uit de weerbaarheidskaart. Die leest nu ook de kas van het jaar vóór de reeks, nodig als beginstand van het eerste jaar.
+- **Voorbehoud bij het cijfer.** Mist het bedrijfsresultaat het resultaat uit deelnemingen, dan geldt dat voor beide rendementen. Analyse zet
+  daarom dezelfde zin en *met voorbehoud* bij het rendement zonder kas.
 - **Rapportage toont.** [rendement.tsx](../../../frontend/app/verdienkracht/rendement.tsx) tekent de lijn en zet dezelfde uitkomst in de tabel,
   de schermlezertekst, het cijferpakket en de dialoog.
 - **Analyseversie 61.** Eerder opgeslagen uitkomsten blijven leesbaar; zij tonen de lijn pas na een nieuwe analyse.
@@ -35,6 +37,19 @@ Nieuw is één test, voor de risico's die in de grafiek niet opvallen: een ander
 
 Herhalen: `sh scripts/klaarzetten.sh GOOGL.US AD.AS GPC.US AAPL.US SHEL.LSE` en open **Verdienkracht**. Iberdrola staat in de lijst `proef-09k-28`.
 
+## Herstel na review
+
+- **R1-F1.** De aanname was dat een maat die Analyse als `cijfer` levert, in Rapportage met een getal en grenswoord volstaat. Zij besliste op twee
+  plekken: in de [openingsvraag](../../../frontend/app/dialoog/kaartcijfers.ts) (eenheid, voorbehoud en *afgeleid volgens AIMM*) en in de grafiek (eenheid).
+  Beide nemen nu over wat de uitkomst levert.
+  Shell 2025 in de openingsvraag: *9,5%, afgeleid volgens AIMM, met voorbehoud* en *10,8%, afgeleid volgens AIMM, met voorbehoud*.
+- **R1-F2.** De afronding hield alleen rekening met een groei die nul lijkt, niet met twee grenzen die gelijk lijken. Nu kiest dezelfde functie
+  ook dan meer decimalen. Kapitaal van 99,8 tot 100 miljoen naar 130 miljoen geeft *groeide met 30,0% tot 30,3%*.
+- **Gelijk gebleven.** Genuine Parts: hoogstens 17,1% → hoogstens 9,2%, kapitaal +36% tot 60%, resultaat −17%, zonder voorbehoud over deelnemingen.
+
+Beproefd in de browser met Shell en Genuine Parts, en met het reviewvoorbeeld rechtstreeks op de conclusie in Analyse. Geen test toegevoegd.
+Een testomgeving met al opgeslagen uitkomsten van versie 61 toont het herstel pas als de aandelen in een lege database opnieuw zijn klaargezet.
+
 ## Afwijking van de spec
 
 Genuine Parts bij 10 jaar: de spec noemt de lijn open in 2018–2020. Zij is open in 2017–2020. In 2017–2019 is het gemiddelde kapitaal
@@ -43,6 +58,7 @@ de voortgezette activiteiten telt en de kas de hele groep.
 
 ## Grenzen
 
+- Verschillen twee groeigrenzen minder dan een miljoenste procentpunt, dan staat er één percentage.
 - De volledige testset, `check.sh` en `opslagcontrole.sh` zijn in deze stap niet gedraaid.
 - Niet beproefd: een echte schermlezer, Firefox en Safari, en een antwoord van een echte specialist.
 - Op 375 px bij 5 jaar valt het einde van het bijschrift bij de omloop buiten beeld. Die regel is in deze stap niet gewijzigd.
