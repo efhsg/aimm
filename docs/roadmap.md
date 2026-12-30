@@ -44,7 +44,11 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Er staat geen spec klaar.
+Voor **Mijn aandelen** is er een [conceptspec voor persoonlijke lijsten](../.ai/features/mijn-aandelen-persoonlijke-lijsten/spec.md).
+Een aandeel kan op meerdere lijsten staan. De belegger kan die lijsten naast elkaar bekijken
+en de selectie combineren met sector of industrie. De bouw is nog niet gestart.
+
+Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
 Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
