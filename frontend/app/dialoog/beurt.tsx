@@ -135,7 +135,7 @@ export function Beurt({ gesprek, beurt: b, begin: begonnen, ontvangst, boven, me
     : doelen.length ? `${doelen.length} ${doelen.length === 1 ? "gebruikt cijfer" : "gebruikte cijfers"}` : "geen bevestigde cijfers";
   const rijstand = ontvangst === "onbekend" ? "Ontvangst onbekend" : actief ? "Bezig" : STAND[b.status] || open && "Wacht op jou";
   const ongelezen = b.raadpleging?.ongelezen?.length ?? 0;
-  const zoekt = actief && !isLeeg(b.raadpleging), mededeling = actief && !b.antwoord ? b.mededeling : null;
+  const zoekt = voorlopig && !isLeeg(b.raadpleging), mededeling = actief && !b.antwoord ? b.mededeling : null;
   const verbinding = actief && !ontvangst && !verbonden && "Geen verbinding. We proberen het opnieuw.";
   /** Wat de specialist doet en daarna haar antwoord. */
   const vlak = <div className={styles.inhoud}>
@@ -145,7 +145,7 @@ export function Beurt({ gesprek, beurt: b, begin: begonnen, ontvangst, boven, me
       {verbinding && <p className={styles.stand} role="status"><strong>{verbinding}</strong></p>}
       {!actief && STAND[b.status] && <p className={styles.stand}><strong>{STAND[b.status]}</strong>{onvolledig && " · Dit antwoord is niet volledig."}</p>}
       {zoekt && <div className={styles.onderzoek}><button type="button" className={styles.uitklap} aria-expanded={onderzoek} onClick={() => toonOnderzoek(!onderzoek)}>Onderzoek<Pijl/></button>
-        {onderzoek && <Bronnen raadpleging={b.raadpleging!} actief/>}</div>}
+        {onderzoek && <Bronnen raadpleging={b.raadpleging!} actief={actief}/>}</div>}
       {b.antwoord && <Antwoord inhoud={inhoud} omgeving={omgeving} citeerbaar={voorlopig ? undefined : b.id}/>}
       {b.fout && <Melding soort="fout" kop={b.status === "onderbroken" ? "Het antwoord werd onderbroken." : "Er kwam geen volledig antwoord."}>{b.fout}</Melding>}
       {b.tegenvraag && <div className={styles.tegenvraag}>

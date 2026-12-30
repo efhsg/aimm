@@ -25,13 +25,26 @@ De vier bevindingen rustten op één aanname: wat een lezing niet oplevert, best
 |---|---|---|
 | R1-F1 | Zonder de oorspronkelijke beurt gold mijn concept als de vraag | De verzending bewaart haar hele verzoek. Bij een nieuwe poging komt de vraag uit de oorspronkelijke beurt; tot die is gelezen, blijft de regel weg |
 | R1-F2 | Drie lezingen zonder de beurt golden als niet ontvangen | De ontvangst blijft onbekend tot de beurt in het gesprek staat of AIMM weigert. AIMM leest intussen elke vijf seconden |
-| R1-F3 | Een nieuwe beurt gold als onbekende cijfers | De beurt neemt de cijfers over die ik meestuurde. De extra lezing vervalt |
+| R1-F3 | Een nieuwe beurt gold als onbekende cijfers | De beurt neemt de al geladen cijfers over als hun kenmerk gelijk is aan dat van de opgeslagen beurt |
 | R1-F4 | Zonder gesprekslezing gold de beurt als lopend | De eindstatus telt meteen. Een aparte markering zegt dat de rest nog niet is gelezen. AIMM probeert dat elke twee seconden |
 
 - **Opnieuw versturen** is nieuw bij een onbekende ontvangst. Anders zou een vraag die nooit aankwam het gesprek blijvend blokkeren. De knop stuurt hetzelfde
   verzoek met hetzelfde kenmerk, zodat de server er hooguit één beurt van maakt. Een 503 op die herhaling laat de ontvangst onbekend, want zij zegt niets over het eerste verzoek.
 - Tot het einde is gelezen, staat er geen duur, keurt AIMM geen getal goed of af en wacht *Verstuur*: een tegenvraag kan nog onbekend zijn.
 - Een late lezing van vóór het einde zet een afgelopen beurt niet terug op bezig.
+
+## Herstel na de tweede review
+
+Gedeelde aanname: wat dit venster nog weet, geldt ook voor de beurt. Wat bij de beurt hoort, volgt nu uit de verzending of uit Opslag.
+
+| Bevinding | Waar de aanname besliste | Nu |
+|---|---|---|
+| R2-F1 | Een nieuw gesprek opende altijd met de editor, ook als de vraag al onderweg was | Met een verzending onderweg begint de editor dicht, zoals direct na *Verstuur*. Zo kan er geen invoer verloren gaan |
+| R2-F2 | Hetzelfde beurt-ID gold als bewijs voor dezelfde cijfers | Opslag levert per beurt het `basiskenmerk` (SHA-256). Alleen bij gelijkheid gebruikt Rapportage de geladen cijfers; anders blijft de koppeling open en leest zij de opgeslagen cijfers |
+| R2-F3 | Zonder gelezen einde bleef al het bewijs verborgen | *Onderzoek* blijft staan tot *Cijfers en bronnen* het overneemt. De bronactiviteit is bij het einde al volledig ontvangen |
+
+Dezelfde aanname gold voor de dienst. Zolang een verzending onderweg is, zijn de dienstkeuze en *Nieuw gesprek met…* niet te bedienen.
+Eerst negeerde AIMM die keuze, of verdween de verzending uit beeld.
 
 ## Bewijs
 
@@ -55,11 +68,20 @@ in Chromium op 1400 px, 800 × 420 px en 375 px.
 | Bijwerken mislukt tijdens vraag twee | −11.637 en `ifrs-full:IncomeTaxExpenseContinuingOperations` blijven open bij vraag één, het concept blijft staan |
 | Twee paren tegelijk open | Elk met eigen vraag en antwoord |
 | Kasbetaling | Cijferlink −11.638 miljoen USD, *Income taxes paid, classified as operating activities*, kaart *Brug van winst naar kas* |
+| Herladen tijdens de eerste verzending | Editor dicht, vraag één keer in beeld, Alt + R opent niets; na weigering is de tekst terug en te bewerken, na aanvaarding één beurt |
+| Zelfde beurt-ID, gelijk pakket, aanvullende lezing mislukt | Boekjaren en *Toon cijfers* blijven staan |
+| Zelfde beurt-ID, ander opgeslagen pakket (andere waarschuwing, dus ander kenmerk) | De vervolgvraag gaat met het kenmerk van de opgeslagen cijfers, niet met het lokale |
+| Hetzelfde, en de lezing mislukt | Geen boekjaren of *Toon cijfers*; wel *Laden mislukt* met *Opnieuw laden* |
+| Claude leest vier bronnen, eindlezing mislukt | *Onderzoek* toont twee geopende pagina's met *alleen een uittreksel* en *bladzijde 1-10*, twee niet gelezen adressen en de zoekopdracht; na herstel staat dit onder *Cijfers en bronnen* |
 | 375 px met lang antwoord | De drie standen in volgorde, zonder horizontaal schuiven |
 
 Herhalen: volg [De dialoog naspelen](../../../README.md#de-dialoog-naspelen). Een vraag met “onderzoek” geeft twee mededelingen en vijf zoekopdrachten.
 
+De proeven van beide reviews zijn op deze versie samen herhaald, met de vertraagde, weggevallen, late en geweigerde bevestiging.
+
 ## Grenzen
+
+- Na herladen en een weigering staat de cursor aan het begin van de tekst; zonder herladen blijft hij op zijn plaats.
 
 - De proef gebruikt vaste antwoorden. Hoe goed het echte model de twee Shell-vragen beantwoordt en hoe vaak Codex een mededeling geeft, blijkt pas in een echte beurt.
 - Tussen de klik en de bevestiging, hier 1 à 2 seconden, is de editor gesloten, zoals in de klikproef.

@@ -179,8 +179,6 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const [bewijs, toonBewijs] = useState<{ beurt?: string; kaart?: string; cijfer?: Cijferverwijzing }>();
   const [toonInvoer, zetToonInvoer] = useState(false);
   const [balkOpen, zetBalkOpen] = useState(false);
-  /** Een nieuw gesprek begint met schrijven, een bestaand met lezen. */
-  const [schrijft, zetSchrijft] = useState(nieuw);
   const [groot, zetGroot] = useState(false);
   const [poging, probeer] = useState(0);
   const editor = useRef<Editor | null>(null);
@@ -189,7 +187,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     editor.current = e;
     if (!e || !eigenKeuze.current) return;
     eigenKeuze.current = false;
-    if (nieuw) e.view.focus();
+    if (schrijft) e.view.focus();
     else verloop.current!.focus({ preventScroll: true });
   }, []);
   const bron = `/api/v1/aandelen/${aandeel.id}`;
@@ -197,6 +195,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const concept = concepten[id]!;
   /** Mijn verzending tot AIMM haar aanneemt. Tot dan ligt het concept vast. */
   const onderweg = concept.onderweg;
+  /** Een nieuw gesprek begint met schrijven. Wat ik al verstuurde, lees ik, ook na herladen; tot de uitslag is mijn concept niet te wijzigen. */
+  const [schrijft, zetSchrijft] = useState(nieuw && !onderweg);
   const laatste = gesprek?.beurten.at(-1);
   const modelkeuze = useModelkeuze(`${laatste?.id}:${laatste?.status}`, concept.dienst ?? gesprek?.dienst);
   const { dienst, model, denktijd } = modelkeuze;
@@ -334,7 +334,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     if (!vraag) return beurten;
     const gemaakt_op = new Date(onderweg.op).toISOString();
     const nieuwe: Ronde = {
-      ...vraag, basis: 0, id: onderweg.id, nummer: beurten.length + 1, poging_van: onderweg.van ?? null,
+      ...vraag, basis: 0, basiskenmerk: "", id: onderweg.id, nummer: beurten.length + 1, poging_van: onderweg.van ?? null,
       status: "wacht", stoppen: false, model: null, gevraagde_denktijd: null, antwoord: "", lengte: 0, tegenvraag: null, vervolg: null, context: null, fout: null,
       mededeling: null, raadpleging: null, verwijzingen: {}, passages: {}, gemaakt_op, gewijzigd_op: gemaakt_op };
     return [...beurten, nieuwe];
@@ -392,7 +392,6 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   }
 
   function kiesDienst(gekozen: string) {
-    if (onderweg) return;
     pas({ dienst: gekozen === gesprek?.dienst ? undefined : gekozen });
     if (nieuw) modelkeuze.onthoudDienst(gekozen);
   }
@@ -568,8 +567,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     zetOnzeker(false);
     wijzig({ nieuw: false });
     const begonnen = onderweg ? { id: onderweg.id, op: onderweg.op } : concept.begonnen;
-    // De beurt rust op de cijfers die ik meestuurde; die hoef ik niet opnieuw te lezen.
-    if (onderweg?.bericht && vastgelegd?.kenmerk === onderweg.bericht.basis) zetVaste({ basis: vastgelegd, fout: null, nummer: beurt.basis });
+    // Rust de beurt aantoonbaar op de cijfers die ik hier heb, dan hoef ik die niet opnieuw te lezen. Een ander venster kan met dezelfde beurt andere cijfers hebben verstuurd.
+    if (vastgelegd?.kenmerk === beurt.basiskenmerk) zetVaste({ basis: vastgelegd, fout: null, nummer: beurt.basis });
     if (beurt.id !== concept.id) return schrijf(id, c => ({ ...c, onderweg: undefined, begonnen }));
     // Wat ik sinds een onbevestigde verzending veranderde, is nog niet verstuurd.
     const rest = concept.inhoud && vorm(concept.inhoud) !== vorm(beurt.inhoud) ? concept.inhoud : undefined;
@@ -673,7 +672,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         <button type="button" onClick={() => verrijking.kiesOpnieuw(vervallen)}>Kies opnieuw</button>
         <button type="button" onClick={() => verrijking.verwijder(vervallen)}>Verwijder</button></div>}
       {!gesprek?.sessie_verloren && <>
-        {andereDienst && <div className={styles.dienstwissel} role="status">
+        {andereDienst && !onderweg && <div className={styles.dienstwissel} role="status">
           <p><strong>Met {dienst} begint een nieuw gesprek.</strong> Je bericht, rol en kaarten gaan mee, met de vastgelegde cijfers over {periode} jaar.
             Eerdere vragen en antwoorden niet; dit gesprek met {gesprek.dienst} blijft staan.</p>
           {citaten.length > 0 && <>
@@ -746,7 +745,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const actiefvlak = <div key="boven" ref={zetBoven} role="group" aria-label={actief ? "Voortgang" : "Laatste antwoord"} className={styles.boven} hidden={!nummer || schrijfBoven && groot}/>;
   return <>
     <div ref={balk} className={styles.balk}>
-      <Statusbalk keuze={modelkeuze} kiesDienst={kiesDienst} nieuw={andereDienst || !gesprek?.beurten.some(b => !loopt(b.status))} open={balkOpen} zetOpen={zetBalkOpen}
+      <Statusbalk keuze={modelkeuze} kiesDienst={onderweg ? undefined : kiesDienst} nieuw={andereDienst || !gesprek?.beurten.some(b => !loopt(b.status))} open={balkOpen} zetOpen={zetBalkOpen}
         context={andereDienst ? undefined : gesprek?.beurten.findLast(b => !loopt(b.status) && !b.onvolledigGelezen)?.context}
         knop={basis && <button type="button" onClick={() => toon(kaarten.at(-1), periode)}>Toon cijfers</button>}/>
     </div>

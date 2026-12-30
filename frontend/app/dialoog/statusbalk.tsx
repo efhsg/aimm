@@ -29,7 +29,7 @@ const deeltekst = (deel?: number | null) => deel == null ? "onbekend" : `${deel}
 /** Bovenaan het gesprek: de dienst van mijn volgende vraag. Een klik opent de keuze van dienst, model en denktijd, met wat de dienst over
     verbruik en geheugen meldde. Verbruik houdt versturen nooit tegen. `knop` staat ernaast. */
 export function Statusbalk({ keuze: { dienst, diensten: gemeld, model, denktijd, modellen, denktijden, onthoud, weg }, kiesDienst, context, nieuw, open, zetOpen, knop }: {
-  keuze: Modelkeuze; kiesDienst: (dienst: string) => void; /** Na de laatste beurt van dit gesprek. */ context?: Context | null; /** Er is nog geen beurt om te meten. */ nieuw: boolean;
+  keuze: Modelkeuze; /** Ontbreekt zolang mijn verzending onderweg is: dan ligt de dienst vast. */ kiesDienst?: (dienst: string) => void; /** Na de laatste beurt van dit gesprek. */ context?: Context | null; /** Er is nog geen beurt om te meten. */ nieuw: boolean;
   open: boolean; zetOpen: (open: boolean) => void; knop: ReactNode;
 }) {
   const id = useId(), diensten = useGeldend(gemeld);
@@ -41,7 +41,7 @@ export function Statusbalk({ keuze: { dienst, diensten: gemeld, model, denktijd,
     <div id={id} className={styles.balkdeel} hidden={!open} data-laag="balk">
       <fieldset className={styles.diensten}><legend>Dienst</legend>
         {diensten.map(d => <label key={d.dienst}>
-          <input type="radio" name={`${id}-dienst`} checked={d.dienst === dienst} onChange={() => kiesDienst(d.dienst)}/>
+          <input type="radio" name={`${id}-dienst`} checked={d.dienst === dienst} disabled={!kiesDienst} onChange={() => kiesDienst?.(d.dienst)}/>
           <span><strong>{d.dienst}</strong>{d.verbruik.length ? d.verbruik.map(l => <Limietregel key={l.duur} limiet={l}/>)
             : <small>Nog geen meting. AIMM leest het verbruik zodra {d.dienst} het meldt.</small>}</span>
         </label>)}

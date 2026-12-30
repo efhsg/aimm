@@ -1652,7 +1652,10 @@ class Gesprekken:
         """, (id, isin, code, onderwerp, dienst))
 
     def beurten(self, gesprek):
-        return self.db.execute("SELECT * FROM beurten WHERE gesprek = %s ORDER BY nummer", (gesprek,)).fetchall()
+        """De beurten op volgorde. `basiskenmerk` wijst precies de vastgelegde cijfers aan waarop een beurt rust."""
+        return self.db.execute("""
+            SELECT b.*, g.sha256 AS basiskenmerk FROM beurten b JOIN gespreksbases g ON g.id = b.basis WHERE b.gesprek = %s ORDER BY b.nummer
+        """, (gesprek,)).fetchall()
 
     def voeg_toe(self, **velden):
         """Een nieuwe beurt in de wachtrij. De aanroeper houdt het gesprek vergrendeld."""
