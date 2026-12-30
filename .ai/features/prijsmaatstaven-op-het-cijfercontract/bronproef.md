@@ -23,7 +23,7 @@ De kaart heeft 396 cijfers in 36 soorten bij twaalf aandelen.
 | Gemiddelde winst, winst tegenover het gemiddelde, koers / gemiddelde winst | 3 | 33 | 0 | 33 | ≈ 2,3617 EUR; ≈ +5,9%; ≈ 15,3 |
 | Twaalf maanden: tussentijdse winst, winst over twaalf maanden, koers / winst daarop | 5 | 29 | 5 | 12 | Netflix: 2,90 USD · 10-Q van 21 oktober 2026 · 1 januari t/m 30 september 2026; ≈ 18,7 |
 | Kas en uitkering van het laatste jaar, kasrendement, uitkeringsrendement | 8 | 85 | 12 | 7 | ≈ 7,52% · ≈ 6,28% met de gemiddelde kas; ≈ 6,57% · dividend 3,38% · inkoop 3,19% |
-| Omrekening: koers op de rekendatum, wisselkoers, winst in koersvaluta, koppeling aan de SEC | 4 | 8 | 0 | 0 | Shell: 1,06727 USD per EUR · die van 29 december 2026 ontbreekt nog; 2,8109 EUR; Bevestigd · 20-F over 2025 |
+| Omrekening: koers op de rekendatum, wisselkoers, winst in koersvaluta, koppeling aan de SEC | 4 | 7 | 0 | 0 | Shell: 1,06727 USD per EUR · die van 29 december 2026 ontbreekt nog; 2,8109 EUR; Bevestigd · 20-F over 2025 |
 | Bank: eigen vermogen, niet voor gewone aandeelhouders, boekwaarde, goodwill, koers / boekwaarde, rendementen | 7 | 7 | 0 | 0 | Bank of America: 277.251 miljoen USD; 1,18 · 1,58 zonder goodwill; 10,48% |
 
 Vijf soorten staan ook op Uitkering en kas en komen daar sinds lus #317 uit het contract.
@@ -63,7 +63,8 @@ Vijf soorten staan ook op Uitkering en kas en komen daar sinds lus #317 uit het 
 | Winst per aandeel over twaalf maanden | geen tussentijdse cijfers in XBRL; geen bericht na het jaarverslag | 5 | Ahold Delhaize, Sligro, Disney en twee andere |
 | Aantal aandelen | het voorblad meldt het aantal per soort | 2 | Alphabet, Nike |
 | Beurswaarde | er is meer dan één soort aandelen | 2 | Alphabet, Nike |
-| Kasrendement, uitkeringsrendement, uitgekeerd deel van de kas | de beurswaarde, de kas of een deel van de uitkering is open | 9 | Sligro, Alphabet, Nike, Netflix en andere |
+| Kasrendement, uitkeringsrendement, uitgekeerd deel van de kas | de beurswaarde, de kas of een deel van de uitkering is open, of van de kas staat alleen een grens vast | 9 | Sligro, Alphabet, Nike, Micron |
+| Betaald dividend, betaalde inkoop, uitgekeerd | het verslag meldt geen afzonderlijke post voor dividend (Netflix) of voor inkoop (Sligro); zonder inkoop geen som | 3 | Netflix, Sligro |
 
 ## Toets aan de vier criteria
 
