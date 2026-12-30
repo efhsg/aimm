@@ -19,6 +19,7 @@ _GRENSREDEN = {
     "onbewezen": "naast de rente staat in het verslag een eigen last van het bedrijf die ook rente kan zijn",
     "onderdeel": "de schuld is per bedrijfsonderdeel gemeld. Een deel van de rente kan daardoor al in de bedrijfslasten zitten",
 }
+_NIETS = "er vervalt niets binnen een jaar"
 _NA_RENTE = "na rente in de bedrijfslasten"
 _SOORT = {"betaald": "betaalde rente", "financieringslasten": "totale financieringslasten"}
 _BEWERKING = {
@@ -169,7 +170,7 @@ def _cijfers(jaar, resultaatnaam):
                         reden=dekking.get("reden") or _grensreden(jaar)),
         "kas": maak("kas", kas, waarde=kas.get("waarde"), eenheid=valuta, herkomst=_herkomst(kas, "kas", [balans])),
         "kort": verplichting("kort"),
-        "kasdekking": maak("kasdekking", kasdekking, eenheid="keer", **{"woorden": "er vervalt niets"} if kasoordeel == "niets"
+        "kasdekking": maak("kasdekking", kasdekking, eenheid="keer", **{"woorden": _NIETS, "toets": {"woorden": "niets vervalt"}} if kasoordeel == "niets"
                            else {**_tussen(kasdekking["laag"], kasdekking["hoog"]), "toets": {"woorden": kasoordeel}} if kasoordeel else {}),
         "totaal": verplichting("totaal"),
     }
@@ -221,6 +222,11 @@ def _kaszin(jaar):
     return f"De kas is nu {'kleiner dan' if oordeel == 'tekort' else genoeg if oordeel == 'genoeg' else 'groter dan'} {_VERVALT}: {_kasgrenzen(dekking)}."
 
 
+def _stelverhouding(dekking):
+    """De rentedekking na de daling. Zij kan open zijn terwijl die van nu bekend is: onder 1 werkt de rente in de bedrijfslasten andersom."""
+    return f"{_dekkingtekst(dekking)} de rente van nu" if "waarde" in dekking else f"de dekking van de rente is dan open: {klein(zonder_punt(dekking['reden']))}"
+
+
 def _stelzin(w, resultaatnaam):
     """Wat de zwaarste bekende daling nu zou doen, of waarom dat niet te berekenen is."""
     s, jaren, nu, naam = w["stel"], w["jaren"], w["jaren"][-1], klein(resultaatnaam)
@@ -232,7 +238,7 @@ def _stelzin(w, resultaatnaam):
         zin = f"verlies, zoals in {jarenreeks(s['jaren'])}; een verlies is niet om te rekenen naar nu, dus staat er geen bedrag"
     elif soort == "daling":
         zin = (f"daalt het resultaat van {nu['jaar']} met {getal(s['percentage'], 1, 1)}%, zoals van {s['van']} naar {s['tot']}, dan blijft "
-               f"{miljoen(s['resultaat']['waarde'])} over, {_dekkingtekst(s['dekking'])} de rente van nu; dit is een rekensom en geen verwachting")
+               f"{miljoen(s['resultaat']['waarde'])} over, {_stelverhouding(s['dekking'])}; dit is een rekensom en geen verwachting")
     elif soort == "geen_daling":
         zin = f"het {naam} daalde in geen van deze jaren; zij laten dus niet zien hoe het bedrijf een tegenvaller opvangt"
     elif soort == "te_kort":
@@ -255,7 +261,7 @@ def _jaarzin(jaar, valuta):
         return f"{tussen['grens']} {miljoen(tussen['waarde'])}" if "grens" in tussen else miljoen(tussen["waarde"]) if "waarde" in tussen else "open"
 
     verhouding = (f"verlies{f' {_NA_RENTE}' if jaar.get('per_onderdeel') else ''}" if "verlies" in dekking else _dekkingtekst(dekking) if "waarde" in dekking else "open")
-    kas = ("er vervalt niets" if kasdekking.get("oordeel") == "niets" else f"{_kasgrenzen(kasdekking)}, {kasdekking['oordeel']}" if "oordeel" in kasdekking else "open")
+    kas = (_NIETS if kasdekking.get("oordeel") == "niets" else f"{_kasgrenzen(kasdekking)}, {kasdekking['oordeel']}" if "oordeel" in kasdekking else "open")
     grens = "" if "waarde" not in rente else f"{g} " if (g := _rentegrens(rente)) else "≈ " if rente.get("geschat") else ""
     return (f"{jaar['jaar']}{f' ({m})' if (m := jaar.get('merk')) and 'verlies' not in dekking else ''}: "
             f"{f'in {v}: ' if (v := jaar.get('valuta')) and v != valuta else ''}resultaat / rente {verhouding} (resultaat {bedrag(jaar['resultaat'])}, "
@@ -323,7 +329,7 @@ def _stel(w):
     if s["soort"] != "daling":
         return cijfer(begrip="Stel", periode={"jaar": w["jaren"][-1]["jaar"]}, reden=hele, woorden="verlies" if s["soort"] == "verlies" else None)
     return cijfer(begrip="Stel", periode={"van": {"jaar": s["van"]}, "tot": {"jaar": s["tot"]}}, waarde=s["resultaat"]["waarde"], eenheid=valuta,
-                  toets={"woorden": f"{_dekkingtekst(s['dekking'])} de rente van nu"}, status=BEREKEND, betekenis=hele)
+                  toets={"woorden": _stelverhouding(s["dekking"])}, status=BEREKEND, geschat=_GESCHAT if s["dekking"].get("grens") == "ongeveer" else None, betekenis=hele)
 
 
 def _stelcijfers(w):

@@ -24,7 +24,7 @@ const teken = (c: Uitkomstcijfer) => c.grens ? GRENSTEKEN[c.grens] ?? "" : ongev
 export function keer(waarde: string, decimalen: number) {
   const w = Number(waarde);
   let d = w >= 100 ? 0 : w >= 10 ? 1 : decimalen;
-  while (d < 6 && w !== 1 && Number(w.toFixed(d)) === 1) d++;
+  while (d < 6 && w !== 1 && Number(w.toLocaleString("en-US", { maximumFractionDigits: d })) === 1) d++;
   return percentage(w, d);
 }
 
@@ -120,14 +120,14 @@ type Kolom = {
   rente: Balk; kas?: Balk;
 };
 /** Een staaf vanaf nul, de regels erboven, en de streep voor de kas binnen een onzeker vak. */
-type Balk = { vakken?: Vak[]; boven: string[]; streep?: number; onder: string[][] };
+type Balk = { vakken?: Vak[]; boven: string[]; /** Of `boven` een woord is dat even zwaar telt als een verhouding. */ vet?: boolean; streep?: number; onder: string[][] };
 
 /** Resultaat tegenover rente. Alleen een tekort dat volgens de uitkomst vaststaat is gearceerd. */
 function rentebalk({ dekking: d, resultaat, rente }: Pick<Weerbaarjaar["cijfers"], "resultaat" | "rente" | "dekking">): Balk {
   const onder = [resultaat, rente].map(c => [c.waarde == null ? "open" : `${teken(c)}${miljoen(c.waarde)}`]);
   if (isOpen(d)) return { boven: [], onder };
   const r = Number(resultaat.waarde), i = Number(rente.waarde), tekort = !!d.toets;
-  if (d.woorden) return { vakken: [{ soort: "tekort", van: 0, tot: r }], boven: [d.woorden], onder };
+  if (d.woorden) return { vakken: [{ soort: "tekort", van: 0, tot: r }], boven: [d.woorden], vet: true, onder };
   return { boven: [`${teken(d)}${keer(d.waarde!, 1)}×`], onder, vakken: tekort
     ? r < i ? [{ soort: "nodig", van: 0, tot: r }, { soort: "tekort", van: r, tot: i }] : [{ soort: "tekort", van: 0, tot: r }]
     : r >= i ? [{ soort: "nodig", van: 0, tot: i, grens: rente.grens === "hoogstens" }, { soort: "over", van: i, tot: r, grens: d.grens === "hoogstens" }]
@@ -147,7 +147,7 @@ function kasbalk({ kas, kort, totaal, kasdekking: d }: Weerbaarjaar["cijfers"]):
   const onder = [bedragen(kas), bedragen(kort), bedragen(totaal)];
   if (isOpen(d) || isOpen(kort)) return { boven: [], onder };
   const [min, max] = kanten(kort), k = Number(kas.waarde), laag = Number(min ?? 0), hoog = max == null ? undefined : Number(max), tekort = d.toets?.woorden === "tekort";
-  const boven = d.woorden ? [d.woorden] : [...grensregels(d, w => `${keer(w, 2)}×`), ...d.toets ? [d.toets.woorden] : []];
+  const boven = d.woorden ? [d.toets?.woorden ?? d.woorden] : [...grensregels(d, w => `${keer(w, 2)}×`), ...d.toets ? [d.toets.woorden] : []];
   const vakken: Vak[] = tekort && k >= laag ? [{ soort: "tekort", van: 0, tot: k }] : [
     { soort: "nodig", van: 0, tot: Math.min(k, laag) },
     { soort: tekort ? "tekort" : "nodig", van: k, tot: laag, grens: !tekort },
@@ -169,7 +169,7 @@ function kolommen({ jaren, stel, cijfers }: Weerbaarheid): Kolom[] {
   const kort = (jaar: number) => `’${String(jaar).slice(2)}`;
   if (stel.soort === "daling") uit.push({ sleutel: "stel", stel: true, kop: "stel: als", merk: `${kort(stel.van)} → ${kort(stel.tot)}`, rente: rentebalk(stel.cijfers) });
   if (stel.soort === "verlies") uit.push({ sleutel: "stel", stel: true, kop: "stel: als", merk: stel.jaren.length > 2 ? `${stel.jaren.length} jaren` : stel.jaren.map(kort).join(" en "),
-    rente: { boven: cijfers.stel.woorden ? [cijfers.stel.woorden] : [], onder: [["geen"], ["bedrag"]] } });
+    rente: { boven: cijfers.stel.woorden ? [cijfers.stel.woorden] : [], vet: true, onder: [["geen"], ["bedrag"]] } });
   return uit;
 }
 
@@ -247,7 +247,7 @@ function Staand({ svg, breed, alle, label, kolom }: Tekening & { kolom: number }
           {b.streep != null && <line x1={midden(i) - dik / 2 - 4} x2={midden(i) + dik / 2 + 4} y1={op(b.streep)} y2={op(b.streep)} className={eigen.kasstreep}/>}
           {b.boven.length ? b.boven.map((t, r) => {
             const eind = b.vakken ? op(Math.max(0, ...b.vakken.flatMap(v => [v.van, v.tot]))) : top + plot / 2 + 4;
-            return <text key={r} x={midden(i)} y={eind - 7 - (b.boven.length - 1 - r) * REGEL} textAnchor="middle" className={t.endsWith("×") || !b.boven.some(v => v.endsWith("×")) ? styles.vet : undefined}>{t}</text>;
+            return <text key={r} x={midden(i)} y={eind - 7 - (b.boven.length - 1 - r) * REGEL} textAnchor="middle" className={t.endsWith("×") || b.vet ? styles.vet : undefined}>{t}</text>;
           }) : <><rect x={midden(i) - kolom * 0.4} y={leeg ? top : op(0) - LAAG} width={kolom * 0.8} height={LAAG} className={styles.ontbreekvlak}/>
             <text x={midden(i)} y={(leeg ? top + LAAG : op(0)) - 11} textAnchor="middle" className={styles.ontbreektekst}>open</text></>}
           {b.onder.map((regels, r) => regels.map((t, s) => <text key={`${r}${s}`} x={midden(i)} y={begin[r]! + s * REGEL} textAnchor="middle" className={i === nieuwste ? styles.naam : undefined}>{t}</text>))}
@@ -320,7 +320,7 @@ function Legenda({ w }: { w: Weerbaarheid }) {
     {vakken.some(v => v.grens && v.soort === "over") && <span><i className={styles.kasgrens}/>Grens: blijft hoogstens over</span>}
     {alle.some(b => b.streep != null) && <span><i className={eigen.legenda_kas}/>Stand van de kas</span>}
     {/[≥≤]/.test(tekst) && <span>≥ minstens, ≤ hoogstens</span>}
-    {geschat && <span>≈ {geschat}</span>}
+    {geschat && <span>≈ op {geschat}</span>}
   </p>;
 }
 

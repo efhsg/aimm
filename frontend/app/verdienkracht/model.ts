@@ -358,6 +358,8 @@ export type Weerbaarheid = {
 };
 export type Uitkomst = { analyse: {
   weerbaarheid?: Weerbaarheid | null;
+  /** Hoe de maat van Klant en concurrentie heet en wat zij deelt. */
+  klant?: { uitleg: string };
   kasbrug?: { perioden: Record<number, Kasbrug> } | null;
   winstkwaliteit?: {
     regels: [string, string][];

@@ -74,18 +74,18 @@ def _uitleg_stand(stand, toelichting):
 
 def _standen(rij, balansen, uitkomst, basis, pad, wat=""):
     """De begin-, eind- en gemiddelde stand, met de dag van elke balans."""
-    uit = {}
+    uit, boekjaar = {}, ontbrekend_boekjaar(rij)
     for kant, naam in _KANTEN.items():
         stand, blok = balansen.get(kant) or {}, uitkomst["herkomst"][kant]
         uitleg = _uitleg_stand(stand, uitkomst.get("toelichting", {}).get(kant, {}))
         uit[f"{pad}.{kant}"] = cijfer(
             begrip=f"{naam}{wat}", voluit=f"{naam} {basis}{wat}", periode={"jaar": rij["jaar"]}, peildatum=stand.get("datum"),
             basis="voortgezette activiteiten" if stand.get("voortgezet") else None, waarde=uitkomst.get(kant), eenheid=stand.get("valuta") or balansen.get("valuta"),
-            status=BEREKEND if kant in uitkomst else None, reden=blok.get("reden"), herkomst={**blok, **({"uitleg": uitleg} if uitleg else {})},
-            voorbehoud=["Leasegrondslag wijkt af. Deze stand telt niet mee in een gemiddelde."] if stand.get("leaseverschil") else None)
+            status=BEREKEND if kant in uitkomst else None, reden=blok.get("reden") and (boekjaar or blok["reden"]), herkomst={**blok, **({"uitleg": uitleg} if uitleg else {})},
+            voorbehoud=["Leasegrondslag wijkt af · buiten het gemiddelde"] if stand.get("leaseverschil") else None)
     blok = uitkomst["herkomst"]["gemiddeld"]
     uit[f"{pad}.gemiddeld"] = cijfer(begrip=f"Gemiddeld {basis}{wat}", periode={"jaar": rij["jaar"]}, waarde=uitkomst.get("gemiddeld"), eenheid=balansen.get("valuta"),
-                                     status=BEREKEND if "gemiddeld" in uitkomst else None, reden=blok.get("reden"), herkomst=blok)
+                                     status=BEREKEND if "gemiddeld" in uitkomst else None, reden=blok.get("reden") and (boekjaar or blok["reden"]), herkomst=blok)
     return uit
 
 
@@ -103,10 +103,14 @@ def _kapitaal(rij, kaart):
 
 def met_jaarcijfers(analyse):
     """Zet bij elk boekjaar de cijfers klaar. De status van een bronpost staat dan al in haar herkomst."""
+    per = f"per 100 {klein(_OMZET)}"
+    if any("kostprijs_per_100" in rij for rij in analyse["jaren"]):
+        # Ook als elk jaar open is, zegt de kaart hoe de maat heet en wat zij deelt.
+        analyse["klant"] = {"uitleg": f"{_KOSTPRIJS} {per} = {klein(_KOSTPRIJS)} / {klein(_OMZET)} × 100"}
     for rij in analyse["jaren"]:
         cijfers = _kapitaal(rij, analyse["kapitaal"]) if "kapitaal" in rij else {}
         if "kostprijs_per_100" in rij:
-            maat, per = rij["kostprijs_per_100"], f"per 100 {klein(_OMZET)}"
+            maat = rij["kostprijs_per_100"]
             cijfers |= {"omzet": _post(rij, "omzet", _OMZET), "kostprijs": _post(rij, "kostprijs", _KOSTPRIJS, rij.get("kostprijs_reden")),
                         "kostprijs_per_100": _maat(rij, maat, maat.get("herkomst", {}).get("waarde"), f"{_KOSTPRIJS} {per}", per)}
         if cijfers:

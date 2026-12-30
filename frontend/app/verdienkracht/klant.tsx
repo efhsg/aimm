@@ -36,7 +36,6 @@ export function Klant({ analyse }: Uitkomst) {
   }));
   const redenen = maatregels(c => c.reden), voorbehouden = maatregels(c => c.voorbehoud?.join(" "));
   const { omzet: { begrip: omzetnaam }, kostprijs: { begrip: kostprijsnaam }, kostprijs_per_100: { begrip: maatnaam, eenheid } } = nu;
-  const formule = reeks.map(r => r.cijfers.kostprijs_per_100.herkomst?.formule).findLast(Boolean);
   const notatie = getalnotatie(reeks, KLANTKAART.velden), plek = plaatsVan(KLANTKAART, reeks);
   const post = (veld: "omzet" | "kostprijs", naam: string): Kolom => [naam,
     r => <>{notatie(r.cijfers![veld]!) ?? "—"}<Bronpost rij={r} veld={veld} naam={naam} omzetnaam=""/></>, posttekst(veld), veld, r => plek(veld, r)];
@@ -70,7 +69,7 @@ export function Klant({ analyse }: Uitkomst) {
       <AlleenScherm><p className="muted">Wat klanten kiezen en waarom, staat niet in de cijfers. Bespreek deze kaart met een specialist. Je ziet
         vooraf welke tekst uit het jaarverslag meegaat, of waarom die ontbreekt.</p></AlleenScherm>
     </div>
-    <Bedragen reeks={reeks} analyse={analyse} uitleg={formule ? `${maatnaam} = ${klein(formule)}` : maatnaam}
+    <Bedragen reeks={reeks} analyse={analyse} uitleg={analyse.klant?.uitleg ?? maatnaam}
       kolommen={kolommen}/>
   </div>;
 }
