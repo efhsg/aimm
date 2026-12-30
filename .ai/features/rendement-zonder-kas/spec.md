@@ -1,6 +1,6 @@
 # Wat verdient het bedrijf zonder de opgepotte kas?
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [onderzoek](../../../docs/onderzoek/rendement-op-extra-kapitaal.md) · kaart volgens [design.md](../../../docs/ontwerp/design.md) ·
 [ontwerp](../../../docs/ontwerp/rendement-zonder-kas/kaart.html)
 
@@ -15,7 +15,7 @@ extra lijn, **Rendement zonder kas**, en alleen waar die vaststaat één conclus
 | Onderneming | Rendement nu | Zonder kas, nieuw | Kapitaal zonder kas | Bedrijfsresultaat | Conclusie |
 |---|---|---|---:|---:|---|
 | Alphabet, 2021 → 2025 | 28,2% → 30,2% | 55,9% → 40,9% | +124% | +64% | gedaald |
-| Genuine Parts, 2021 → 2025 | 15,2% → 8,8% | hoogstens 17,1% → hoogstens 9,2% | +42% tot +53% | −17% | gedaald |
+| Genuine Parts, 2021 → 2025 | 15,2% → 8,8% | hoogstens 17,1% → hoogstens 9,2% | +36% tot +60% | −17% | gedaald |
 | Netflix, 2021 → 2025 | 18,3% → 30,5% | 23,2% → 38,7% | +29% | +115% | gestegen |
 | Shell, 2021 → 2025 | 7,3% → 9,5% | 8,2% → 10,8% | −6% | +24% | geen extra kapitaal |
 | Ahold Delhaize, 2021 → 2025 | 11,2% → 10,6% | 12,4% → 12,4% | +7% | +7% | open: hangt af van het gekozen jaar |
@@ -48,7 +48,9 @@ jaar eerder stoppen, en de eerste twee met de laatste twee jaren, elk als totaal
 | niet meer kapitaal | geen extra kapitaal |
 | iets anders, of niet alle vier hetzelfde | open: het hangt af van het gekozen jaar |
 
-Bij een kasmaximum staat een uitkomst alleen vast als zij voor elke kas van nul tot dat maximum geldt. Rekenen gebeurt vóór afronding.
+Bij een kasmaximum kan de kas per balansdatum onafhankelijk variëren van nul tot het maximum op die datum.
+De conclusie staat alleen vast als zij voor elke combinatie geldt. De getoonde groei van het gemiddelde kapitaal
+zonder kas loopt van de laagste tot de hoogste mogelijke groei tussen het eerste en laatste jaar. Rekenen gebeurt vóór afronding.
 
 ## Wat ik zie
 
@@ -86,7 +88,8 @@ Alles is te bewijzen met de leveringen in de gedeelde broncache.
    en +64% resultaat. Het bestaande rendement blijft 28,2% en 30,2%. Bij 10 jaar blijft de conclusie dezelfde.
 2. **Ahold Delhaize, waar het het eerst misgaat.** Er staat geen conclusie boven de grafiek, wel onder de grafiek dat het van het gekozen
    jaar afhangt. Een bouw die alleen het eerste met het laatste jaar vergelijkt, noemt hier een richting.
-3. **Genuine Parts.** De lijn en de conclusie zeggen *hoogstens*. Bij 10 jaar is de lijn open in 2018–2020, waar de balans alleen
+3. **Genuine Parts.** De lijn en de conclusie zeggen *hoogstens*. Boven de grafiek zie ik een gedaald rendement en
+   +36% tot +60% kapitaalgroei van 2021 tot 2025. Bij 10 jaar is de lijn open in 2018–2020, waar de balans alleen
    voortgezette activiteiten telt. Het bestaande rendement staat er in die jaren zoals nu.
 4. **Iberdrola.** Er staat geen conclusie, want de jaren 2021–2023 zijn onderling beperkt vergelijkbaar en 2024 is open. Een bouw die
    alleen bekende jaren telt, noemt hier een stijging.
@@ -112,7 +115,12 @@ Op 30 en 31 december 2026 nagerekend met de code op `main`, op 21 reguliere onde
 | Open: hangt af van het gekozen jaar | Ahold Delhaize, Apple, ASML, Disney, Ford, Micron, Nike, Philip Morris, TotalEnergies |
 | Te weinig aansluitende jaren | Airbus, Iberdrola, LVMH, NextEra, Sligro |
 
-Genuine Parts is de enige met alleen een kasmaximum. Bij alle 32 combinaties van geen kas en de hoogste kas per jaar is de uitkomst gelijk.
+Genuine Parts is de enige met alleen een kasmaximum. De 32 onderzochte combinaties gaven steeds *gedaald*.
+Volgens de SEC-balansen van [2021](https://www.sec.gov/Archives/edgar/data/40987/000004098722000013/gpc-20211231.htm)
+en [2025](https://www.sec.gov/Archives/edgar/data/40987/000004098726000003/gpc-20251231.htm) lag het gemiddelde kapitaal
+zonder kas in duizenden USD in 2021 tussen 6.805.891,5 en 7.658.325 en in 2025 tussen 10.403.995 en 10.882.580.
+De laagste groei volgt uit 10.403.995 / 7.658.325 − 1 (+35,85%), de hoogste uit 10.882.580 / 6.805.891,5 − 1 (+59,90%).
+
 Bij de 11 live ondernemingen valt de datum van elke kasstand in de laatste zes jaren samen met die van de balans, behalve waar Sligro over 2020 geen balans heeft.
 
 | Alphabet, miljoenen USD | 2021 | 2022 | 2023 | 2024 | 2025 |
