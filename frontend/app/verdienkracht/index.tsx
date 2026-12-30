@@ -75,7 +75,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
           <ul>{regels.map(({ jaar, van, naar }) => <li key={jaar}>{jaar}: {van} → <strong>{naar}</strong></li>)}</ul>
         </li>)}
       </ul>}
-      {wijziging && wijziging.kaarten.length > 0 && <p className={styles.verschillen}>{aantal ? "Niet elke wijziging staat in deze lijst. " : ""}
+      {wijziging && wijziging.kaarten.length > 0 && <p className={styles.verschillen}>
         Er is iets gewijzigd op: {wijziging.kaarten.join(", ")}.</p>}
       {wijziging?.onderliggend && !aantal && !wijziging.kaarten.length &&
         <p className={styles.verschillen}>De onderliggende gegevens zijn wel gewijzigd. Zie ‘Bekijk bedragen’.</p>}

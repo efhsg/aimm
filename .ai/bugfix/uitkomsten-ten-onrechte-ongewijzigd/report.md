@@ -111,3 +111,30 @@ van periode na het ophalen lopen langs dezelfde vergelijking. Prijs en de vergel
 - Technische herkomstvelden van Shell zijn niet per veld getoetst.
 - De vergelijking duurde in de proef 0,3 tot 0,6 seconde, eenmaal na het ophalen en opnieuw bij een andere periode.
 - Een blijvende test is niet toegevoegd: de frontend heeft geen testopzet en de vaste lijst die de fout gaf, beslist niet meer.
+
+### Herstel van R1-F1
+
+**Oorzaak.** De zin "Niet elke wijziging staat in deze lijst" verscheen zodra een kaart anders was. Een gewijzigde kaart bewijst niet dat
+de lijst iets mist: ook een volledig vermelde wijziging verandert haar kaart.
+
+**Herstel.** Die zin is vervallen in [index.tsx](../../../frontend/app/verdienkracht/index.tsx). Onder een gevulde lijst staat nu alleen
+"Er is iets gewijzigd op: …", met elke gewijzigde kaart. Dat is altijd waar en zegt niets over de volledigheid van de lijst. De vergelijking
+van de kaarten, de kop en de lijst zijn gelijk gebleven. Dit vervangt de regel "Kaart anders, lijst gevuld" en de eerste grens hierboven.
+
+**Afweging.** Eerst is geprobeerd te berekenen welke wijzigingen de lijst al noemt. Dat vroeg een tweede vergelijking naast die van de
+kaarten. Na bijsturing van de loopmonitor is dat verwijderd: de naam van de kaart geeft de belegger genoeg om te zien waar meer speelt.
+
+**Bewijs.** Opgeslagen uitkomsten, gewijzigd in een kopie, steeds bij 5 en 10 jaar. De lijst is overal gelijk aan de startversie.
+
+| Wijziging | Zin na de kop en de lijst |
+|---|---|
+| Bank of America, niets | Geen |
+| Bank of America, alleen kostenratio 2024 van 63,12% naar 64,07% (R1-F1) | Er is iets gewijzigd op: Jaarcijfers en marge. |
+| Shell, marge 2024 | Er is iets gewijzigd op: Kerncijfers, Jaarcijfers en marge, Rendement op kapitaal. |
+| Shell, marge 2024 en verplichtingen in Weerbaarheid | Dezelfde kaarten, met Weerbaarheid |
+| TotalEnergies, alleen verplichtingen, lege lijst | Er is iets gewijzigd op: Weerbaarheid. |
+
+TypeScript is groen. De zin is korter dan in de eerdere proef op 375 px, dus die is niet herhaald.
+
+**Grens.** Bij een gevulde lijst zegt AIMM niet letterlijk dat er meer is gewijzigd dan de lijst noemt. De belegger ziet dat aan een genoemde
+kaart die niet bij de lijst past. Staat zo'n extra wijziging op een kaart die ook door de lijst verandert, dan valt zij niet apart op.
