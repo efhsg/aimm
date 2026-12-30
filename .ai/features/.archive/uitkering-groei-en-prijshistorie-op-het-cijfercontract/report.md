@@ -13,12 +13,12 @@ De lijst noemt ook de periodecijfers en de open groeiregels die eerst alleen op 
 
 ## Hoe het werkt
 
-- [uitkeringskaart.py](../../../backend/aimm/analyse/uitkeringskaart.py), [groeikaart.py](../../../backend/aimm/analyse/groeikaart.py) en
-  [historiekaart.py](../../../backend/aimm/analyse/historiekaart.py) zetten elk cijfer in de vorm van
-  [cijfer.py](../../../backend/aimm/analyse/cijfer.py). [kasvoorbehoud.py](../../../backend/aimm/analyse/kasvoorbehoud.py) schrijft wat een kas begrenst.
-- Welke uitkeringsbedragen meetellen, beslist [uitkering.py](../../../backend/aimm/analyse/uitkering.py) eenmaal. De invoer van "kas min uitkering"
+- [uitkeringskaart.py](../../../../backend/aimm/analyse/uitkeringskaart.py), [groeikaart.py](../../../../backend/aimm/analyse/groeikaart.py) en
+  [historiekaart.py](../../../../backend/aimm/analyse/historiekaart.py) zetten elk cijfer in de vorm van
+  [cijfer.py](../../../../backend/aimm/analyse/cijfer.py). [kasvoorbehoud.py](../../../../backend/aimm/analyse/kasvoorbehoud.py) schrijft wat een kas begrenst.
+- Welke uitkeringsbedragen meetellen, beslist [uitkering.py](../../../../backend/aimm/analyse/uitkering.py) eenmaal. De invoer van "kas min uitkering"
   noemt ze met hun teken. Teken 0 betekent, zoals al bij de bronposten: telt niet mee. De grafiek, de controle en de cijferlijst lezen alleen die invoer.
-- [cijferregel.ts](../../../frontend/app/cijferregel.ts) beschrijft een regel met een bedrag eenmaal, voor de kaart en de cijferlijst.
+- [cijferregel.ts](../../../../frontend/app/cijferregel.ts) beschrijft een regel met een bedrag eenmaal, voor de kaart en de cijferlijst.
 - **De vorm heeft twee nieuwe velden.** `eis` is de rendementseis waarbij een groei geldt. `toets` zegt wat vaststaat als de groei naast de
   rente ligt, met de uitleg erbij.
 - Analyseversie 50 en prijsversie 42: uitkomsten worden opnieuw berekend en eerdere gesprekken krijgen de bestaande melding.
@@ -32,8 +32,8 @@ De lijst noemt ook de periodecijfers en de open groeiregels die eerst alleen op 
 | Met dezelfde bedragen laat de grafiek ook dezelfde keuze zien | De grafiek en haar beschrijving namen uit de invoer alleen de bedragen en niet het teken; controle en cijferlijst wel | Alle vier lezen het teken. Teken 0 staat tussen haakjes en in de beschrijving als "telt niet mee" (R3-F1) |
 | Een uitleg mag naast het cijfer nog eens als losse tekst in de uitkomst staan | De uitleg van de rentetoets; ook de aanname, de terugval van de wisselkoers en "niet getoetst" bij Vereiste groei, de uitgesloten jaren bij Uitkering en kas en het onbevestigde begin bij Prijs door de jaren | Elke uitleg staat eenmaal in de uitkomst. Die van de toets staat bij het cijfer; wat voor alle cijfers geldt, staat bij de kaart of de periode (R1-F2) |
 | Alleen de uitkering en haar verhouding hebben uitgesloten jaren | De cijferlijst bij de periodekas | De uitleg hoort bij de periode en geldt voor alle drie de cijfers (R1-F3) |
-| Een bron heeft altijd een naam, regels en een ophaaltijd | Bekijk bedragen en de bronregel van Vereiste groei; de gedeelde bronvermelding in [bronnen.tsx](../../../frontend/app/bronnen.tsx) | Alleen wat er is, komt in beeld; het percentage blijft staan (R1-F4) |
-| Verdienkracht en Prijs worden samen onleesbaar zodra de analyseversie stijgt | `leesbaar` in [analyse](../../../backend/aimm/analyse/__init__.py), en via `_bewaarde_analyse` ook `_prijsbasis` in [app.py](../../../backend/aimm/app.py): zonder leesbare Verdienkracht gaf zij Prijs geen jaarreeks | Analyse kent per uitkomst een eigen grens: Verdienkracht vanaf 49, Prijs vanaf 50. Deze stap wijzigt alleen de vorm van Prijs (R5-F1) |
+| Een bron heeft altijd een naam, regels en een ophaaltijd | Bekijk bedragen en de bronregel van Vereiste groei; de gedeelde bronvermelding in [bronnen.tsx](../../../../frontend/app/bronnen.tsx) | Alleen wat er is, komt in beeld; het percentage blijft staan (R1-F4) |
+| Verdienkracht en Prijs worden samen onleesbaar zodra de analyseversie stijgt | `leesbaar` in [analyse](../../../../backend/aimm/analyse/__init__.py), en via `_bewaarde_analyse` ook `_prijsbasis` in [app.py](../../../../backend/aimm/app.py): zonder leesbare Verdienkracht gaf zij Prijs geen jaarreeks | Analyse kent per uitkomst een eigen grens: Verdienkracht vanaf 49, Prijs vanaf 50. Deze stap wijzigt alleen de vorm van Prijs (R5-F1) |
 
 ## Te beslissen door Erwin
 

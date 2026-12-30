@@ -1,9 +1,9 @@
 # Uitkering en kas, Vereiste groei en Prijs door de jaren op het cijfercontract
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
-derde stap op het contract uit [Eén vorm voor een getoond cijfer](../.archive/een-vorm-voor-een-cijfer/spec.md),
-na [Koers en jaarwinst](../.archive/koers-en-jaarwinst-op-het-cijfercontract/spec.md) ·
-schermen volgens [design.md](../../../docs/ontwerp/design.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+derde stap op het contract uit [Eén vorm voor een getoond cijfer](../een-vorm-voor-een-cijfer/spec.md),
+na [Koers en jaarwinst](../koers-en-jaarwinst-op-het-cijfercontract/spec.md) ·
+schermen volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -14,7 +14,7 @@ De kaarten **Uitkering en kas**, **Vereiste groei** en **Prijs door de jaren** o
 samen uit losse velden van de uitkomst. Zij schrijven namen, voegen redenen samen, vertalen een toets naar woorden
 en kiezen welke bedragen meetellen in kas min uitkering. De cijferlijst van het gesprek leest de kaarten uit.
 
-Straks levert Analyse elk cijfer van deze kaarten in de vorm uit [cijfer.py](../../../backend/aimm/analyse/cijfer.py),
+Straks levert Analyse elk cijfer van deze kaarten in de vorm uit [cijfer.py](../../../../backend/aimm/analyse/cijfer.py),
 zoals bij Herinvestering en Koers en jaarwinst. Kaart, grafiek, cijferpakket, gesprek en openingsvraag lezen dat ene
 cijfer. Ook de uitkering, de kas en het uitgekeerde deel over de periode en een open regel bij Vereiste groei
 vallen onder deze afspraak en de proef in twee richtingen. De telling in de bronproef omvat ze niet.

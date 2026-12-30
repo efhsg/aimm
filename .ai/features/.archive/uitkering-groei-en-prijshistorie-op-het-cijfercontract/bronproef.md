@@ -8,9 +8,9 @@ opgeslagen uitkomst van Prijs en het antwoord van `/api/gesprekspakket` voor de 
 
 | Kaart | Schermcode | Deel van de uitkomst | Cijfers bij twaalf aandelen | Soorten |
 |---|---|---|---|---|
-| Uitkering en kas | [uitkering.tsx](../../../frontend/app/uitkering.tsx) | `uitkering` | 330 | 6 |
-| Vereiste groei | [vereistegroei.tsx](../../../frontend/app/vereistegroei.tsx) | `vereiste_groei` | 93 | 5 |
-| Prijs door de jaren | [prijshistorie.tsx](../../../frontend/app/prijshistorie.tsx) | `historie` | 132 | 2 |
+| Uitkering en kas | [uitkering.tsx](../../../../frontend/app/uitkering.tsx) | `uitkering` | 330 | 6 |
+| Vereiste groei | [vereistegroei.tsx](../../../../frontend/app/vereistegroei.tsx) | `vereiste_groei` | 93 | 5 |
+| Prijs door de jaren | [prijshistorie.tsx](../../../../frontend/app/prijshistorie.tsx) | `historie` | 132 | 2 |
 
 De aantallen zijn over 5 en 10 jaar gelijk: de kaarten tonen altijd dezelfde boekjaren. Bank of America heeft geen
 van de drie: een bank heeft op Prijs de kaart met boekwaarde. Sligro, Alphabet en Nike hebben minder cijfers omdat
