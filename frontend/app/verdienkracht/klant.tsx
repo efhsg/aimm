@@ -1,11 +1,12 @@
 import type { Jaar, Uitkomst } from "./model";
 import { formuleVan, invoernaam, postnamen } from "./namen";
 import { bedragNotatie, klein, percentage, perTekst } from "./notatie";
-import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
+import { Bedragen, Grenzen, kolompaden, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst } from "./herkomst";
 import { Staven } from "./grafieken";
 import { AlleenScherm, openTekst } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
+import { voorbehoudregels } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 const PAD = ["kostprijs_per_100", "waarde"];
@@ -37,6 +38,7 @@ export function Klant({ analyse }: Uitkomst) {
     {per100(r) ? <strong>{per100(r)}</strong> : <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.kostprijs_per_100?.reden}</small></>}
     <Herkomst rij={r} pad={PAD} naam={`${maatnaam} ${r.jaar}`} eenheid={eenheid}/></div>,
     r => per100(r) ?? openTekst(r.kostprijs_per_100?.reden), "kostprijs_per_100"];
+  const kolommen = [postkolom("omzet", omzetnaam, bedrag), postkolom("kostprijs", kostprijsnaam, bedrag), maat];
   return <div className="card" id="klant">
     <div className="card-h"><h2>Klant en concurrentie</h2><Bespreek kaart="klant"/></div>
     <div className="card-b">
@@ -55,7 +57,7 @@ export function Klant({ analyse }: Uitkomst) {
             jaar: r.jaar, waarde: r.kostprijs_per_100?.waarde, tekst: per100(r), breuk: i > 0 && !!r.kostprijs_per_100?.breuk }))}/>
         </AlleenScherm>
       </> : <p><strong>De {klein(maatnaam)} is open.</strong></p>}
-      <Breuken reeks={reeks.map(r => ({ jaar: r.jaar, breuk: r.kostprijs_per_100?.breuk }))}/>
+      <Grenzen regels={voorbehoudregels(analyse, reeks.map(r => r.jaar), kolompaden(kolommen))} genoemd={reeks.map(r => r.kostprijs_per_100?.voorbehoud)}/>
       {redenen.length > 0 && <ul>{redenen.map(([jaren, reden]) => <li key={reden}>{jaren}: {reden}</li>)}</ul>}
       {voorbehouden.map(([jaren, tekst]) => <p key={tekst}><strong>Voorbehoud</strong> bij de {klein(omzetnaam)} van {jaren} · {tekst}.</p>)}
       {laatste && <p><strong>Let op:</strong> dit cijfer bewijst op zichzelf geen prijszettingsmacht. Ook de productmix of de inkoopkosten
@@ -64,6 +66,6 @@ export function Klant({ analyse }: Uitkomst) {
         vooraf welke tekst uit het jaarverslag meegaat, of waarom die ontbreekt.</p></AlleenScherm>
     </div>
     <Bedragen reeks={reeks} analyse={analyse} uitleg={`${maatnaam} = ${formule ? klein(formule) : `${klein(kostprijsnaam)} / ${klein(omzetnaam)} × 100`}`}
-      kolommen={[postkolom("omzet", omzetnaam, bedrag), postkolom("kostprijs", kostprijsnaam, bedrag), maat]}/>
+      kolommen={kolommen}/>
   </div>;
 }

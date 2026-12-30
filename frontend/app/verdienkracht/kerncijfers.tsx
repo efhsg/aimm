@@ -6,7 +6,7 @@ import { bereik, groot, jarenreeks, klein, lengtetekst, metTeken, miljoen, opsom
 import { afleiding, begrenzing, circa, conclusie, geschat, openReden, perJaar, periodeontvangsten } from "./kasmaat";
 import { Minigrafiek, heeftVerloop, type Minijaar } from "./minigrafiek";
 import { Melding } from "../melding";
-import { cijfer } from "../cijferkenmerk";
+import { BEWIJS, cijfer } from "../cijferkenmerk";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
 import styles from "../verdienkracht.module.css";
 
@@ -61,6 +61,8 @@ export function Tegel({ naam, periode, getal, beeld, vergelijking, status, link,
     {beeld && <div className={styles.tegelbeeld}>{beeld}</div>}
     {vergelijking && <span className={styles.tegelzin}>{vergelijking}</span>}
     {regel && <small className={`muted ${styles.tegelstatus}`}>{regel}</small>}
+    {/* Een eigen element, zodat het voorbehoud geen deel wordt van de uitgelezen waarde. */}
+    {kenmerk?.["data-voorbehoud"] && <small className={`muted ${styles.tegelstatus}`} {...BEWIJS}>{kenmerk["data-voorbehoud"]}</small>}
     {/* Via Next, anders werkt de terugknop van de browser niet meer tussen de tabbladen. */}
     {link && <Link className={styles.tegellink} href={link[0]}>{link[1]} ›</Link>}
   </li>;
@@ -126,9 +128,9 @@ function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst
   return <Tegel naam={naam} {...inhoud}
     kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij, j]), status: kas.status ?? "open",
       geschat: geschat(kas.kasmaat?.markeringen),
-      voorbehoud: [`Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
+      uitleg: [`Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
         kas.totalen ? `: ${circa(kas.bedragmarkeringen?.vrij)}${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}.`,
-        periodeontvangsten(kas.kasmaat, kas.valuta, jarenreeks(mee)), perJaarTekst].filter(Boolean).join(" ") })}
+        perJaarTekst].filter(Boolean).join(" "), voorbehoud: periodeontvangsten(kas.kasmaat, kas.valuta, jarenreeks(mee)) })}
     beeld={verloop && <AlleenScherm>
       <Minigrafiek jaren={jaren} label={perJaarTekst}/>
       <small className="muted" data-naam="">punt is kas, streep is winst</small>

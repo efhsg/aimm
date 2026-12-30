@@ -3,12 +3,13 @@ import type { Balanspost, Jaar, Rentedekking, Uitkomst, Verplichting, Weerbaarhe
 import { dag, groot, jarenreeks, klein, miljoen, ongeveer, percentage, perTekst, punt } from "./notatie";
 import { Herkomst } from "./herkomst";
 import { useBreedte } from "./grafieken";
+import { Grenzen } from "./bronverantwoording";
 import { ontbreekt, Tegel } from "./kerncijfers";
 import { Dekkingstaven } from "./minigrafiek";
 import { Winstbron, miljoenbedrag } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
-import { beeld, cijfer, jaargrens, type Jaargrenzen } from "../cijferkenmerk";
+import { beeld, cijfer, voorbehoudregels, jaargrens, type Jaargrenzen } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 import eigen from "../weerbaarheid.module.css";
 
@@ -63,6 +64,7 @@ export function Weerbaarheidskaart({ w, grenzen, grondslag, resultaatnaam }: { g
         <Legenda w={w}/>
         <Beeld w={w} resultaatnaam={resultaatnaam}/>
       </>}
+      <Grenzen regels={voorbehoudregels({ grenzen }, jaren.map(j => j.jaar), ["resultaat", ...Object.keys(NAAM)])}/>
       <p><strong>Stel.</strong> {groot(steltekst(w, resultaatnaam))}</p>
       <Toelichting w={w} grondslag={grondslag} resultaatnaam={resultaatnaam}/>
     </div>

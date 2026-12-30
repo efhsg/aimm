@@ -440,7 +440,7 @@ Een mislukte verwijzing, ook naar een kaart of passage, krijgt een teken; `duid`
 Klik ik op zo'n cijfer, dan toont [jaarreeks.tsx](frontend/app/dialoog/jaarreeks.tsx) ook de andere boekjaren met dezelfde naam op dezelfde vastgelegde kaart, zonder te rekenen. Een cijfer
 over een periode of dag krijgt geen reeks. Analyse beslist in [jaargrenzen.py](backend/aimm/analyse/jaargrenzen.py) bij welke jaarbedragen de vergelijking begrensd is en waarom. Die grens hoort bij het bedrag en is op elke kaart en bij
 5 en 10 jaar gelijk; alleen wat van het gekozen beginjaar afhangt, geldt per periode. Een kaart geeft haar mee met `jaargrens(…)` uit `cijferkenmerk.ts`, of leest haar uit `voorbehoud` als het cijfer dat zelf
-draagt; zonder een van beide toont de reeks het niet.
+draagt; zonder een van beide toont de reeks het niet. De kaart toont elke zin die zij zo meegeeft ook zelf als tekst bij de grafiek, met `Grenzen` uit `bronverantwoording.tsx`.
 
 De nieuwste ronde staat bovenaan, onder het schrijfvlak. Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
 wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
@@ -460,7 +460,7 @@ Op dezelfde manier vraagt `dialoog.md` om hooguit drie vervolgvragen in een blok
 ook terwijl die nog binnenkomt, en Opslag bewaart de vragen naast het antwoord. Een onleesbaar blok levert geen vragen op. De vraag die een rol beantwoordt, staat als **Jouw vraag** in haar rolbestand.
 
 [verbruik.py](backend/aimm/duiding/verbruik.py) brengt limiet en context van beide diensten in één vorm. AIMM verstuurt er nooit een beurt voor: Codex meldt haar limieten ook bij de modellenlijst, Claude alleen
-tijdens een beurt. Een limiet zonder bekende duur telt niet mee, en na haar herstartmoment heet zij onbekend. Context is het geheugen na de laatste stap van de laatste beurt: bij Codex `last`, bij Claude
+tijdens een beurt. Een limiet zonder bekende duur telt niet mee, en na haar herstartmoment heet zij onbekend. `geldend` levert vooraf wat vanaf welk moment geldt; het scherm vergelijkt alleen met de klok. Context is het geheugen na de laatste stap van de laatste beurt: bij Codex `last`, bij Claude
 `get_context_usage`.
 
 Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.

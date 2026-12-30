@@ -122,7 +122,6 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   bronposten?: Record<string, string[]>;
   bronnen?: Record<string, string[]>;
   opgaven?: { referentie: string; publicatie?: string; bronposten: Record<string, string[]> }[];
-  waarschuwing?: string;
   breuk?: { van: number; tot: number; uitleg: string };
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;

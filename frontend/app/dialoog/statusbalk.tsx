@@ -12,22 +12,17 @@ const moment = (seconden: number) => new Intl.DateTimeFormat("nl-NL", { weekday:
 
 const Meter = ({ deel }: { deel?: number | null }) => deel == null ? null
   : <span className={styles.meter} aria-hidden="true"><span style={{ "--deel": `${Math.min(100, deel)}%` } as CSSProperties}/></span>;
-/** Wanneer een gemeten percentage vervalt; meldt de dienst geen herstart, dan na de eigen duur van de limiet. Net als in `verbruik.py`. */
-const verval = ({ opnieuw, gemeten, duur }: Limiet) => opnieuw ?? gemeten + 60 * duur;
-/** De limieten van deze diensten zoals zij nu gelden, ook als verversen mislukt: zodra een limiet opnieuw begint, is haar percentage onbekend. */
+/** Bij elke dienst de limieten die nu gelden. Duiding levert vooraf wat vanaf welk moment geldt; hier telt alleen de klok, ook als verversen mislukt. */
 function useGeldend(diensten: Modelkeuze["diensten"]) {
   const [nu, zet] = useState(() => Date.now() / 1000);
-  const volgend = Math.min(...diensten.flatMap(d => d.verbruik).filter(l => l.gebruikt !== null).map(verval).filter(moment => moment > nu));
+  const volgend = Math.min(...diensten.flatMap(d => d.verbruik).map(v => v.vanaf).filter(vanaf => vanaf > nu));
   useEffect(() => {
     if (!Number.isFinite(volgend)) return;
     // Een timer kan geen maand vooruit; na een dag kijkt hij opnieuw.
     const timer = setTimeout(() => zet(Date.now() / 1000), Math.min(Math.max(0, volgend * 1000 - Date.now()), DAG * 60_000));
     return () => clearTimeout(timer);
   }, [volgend, nu]);
-  return diensten.map(d => {
-    const geldig = d.verbruik.filter(l => l.gebruikt === null || verval(l) > nu);
-    return { ...d, verbruik: geldig.length ? geldig : d.verbruik.map(l => ({ ...l, gebruikt: null })) };
-  });
+  return diensten.map(d => ({ ...d, verbruik: (d.verbruik.findLast(v => v.vanaf <= nu) ?? d.verbruik[0])?.limieten ?? [] }));
 }
 const deeltekst = (deel?: number | null) => deel == null ? "onbekend" : `${deel}%`;
 

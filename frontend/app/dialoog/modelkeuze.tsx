@@ -7,7 +7,7 @@ import styles from "./dialoog.module.css";
 /** Wat een dienst aanbiedt, of waarom dat er niet is. */
 /** Een limiet van het abonnement zoals de dienst haar meldde. Zonder `gebruikt` is zij sindsdien opnieuw begonnen. Tijden in seconden. */
 export type Limiet = { /** In minuten. */ duur: number; gebruikt: number | null; opnieuw: number | null; gemeten: number };
-type Aanbod = { dienst: string; /** De geldende limieten, de verst gebruikte eerst; leeg zonder meting. */ verbruik: Limiet[]; modellen: { model: string; standaard: boolean; denktijden: string[] }[] | null; fout: string | null };
+type Aanbod = { dienst: string; /** Welke limieten vanaf welk moment gelden, oplopend en de verst gebruikte limiet eerst; zonder limieten is er geen meting. */ verbruik: { vanaf: number; limieten: Limiet[] }[]; modellen: { model: string; standaard: boolean; denktijden: string[] }[] | null; fout: string | null };
 
 export const modelnaam = (model: string | null, dienst = "de dienst") => model ?? `standaardmodel van ${dienst}`;
 

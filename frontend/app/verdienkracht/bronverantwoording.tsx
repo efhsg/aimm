@@ -1,18 +1,19 @@
 import type { Jaar, Post, Uitkomst } from "./model";
-import { bedragNotatie, klein, miljoen, opsomming, procent } from "./notatie";
+import { bedragNotatie, klein, miljoen, opsomming, perTekst, procent } from "./notatie";
 import { postnamen } from "./namen";
 import { Herkomst, Status } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { BEWIJS, cijfer, jaargrens } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
-/** Waarom jaren aan weerszijden van een stippellijn niet zomaar vergelijkbaar zijn. */
-export function Breuken({ reeks }: { reeks: Pick<Jaar, "jaar" | "breuk" | "waarschuwing">[] }) {
-  return reeks.slice(1).map(({ jaar, breuk, waarschuwing }) => {
-    const uitleg = breuk ? <><strong>{breuk.van}–{breuk.tot}</strong> · {breuk.uitleg}</> : waarschuwing;
-    return uitleg && <p key={jaar} className={styles.breukuitleg}>{uitleg}</p>;
-  });
-}
+/** Wat bij de bedragen van een kaart is voorbehouden, bij de grafiek: elke zin één keer, met de jaren waarvoor zij geldt. `genoemd`: zinnen die de kaart
+    al ergens anders toont. */
+export const Grenzen = ({ regels, genoemd = [] }: { regels: [jaar: number, tekst: string][]; genoemd?: (string | undefined)[] }) =>
+  perTekst(regels.filter(([, tekst]) => !genoemd.includes(tekst)).map(([jaar, tekst]) => [String(jaar), tekst]))
+    .map(([jaren, tekst]) => <p key={tekst} className={styles.breukuitleg}><strong>{jaren}</strong> · {tekst}</p>);
+
+/** De plaatsen in de jaarrij van de bedragen in `Bedragen` met deze kolommen. */
+export const kolompaden = (kolommen: Kolom[]) => kolommen.flatMap(([, , , pad]) => pad ?? []);
 
 /** `tekst` geeft de waarde zonder herkomst; een kolom zonder `tekst` is alleen bewijs. `pad` is de plaats van het cijfer in de jaarrij. */
 export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string, pad?: string];

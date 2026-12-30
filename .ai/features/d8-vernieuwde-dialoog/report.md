@@ -62,8 +62,27 @@ Per periode blijft alleen wat van het beginjaar afhangt: *niet te vergelijken me
 **Blokopening (R2-F2).** Eén functie in [programma.py](../../../backend/aimm/duiding/programma.py) herkent de opening, tijdens het binnenkomen en daarna, voor alle drie de blokken: drie backticks, eventueel spaties op dezelfde regel,
 en de naam in kleine letters of hoofdletters. Daar eindigt zij. Andere opmaak, zoals tildes of een kop *Vervolg*, blijft gewone antwoordtekst.
 
-**Verlopen limiet (R2-F3).** [statusbalk.tsx](../../../frontend/app/dialoog/statusbalk.tsx) laat een percentage zelf vervallen op het herstartmoment, met dezelfde regel als de server.
-Een andere limiet die nog geldt, blijft staan.
+**Verlopen limiet (R2-F3).** [statusbalk.tsx](../../../frontend/app/dialoog/statusbalk.tsx) laat een percentage zelf vervallen op het herstartmoment, toen nog met een eigen kopie van de regel van de server.
+Een andere limiet die nog geldt, blijft staan. Sinds de derde review beslist Duiding dat; zie hieronder.
+
+## Herstel na de derde review
+
+| Bevinding | Aanname | Waar zij besliste |
+|---|---|---|
+| R3-F1 | Een voorbehoud dat het gesprek kan lezen, ziet de belegger ook | `cijfer(…)` zet de zin in `data-voorbehoud`; geen kaart hoefde haar ook te tonen. Dat gold voor elke kaart met jaarbedragen: Groei, Winstbrug, Aandelen, Marge, Klant, Rendement, Kas, Kasbrug, Weerbaarheid, de tegel Kas per winst en op Prijs de prijshistorie, de uitkering, de vereiste groei en de bedragen. Herinvestering en Koers en jaarwinst gaven haar alleen aan hun cijferlijst |
+| R3-F2 | Het scherm mag de geldigheidsregel van Duiding herhalen als de opvraag mislukt | `verval` en `useGeldend` in `statusbalk.tsx`, naast `geldend` in `verbruik.py` |
+
+**Het voorbehoud staat op de kaart (R3-F1).** Elke zin uit `data-voorbehoud` staat nu ook als gewone tekst bij de grafiek: één keer per zin, met de jaren ervoor. Analyse en de analyseversie zijn niet gewijzigd.
+
+- `Grenzen` in [bronverantwoording.tsx](../../../frontend/app/verdienkracht/bronverantwoording.tsx) vervangt `Breuken` en houdt haar vorm. De kaarten geven haar dezelfde plaatsen in de jaarrij als hun bedragen.
+- De regel staat buiten het element van het cijfer en telt dus niet mee in de uitgelezen waarde. Op de tegel Kas per winst, die zelf het cijfer is, slaat het lezen haar over.
+- Groei en Winstbrug zeiden hetzelfde over weken en vaststelling in eigen woorden. Die zinnen zijn vervangen, zodat het er niet dubbel staat. De regel bij Marge over de *groei* van de omzet blijft: die gaat over twee jaren.
+- Bij Kas is het samengevoegde voorbehoud per jaar opgesplitst in zinnen die ook op de kaart staan. Het bedrag aan ontvangsten per jaar is toelichting bij het cijfer.
+- Een rekenwijze, zoals *aantal in 2020 / aantal in 2025 − 1*, heette in het gesprek ten onrechte *Voorbehoud*. Zij staat nu apart in `data-uitleg`.
+- Het cijferpakket leest dezelfde kaarten en bevat de zinnen dus ook. Een al vastgelegde basis wijzigt niet.
+
+**Eén eigenaar van de geldigheid (R3-F2).** `geldend` in [verbruik.py](../../../backend/aimm/duiding/verbruik.py) geeft vooraf welke limieten nu gelden en wat er na elk vervalmoment geldt, met dat moment als `vanaf`.
+[statusbalk.tsx](../../../frontend/app/dialoog/statusbalk.tsx) kiest alleen nog op de klok. Alleen een vervaltijdstip per limiet zou de volgorde en de terugval naar *onbekend* bij het scherm laten.
 
 ## Bewijs
 
@@ -121,6 +140,33 @@ de types zijn daarna opnieuw gecontroleerd.
 | Open balk, opvraag mislukt rond het herstartmoment | Vóór het moment 71% en 64%. Een seconde erna is Claudes week *onbekend* en toont Codex zijn 5 uur, die nog geldt |
 
 499 backendtests, de typecontrole en `scripts/architectuur.sh` slaagden. Eén bestaande test kreeg een extra argument; er is geen test bijgekomen.
+
+### Na het derde herstel, 30 december 2026
+
+Proef in de browser: per kaart elke zin uit `data-voorbehoud` naast de zichtbare tekst van die kaart, met *Bekijk bedragen* dicht. Micron is daarvoor alleen-lezen uit de live app naar de testdatabase gekopieerd.
+
+| Onderneming | Vóór het herstel | Na het herstel |
+|---|---|---|
+| Ahold Delhaize, 10 en 5 jaar en Prijs | Op 11 kaarten ontbraken zinnen | Geen zin ontbreekt |
+| Micron, 10 en 5 jaar en Prijs | Op 14 kaarten ontbraken zinnen | Geen zin ontbreekt |
+| Shell, 10 en 5 jaar en Prijs | Op 4 kaarten ontbraken zinnen, geen over weken | Geen zin ontbreekt en geen waarschuwing over weken |
+
+| Bedrag over 2020, Ahold Delhaize | 10 jaar | 5 jaar |
+|---|---|---|
+| Rente 495 op Weerbaarheid | *2020 · Beperkt vergelijkbaar: 2020 telt 53 weken, een gangbaar boekjaar 52.* | Dezelfde zin; de kaart toont ook dan 2020 |
+| Investeringen 2.659 op Herinvestering | Dezelfde zin | 2020 staat niet op de kaart, de zin ook niet |
+
+| Balk met mislukte opvraag | Vóór het moment | Erna |
+|---|---|---|
+| Herstartmoment gemeld | Codex week 71%, Claude week 64% | Codex 5 uur 12%, Claude week onbekend |
+| Geen herstartmoment gemeld | Dezelfde percentages | Dezelfde uitkomst, op de eigen duur van de limiet |
+
+`geldend` zelf is los getoetst zonder meting, met en zonder herstartmoment en met een al verlopen limiet.
+
+Dezelfde vastgelegde cijfers zijn uitgelezen met het scherm van vóór en na dit herstel, voor de drie ondernemingen bij 5 en 10 jaar: 3.984 cijfers met dezelfde naam, hetzelfde jaar en dezelfde waarde. In geen waarde staat een waarschuwing over weken.
+Een eerste versie zette op de tegel Kas per winst de zin wel in de waarde; dat is hersteld en opnieuw gemeten.
+
+499 backendtests, de typecontrole en `scripts/architectuur.sh` slaagden. Op 390 px schuift Weerbaarheid niet zijwaarts. Er is geen test bijgekomen.
 
 ## Grenzen
 

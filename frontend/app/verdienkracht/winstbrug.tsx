@@ -7,7 +7,8 @@ import { invoernaam, postnamen } from "./namen";
 import { Sluiting, bedragsom, sluitzin } from "./optelsom";
 import { Bespreek } from "../dialoog/kaarten";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { beeld, cijfer, jaargrens } from "../cijferkenmerk";
+import { beeld, cijfer, voorbehoudregels, jaargrens } from "../cijferkenmerk";
+import { Grenzen } from "./bronverantwoording";
 import tabel from "../verdienkracht.module.css";
 import styles from "../winstbrug.module.css";
 
@@ -82,7 +83,8 @@ export function Winstbrug({ analyse, periode }: Uitkomst & { periode: number }) 
           <button type="button" key={r.jaar} aria-pressed={r === gekozen} className={r === gekozen ? "btn-primary" : undefined}
             onClick={() => kies(r.jaar)}>{r.jaar} · {per100(r)}</button>)}</div>
       </>}
-      {bevestigd.length > 0 && <p className={styles.noot}><strong>Let op:</strong> {[winstbasis(bevestigd), ...voorbehouden(verschillen, gekozen.namen)].join(" ")}</p>}
+      {bevestigd.length > 0 && <p className={styles.noot}><strong>Let op:</strong> {winstbasis(bevestigd)}</p>}
+      <Grenzen regels={voorbehoudregels(analyse, rijen.map(r => r.jaar), [...POSTEN.map(([veld]) => grenspad(veld)), "winstbrug.per_100"])}/>
     </div>
     <Bedragen analyse={analyse} rijen={rijen}/>
   </div>;

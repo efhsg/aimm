@@ -1,9 +1,10 @@
 import { Fragment, useMemo } from "react";
 import { Bronnen } from "./bronnen";
-import { bedragregels, bijzin, splitsingenIn, type Bedragregel, type Venster, type Verloop, type Zin } from "./koerscijfers";
+import { bedragregels, bijzin, splitsingenIn, vakkenIn, type Bedragregel, type Venster, type Verloop, type Zin } from "./koerscijfers";
 import { Drieluik, Koerswinsttekst, Leeszin, Toelichting } from "./koerswinst";
 import { Winstbron, type Feit } from "./prijstabel";
-import { dag, opsomming, perAandeel, verschil } from "./verdienkracht/notatie";
+import { Grenzen } from "./verdienkracht/bronverantwoording";
+import { dag, klein, opsomming, perAandeel, verschil } from "./verdienkracht/notatie";
 import { Bespreek } from "./dialoog/kaarten";
 import { useTekstvorm } from "./tekstvorm";
 import { plaats } from "./cijferkenmerk";
@@ -39,6 +40,7 @@ export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], 
       <Voorbehouden verloop={verloop} venster={verloop.perioden[naam]!}/></li>)}</ul>
     <Zinnen zinnen={verloop.toelichting}/>
     <Toelichting venster={verloop.perioden.alles!} twaalf={twaalf} vereist={vereist}/>
+    <Grenzen regels={winstgrenzen(verloop, verloop.perioden.alles!)}/>
   </>;
 
   return <div className="card" id="koers">
@@ -56,6 +58,7 @@ export function Koersgrafiek({ periode: [keuze, kies] = [KOERSBEGIN, () => {}], 
       <Drieluik key={keuze} verloop={verloop} venster={venster} punten={punten} twaalf={twaalf}/>
       <Dividendopen venster={venster}/>
       <Zinnen zinnen={venster.toelichting}/>
+      <Grenzen regels={winstgrenzen(verloop, venster)}/>
       <Toelichting venster={venster} twaalf={twaalf} vereist={vereist}/>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van koers, jaarwinst en koers / winst</span></summary>
@@ -102,6 +105,15 @@ function Verandering({ kop, venster }: { kop: string; venster: Venster }) {
   return <><p>{kop}<strong>{c.waarde == null ? "Verandering open" : verschil(c.waarde)}</strong>
     {" "}{c.basis} · {dividend && `${dividend} · `}van {op(begin)} tot {op(eind)}{c.reden && `. ${c.reden}`}</p>
     <Dividendopen venster={venster}/></>;
+}
+
+/** Wat bij de jaarwinsten in de grafiek is voorbehouden. Zegt de toelichting het al voor meer jaren samen, dan staat het er niet nog eens. */
+function winstgrenzen(verloop: Verloop, venster: Venster) {
+  const gezegd = venster.winsttoelichting?.map(({ tekst }) => klein(tekst)) ?? [];
+  return vakkenIn(verloop, venster).flatMap(({ telt, gemeld }) => [...new Set([...telt.voorbehoud ?? [], ...gemeld?.voorbehoud ?? []])].flatMap((zin): [number, string][] => {
+    const jaar = telt.periode?.jaar;
+    return jaar == null || gezegd.some(tekst => tekst.includes(klein(zin.replace(`Winst ${jaar}: `, "").replace(/\.$/, "")))) ? [] : [[jaar, zin]];
+  }));
 }
 
 /** Wat het scherm alleen bij de bedragen zegt, met de namen van de cijfers waarvoor het geldt. */

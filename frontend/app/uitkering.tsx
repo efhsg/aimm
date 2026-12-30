@@ -142,7 +142,8 @@ function Kaartinhoud({ u: { jaren, periode: p, groter }, naam }: { u: Exclude<Ui
   const kasreden = (j: Jaar) => j.kas.reden && `kas open: ${klein(zonderEindpunt(j.kas.reden))}`;
   const regels = perTekst(jaren.flatMap(j => [kasreden(j), ...deelredenen(j),
     // De kas en de uitkering zijn er wel, maar hun grenzen werken elkaar tegen.
-    j.verschil.reden && !j.kas.reden && !j.som.reden && `verschil open: ${klein(zonderEindpunt(j.verschil.reden))}`]
+    j.verschil.reden && !j.kas.reden && !j.som.reden && `verschil open: ${klein(zonderEindpunt(j.verschil.reden))}`,
+    ...new Set(SOORTEN.flatMap(s => j[s].voorbehoud ?? []))]
     .flatMap(tekst => tekst ? [[String(j.jaar), tekst] as [string, string]] : [])));
   const apart = jaren.filter(j => p.apart.includes(j.jaar));
   const buiten = Object.entries(p.uitgesloten).filter(([jaar, reden]) => {

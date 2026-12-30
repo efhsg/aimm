@@ -7,7 +7,8 @@ import { Sluiting, bedragsom } from "./optelsom";
 import { reeksregel, useTekstvorm } from "../tekstvorm";
 import tabel from "../verdienkracht.module.css";
 import { Bespreek } from "../dialoog/kaarten";
-import { cijfer, jaargrens, type Jaargrenzen } from "../cijferkenmerk";
+import { cijfer, voorbehoudregels, jaargrens, type Jaargrenzen } from "../cijferkenmerk";
+import { Grenzen } from "./bronverantwoording";
 import styles from "../kasbrug.module.css";
 
 type Metbrug = Brug & Required<Pick<Brug, "regels" | "posten" | "per_jaar">>;
@@ -49,6 +50,7 @@ export function Kasbrug({ analyse, periode }: Uitkomst & { periode: number }) {
         <Jaren brug={metPosten} formule={formule}/>
       </>)}
       <Sluiting sommen={sommen(brug, metPosten)}/>
+      <Grenzen regels={voorbehoudregels(analyse, brug.jaren, ["kas.groepswinst", "kas.operationeel", "kas.brug"])}/>
       {metPosten ? <>
         {redenen.length > 0 && <p>Alleen {jarenreeks(brug.jaren)} {brug.jaren.length === 1 ? "telt" : "tellen"} mee.
           {redenen.map(([jaren, reden]) => <Fragment key={reden}><br/>{jaren} · Telt niet mee · {reden}</Fragment>)}</p>}

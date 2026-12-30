@@ -8,6 +8,7 @@ import { Bespreek, KAARTEN } from "../dialoog/kaarten";
 import type { Cijfer } from "../dialoog/cijfers";
 import { grenswoord, inMiljoenen, metStatus, samenstelling, uitReeks, type Uitkomstcijfer } from "../cijfer";
 import { plaats } from "../cijferkenmerk";
+import { Grenzen } from "./bronverantwoording";
 import styles from "../verdienkracht.module.css";
 
 const open = (c: Uitkomstcijfer) => c.waarde == null;
@@ -94,6 +95,8 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
         && `${inMiljoenen(kort(verschil, miljoen(Math.abs(gemiddeld))), verschil)} `}{vergeleken} het afschreef op dezelfde soorten activa.</p>}
       {selectie.merk_uitleg && <p>{selectie.merk_uitleg}</p>}
       {selectie.let_op && <p><strong>Let op:</strong> {klein(selectie.let_op)}{verschil.voorbehoud && ` ${verschil.voorbehoud.join(" ")}`}</p>}
+      <Grenzen regels={reeks.flatMap(({ jaar, cijfers }) => [...new Set(VELDEN.flatMap(veld => open(cijfers[veld]) ? [] : cijfers[veld].voorbehoud ?? []))].map((zin): [number, string] => [jaar, zin]))}
+        genoemd={selectie.let_op ? verschil.voorbehoud : []}/>
       {selectie.grens_uitleg && <p>{selectie.grens_uitleg}</p>}
       {/* Bij een open verschil noemt de analyse de grens van de investeringen niet in haar reden per jaar. */}
       {perTekst(reeks.flatMap(({ jaar, cijfers: { investeringen: c, verschil: saldo } }) => open(saldo) && c.grens && c.reden

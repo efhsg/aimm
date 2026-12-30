@@ -1,13 +1,14 @@
 import type { Groei as Periodegroei, Groeipunt, Groeireeks, Jaar, Uitkomst } from "./model";
-import { bedragNotatie, dagen, gemeld, groot, jarenreeks, klein, lengtetekst, metTeken, miljoen, MIN, opsomming, perAandeel, perTekst, percentage, punt, samenOfPerJaar, vaststellingzin } from "./notatie";
+import { bedragNotatie, dagen, gemeld, jarenreeks, klein, lengtetekst, metTeken, miljoen, MIN, opsomming, perAandeel, perTekst, percentage, punt, samenOfPerJaar, vaststellingzin } from "./notatie";
 import { Herkomst } from "./herkomst";
 import { postnamen } from "./namen";
 import { ontbreekt, type Tegelinhoud } from "./kerncijfers";
 import { verhouding } from "../prijshistorie";
 import { WINST, Winstbron } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
-import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { cijfer, jaargrens } from "../cijferkenmerk";
+import { AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
+import { cijfer, voorbehoudregels, jaargrens } from "../cijferkenmerk";
+import { Grenzen } from "./bronverantwoording";
 import { winstbrugvraag } from "./winstbrug";
 import styles from "../verdienkracht.module.css";
 
@@ -35,7 +36,7 @@ export function Groei({ analyse, periode }: Uitkomst & { periode: number }) {
       {!reeksen || van == null || tot == null ? <><div className={styles.ontbreekt}>Ontbreekt</div><p>{groei.reden}</p></> : <>
         <Periode groei={groei} van={van} tot={tot} reeksen={reeksen} namen={namen}/>
         <Verloop van={van} reeksen={reeksen} namen={namen}/>
-        <Toelichting groei={groei} van={van} tot={tot} reeksen={reeksen} namen={namen} metBrug={!!analyse.winstbrug}/>
+        <Toelichting analyse={analyse} groei={groei} van={van} tot={tot} reeksen={reeksen} namen={namen} metBrug={!!analyse.winstbrug}/>
       </>}
       {buitenPeriode(analyse, groei).map(regel => <p key={regel}>{regel}</p>)}
       <AlleenTekst><p>{WINST} per boekjaar · {reeksregel(analyse.jaren.map(({ jaar }) => {
@@ -176,24 +177,14 @@ function Verloop({ van, reeksen, namen }: { namen: Reeksnaam[]; van: number; ree
 }
 
 /** Wat vaststaat, wat een groei begrenst en wat de kaart niet bewijst. */
-function Toelichting({ groei, van, tot, reeksen, namen, metBrug }: { namen: Reeksnaam[]; groei: Periodegroei; van: number; tot: number; reeksen: NonNullable<Periodegroei["reeksen"]>; metBrug: boolean }) {
-  const punten = namen.flatMap(([veld, naam]) => reeksen[veld].punten.map(p => ({ ...p, naam })));
-  // De lengte geldt voor alle reeksen tegelijk; eenmaal noemen volstaat.
-  const lengtes = perTekst(punten.flatMap(p => p.lengte ? [[String(p.jaar), `${p.lengte.van}-${p.lengte.tot}`] as [string, string]] : [])
-    .filter(([jaar, l], i, alle) => alle.findIndex(([j, m]) => j === jaar && m === l) === i));
-  const vaststelling = perTekst(reeksen.resultaat.punten.flatMap(p => p.vaststelling
-    ? [[String(p.jaar), `${p.vaststelling.van}-${p.vaststelling.tot}`] as [string, string]] : []));
-  const redenen = namen.flatMap(([veld, naam]) => perTekst(reeksen[veld].punten.flatMap(p => {
-    const reden = puntreden(p);
-    return reden ? [[String(p.jaar), reden] as [string, string]] : [];
-  })).map(([jaren, reden]) => `${naam} ${jaren}: ${reden}`));
+function Toelichting({ analyse, groei, van, tot, reeksen, namen, metBrug }: Uitkomst & { namen: Reeksnaam[]; groei: Periodegroei; van: number; tot: number; reeksen: NonNullable<Periodegroei["reeksen"]>; metBrug: boolean }) {
+  const punten = namen.flatMap(([veld]) => reeksen[veld].punten);
+  const redenen = namen.flatMap(([veld, naam]) => perTekst(reeksen[veld].punten.flatMap(p =>
+    p.reden && !p.onvergelijkbaar ? [[String(p.jaar), `open · ${p.reden}`] as [string, string]] : [])).map(([jaren, reden]) => `${naam} ${jaren}: ${reden}`));
   const voorbehoud = reeksen.omzet.groei.voorbehoud;
   return <>
     <p><strong>Wat vaststaat:</strong> {vaststaat(namen, van, tot, reeksen)}</p>
-    {lengtes.map(([jaren, l]) => { const [was, nu] = l.split("-").map(Number); return <p key={l}><strong>Beperkt vergelijkbaar:</strong>{" "}
-      {lengtezin(van, jaren, { van: was!, tot: nu! })}</p>; })}
-    {vaststelling.map(([jaren, s]) => { const [was, nu] = s.split("-"); return <p key={s}><strong>{groot(naamIn(namen, "resultaat"))} beperkt vergelijkbaar:</strong>{" "}
-      {vaststellingzin(van, jaren, { van: was!, tot: nu! })}</p>; })}
+    <Grenzen regels={voorbehoudregels(analyse, reeksen.omzet.punten.map(p => p.jaar), namen.map(([veld]) => grenspad(veld)))} genoemd={[voorbehoud?.tekst]}/>
     {punten.some(p => p.geschat) && <p>{AFRONDING}</p>}
     {voorbehoud && <p><strong>Voorbehoud</strong> bij de {naamIn(namen, "omzet")} van {jarenreeks(voorbehoud.jaren)} · {voorbehoud.tekst}.</p>}
     {redenen.length > 0 && <ul>{redenen.map(r => <li key={r}>{r}</li>)}</ul>}
@@ -234,11 +225,14 @@ function vaststaat(namen: Reeksnaam[], van: number, tot: number, reeksen: NonNul
   ].join("; ")}.`;
 }
 
+/** Waar het jaarbedrag van een reeks in de jaarrij staat; de winst per aandeel staat daar niet. */
+const PADEN: Record<Groeireeks, string[] | undefined> = { omzet: ["omzet"], resultaat: ["resultaat"], groepswinst: ["kas", "groepswinst"], per_aandeel: undefined };
+const grenspad = (veld: Groeireeks) => PADEN[veld]?.join(".") ?? veld;
+
 /** Per boekjaar de vier bedragen met hun herkomst. */
 function Bedragen({ analyse, reeksen, namen }: Uitkomst & { namen: Reeksnaam[]; reeksen: NonNullable<Periodegroei["reeksen"]> }) {
   const rijen = new Map(analyse.jaren.map(r => [r.jaar, r]));
   const notatie = bedragNotatie(namen.filter(([veld]) => inMiljoenen(veld)).flatMap(([veld]) => reeksen[veld].punten.map(p => p.bedrag)));
-  const paden: Record<Groeireeks, string[] | undefined> = { omzet: ["omzet"], resultaat: ["resultaat"], groepswinst: ["kas", "groepswinst"], per_aandeel: undefined };
   return <details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="card-b">
       <p className="muted">Groei = bedrag in het eindjaar / bedrag in het beginjaar − 1. De winst per aandeel staat op de aandelenbasis van het laatste
@@ -250,8 +244,8 @@ function Bedragen({ analyse, reeksen, namen }: Uitkomst & { namen: Reeksnaam[]; 
           <h3>{jaar}{start && datum && ` · ${dagen(start, datum)}`}</h3>
           <ul>{namen.map(([veld, naam]) => {
             const p = reeksen[veld].punten.find(q => q.jaar === jaar)!;
-            const pad = paden[veld];
-            return <li key={veld} {...cijfer(naam, jaar, { voorbehoud: jaargrens(analyse, pad?.join(".") ?? veld, jaar) })}>{naam} · {p.bedrag == null ? `open · ${p.reden}`
+            const pad = PADEN[veld];
+            return <li key={veld} {...cijfer(naam, jaar, { voorbehoud: jaargrens(analyse, grenspad(veld), jaar) })}>{naam} · {p.bedrag == null ? `open · ${p.reden}`
               : <>{pad ? `${notatie(p.bedrag).replace(/^-/, MIN)} ` : `${getal(veld, p.bedrag)} `}{eenheid(veld, p.valuta)} · {status(veld, p, p)}</>}
               {pad ? rij && <Herkomst rij={rij} pad={pad} naam={`${naam} ${jaar}`} eenheid={p.valuta && `miljoenen ${p.valuta}`}/>
                 : <>{p.basis_onzeker?.map(reden => <p key={reden}>{reden}</p>)}<Aandeelbron jaar={jaar} analyse={analyse}/></>}</li>;
