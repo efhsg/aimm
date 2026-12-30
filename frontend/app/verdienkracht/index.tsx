@@ -1,15 +1,16 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Bespreek, Kaartvak, Kwaliteitsoordeel, type Kaart } from "../dialoog/kaarten";
+import { Bespreek, KAARTEN, Kaartvak, Kwaliteitsoordeel, type Kaart } from "../dialoog/kaarten";
 import { grenswoord } from "../cijfer";
 import { Melding } from "../melding";
-import { AlleenScherm } from "../tekstvorm";
+import { AlleenScherm, getoond } from "../tekstvorm";
 import { Ophaalmelding, Verslagmelding, Verslagverwachting } from "../verslagmelding";
 import { kasbedrag, kasgrens, markering, winstvaluta } from "./kasmaat";
 import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
 import { kasnamen, metNamen, postnamen } from "./namen";
 import { afgerond, klein, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
+import { metGenoemde } from "./genoemd";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
@@ -29,12 +30,13 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
   const { volledig, vorigeAnalyse, verslagbericht, status, bezig, begin, ververs, onderbroken } = cijfers;
 
   const analyse = volledig && overPeriode(volledig, periode);
-  const eerder = vorigeAnalyse && overPeriode(vorigeAnalyse, periode);
   const laden = status !== "gereed" && status !== "mislukt";
   const opgehaald = analyse && <time dateTime={analyse.opgehaald_op}>
     {ophaaldatum(analyse.opgehaald_op, "short")}
   </time>;
-  const verschillen = status === "gereed" && eerder && analyse ? vergelijk(eerder, analyse, periode) : undefined;
+  const wijziging = useMemo(() => status === "gereed" && vorigeAnalyse && volledig
+    ? vergelijk(overPeriode(vorigeAnalyse, periode), overPeriode(volledig, periode), periode) : undefined, [status, vorigeAnalyse, volledig, periode]);
+  const verschillen = wijziging?.verschillen;
   const aantal = verschillen?.reduce((som, [, regels]) => som + regels.length, 0);
 
   const metJaren = !!analyse?.jaren.length;
@@ -56,8 +58,9 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
           {status === "controleren" && (analyse ? "Cijfers controleren…" : "Cijfers laden…")}
           {status === "bezig" && <strong>{analyse ? "Nieuwe cijfers ophalen…" : "Jaarcijfers ophalen…"}</strong>}
           {status === "onbekend" && <strong>Geen verbinding. We proberen het opnieuw.</strong>}
-          {verschillen && <strong>{aantal
+          {wijziging && <strong>{aantal
             ? `Bijgewerkt: ${aantal} ${aantal === 1 ? "uitkomst" : "uitkomsten"} gewijzigd`
+            : wijziging.kaarten.length ? "Bijgewerkt: uitkomsten gewijzigd"
             : "Opnieuw opgehaald: uitkomsten ongewijzigd"}</strong>}
           {verslagbericht && <div>{verslagbericht}</div>}
         </div>
@@ -73,7 +76,9 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
           <ul>{regels.map(({ jaar, van, naar }) => <li key={jaar}>{jaar}: {van} → <strong>{naar}</strong></li>)}</ul>
         </li>)}
       </ul>}
-      {verschillen && eerder && analyse && JSON.stringify(eerder.jaren) !== JSON.stringify(analyse.jaren) && !aantal &&
+      {wijziging && wijziging.kaarten.length > 0 && <p className={styles.verschillen}>
+        {aantal ? "Er is meer gewijzigd dan deze lijst noemt, op: " : "Er is iets gewijzigd op: "}{wijziging.kaarten.join(", ")}.</p>}
+      {wijziging?.onderliggend && !aantal && !wijziging.kaarten.length &&
         <p className={styles.verschillen}>De onderliggende gegevens zijn wel gewijzigd. Zie ‘Bekijk bedragen’.</p>}
     </div>
     {onderbroken &&
@@ -231,8 +236,38 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   return maten;
 }
 
-/** Wat een ophaalbeurt aan de getoonde uitkomsten veranderde, met verdwenen uitkomsten eerst. */
+/** Wat een ophaalbeurt veranderde: de lijst met een keuze uit de uitkomsten, en de kaarten die iets anders tonen wat de lijst niet noemt. */
 function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"], periode: number) {
+  const genoemd = metGenoemde(eerder, nu, stand => JSON.stringify([...uitkomsten(stand, periode)].map(([naam, perJaar]) => [naam, ...perJaar])));
+  let kaarten: [string, string][];
+  // Zonder zijn nieuwe reden of eenheid is een bedrag soms niet te tonen. Dan is er in elk geval meer gewijzigd dan de lijst noemt.
+  try { kaarten = getoondeKaarten(genoemd, periode); } catch { kaarten = getoondeKaarten(eerder, periode); }
+  const oud = new Map(kaarten);
+  return {
+    verschillen: verschillenlijst(eerder, nu, periode),
+    kaarten: getoondeKaarten(nu, periode).flatMap(([naam, inhoud]) => inhoud === oud.get(naam) ? [] : [naam]),
+    onderliggend: gegevens(eerder, periode) !== gegevens(nu, periode),
+  };
+}
+
+/** Per kaart wat zij toont, met het voorbehoud dat onder alle kaarten staat. De bron en het bewijs daar zijn herkomst en geen uitkomst. */
+const getoondeKaarten = (analyse: Uitkomst["analyse"], periode: number): [naam: string, inhoud: string][] => [
+  ...verdienkrachtkaarten({ analyse, periode }).map(([kaart, inhoud]): [string, string] => [KAARTEN[kaart][1], getoond(inhoud)]),
+  ["de toelichting onder de kaarten", getoond(<Uitkomstnoot analyse={{ ...analyse, bron: "", verslag: undefined,
+    grondslagbewijs: analyse.grondslagbewijs?.filter(p => p.uitgesloten) }}/>)],
+];
+
+/** Zegt niets over de gegevens zelf: het ophaalmoment, de versies van AIMM en de stand van het jaarverslag, die een eigen melding heeft. */
+const GEEN_GEGEVEN = new Set(["opgehaald_op", "analyseversie", "publicatiekeuze", "max_boekjaren", "jaarverslag"]);
+/** Alle gegevens achter de gekozen periode, ook wat geen kaart toont. */
+function gegevens(analyse: Uitkomst["analyse"], periode: number) {
+  const eerste = analyse.jaren[0]?.jaar ?? 0;
+  return JSON.stringify(analyse, (sleutel, waarde) => GEEN_GEGEVEN.has(sleutel) || /^\d{4}$/.test(sleutel) && Number(sleutel) < eerste ? undefined
+    : sleutel === "perioden" ? waarde?.[periode] ?? waarde : waarde);
+}
+
+/** De gewijzigde uitkomsten per maat en jaar, met verdwenen uitkomsten eerst. */
+function verschillenlijst(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"], periode: number) {
   const oud = uitkomsten(eerder, periode);
   const nieuw = uitkomsten(nu, periode);
   return [...new Set([...nieuw.keys(), ...oud.keys()])].flatMap(naam => {

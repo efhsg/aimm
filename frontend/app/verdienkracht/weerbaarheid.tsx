@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { Jaar, Weerbaarheid, Weerbaarjaar, Weerbaarveld } from "./model";
-import { dag, groot, jarenreeks, klein, miljoen, ongeveer, percentage } from "./notatie";
+import { dag, groot, jarenreeks, klein, miljoen, ongeveer, percentage, opmaker } from "./notatie";
 import { Herkomst, herkomstVan, toelichting } from "./herkomst";
 import { useBreedte } from "./grafieken";
 import { Grenzen } from "./bronverantwoording";
@@ -24,7 +24,7 @@ const teken = (c: Uitkomstcijfer) => c.grens ? GRENSTEKEN[c.grens] ?? "" : ongev
 export function keer(waarde: string, decimalen: number) {
   const w = Number(waarde);
   let d = w >= 100 ? 0 : w >= 10 ? 1 : decimalen;
-  while (d < 6 && w !== 1 && Number(w.toLocaleString("en-US", { maximumFractionDigits: d })) === 1) d++;
+  while (d < 6 && w !== 1 && Number(opmaker(0, d, "en-US").format(w)) === 1) d++;
   return percentage(w, d);
 }
 

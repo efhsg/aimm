@@ -8,7 +8,7 @@ import { postnamen } from "./namen";
 import { Sluiting, bedragsom, sluitzin } from "./optelsom";
 import { Bespreek, KAARTEN } from "../dialoog/kaarten";
 import type { Lijstcijfer } from "../dialoog/cijfers";
-import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
+import { openTekst, reeksregel, useTekstvorm, useVoluit } from "../tekstvorm";
 import { grenswoord, isOpen, type Uitkomstcijfer } from "../cijfer";
 import { beeld, jaargrens, plaats, voorbehoudregels } from "../cijferkenmerk";
 import { Grenzen } from "./bronverantwoording";
@@ -64,7 +64,7 @@ export function winstbruglijst(analyse: Uitkomst["analyse"], periode: number): L
 /** Van bedrijfsresultaat naar groepswinst: per boekjaar één stroom, met een knop per jaar van de gekozen periode. */
 export function Winstbrug({ analyse, periode }: Uitkomst & { periode: number }) {
   const [keuze, kies] = useState<number>();
-  const alsTekst = useTekstvorm();
+  const alsTekst = useTekstvorm(), voluit = useVoluit();
   const verschillen = analyse.winstbrug?.perioden[periode];
   const rijen = brugjaren(analyse);
   if (!verschillen || !rijen.length) return null;
@@ -73,7 +73,7 @@ export function Winstbrug({ analyse, periode }: Uitkomst & { periode: number }) 
     <div className="card-h"><h2>{winstbrugvraag(postnamen(analyse))}</h2><Bespreek kaart="winstbrug"/></div>
     <div className="card-b">
       {alsTekst ? <Reeksen rijen={rijen}/> : <>
-        <Boekjaar rij={gekozen}/>
+        {(voluit ? rijen : [gekozen]).map(r => <Boekjaar key={voluit ? r.jaar : "gekozen"} rij={r}/>)}
         <div className={styles.jaren} role="group" aria-label={`Boekjaar, met de ${klein(gekozen.winstbrug.cijfers.per_100.begrip)}`}>{rijen.map(r =>
           <button type="button" key={r.jaar} aria-pressed={r === gekozen} className={r === gekozen ? "btn-primary" : undefined}
             onClick={() => kies(r.jaar)}>{r.jaar} · {per100(r.winstbrug.cijfers.per_100)}</button>)}</div>
