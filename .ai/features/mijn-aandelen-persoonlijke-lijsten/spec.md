@@ -15,6 +15,20 @@ Ik kan Netflix ook op mijn eigen lijst **Streaming** zetten. In **Per groep** vi
 dan op twee plaatsen. Beide openen hetzelfde aandeel met dezelfde cijfers, voorbehouden en
 besluiten. Een lijstkeuze zegt niets over bezit en verandert mijn beslissing niet.
 
+## Schermontwerp
+
+[Open de klikproef](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/voorbeeld.html) in een browser.
+Het [overzicht op een breed scherm](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/desktop.png)
+toont de vier aandelen uit de bronproef in **Per groep**. Via **⋮ → Lijsten** kan ik
+[Netflix op de telefoon indelen](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/telefoon.png).
+De actieve filters blijven op de telefoon leesbaar als het filterpaneel dicht is.
+
+Met **Voorbeeld instellen → Begin zonder indeling** start ik de acceptatieproef in **Lijst**.
+De klikproef bewaart mijn indeling lokaal in de browser. De cijfers komen uit het
+[eerdere lijstontwerp](../../../docs/ontwerp/mijn-aandelen-licht-rendement/lijst.html).
+Toevoegen en Verdienkracht zijn vereenvoudigd voor de proef. In de app blijven de bestaande
+zoekfunctie voor nieuwe aandelen en de volledige analyse beschikbaar.
+
 ## Lijsten beheren
 
 - Bij de eerste ingebruikname staan **Kooplijst** en **Kijklijst** leeg klaar. Bestaande
