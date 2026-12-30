@@ -1,6 +1,6 @@
 # Zonder rapportpakket toont AIMM een ander bedrag in plaats van een open bedrag
 
-**Status:** klaar voor de bugfixlus · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** klaar voor de bugfixlus · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 gevonden op 30 december 2026 bij de architectuuraudit op `9b27ec2`
 
 ## Symptoom
@@ -28,7 +28,7 @@ rente valt weg en de ontvangsten blijven staan, waardoor het saldo van teken wis
 Wat de belegger erbij leest, klopt niet:
 
 - **Pakket niet geleverd:** "Alleen uitkomsten die daarop rusten, blijven open"
-  ([verslagmelding.tsx](../../../frontend/app/verslagmelding.tsx)). De bedragen hierboven blijven niet open.
+  ([verslagmelding.tsx](../../../../frontend/app/verslagmelding.tsx)). De bedragen hierboven blijven niet open.
 - **Pakket onleesbaar:** er staat geen melding. Wat wel openvalt, krijgt een reden die de publicatie de schuld geeft,
   zoals "De XBRL-relaties bevestigen de operationele indeling niet".
 
@@ -37,7 +37,7 @@ bron een pakket niet of beschadigd levert.
 
 ## Oorzaak
 
-De regel in [xbrl.py](../../../backend/aimm/normalisatie/xbrl.py) (`_feiten`) luidt: "Het pakket onderbouwt afleidingen.
+De regel in [xbrl.py](../../../../backend/aimm/normalisatie/xbrl.py) (`_feiten`) luidt: "Het pakket onderbouwt afleidingen.
 Directe feiten blijven zelfstandig bruikbaar." Zonder pakket gaan lege rekenrelaties en lege verankeringen door naar de
 regels die een bedrag kiezen. Voor die regels is "er zijn geen relaties bekend" hetzelfde als "de publicatie heeft
 geen relatie die dit bedrag tegenspreekt". De controle die accijns uit de omzet houdt (`_accijnsstructuur`) vindt dan niets, en een saldo telt
@@ -228,3 +228,63 @@ De backendtests, de typecontrole en de architectuurcontrole slagen. Er is geen t
 uitkomsten. Een centrale afleiding vraagt een verbouwing van die kaarten en is hier niet gedaan. Een nieuwe kaart moet de functie dus zelf aanroepen.
 
 Niet gedraaid: een ontbrekend schema bij andere ondernemingen, opnieuw alle pakketten weg of afgekapt, en de tekst in de browser.
+
+<!-- promptmanager-loop-run-trace run=926 -->
+### Runspoor AIMM #331
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #331 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #331
+- Keten: `Bugfix`
+- Branch: `delivery/run-926-bedragen-zonder-rapportpakket` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `ab6a4c3d42cf`, spec `f0b8ae3bb2cb`
+
+#### Release
+
+- Releasecommit: `9f50acaa2a96`
+- Mergecommit: `c57d6c996c6d`
+- Gedeployde commit: `c57d6c996c6d`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ab6a4c3d42cf`, spec `f0b8ae3bb2cb`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ab6a4c3d42cf`, spec `f0b8ae3bb2cb`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `ab6a4c3d42cf`, spec `f0b8ae3bb2cb`
+- Eerdere controlerondes: 2
+
+#### Hoofdbranch
+
+- Hoofdbranch `1a6deffc23df` samengevoegd vóór de review: merge `4bbf56a394f0`
+- Controles op het samengevoegde resultaat (item #16041): uitkomst green
+- Hoofdbranch `d375ec270c6f` samengevoegd vóór de review: merge `9f50acaa2a96`
+- Controles op het samengevoegde resultaat (item #16056): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 5, gecontroleerde versie inhoud `d868730fdc5d`, spec `f0b8ae3bb2cb`, bevindingen: 3
+  - hoog: Bij Heineken-publicatie 724500K5PTPSST86UQ23-2024-12-31-ESEF-NL-0 veranderde één bit in de extensie van het rekenbestand \_cal.xml in de centrale ZIP-directory, waardoor de lezer dat bestand stilzwijgend oversloeg en de omzet over 2023 zonder waarschuwing van 30.362 naar 36.375 miljoen EUR steeg, zo…
+  - hoog: Zonder pakketten geeft de analyse bij Heineken, Ahold Delhaize en ASML voor de weggevallen omzetgroei alleen ‘Omzet 2022 en 2023 ontbreekt’, bij Ahold en ASML voor eerder bekende kostprijs en brutowinst alleen ‘ontbreekt’ en bij Ahold en Heineken voor weggevallen kapitaalstanden een algemene balans…
+  - middel: Bij ABN AMRO-publicatie BFXS5XCH7N0Y05NIXW11-2025-12-31-ESEF-NL-0 voegt de kostenratio de identieke pakketreden voor inkomsten en kosten tweemaal achter elkaar toe, terwijl één vermelding hetzelfde verklaart.
+  - Tegelijk met de controles (item #16041): controles green in 304 s, review in 342 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `9032e6c15031`, spec `f0b8ae3bb2cb`, bevindingen: 3
+  - hoog: Bij Heineken-publicatie 724500K5PTPSST86UQ23-2024-12-31-ESEF-NL-0 liet ik uitsluitend het XSD-schema weg uit een kopie van het pakket, waarna de omzet over 2023 openviel zonder pakketreden en de lijst met onleesbare bestanden leeg bleef, doordat de lezer alleen verwijzingen vanuit aanwezige schema’…
+  - middel: De getoetste Heineken-uitkomsten vermelden inmiddels de pakketreden, maar iedere kaart moet nog zelf kiezen welke invoervelden zij aan pakketredenen doorgeeft of de reden afzonderlijk overnemen, waardoor de door Erwin gevraagde centrale doorgifte onvolledig blijft en dezelfde onderhoudsfout bij een…
+  - middel: Bij het verwerken van één publicatie openen de lezers voor rekenrelaties, labels en verslagtekst elk opnieuw alle ZIP-bestanden voor dezelfde naamcontrole, terwijl één gedeelde controle per onveranderlijk pakket dezelfde bescherming kan bieden met minder werk.
+  - Tegelijk met de controles (item #16048): controles green in 244 s, review in 115 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `ab6a4c3d42cf`, spec `f0b8ae3bb2cb`, bevindingen: 1
+  - hoog: Bij Heineken-publicatie 724500K5PTPSST86UQ23-2024-12-31-ESEF-NL-0 verwijderde ik uitsluitend targetNamespace uit het schema, waarna de lezer de eigen begrippen als onbekend accepteerde en de omzet over 2023 van 30.362 miljoen EUR naar open ging zonder pakketmelding, waardoor de belegger niet ziet d…
+  - Tegelijk met de controles (item #16056): controles green in 272 s, review in 139 s
+
+#### Acceptatieproeven
+
+- Versie `9f50acaa2a96`: AFKEUREN
+
+#### Eigenaarsbesluiten
+
+- 2026-12-30 18:01:51: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
