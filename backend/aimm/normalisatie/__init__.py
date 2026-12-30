@@ -198,6 +198,9 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
 PUBLICATIEKEUZE = 164
+# Vanaf deze publicatiekeuze legt een reeks het bewijs voor `prijsreeks` vast zoals nu. Vindt een nieuwe publicatiekeuze meer of ander bewijs,
+# zoals een extra soort of een ruimere herkenning van jaarverslagen, dan wordt zij hier de grens.
+BEWIJS_SINDS = 157
 
 
 def verouderd(reeks):
@@ -228,8 +231,8 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
 
 
 def kern(reeks: dict) -> dict:
-    """Het korte deel van een reeks waarop `verouderd`, `heeft_jaarcijfers`, `gegevensbasis`, `voorbehoud`, `prijsreeks`, `prijsbronnen`,
-    `rentebron` en de herkomst van Prijs hetzelfde antwoord geven als op de hele reeks. Leest een van hen een ander veld, dan hoort dat hier ook."""
+    """Het korte deel van een reeks waarop `verouderd`, `heeft_jaarcijfers`, `gegevensbasis`, `voorbehoud`, `prijsreeks`, `raakt_prijs`,
+    `prijsbronnen`, `rentebron` en de herkomst van Prijs hetzelfde antwoord geven als op de hele reeks. Leest een van hen een ander veld, dan hoort dat hier ook."""
     return kies(reeks, _KERN)
 
 
@@ -298,6 +301,31 @@ def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | N
     if bericht(reeks):
         aandeel["tussentijds"] = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in bevestigd if bericht(r)])
     return {**reeks, "per_aandeel": aandeel}
+
+
+def raakt_jaarcijfers(reeksen, actueel, onleesbaar, opgehaald) -> bool:
+    """Of een leesfout bij deze leveringen de getoonde jaarcijfers of hun actualiteit raakt: bij de gekozen levering zelf, bij een nieuwere,
+    of bij elke levering als er geen cijfers zijn. `opgehaald` noemt per levering haar ophaaltijd, ook als zij geen reeks heeft, of None."""
+    def nieuwer(levering):
+        return None not in (opgehaald[levering], opgehaald[actueel]) and opgehaald[levering] > opgehaald[actueel]
+
+    return bool(onleesbaar) and (not heeft_jaarcijfers(reeksen.get(actueel)) or any(k == actueel or nieuwer(k) for k in onleesbaar))
+
+
+def raakt_prijs(reeksen, actueel, onleesbaar) -> bool:
+    """Of `prijsreeks` door een leesfout bij deze leveringen een aanvulling op de gekozen reeks mist of kan missen. Hun verouderde reeksen
+    tonen wat zij bijdroegen: verandert Prijs als zij weer meetellen, dan mist er nu iets. Zonder reeks, of met een van vóór `BEWIJS_SINDS`,
+    is onbekend wat een levering bewijst."""
+    gekozen = reeksen.get(actueel)
+    if not onleesbaar or not heeft_jaarcijfers(gekozen) or actueel not in onleesbaar and not gekozen.get("per_aandeel"):
+        return False
+    # Ook een leesbare reeks kan, tot `werk_bij` haar bijwerkt, nog zo oud zijn.
+    if any((r or {}).get("publicatiekeuze") not in range(BEWIJS_SINDS, PUBLICATIEKEUZE + 1) for r in reeksen.values()):
+        return True
+    nu = {k: r and {**r, "publicatiekeuze": PUBLICATIEKEUZE} for k, r in reeksen.items()}
+    # Een onleesbare gekozen reeks krijgt geen enkele aanvulling.
+    zonder = {k: r for k, r in nu.items() if k == actueel or actueel not in onleesbaar and k not in onleesbaar}
+    return prijsreeks(nu, actueel) != prijsreeks(zonder, actueel)
 
 
 def verslagbewijs(reeksen: dict, actueel) -> list[tuple]:
