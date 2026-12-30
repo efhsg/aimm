@@ -60,3 +60,54 @@ Gebruik opgeslagen uitkomsten van echte aandelen en wijzig alleen een kopie. Ver
    "ongewijzigd", bij 10 jaar niet.
 6. **Bestaande lijst.** Wijzig de marge van één jaar. Aantal, volgorde en tekst van de lijst zijn gelijk aan de startversie.
 7. De melding past op 375 px breed zonder horizontaal schuiven.
+
+## Reparatie
+
+**Oorzaak.** De kop volgde uit de lijst met verschillen. Die lijst is een keuze uit de uitkomsten, geen volledig beeld.
+
+**Herstel.**
+
+- [index.tsx](../../../frontend/app/verdienkracht/index.tsx): `vergelijk` geeft elke kaart weer met de cijfers van vóór en na en vergelijkt
+  het resultaat. De kaarten komen uit `verdienkrachtkaarten`, dezelfde functie die het scherm vult. Een nieuw onderdeel telt dus mee zodra
+  een kaart het toont. Het voorbehoud onder de kaarten telt ook mee, zonder bron en bewijs.
+- [tekstvorm.tsx](../../../frontend/app/tekstvorm.tsx): `getoond` bepaalt wat zichtbaar is: tekst, beschrijving en vorm, ook uitgeklapt.
+  Links en verborgen kenmerken vallen weg. Maten tellen in hele pixels, zodat een verschil onder de afronding geen wijziging is.
+- [winstbrug.tsx](../../../frontend/app/verdienkracht/winstbrug.tsx): deze kaart toont één boekjaar tegelijk. Voor de vergelijking geeft zij
+  elk jaar van de periode weer. Het scherm is gelijk gebleven.
+- De zin over de onderliggende gegevens kijkt nu naar de hele uitkomst binnen de periode, behalve ophaalmoment, versienummers en de stand
+  van het jaarverslag.
+
+| Situatie | Melding |
+|---|---|
+| Kaart anders, lijst leeg | "Bijgewerkt: uitkomsten gewijzigd" en "Er is iets gewijzigd op: Weerbaarheid." |
+| Kaart anders, lijst gevuld | Kop en lijst als voorheen, met "Niet elke wijziging staat in deze lijst. Er is iets gewijzigd op: …" |
+| Kaarten gelijk, gegevens anders | "ongewijzigd", met de bestaande zin |
+| Alleen ophaaldatum of versienummer | "ongewijzigd", zonder zin |
+
+**Bewijs.** Opgeslagen uitkomsten van twaalf aandelen, gewijzigd in een kopie. Start- en nieuwe versie kregen dezelfde invoer.
+
+| Acceptatie | Uitkomst |
+|---|---|
+| 1 en 4, niets gewijzigd | Alle twaalf, bij 5 en 10 jaar: ongewijzigd, zonder zin |
+| 2, TotalEnergies | Startversie "ongewijzigd", nu "Er is iets gewijzigd op: Weerbaarheid." |
+| 3, Shell | Zie hieronder. Ook een zin bij een ouder jaar in de winstbrug, een vervallen marge en een waarschuwing geven nu een melding |
+| 4, Bank of America | Kostenratio en alleen een voorbehoud: beide gemeld bij Jaarcijfers en marge |
+| 5, Shell 2019 | Bij 5 jaar ongewijzigd, bij 10 jaar Winst en kas |
+| 6, marge 2024 | Lijst gelijk aan de startversie. Ook gelijk bij vier wijzigingen met een vervallen bedrag |
+| 7, 375 px | Echte ophaalroute van het scherm in Chromium met nagebootste API: de melding past, ook met alle elf kaarten |
+
+Voor stap 3 is bij Shell per soort veld de waarde gewijzigd, bij 10 jaar en op twee breedtes. Alle 583 soorten zijn geprobeerd;
+enkele nepwaarden waren niet weer te geven en tellen niet mee.
+Eerst bleven twee gevallen in de minigrafiek van Kerncijfers ongemeld, omdat alleen de vorm wijzigde. Daarom tellen maten nu mee; de
+herhaling met dat veld geeft Kerncijfers. De hele reeks is daarna niet herhaald. TypeScript en de architectuurcontrole zijn groen.
+
+**Routes.** De melding wordt op één plek gemaakt, na **Opnieuw ophalen**. Beide perioden, beide modellen (onderneming en bank) en een wissel
+van periode na het ophalen lopen langs dezelfde vergelijking. Prijs en de vergelijking van twee aandelen gebruiken haar niet.
+
+**Grenzen.**
+
+- Bij een gevulde lijst staat er niet welke wijziging op een kaart buiten de lijst valt. Staat alles al in de lijst, dan verschijnt de zin ook.
+- Een gewijzigde verwijzing die een kaart onder Bekijk bedragen toont, telt als wijziging van die kaart.
+- Technische herkomstvelden van Shell zijn niet per veld getoetst.
+- De vergelijking duurde in de proef 0,3 tot 0,6 seconde, eenmaal na het ophalen en opnieuw bij een andere periode.
+- Een blijvende test is niet toegevoegd: de frontend heeft geen testopzet en de vaste lijst die de fout gaf, beslist niet meer.
