@@ -23,9 +23,9 @@ bronproef.
 2. *Welke beslissing hoort bij welke module?* Herstel de oorzaak bij haar eigenaar, generiek en zonder regel
    per onderneming. Vonden eerdere stappen steeds nieuwe gevallen van dezelfde soort, dan ontbreekt een
    afspraak tussen modules. Beschrijf die afspraak, niet de gevallen.
-3. *Waaraan zie ik dat het af is?* Kies een proef die de hele soort dekt en mislukt bij de bouw die voor de
-   hand ligt en toch fout is. Een lijst of een telling mist de volgende variant, want de review toetst het
-   beginsel. De Loop beproeft op de gedeelde broncache, buiten Erwins app en zonder zijn aanmelding.
+3. *Waaraan zie ik dat het af is?* Kies de kleinste proef die mislukt bij de bouw die voor de hand ligt en
+   toch fout is. De hele soort staat als beginsel in het resultaat, niet als lijst of telling; daar toetst de
+   review haar aan. De Loop beproeft op de gedeelde broncache, buiten Erwins app en zonder zijn aanmelding.
 4. *Welke eisen kunnen botsen?* Onderling, met een proefstap of met wat nu al werkt. Zoals "er verandert
    niets" tegenover "één eigenaar beslist". Zeg welke voorgaat. Een zichtbare wijziging of een afwijking
    van de architectuur beslist Erwin vóór de start.
