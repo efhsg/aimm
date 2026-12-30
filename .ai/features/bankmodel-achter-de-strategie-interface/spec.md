@@ -32,8 +32,9 @@ Dit berust op de [bronproef](bronproef.md): vijf banken in de gedeelde broncache
 - **De reeks blijft gelijk**, ook de naam van de strategie in de herkomst en elke reden. Past dat niet bij de nieuwe
   opbouw, dan gaat de gelijke reeks voor en meldt de bouwer het.
 - **Een extensiebegrip telt alleen via de verankering of de rekenrelaties**, zoals nu. Er komt geen regel per bank.
-- **De architectuurcontrole is beschermd.** De bouwer wijzigt `scripts/architectuur/` niet. De monitor zet de nieuwe
-  map na de oplevering bij de verplichte strategiemappen.
+- **De architectuurcontrole bewaakt de nieuwe opbouw.** De bouwer zet de nieuwe map bij de verplichte
+  strategiemappen in `scripts/architectuur/regels.toml` en wijzigt daar verder niets. Dat bestand is beschermd: de
+  lus vraagt daarvoor een besluit van de eigenaar.
 - Er komt geen nieuwe test tenzij een ernstig risico anders onopgemerkt blijft. De vergelijking op de vaste lijst is
   het bewijs.
 
@@ -61,8 +62,8 @@ De volledige [bronproef](bronproef.md) van 30 december 2026 leest de lijst `loop
 4. De volgorde doet er niet toe voor deze vijf: keer in een proefkopie de volgorde van de strategieën om; de
    vergelijking uit stap 1 blijft "alles gelijk". Klopt dat niet, dan noemt het bouwverslag welke bank op de volgorde
    leunt en waarom die volgorde de juiste is.
-5. `sh scripts/architectuur.sh` slaagt op een volledige projectkopie waarin de nieuwe strategiemap bij `verplicht` in
-   `regels.toml` staat.
+5. `sh scripts/architectuur.sh` slaagt met de nieuwe strategiemap bij `verplicht` in `regels.toml`. Haal in een
+   proefkopie één strategie uit die map weg tot er één over is; dan meldt de controle een schending.
 6. Het bouwverslag noemt per bank welke strategie haar inkomsten en kosten levert.
 
 ## Buiten deze stap
