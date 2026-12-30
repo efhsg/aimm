@@ -284,7 +284,7 @@ function jaarregels({ reeksen }: Bekend, j: Jaar): Jaarregel[] {
     ...betaald,
     regel("som", { bij: reeksen.som.formule, uit: uitInvoer(j.som, j.jaar) }),
     // Bij de kas zeggen de woorden onder de naam al dat zij een schatting is.
-    regel("kas", { bij: [kas.opbouw, kas.geschat].filter(Boolean).join(" · ") || undefined, bedrag: bedrag(kas, ""), uit: [["kas", "Kas na leases en rente", j.jaar]],
+    regel("kas", { bij: [kas.opbouw, kas.geschat].filter(Boolean).join(" · ") || undefined, bedrag: bedrag(kas, ""), uit: [["kas", "vrij", j.jaar]],
       regels: [...kas.voorbehoud ?? [], ...kas.reden ? [kas.reden] : []] }),
     regel("verschil", { uit: uitInvoer(verschil, j.jaar), uitleg: buiten.map(r => `Telt niet mee: ${r.naam}: ${[r.bedrag ?? "open", ...r.regels].join(" · ")}`) }),
     regel("van_de_kas", { uit: uitInvoer(deel, j.jaar),

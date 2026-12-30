@@ -21,6 +21,8 @@ export type Herkomst = {
   /** Hoe het bedrag is vastgesteld, in de woorden van Analyse. `rechtstreeks`: het staat zo in het verslag. `opbouw`: hoe AIMM het uit
       posten samenstelde, ook als het bedrag zelf openblijft. `merk`: hetzelfde in één woord. `uit_posten`: het woord voor de zin die de posten noemt. */
   status?: string; rechtstreeks?: true; opbouw?: string; merk?: string; uit_posten?: string;
+  /** Waar de herkomst in de jaarrij staat, als zij daar al staat. */ pad?: string[];
+  /** Uit welk verslag het bedrag komt en welke posten het daarin telt. */ verslag?: { publicatie?: string; referentie?: string }; posten?: { begrip: string; waarde: string }[];
   reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
   tegenproef?: { uitkomst: string; feiten: Feit[] };
   /** Feiten die het bedrag bevestigen, en posten waarin een niet gemelde betaling kan zitten. */ bevestiging?: Feit[]; mogelijk?: Feit[];
@@ -68,10 +70,6 @@ export type Jaarveld = Post | "kostprijs" | "kostprijs_per_100" | `kapitaal.${Ma
 type Standveld = "begin" | "eind" | "gemiddeld";
 export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   kas?: MetHerkomst & {
-    na_aankopen: { titel: string; uitleg?: string } & (
-      { status: "onbekend" } |
-      { status: "volledig" | "tussenstand" | "grens"; uitgave: string; aftrek: string; saldo: string; naam: string }
-    );
     winstbron?: { referentie: string; publicatie?: string; start: string; datum: string; valuta: string };
     basis?: string; winstbasis?: string; valuta?: string; start?: string; datum?: string;
     publicatie?: string; referentie?: string; bedragen?: Record<string, string>;
@@ -266,10 +264,6 @@ export type Periodecijfers = {
     verhouding?: string; status?: string; reden?: string; verliesjaren?: number[]; kasmaat?: Kasmaat;
     /** De meegetelde jaren per oordeel, alleen als een jaar met een vast oordeel afwijkt van het totaal. */
     per_jaar?: Partial<Record<NonNullable<Kasmaat["conclusie"]>, number[]>>;
-    /** Delen per 100 van de operationele kasstroom plus een positief saldo van rente en dividend. */
-    verdeling?: Record<"vrij" | "investeringen" | "groepswinst", string>
-      & Partial<Record<"leases" | "saldo_rente" | "optelling", string>>;
-    verdeling_reden?: string;
     /** Per totaal en per deel van de kasstroom hoe het is vastgesteld. */ bedragmarkeringen?: Record<string, string[]>;
   };
   omzet: { jaren: Record<string, string>; redenen: Record<string, string>; voorbehoud?: Voorbehoud;
@@ -297,17 +291,31 @@ export type Periodecijfers = {
     beperkte_overgangen: { van: number; tot: number; maten: string[]; uitleg: string[] }[];
   };
 };
-/** Een post tussen winst en operationele kasstroom, met haar effect op de kas per jaar. `naam` is alleen leeg in een oudere uitkomst. */
-export type Brugregel = {
-  /** Alleen bij een eigen post en een bedrag dat AIMM afleidde. */ status?: string;
-  soort: "standaard" | "eigen" | "afgeleid" | "overig"; begrip?: string; naam: string | null; aantal?: number;
-  totaal: string; bedragen: Record<string, string>;
+/** Een stap naar wat overblijft. Een `stand` is de som van wat ervoor staat; een andere stap telt mee met zijn `teken`. Zonder bedrag zeggen de `woorden` waarom. */
+export type Kasstap = { veld: string; begrip: string; stand?: true; teken?: number; woorden?: string };
+/** Winst en kas over de gekozen periode, elk cijfer in de vorm van `cijfer.ts`. */
+export type Kaskaart = {
+  /** De velden zoals de kaart ze toont. */ volgorde: string[]; reeksen: Record<string, Reeks>;
+  /** Per boekjaar het cijfer van elk veld, en de conclusie als minstens één jaar er een heeft. */ jaren: Record<string, Record<string, Punt>>;
+  waterval: { titel: string; stappen?: Kasstap[]; uitleg?: string; reden?: string; /** De uitkomst die ontbreekt. */ open?: string;
+    /** Een bedrag dat ernaast staat en niet is afgetrokken. */ naast?: { veld: string; uitleg: string } };
+  /** Hoe de bedragen zijn berekend en wat niet meetelt. */ uitleg: string[];
+  verhouding: Uitkomstcijfer; conclusie?: Uitkomstcijfer; /** De jaren die iets anders zeggen dan de periode. */ per_jaar?: string;
+  totalen?: Record<string, Uitkomstcijfer>; /** Wat niet in de som telt. */ buiten?: Record<string, Uitkomstcijfer>;
+  /** De posten tussen de operationele kasstroom en wat overblijft. Met een verdeling ook welke delen samen 100 zijn en wat bij de operationele kasstroom is opgeteld. */
+  samenstelling?: { posten: string[]; delen?: string[]; bijtelling?: string[] };
+  verdeling?: Record<string, Uitkomstcijfer>; geen_verdeling?: string;
+  beantwoord: boolean; eenheid?: string; merk_uitleg: string[]; /** Welke jaren niet in de som tellen. */ toelichting: { kop?: string; jaren?: number[]; tekst: string }[];
 };
+/** Een post tussen winst en operationele kasstroom, met haar effect op de kas per jaar. `overig` is wat de grafiek samenneemt. */
+export type Brugpost = { soort: "standaard" | "eigen" | "afgeleid" | "overig"; reeks: Reeks; totaal: Punt; jaren: Record<string, Punt> };
 /** De brug over de jaren die tellen. Zonder uitsplitsing alleen de totalen, met per jaar de reden. */
 export type Kasbrug = {
-  jaren: number[]; valuta: string; totalen: Record<"groepswinst" | "operationeel" | "verschil", string>;
-  redenen: Record<string, string>;
-  posten?: Brugregel[]; regels?: Brugregel[]; per_jaar?: Record<string, Record<"meer" | "minder" | "verschil", string>>;
+  jaren: number[]; eenheid: string; totalen: Record<"groepswinst" | "operationeel" | "verschil", Uitkomstcijfer>; conclusie: Uitkomstcijfer;
+  bedragen: Record<"groepswinst" | "operationeel", Record<string, Punt>>; niet_uitgesplitst?: { woorden: string; redenen: Record<string, string> };
+  /** Waarom een jaar niet meetelt. */ uitgesloten?: Record<string, string>;
+  posten?: Record<string, Brugpost>; /** De posten in de volgorde van het verslag. */ volgorde?: string[]; /** De grootste posten en de rest. */ grafiek?: string[];
+  per_jaar?: Record<string, Record<"meer" | "minder" | "verschil", Uitkomstcijfer>>;
 };
 /** Een post achter de rente, de kas of een verplichting. `waarde` is het bedrag waarmee AIMM rekent, `feiten` wat het verslag meldt.
     `bewerking`: hoe het bedrag uit die feiten volgt, als het verslag het niet zelf zo meldt. */
@@ -361,11 +369,10 @@ export type Uitkomst = { analyse: {
   /** Hoe de maat van Klant en concurrentie heet en wat zij deelt. */
   klant?: { uitleg: string };
   kasbrug?: { perioden: Record<number, Kasbrug> } | null;
+  kaskaart?: { perioden: Record<number, Kaskaart> } | null;
   winstkwaliteit?: {
     regels: [string, string][];
-    perioden: Record<number, Kasvergelijking & {
-      tussenstand_uitleg?: string; operationeel?: Kasvergelijking; kasmaat?: Kasmaat;
-    }>;
+    perioden: Record<number, Kasvergelijking>;
   };
   herinvestering?: {
     perioden: Record<number, {

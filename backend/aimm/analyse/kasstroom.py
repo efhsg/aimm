@@ -35,8 +35,9 @@ def waarde(kas, veld):
     return bedrag if bedrag is not None else kas.get("grenzen", {}).get(veld, {}).get("bedrag")
 
 
-def _na_aankopen(bedragen, ontbreekt, grenzen):
+def na_aankopen(kas):
     """De analyse bepaalt welke aftrek en welk saldo samen betekenis hebben."""
+    bedragen, ontbreekt, grenzen = (kas.get(deel, {}) for deel in ("bedragen", "ontbreekt", "grenzen"))
     if "na_investeringen" in bedragen:
         return dict(status="volledig", titel="Wat blijft over na investeringen?",
                     uitgave="investeringen", aftrek=_REGELS["investeringen"],
@@ -323,13 +324,11 @@ def winstkwaliteit(jaren):
     if not all("jaar" in rij for rij in jaren):
         return None
     for rij in jaren:
-        kas = _jaar(rij)
-        kas["na_aankopen"] = _na_aankopen(kas.get("bedragen", {}), kas.get("ontbreekt", {}), kas.get("grenzen", {}))
-        rij["kas"] = kas
+        rij["kas"] = _jaar(rij)
     perioden = {}
     for n in (5, 10):
         reeks = jaren[-n:]
-        standen = {r["kas"]["na_aankopen"]["status"] for r in reeks}
+        standen = {na_aankopen(r["kas"])["status"] for r in reeks}
         # De vergelijkbare jaren van de vrije kasstroom; kas na leases en rente is daar altijd bekend.
         periode = {**_periode(reeks, "vrij"), "operationeel": _periode(reeks, "operationeel")}
         if "totalen" in periode:

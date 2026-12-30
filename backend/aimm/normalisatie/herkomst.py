@@ -267,7 +267,7 @@ def _brug(bron, brug, periode):
         return {"begrip": tag, "naam": naam, "eigen": voorvoegsel(tag) not in _STANDAARD,
                 "bedrag": str(teken * Decimal(ruw["waarde"]) + 0)}
 
-    uit = {"referentie": referentie, "posten": [post(p) for p in brug["posten"]], "herkomst": herkomst}
+    uit = {"referentie": referentie, "verslag": brug["verslag"], "posten": [post(p) for p in brug["posten"]], "herkomst": herkomst}
     if winst := brug.get("andere_winst"):
         eigen = post(winst)
         uit["andere_winst"] = {**eigen, "naam": winst["naam"] or eigen["naam"]}

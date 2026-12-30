@@ -197,10 +197,6 @@ def _groei(deel):
     return {**_vast(BEREKEND, "groei")(deel), **({"merk": AFGELEID} if deel.get("afgeleid") else {})}
 
 
-def _brugregel(regel):
-    return {"status": status} if (status := {"eigen": "eigen post", "afgeleid": VOLGENS_AIMM}.get(regel["soort"])) else {}
-
-
 def _aantal(deel):
     """Een aantal zonder methode en zonder feit uit het verslag komt van EODHD en krijgt geen status. `uitleg` vult het merk of de status
     aan tot een zin bij de herkomst van een aantal uit een ESEF-jaarverslag."""
@@ -285,8 +281,6 @@ _VERDIENKRACHT = (
     ("jaren/*/kas", _kasjaar),
     ("kerncijfers/perioden/*/kas_per_winst", _kas_per_winst),
     ("groei/perioden/*/reeksen/*/groei", _groei),
-    ("kasbrug/perioden/*/regels/*", _brugregel),
-    ("kasbrug/perioden/*/posten/*", _brugregel),
     ("kapitaalallocatie/boekjaren/*/moederwinst", _vast(GERAPPORTEERD)),
     ("kapitaalallocatie/boekjaren/*/teller", _winst_gewoon),
     ("kapitaalallocatie/boekjaren/*/inkoop", _uit_feiten),

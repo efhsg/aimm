@@ -1,5 +1,4 @@
-import type { Jaar, Kasmaat, Kaspost } from "./model";
-import type { Kasnamen } from "./namen";
+import type { Jaar, Kasmaat } from "./model";
 import { jarenreeks, klein, miljoen, opsomming } from "./notatie";
 
 const CONCLUSIE = {
@@ -87,15 +86,4 @@ export const ontbrekendeBetalingen = (maat: Kasmaat | undefined, aantal: number)
 
 export function ontvangsten(maat: Kasmaat, valuta?: string) {
   return `${miljoen(maat.ontvangsten)} miljoen${valuta ? ` ${valuta}` : ""}`;
-}
-
-/** Waarom een post niet of niet in elk jaar meetelt; een bekend nulbedrag geeft geen tekst. */
-export function poststand(maat: Kasmaat | undefined, post: Kaspost, namen: Kasnamen) {
-  const jaren = maat?.posten_jaren?.[post] ?? {};
-  const alle = Object.values(jaren).flat().length;
-  const bij = (lijst: number[]) => lijst.length < alle ? ` in ${jarenreeks(lijst)}` : "";
-  return [
-    jaren.ontbreekt && `ontbreekt${bij(jaren.ontbreekt)}`,
-    jaren.verwerkt && `al verwerkt in de ${klein(namen.operationeel)}${bij(jaren.verwerkt)}`,
-  ].filter((t): t is string => !!t);
 }

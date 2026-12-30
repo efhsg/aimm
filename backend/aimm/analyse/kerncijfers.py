@@ -241,16 +241,17 @@ def _kas_per_winst(selectie, reeks):
     else:
         uitkomst["verhouding"] = str(vrij / winst * 100)
     # Eén balk van 100: de operationele kasstroom, plus een positief saldo van rente en dividend als optelling.
-    basis = operationeel + max(saldo, 0)
+    basis = ["operationeel", *(["saldo_rente"] if saldo > 0 else [])]
     if operationeel <= 0 or vrij < 0:
         uitkomst["verdeling_reden"] = ("De operationele kasstroom is niet positief." if operationeel <= 0 else
                                        "De uitgaven zijn groter dan de operationele kasstroom.")
     else:
-        # Alleen bekende posten krijgen een deel; hun status staat in de kasmaat.
-        delen = {"vrij": vrij, "investeringen": Decimal(totalen["investeringen"]), "groepswinst": winst,
-                 **({"leases": Decimal(totalen["leases"])} if "leases" in totalen else {}),
-                 **({"saldo_rente": max(-saldo, 0), "optelling": max(saldo, 0)} if "saldo_rente" in totalen else {})}
-        uitkomst["verdeling"] = {k: str(w / basis * 100) for k, w in delen.items()}
+        # Alleen bekende posten krijgen een deel; hun status staat in de kasmaat. Een negatief saldo is een uitgave en telt met omgekeerd teken.
+        tekens = {veld: -1 if veld == "saldo_rente" and saldo <= 0 else 1
+                  for veld in ("vrij", "investeringen", "leases", "saldo_rente", "groepswinst") if veld in totalen}
+        noemer = sum(Decimal(totalen[veld]) for veld in basis)
+        uitkomst["verdeling"] = {veld: str(teken * Decimal(totalen[veld]) / noemer * 100 + 0) for veld, teken in tekens.items()}
+        uitkomst["verdeling_opbouw"] = {"basis": basis, "tekens": tekens}
     return uitkomst
 
 

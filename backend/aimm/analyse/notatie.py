@@ -21,6 +21,11 @@ def klein(tekst):
     return tekst[:1].lower() + tekst[1:]
 
 
+def groot(tekst):
+    """De eerste letter groot, voor een tekst aan het begin van een zin."""
+    return tekst[:1].upper() + tekst[1:]
+
+
 def zonder_punt(tekst):
     return tekst.removesuffix(".")
 

@@ -9,6 +9,9 @@ export type Uitkomstcijfer = {
   waarde?: string; /** De laagste en hoogste waarde; een lezer noemt altijd beide. */ bereik?: [laag: string, hoog: string]; eenheid?: string; per?: string; woorden?: string; grens?: string; reden?: string;
   /** De rendementseis in procenten waarbij de waarde geldt. */ eis?: number; /** Wat vaststaat als de waarde naast een andere ligt. */ toets?: { woorden: string; uitleg?: string };
   status?: string; geschat?: string; opbouw?: string | true; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string[];
+  /** De uitkomst of het voorbehoud in enkele woorden, voor een regel naast het getal of in een grafiek. */ kort?: string[];
+  /** In welk ander bedrag dit al zit. */ inbegrepen?: string; /** Velden van dezelfde kaart die niet in de waarde tellen, maar haar of de conclusie nog kunnen raken. */ buiten?: string[];
+  /** Wat de vergelijking met andere jaren of de som begrenst. */ vergelijking?: string[];
 };
 /** Wat voor elk punt van een reeks geldt. `status` gaat over de reeks als geheel en `reden` zegt waarom zij geen punten heeft. */
 export type Reeks = { begrip: string; voluit?: string; eenheid?: string; per?: string; status?: string; formule?: string; reden?: string; voorbehoud?: string[]; herkomst?: Herkomst };
