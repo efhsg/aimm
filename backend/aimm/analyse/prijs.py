@@ -32,7 +32,7 @@ from .vereistegroei import vereiste_groei
 # reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 41
+PRIJSVERSIE = 42
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -743,7 +743,10 @@ def _aantal(aantal, koers, eenheid):
         if not passend:
             bron = "SEC-voorblad" if aantal["bron"] == "SEC" else "jaarverslag"
             return {**rest, "waarde": None, "reden": aantal.get("reden") or f"Het {bron} meldt geen totaal aantal aandelen tot en met de koersdatum."}
-        uit = {**rest, **max(passend, key=lambda o: o["peildatum"])}
+        gekozen = max(passend, key=lambda o: o["peildatum"])
+        if (einde := gekozen.get("vervalt")) and einde["vanaf"] <= koers.get("datum", "9999"):
+            return {**rest, "waarde": None, "reden": einde["reden"]}
+        uit = {**rest, **{k: v for k, v in gekozen.items() if k != "vervalt"}}
         if aantal["bron"] == "ESEF":
             # Een jaarverslag kan ruim een jaar oud zijn; dan zegt een later kwartaalcijfer niets over zijn juistheid.
             uit["controlerol"] = "informatief"
