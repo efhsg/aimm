@@ -8,10 +8,10 @@ twaalf aandelen in de app, op een wegwerpkopie van de database.
 
 Prijsmaatstaven is de eerste kaart op Prijs: de tegels met koers / winst, kasrendement en uitkeringsrendement, en
 daaronder Bekijk bedragen. Bij een bank staan er boekwaarde en rendement op boekwaarde in plaats van kas. De
-schermcode staat in [prijs.tsx](../../../frontend/app/prijs.tsx) (575 regels),
-[prijstabel.tsx](../../../frontend/app/prijstabel.tsx), [boekwaarde.tsx](../../../frontend/app/boekwaarde.tsx),
-[gemiddeldewinst.tsx](../../../frontend/app/gemiddeldewinst.tsx) en
-[twaalfmaanden.tsx](../../../frontend/app/twaalfmaanden.tsx).
+schermcode staat in [prijs.tsx](../../../../frontend/app/prijs.tsx) (575 regels),
+[prijstabel.tsx](../../../../frontend/app/prijstabel.tsx), [boekwaarde.tsx](../../../../frontend/app/boekwaarde.tsx),
+[gemiddeldewinst.tsx](../../../../frontend/app/gemiddeldewinst.tsx) en
+[twaalfmaanden.tsx](../../../../frontend/app/twaalfmaanden.tsx).
 
 De kaart heeft 396 cijfers in 36 soorten bij twaalf aandelen.
 
@@ -46,7 +46,7 @@ Vijf soorten staan ook op Uitkering en kas en komen daar sinds lus #317 uit het 
 
 ## Wat de kaart en Analyse nu zelf beslissen
 
-- **Analyse vertakt op de naam van de bron.** [`_aantal`](../../../backend/aimm/analyse/prijs.py) kiest zijn regel met
+- **Analyse vertakt op de naam van de bron.** [`_aantal`](../../../../backend/aimm/analyse/prijs.py) kiest zijn regel met
   `aantal["bron"] != "EODHD"`, en acht redenen in dat bestand noemen de leverancier bij naam.
 - **De kaart vertakt ook op die naam** (`aantal.bron === "EODHD"`) en schrijft de uitleg erbij: welk veld van de
   leverancier het is, dat AIMM het begrip toewees en dat de controle niet onafhankelijk is. De leverancier staat op 15

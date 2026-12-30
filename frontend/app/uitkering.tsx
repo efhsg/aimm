@@ -194,7 +194,7 @@ function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van kas en uitkering per jaar</span></summary>
       <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
         <caption>{reeksen.verschil.formule} per boekjaar</caption>
-        <tbody>{jaren.toReversed().map(j => <Fragment key={j.jaar}>{jaarregels(u, j).map(r => <Jaarrij key={r.id} r={r} opKaart/>)}</Fragment>)}</tbody>
+        <tbody>{jaren.toReversed().map(j => <Fragment key={j.jaar}>{jaarregels(u, j).map(r => <Jaarrij key={r.id} r={r}/>)}</Fragment>)}</tbody>
       </table></div>
     </details>
   </>;
@@ -269,7 +269,7 @@ function Verschilstaven({ u, valuta }: { u: Bekend; valuta: string }) {
 
 /** Een cijfer is te herkennen aan zijn veld en periode, hoe het ook heet. */
 const sleutel = (veld: Veld, jaar: number | "periode") => `uitkering|${veld}|${jaar}`;
-type Jaarregel = Cijferregel & { bron: Punt };
+export type Jaarregel = Cijferregel & { bron: Punt };
 
 /** Elk bedrag van één boekjaar in de volgorde van de tabel. */
 function jaarregels({ reeksen }: Bekend, j: Jaar): Jaarregel[] {
@@ -284,7 +284,7 @@ function jaarregels({ reeksen }: Bekend, j: Jaar): Jaarregel[] {
     ...betaald,
     regel("som", { bij: reeksen.som.formule, uit: uitInvoer(j.som, j.jaar) }),
     // Bij de kas zeggen de woorden onder de naam al dat zij een schatting is.
-    regel("kas", { bij: [kas.opbouw, kas.geschat].filter(Boolean).join(" · ") || undefined, bedrag: bedrag(kas, ""), uit: [["kas", "Kas na leases en rente", j.jaar]],
+    regel("kas", { bij: [kas.opbouw, kas.geschat].filter(Boolean).join(" · ") || undefined, bedrag: bedrag(kas, ""), uit: [["kas", "vrij", j.jaar]],
       regels: [...kas.voorbehoud ?? [], ...kas.reden ? [kas.reden] : []] }),
     regel("verschil", { uit: uitInvoer(verschil, j.jaar), uitleg: buiten.map(r => `Telt niet mee: ${r.naam}: ${[r.bedrag ?? "open", ...r.regels].join(" · ")}`) }),
     regel("van_de_kas", { uit: uitInvoer(deel, j.jaar),
@@ -297,12 +297,13 @@ const feitgroepen = ({ herkomst: h }: Punt) => [["", h?.feiten], ["Bevestigd doo
 const herkomstregels = (c: Punt) => [...bronregels(c.herkomst), ...feitgroepen(c).flatMap(([kop, feiten = []]) => feiten.flatMap(f =>
   [...kop ? [`${kop}: ${feitregel(f)}`] : [], ...f.teken === -1 ? [`Afgetrokken: ${feitregel(f)}`] : []]))];
 
-/** Eén bedrag met zijn herkomst. `opKaart`: op de kaart die het cijfer toont; Prijsmaatstaven leest de regel uit haar eigen weergave. */
-function Jaarrij({ r, opKaart }: { r: Jaarregel; opKaart?: boolean }) {
-  // Volgt de reden uit de regels erboven, dan verwijst de tabel daarnaar.
-  const regels = r.bedrag ? r.regels : r.regels.slice(-1 * (r.bron.herkomst?.stappen?.length || r.regels.length));
+/** Volgt de reden uit de regels erboven, dan verwijst de tabel daarnaar. */
+const tabeltekst = (r: Jaarregel) => r.bedrag ? r.regels : r.regels.slice(-1 * (r.bron.herkomst?.stappen?.length || r.regels.length));
+
+/** Eén bedrag met zijn herkomst. */
+export function Jaarrij({ r }: { r: Jaarregel }) {
   const groepen = feitgroepen(r.bron);
-  return <Rij plek={opKaart ? plek(r) : undefined} status={r.cijfer.status} voorbehoud={r.bron.voorbehoud} naam={r.naam} uit={r.uit} bij={r.bij} bedrag={r.bedrag} geschat={!!r.cijfer.geschat} stappen={regels}>
+  return <Rij plek={plek(r)} naam={r.naam} bij={r.bij} bedrag={r.bedrag} stappen={tabeltekst(r)}>
     {(r.bron.herkomst?.bronnen || groepen.some(([, feiten]) => feiten?.length)) && <>
       <Bronnen bronnen={r.bron.herkomst?.bronnen}/>
       {groepen.flatMap(([kop, feiten = []]) => feiten.map((f, i) => <div key={kop + f.begrip + f.referentie + i}>
@@ -337,26 +338,6 @@ export function uitkeringscijfers(u: Uitkering) {
 /** De beurswaarde onder beide rendementen, op hun rekendag. */
 export const BEURSWAARDE = ["prijsmaatstaven", "Beurswaarde voor het kas- en uitkeringsrendement"] as const;
 
-/** De rijen van de tegel in de tabel van Prijs. */
-export function Uitkeringsrijen({ u }: { u: Uitkering }) {
-  if (u.reden !== undefined) return <Rij naam="Uitkeringsrendement" reden={u.reden}/>;
-  const { rendement: r } = u;
-  const laatste = u.jaren.at(-1)!;
-  const tekst = (d: Uitkomst) => d.waarde == null ? "open" : met(d.grens, `${punt(d.waarde, 2)}%`);
-  return <>
-    {jaarregels(u, laatste).filter(({ bron }) => bron !== laatste.kas && bron !== laatste.verschil).map(r => <Jaarrij key={r.id} r={r}/>)}
-    <Rij status={r.status} uit={[["uitkering", "som", laatste.jaar], BEURSWAARDE]} naam="Uitkeringsrendement" geschat={r.geschat} reden={r.waarde == null ? r.reden : undefined} bij={r.terugval && `berekend op ${dag(r.datum!)}`}
-      bedrag={r.waarde && met(r.grens, `${ongeveer(r)}${punt(r.waarde, 2)}%`)} stappen={[...r.dividend && r.inkoop ? [`dividend ${tekst(r.dividend)}`, `inkoop ${tekst(r.inkoop)}`] : [],
-        r.waarde && r.beurs_geschat && `≈: ${r.beurs_geschat}`]}>
-      {r.waarde && <p>Uitgekeerd{r.wisselkoers && " ÷ wisselkoers"} ÷ beurswaarde × 100%, met onafgeronde bedragen.</p>}
-    </Rij>
-  </>;
-}
-
-/** De beurswaarde waartegen kasrendement en uitkeringsrendement zijn berekend. */
-export function Rekendagrij({ r, valuta }: { r: Rekendag; valuta?: string }) {
-  return r.beurswaarde && <Rij grondslag status={r.status} naam={BEURSWAARDE[1]} bij={`slotkoers en rekendatum ${dag(r.datum!)}`} geschat={!!r.beurs_geschat}
-    bedrag={`${ongeveer({ geschat: r.beurs_geschat })}${miljoenbedrag(r.beurswaarde)} ${r.koersvaluta}`} stappen={[
-      `slotkoers ${perAandeel(r.koers!, r.koersvaluta!, 8)}`,
-      r.wisselkoers && `wisselkoers ${miljoenen.format(Number(r.wisselkoers))} ${valuta} per ${r.koersvaluta}`]}/>;
-}
+/** Dividend, inkoop, hun som en het deel van de kas in het laatste boekjaar, zoals de tabel van Prijs ze herhaalt. */
+export const laatsteUitkering = (u: Uitkering): Jaarregel[] => u.reden !== undefined ? [] : jaarregels(u, u.jaren.at(-1)!)
+  .filter(({ bron }) => bron !== u.jaren.at(-1)!.kas && bron !== u.jaren.at(-1)!.verschil).map(r => ({ ...r, id: `prijsmaatstaven|${r.naam}|`, regels: tabeltekst(r) }));

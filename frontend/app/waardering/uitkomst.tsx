@@ -1,13 +1,21 @@
 import { useState, type ReactNode } from "react";
 import { Winstbron, miljoenbedrag } from "../prijstabel";
 import { circa, geschat, kasbedrag, kasgrens, markering } from "../verdienkracht/kasmaat";
-import { dekkingtekst, rentegrens, verplichtingtekst } from "../verdienkracht/weerbaarheid";
+import { keer } from "../verdienkracht/weerbaarheid";
 import { Herkomst } from "../verdienkracht/herkomst";
-import type { Balanspost } from "../verdienkracht/model";
-import { MIN, dag, groot, jarenreeks, klein, opsomming, ophaaldatum, perAandeel, punt } from "../verdienkracht/notatie";
+import type { Balanspost, Rentedekking, Weerbaarjaar } from "../verdienkracht/model";
+import { MIN, dag, groot, jarenreeks, klein, ongeveer, opsomming, ophaaldatum, perAandeel, punt } from "../verdienkracht/notatie";
 import { KAPITAAL, KERN, OVERIG, PADEN, PADNAMEN, naarVeld, type Basis, type Basisjaar, type Financiering, type Invoer, type Kapitaalveld, type Pad, type Paduitkomst, type Plaats, type Uitkomst, type Vereist } from "./model";
 import vel from "../verdienkracht.module.css";
 import styles from "./waardering.module.css";
+
+/** Rente, dekking en verplichtingen zoals de vastgelegde basis van een waardering ze noemt, met hun grenswoord. */
+const woord = (grens?: string) => grens === "minstens" || grens === "hoogstens" ? `${grens} ` : "";
+const rentegrens = (r: Partial<Weerbaarjaar["rente"]>) => r.onbewezen ? woord("minstens") : ongeveer(r) + (r.soort === "financieringslasten" ? woord("hoogstens") : "");
+const dekkingtekst = (d: Rentedekking, onderdeel?: boolean) => d.verlies ? `verlies${onderdeel ? " na rente in de bedrijfslasten" : ""}`
+  : d.waarde == null ? undefined : `${ongeveer(d)}${woord(d.grens)}${keer(d.waarde, 1)} keer`;
+const verplichtingtekst = ({ laag, hoog }: { laag: string | null; hoog: string | null }, bedrag: (w: string) => string) =>
+  laag && laag === hoog ? bedrag(laag) : laag && hoog ? `${bedrag(laag)} tot ${bedrag(hoog)}` : laag ? woord("minstens") + bedrag(laag) : hoog ? woord("hoogstens") + bedrag(hoog) : undefined;
 
 export const pct = (w: string | number, decimalen = 2) => `${punt(w, decimalen)}%`;
 /** Miljoenen met twee decimalen, zoals in de tabellen per jaar. */

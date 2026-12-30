@@ -9,7 +9,7 @@ from decimal import Decimal
 from .. import koppeltabellen
 from ..lezers.xbrl import IFRS, SRT, US_GAAP, voorvoegsel
 from ..publicaties import verslagmoment
-from ..xbrl import bereik, controleer_bedragen
+from ..xbrl import bereik, controleer_bedragen, verslagnaam
 from .groepsstaat import _bedrag
 from .kasposten import alle_posten, stromen
 
@@ -60,7 +60,7 @@ def _brug(opgave, opties, ankers):
     # bedrijf dat nu doet. Een verslag dat niet sluit of zichzelf tegenspreekt, houdt het jaar open.
     reden = None
     for moment in sorted(set(map(verslagmoment, kandidaten)), reverse=True):
-        uitkomst = _van_moment([{"referentie": pub.referentie, **_uitsplitsing(
+        uitkomst = _van_moment([{"referentie": pub.referentie, "verslag": verslagnaam(pub), **_uitsplitsing(
             pub, *kandidaten[pub], ankers.get(pub, ()), totaal, winstbedrag)}
             for pub in sorted(kandidaten, key=lambda p: p.referentie) if verslagmoment(pub) == moment])
         if "reden" not in uitkomst:

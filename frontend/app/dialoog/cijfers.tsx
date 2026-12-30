@@ -2,14 +2,25 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { pakkettekst, uitBasis, type Basisinhoud } from "../cijferpakket";
 import { koerscijfers } from "../koerscijfers";
-import { Koersverloop, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
+import { Koersverloop, Prijsberekening, prijscijfers, prijskaarten, type Prijsuitkomst } from "../prijs";
 import { historiecijfers } from "../prijshistorie";
 import { Slotkoersbron } from "../prijstabel";
 import { uitkeringscijfers } from "../uitkering";
 import { vereistegroeicijfers } from "../vereistegroei";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
+import { groeicijfers } from "../verdienkracht/groei";
 import { herinvesteringscijfers } from "../verdienkracht/herinvestering";
+import { jaarcijferlijst } from "../verdienkracht/jaarkaart";
+import { kerncijferlijst } from "../verdienkracht/kerncijfers";
+import { KLANTKAART } from "../verdienkracht/klant";
+import { margekaart } from "../verdienkracht/rapport";
+import { rendementkaart } from "../verdienkracht/rendement";
+import { aandeelcijferlijst } from "../verdienkracht/kapitaalallocatie";
+import { weerbaarheidscijfers } from "../verdienkracht/weerbaarheid";
+import { winstbruglijst } from "../verdienkracht/winstbrug";
+import { brugcijfers } from "../verdienkracht/kasbrug";
 import type { Uitkomst } from "../verdienkracht/model";
+import { kascijfers } from "../verdienkracht/winstkwaliteit";
 import { leesHtml } from "../tekstvorm";
 import { achterstand } from "../verslagmelding";
 import type { Uit } from "../cijferkenmerk";
@@ -51,13 +62,25 @@ export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspa
   return { pakket: pakkettekst(uitBasis(inhoud, periode)), cijfers: [...gegevens.values()].map(metInvoer) };
 }
 
-/** Een vastgelegd cijfer op zijn kaart: het element waar het met zijn herkomst staat en de gegevens waaruit het volgt. */
-export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[]; vooraan?: string[] };
+/** Een vastgelegd cijfer op zijn kaart: het element waar het met zijn herkomst staat en de gegevens waaruit het volgt. Een cijfer uit de uitkomst
+    geldt ook als de kaart er geen plek voor heeft. */
+export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element?: HTMLElement; uit: Gegeven[]; vooraan?: string[] };
 
 /** De kaarten waarvan elke lezer de cijfers uit de uitkomst haalt. De andere worden nog uit hun weergave gelezen. */
 const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number }) => Lijstcijfer[]>> = {
+  kerncijfers: ({ analyse, periode }) => analyse?.kerncijfers?.perioden[periode] ? kerncijferlijst(analyse.kerncijfers.perioden[periode]) : [],
+  groei: ({ analyse, periode }) => analyse ? groeicijfers(analyse, periode) : [],
   herinvestering: ({ analyse, periode }) => analyse ? herinvesteringscijfers(analyse, periode) : [],
+  marge: ({ analyse }) => analyse ? jaarcijferlijst(analyse, margekaart(analyse)) : [],
+  rendement: ({ analyse }) => analyse?.kapitaal ? jaarcijferlijst(analyse, rendementkaart(analyse.kapitaal)) : [],
+  klant: ({ analyse }) => analyse ? jaarcijferlijst(analyse, KLANTKAART) : [],
+  weerbaarheid: ({ analyse }) => analyse?.weerbaarheid ? weerbaarheidscijfers(analyse.weerbaarheid, analyse.grenzen) : [],
+  winstbrug: ({ analyse, periode }) => analyse ? winstbruglijst(analyse, periode) : [],
+  aandeelhouder: ({ analyse, periode }) => analyse ? aandeelcijferlijst(analyse, periode) : [],
+  kas: ({ analyse, periode }) => analyse ? kascijfers(analyse, periode) : [],
+  kasbrug: ({ analyse, periode }) => analyse ? brugcijfers(analyse, periode) : [],
   koers: ({ a }) => a ? koerscijfers(a.verloop) : [],
+  prijsmaatstaven: ({ a }) => a ? prijscijfers(a) : [],
   uitkering: ({ a }) => a && "uitkering" in a ? uitkeringscijfers(a.uitkering) : [],
   vereistegroei: ({ a }) => a && "vereiste_groei" in a && a.vereiste_groei ? vereistegroeicijfers(a.vereiste_groei) : [],
   prijshistorie: ({ a }) => a && "historie" in a ? historiecijfers(a.historie) : [],
@@ -77,10 +100,10 @@ export function vasteGegevens(inhoud: Basisinhoud, periode: number) {
     const plekken = new Map(vindCijfers(delen, kaart).toReversed().map(p => [p.id, p.element]));
     return lees(bron).map(({ uit, vooraan, ...cijfer }): [string, Gegeven] => {
       if (uit) volgtUit.set(cijfer.id, uit);
-      return [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id)!, uit: [], vooraan }];
+      return [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id), uit: [], vooraan }];
     });
   }));
-  for (const gegeven of gegevens.values()) gegeven.uit = (volgtUit.get(gegeven.cijfer.id) ?? JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
+  for (const gegeven of gegevens.values()) gegeven.uit = (volgtUit.get(gegeven.cijfer.id) ?? JSON.parse(gegeven.element?.dataset.uit ?? "[]") as Uit)
     .flatMap(([kaart, begrip, jaar = ""]) => gegevens.get(sleutel(kaart, begrip, jaar)) ?? []);
   return gegevens;
 }

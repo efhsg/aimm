@@ -113,10 +113,10 @@ def _eigen_groei(eigen):
         return {**uit, "cijfers": {veld: cijfer(begrip=naam, reden=eigen.get("reden")) for veld, naam in _EIGEN.items()}}
     buiten = eigen.get("buiten")
     return {**uit, "jaren": [van, tot], **({"buiten": f"{opsomming(map(str, buiten))} ontbreekt in de jaarcijfers."} if buiten else {}),
-            "cijfers": {veld: _winst(naam, eigen[veld], van, tot) for veld, naam in _EIGEN.items()}}
+            "cijfers": {veld: _winst(veld, naam, eigen[veld], van, tot) for veld, naam in _EIGEN.items()}}
 
 
-def _winst(naam, g, van, tot):
+def _winst(veld, naam, g, van, tot):
     bekend, geschat, lengte = "per_jaar" in g, bool(g.get("geschat")), g.get("lengte")
     kanten = [g["begin"], g["eind"]]
     voorbehoud = [
@@ -128,4 +128,4 @@ def _winst(naam, g, van, tot):
     return cijfer(begrip=naam, voluit=f"Eigen groei per jaar van de {klein(naam)}", periode={"van": {"jaar": van}, "tot": {"jaar": tot}}, waarde=g.get("per_jaar"), eenheid="%",
                   per="jaar", woorden=None if bekend else g.get("woorden"), reden=None if bekend or g.get("woorden") else g.get("reden"),
                   status=BEREKEND if bekend else None, geschat=GESCHAT if geschat else None, voorbehoud=[v for v in voorbehoud if v] or None,
-                  herkomst={"invoer": [{"naam": naam, "pad": ["groei"], "jaar": jaar} for jaar in (van, tot)]})
+                  herkomst={"invoer": [{"naam": naam, "pad": ["groei", veld], "jaar": jaar} for jaar in (van, tot)]})

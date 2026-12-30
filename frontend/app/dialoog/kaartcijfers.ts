@@ -1,4 +1,4 @@
-import { inMiljoenen, type Uitkomstcijfer } from "../cijfer";
+import { grenswoord, inMiljoenen, samenstelling, type Uitkomstcijfer } from "../cijfer";
 import { uitBasis, type Basisinhoud } from "../cijferpakket";
 import { stelKaartvraag, type Duiding, type Rol } from "../duiding";
 import { bijzin, metWinst } from "../koerscijfers";
@@ -9,15 +9,16 @@ import { nogmaals } from "../prijshistorie";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
-import { ONZEKER, basisverschillen, beperkt, groeitekst, reeksnamen } from "../verdienkracht/groei";
+import { groeitekst, groeiwaarde, reeksnamen } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
-import { afleiding, circa, conclusie, ontbrekendeBetalingen, openReden, voorbehoud } from "../verdienkracht/kasmaat";
+import { afleiding, voorbehoud } from "../verdienkracht/kasmaat";
 import { kostprijsnamen, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
-import { kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
+import { maatnaam, postnamen } from "../verdienkracht/namen";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, ongeveer, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
-import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
+import { dekkingtekst, kasdekkingtekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
+import { openreden } from "../verdienkracht/winstkwaliteit";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 
 type Bron = { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number; keuze?: string | null };
@@ -49,14 +50,11 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   },
   groei({ analyse, periode }) {
     const g = analyse?.groei?.perioden[periode];
-    const namen = reeksnamen(analyse);
+    const namen = new Map(reeksnamen(analyse));
     return (["per_aandeel", "groepswinst"] as const).map((veld, i) => {
-      const naam = klein(namen.find(([v]) => v === veld)![1]);
-      const reeks = g?.reeksen?.[veld];
-      const punten = reeks ? [reeks.punten[0]!, reeks.punten.at(-1)!] : [];
-      return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${naam}`, met(reeks && (groeitekst(reeks.groei) ?? reeks.groei.woorden),
-        reeks?.groei.merk, reeks && beperkt(reeks.groei) && "beperkt vergelijkbaar",
-        punten.some(p => p.basis_onzeker) && ONZEKER)];
+      const { cijfer: c, punten = [] } = g?.reeksen?.[veld] ?? {};
+      return [`groei${!i && g?.van ? ` van ${g.van} naar ${g.tot}` : ""} van de ${klein(namen.get(veld)!)}`, met(c && groeiwaarde(c), samenstelling(c ?? {}), ...c?.kort ?? [],
+        [punten[0], punten.at(-1)].find(p => p?.cijfer.toets)?.cijfer.toets?.woorden)];
     });
   },
   winstbrug: ({ analyse }) => brugcijfers(analyse),
@@ -89,18 +87,17 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
     });
   },
   kas({ analyse, periode }) {
-    const k = analyse?.kerncijfers?.perioden[periode]?.kas_per_winst;
-    const maat = k?.kasmaat;
-    const reden = openReden(maat, k?.valuta);
-    return [[`${klein(kasPerWinstnaam(kasnamen(analyse)))} ${bereik(k?.jaren)}`, met(k?.verhouding
-      && begrensd({ grens: k.grens?.soort }, `${circa(maat?.markeringen)}${punt(k.verhouding)}%`), afleiding(maat?.markeringen),
-      ontbrekendeBetalingen(maat, k?.jaren?.length ?? 0), conclusie(maat) ? klein(conclusie(maat)!) : reden && `conclusie open: ${reden}`)]];
+    const p = analyse?.kaskaart?.perioden[periode];
+    if (!p) return [[klein(KAARTEN.kas[1])]];
+    const { verhouding: v, conclusie: c } = p;
+    return [[`${klein(v.begrip)} ${bereik(v.periode.jaren)}`, met(v.waarde && `${grenswoord(v)}${ongeveer(v)}${punt(v.waarde)}%`, samenstelling({ opbouw: v.opbouw }), ...v.kort ?? [],
+      c && (c.woorden ? klein(c.woorden) : `${klein(c.begrip)} open: ${openreden(c, p.buiten)}`))]];
   },
   kasbrug({ analyse, periode }) {
     const b = analyse?.kasbrug?.perioden[periode];
-    const bedrag = (w?: string) => b && `${miljoen(w)} miljoen ${b.valuta}`;
-    const namen = kasnamen(analyse);
-    return [[`${klein(namen.groepswinst)} ${b ? jarenreeks(b.jaren) : ""}`, bedrag(b?.totalen.groepswinst)], [klein(namen.operationeel), bedrag(b?.totalen.operationeel)]];
+    if (!b) return [[klein(KAARTEN.kasbrug[1])]];
+    const { groepswinst: winst, operationeel: kas } = b.totalen, bedrag = (c: Uitkomstcijfer) => c.waarde && inMiljoenen(miljoen(c.waarde), c);
+    return [[`${klein(winst.begrip)} ${jarenreeks(b.jaren)}`, bedrag(winst)], [klein(kas.begrip), bedrag(kas)]];
   },
   herinvestering({ analyse, periode }) {
     const c = analyse?.herinvestering?.perioden[periode]?.gemiddelden.verschil;
@@ -110,10 +107,11 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   weerbaarheid({ analyse }) {
     const w = analyse?.weerbaarheid;
     const nu = w?.jaren.at(-1);
+    if (!w || !nu) return [];
     return [
-      [`resultaat gedeeld door rente ${nu?.jaar ?? ""}`, nu && dekkingtekst(nu.dekking, nu.per_onderdeel)],
-      [`kas gedeeld door wat binnen een jaar vervalt ${nu?.jaar ?? ""}`, nu && kasdekkingtekst(nu.kasdekking)],
-      ...w ? [["stel", steltekst(w, postnamen(analyse).resultaat)] satisfies Cijfer] : [],
+      [`${klein(nu.cijfers.dekking.begrip)} ${nu.jaar}`, dekkingtekst(nu)],
+      [`${klein(nu.cijfers.kasdekking.begrip)} ${nu.jaar}`, kasdekkingtekst(nu)],
+      ["stel", w.zinnen.stel],
     ];
   },
   koers({ a, keuze }) {
@@ -156,8 +154,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
 /** Wat de kaart als geheel bij deze cijfers voorbehoudt, in haar eigen woorden. */
 const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
   groei({ analyse, periode }) {
-    const g = analyse?.groei?.perioden[periode];
-    return g ? basisverschillen(g, reeksnamen(analyse)) : [];
+    return analyse?.groei?.perioden[periode]?.zinnen.basisverschil ?? [];
   },
   winstbrug: ({ analyse, periode }) => analyse ? brugvoorbehoud(analyse, periode) : [],
   aandeelhouder: ({ analyse, periode }) => analyse?.kapitaalallocatie?.perioden[periode]?.voorbehoud ?? [],

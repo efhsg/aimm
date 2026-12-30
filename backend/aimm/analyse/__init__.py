@@ -9,7 +9,11 @@ from ..boekjaren import MAX_BOEKJAREN, PRIJSJAREN
 from ..brondata import kies
 from . import banken, ondernemingen, verzekeraars
 from . import beslissing as beslissing
+from .aandeelcijfers import met_aandeelcijfers
+from .groeicijfers import met_groeicijfers
+from .jaarcijfers import met_jaarcijfers
 from .kerncijfers import PERIODEN, gemiddelde
+from .kerntegels import met_kerntegels
 from .positie import met_keuzes as met_keuzes
 from .positie import positie as positie
 from .prijs import gegevenskern as gegevenskern
@@ -31,14 +35,15 @@ from .waardering import samenvatting as samenvatting
 from .waardering import waardeer as waardeer
 from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
+from .weerbaarheidscijfers import met_weerbaarheidscijfers
+from .winstbrugcijfers import met_winstbrugcijfers
 
 
-ANALYSEVERSIE = 53
+ANALYSEVERSIE = 56
 # Vanaf welke versie Rapportage elke uitkomst nog kan tonen zoals zij toen was. Een nieuwere versie verhoogt alleen de grens van de uitkomst waarvan de
 # vorm wijzigt: Prijs rekent bij een onleesbaar bronbestand met de jaarcijfers van de bewaarde Verdienkracht, en die blijft dan geldig.
-# Verdienkracht: `jaargrenzen` bij elk jaarbedrag, los van de schermperiode. Prijs: ook elk cijfer van Uitkering en kas, Vereiste groei en Prijs door
-# de jaren in de vorm van `cijfer.py`.
-_LEESBAAR_VANAF = {"verdienkracht": 49, "prijs": 50}
+# Verdienkracht: `jaargrenzen` bij elk jaarbedrag, los van de schermperiode. Beide: elk cijfer van elke kaart in de vorm van `cijfer.py`.
+_LEESBAAR_VANAF = {"verdienkracht": 56, "prijs": 56}
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
@@ -92,9 +97,10 @@ def analyseer(reeks: dict) -> dict:
                  for j in range(max(min(per_jaar), laatste + 1 - MAX_BOEKJAREN), laatste + 1)]
         reeks["jaren"] = jaren
     if model is ondernemingen:
-        return bij_verdienkracht(model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid))
+        return met_kerntegels(met_groeicijfers(met_weerbaarheidscijfers(met_aandeelcijfers(met_winstbrugcijfers(met_jaarcijfers(bij_verdienkracht(
+            model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid))))))))
     if model:
-        return bij_verdienkracht(model.analyseer(reeks))
+        return met_jaarcijfers(bij_verdienkracht(model.analyseer(reeks)))
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}
 
 

@@ -197,7 +197,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 165
+PUBLICATIEKEUZE = 167
 # Vanaf deze publicatiekeuze legt een reeks het bewijs voor `prijsreeks` vast zoals nu. Vindt een nieuwe publicatiekeuze meer of ander bewijs,
 # zoals een extra soort of een ruimere herkenning van jaarverslagen, dan wordt zij hier de grens.
 BEWIJS_SINDS = 157

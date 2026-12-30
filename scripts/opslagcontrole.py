@@ -32,7 +32,7 @@ from multiprocessing.connection import wait
 from aimm import analyse, normalisatie
 from aimm.opslag import Broncache, kenmerk
 
-DELEN = 7
+PER_PROCES = 1024 ** 3  # geheugen dat één levering hooguit vraagt
 KERN = {"omzet": "omzet", "resultaat": "bedrijfsresultaat", "investeringen": "investeringen", "leases": "leases"}
 
 
@@ -127,19 +127,30 @@ def controleer(cache, item):
     return None, time.monotonic() - begin, {**reeks, "jaren": bool(reeks["jaren"]), "dekking": _dekking(reeks)}
 
 
+def _delen():
+    """Hoeveel leveringen tegelijk passen. De container kent haar eigen grens; `os.cpu_count` toont de hele computer."""
+    try:
+        with open("/sys/fs/cgroup/memory.max") as bestand:
+            ruimte = int(bestand.read())
+    except (OSError, ValueError):  # geen grens bekend
+        ruimte = 4 * PER_PROCES
+    return max(1, min(ruimte // PER_PROCES, os.cpu_count() or 1))
+
+
 class Verwerking:
-    """Verwerk elke levering in een eigen proces, met hooguit `DELEN` tegelijk. Breekt de computer een proces af, bijvoorbeeld bij
+    """Verwerk elke levering in een eigen proces, met zoveel tegelijk als in het geheugen van de container past. Breekt de computer een proces af, bijvoorbeeld bij
     te weinig geheugen, dan volgt één nieuwe poging nadat de andere leveringen zijn gestart; daarna is de levering rood."""
 
     def __init__(self, cache, items):
         self._cache, self._items, self._wachtrij = cache, items, list(items)
         self._lopend, self._klaar, self._afgebroken = {}, {}, set()
+        self._delen = _delen()
         # Fork: het script komt via stdin en is in een nieuw proces niet opnieuw te laden.
         self._fork = multiprocessing.get_context("fork")
 
     def uitkomst(self, sleutel):
         while sleutel not in self._klaar:
-            while self._wachtrij and len(self._lopend) < min(DELEN, os.cpu_count() or 1):
+            while self._wachtrij and len(self._lopend) < self._delen:
                 self._start(self._wachtrij.pop(0))
             for lezer in wait(self._lopend):
                 self._rond_af(lezer)

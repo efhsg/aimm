@@ -1,5 +1,5 @@
 import { vind } from "./herkomst";
-import type { Jaar, Kaart, Maat, Uitkomst } from "./model";
+import type { Jaar, Kaart, Kasbrug, Maat, Uitkomst } from "./model";
 import { klein } from "./notatie";
 
 type Analyse = Uitkomst["analyse"];
@@ -17,13 +17,15 @@ const metNaam = <C extends { begrip: string }>(c: C): C => ({ ...c, begrip: c.be
 export function metNamen(analyse: Analyse): Analyse {
   const benoem = <R extends [string, string, ...string[]]>(regels: R[], anders = ONBENOEMD) =>
     regels.map(([veld, naam, ...rest]) => [veld, naam || anders, ...rest] as R);
-  const { winstkwaliteit: kas, herinvestering, kapitaal } = analyse;
-  // De kop en de staven van de kaswaterval noemt de uitkomst per jaar.
-  const waterval = (stand: NonNullable<Jaar["kas"]>["na_aankopen"]) => ({ ...stand, titel: stand.titel || ONBENOEMD,
-    ...stand.status !== "onbekend" && { aftrek: stand.aftrek || ONBENOEMD, naam: stand.naam || ONBENOEMD } }) as typeof stand;
+  const { winstkwaliteit: kas, kaskaart, kasbrug, herinvestering, kapitaal } = analyse;
+  const cijfers = <K extends string, C extends { begrip: string }>(deel?: Record<K, C>) => deel && mapWaarden(deel, metNaam);
   return { ...analyse, ..."maat" in analyse && { maat: analyse.maat || ONBENOEMDE_MAAT },
-    jaren: analyse.jaren.map(r => r.kas?.na_aankopen ? { ...r, kas: { ...r.kas, na_aankopen: waterval(r.kas.na_aankopen) } } : r),
     ...kas && { winstkwaliteit: { ...kas, regels: benoem(kas.regels) } },
+    ...kaskaart && { kaskaart: { perioden: mapWaarden(kaskaart.perioden, p => ({ ...p, reeksen: mapWaarden(p.reeksen, metNaam), verhouding: metNaam(p.verhouding),
+      totalen: cijfers(p.totalen), buiten: cijfers(p.buiten), verdeling: cijfers(p.verdeling), waterval: { ...p.waterval, titel: p.waterval.titel || ONBENOEMD, stappen: p.waterval.stappen?.map(metNaam) } })) } },
+    ...kasbrug && { kasbrug: { perioden: mapWaarden(kasbrug.perioden, p => ({ ...p, totalen: mapWaarden(p.totalen, metNaam),
+      ...p.posten && { posten: mapWaarden(p.posten, post => ({ ...post, reeks: metNaam(post.reeks) })) },
+      ...p.per_jaar && { per_jaar: mapWaarden(p.per_jaar, j => mapWaarden(j, metNaam)) } }) as Kasbrug) } },
     ...herinvestering && { herinvestering: { perioden: mapWaarden(herinvestering.perioden, p => ({ ...p,
       reeksen: mapWaarden(p.reeksen, metNaam), gemiddelden: mapWaarden(p.gemiddelden, metNaam) })) } },
     ...kapitaal && { kapitaal: { ...kapitaal, basis: kapitaal.basis || klein(ONBENOEMD), maten: benoem(kapitaal.maten, ONBENOEMDE_MAAT),
