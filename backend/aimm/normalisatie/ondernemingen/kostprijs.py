@@ -71,6 +71,12 @@ def _kies(opgave, posten, staten, feiten, ankers, ifrs):
 def vul_aan(rij, opgaven, ankers):
     """Leg de kostprijs vast bij de gekozen omzet, met de brutowinst als de publicatie die meldt; anders waarom zij open blijft."""
     if rij.get("omzet") is None:
+        if pakketreden := rij.get("zonder_pakket", {}).get("omzet"):
+            # Zonder vaststaande omzet blijft ook een gemelde kostprijs open; een ontbrekende post volgt uit de feiten.
+            if any(t in posten for posten, _, _ in opgaven.values() for t in _POSTEN):
+                rij["zonder_pakket"].update(kostprijs=pakketreden, brutowinst=pakketreden)
+            else:
+                rij["kostprijs_reden"] = _GEEN + "."
         return
     bronnen, periode = rij["bronnen"], rij.get("perioden", {}).get("omzet", rij)
     context = periode["start"], periode["datum"], periode["valuta"]

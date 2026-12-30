@@ -11,10 +11,9 @@ import re
 from datetime import date
 from html import unescape
 from typing import NamedTuple
-from zipfile import BadZipFile, ZipFile
 
 from . import aandelensoort
-from .esef import _Pakket
+from .esef import ONLEESBAAR, open_pakket
 from .toelichting import _MAANDEN, _MOMENT, _Html, _op, _raster
 
 _BLOK = re.compile(rb"(?i)</?(?:p|div|td|th|tr|table|h[1-6]|li|br)\b[^>]*>")
@@ -78,12 +77,12 @@ def _schoon(tekst):
 def verslagen(pakket):
     """De leesbare verslagen in het rapportpakket als (pad, bytes zonder opmaak en scripts)."""
     try:
-        with ZipFile(_Pakket(pakket.buffer)) as zipbestand:
+        with open_pakket(pakket.buffer) as zipbestand:
             for info in zipbestand.infolist():
                 naam = info.filename.lower()
                 if "/reports/" in f"/{naam}" and naam.endswith((".xhtml", ".html", ".htm")) and info.file_size <= _MAX:
                     yield info.filename, _OPMAAK.sub(b"", zipbestand.read(info))
-    except BadZipFile:
+    except ONLEESBAAR:
         return
 
 

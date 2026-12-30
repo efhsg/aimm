@@ -81,3 +81,150 @@ Gebruik de leveringen van de vaste lijst in de gedeelde broncache. Laat pakkette
    nog de juiste waarde hadden, met de reden waarom de feiten alleen niet volstaan.
 
 Hooguit één kleine regressietest is gerechtvaardigd: zij bewaakt dat ontbrekend bewijs geen ander bedrag oplevert.
+
+## Reparatie
+
+### Oorzaak
+
+Zonder pakket kreeg elke beslisregel lege rekenrelaties en lege verankeringen. Dat is dezelfde invoer als bij een publicatie
+die geen relaties meldt. Geen regel kon het verschil zien. Het gemis moet dus vanaf de plek waar het pakket wordt gelezen meegaan.
+
+### Herstel
+
+- **Eén kenmerk bij de lezing.** `_feiten` in `normalisatie/xbrl.py` geeft bij een ontbrekend of onleesbaar pakket een
+  `GeenPakket` door: lege staten met de reden, zoals "Het rapportpakket bij het jaarverslag over 2022 ontbreekt" of
+  "… is onleesbaar". Elke andere leesfout in een pakket, zoals een beschadigd bestand daarin, telt nu ook als onleesbaar.
+- **Elke regel die op relaties of verankeringen rust, houdt zijn bedrag open met die reden.** Dat zijn de omzet, het bedrijfsresultaat,
+  de kortlopende verplichtingen, de kasposten en de kasbrug, leases, afschrijvingen, dividend en inkoop, de rentelast, de
+  geldmiddelen, de winstbrug, het resultaat van de aandeelhouders, de boekwaarde, en de inkomsten en kosten van banken.
+- **Een verslag zonder pakket telt mee als melding.** Een ander verslag vult het bedrag niet stilzwijgend in.
+- **Analyse neemt de reden over.** Het rentesaldo en de vrije kasstroom worden niet meer opgeteld uit de delen die overblijven.
+- **De melding op de tabbladen** noemt ook onleesbare pakketten: "Wel opgehaald, maar onleesbaar: rapportpakket 2022 (NL)."
+- De keuzeversie van Normalisatie gaat van 167 naar 168 en de analyseversie van 57 naar 58.
+
+### Bewijs
+
+Gemeten met de leveringen van `loop-65` en die uit het register: 42 leveringen, waarvan 16 verschillende met ESEF-pakketten.
+De metingen onder Symptoom misten de nieuwere pakketten op `.xbri` (11 van de 141, vooral over 2024 en 2025). Deze proef haalt ze ook weg.
+
+| Stap | Uitkomst |
+|---|---|
+| 1. Alles aanwezig | 42 van 42 leveringen gelijk aan de startversie `d95ec2e`, afgezien van versienummers |
+| 2. Alle pakketten weg | Geen jaarbedrag en geen uitkomst per boekjaar heeft een andere waarde. Heineken houdt de omzet en omloopsnelheid open, Shell en Ahold Delhaize het saldo van rente en dividend |
+| 3. Alles halverwege afgekapt | Bij alle 16 dezelfde bedragen als in stap 2, met "is onleesbaar" als reden en in de melding |
+| 4. Eén pakket weg | Voor elke onderneming en elk boekjaar gedaan, dus ook Heineken 2022. Geen jaarbedrag krijgt een andere waarde |
+
+Verder nagelopen, omdat dezelfde toestand ook zo kan ontstaan:
+
+- **Een bitfout in elke rekenstaat, terwijl het zipbestand verder heel is** (Heineken, Ahold Delhaize,
+  ABN AMRO, Shell, TotalEnergies, Nordea en Sampo): dezelfde bedragen als in stap 2.
+- **Een register zonder verwijzing naar het pakket** (Heineken, Ahold Delhaize, ABN AMRO): geen ander bedrag, en de melding noemt de pakketten.
+- **Meer indieningen van hetzelfde verslag, waarvan één zonder pakket** (Shell, TotalEnergies, Nordea, Sampo en Santander, elk pakket
+  afzonderlijk): geen enkel bedrag krijgt een andere waarde.
+
+De backendtests, de typecontrole en de architectuurcontrole slagen. Er is één regressietest bij, voor een ontbrekend en een onleesbaar pakket:
+de omzet blijft open met de reden. In `test_verdienkracht.py` liet de testhulp het hele pakket weg waar "geen
+rekenrelaties" bedoeld was. Zij maakt daar nu een leesbaar pakket zonder relaties; de verwachte bedragen zijn niet gewijzigd.
+De melding is getoetst aan de tekst die de server levert, niet in de browser.
+
+### Wat nu openvalt en in de startversie zonder pakket nog klopte
+
+Alleen in stap 2. Uitkomsten die van deze bedragen zijn afgeleid, zoals de omloopsnelheid, marge en rentedekking, gaan mee open.
+
+| Onderneming | Bedragen |
+|---|---|
+| Ahold Delhaize | Omzet, kostprijs en brutowinst 2020–2025; balans ultimo 2023–2025 |
+| Airbus | Omzet 2022–2025; kostprijs en brutowinst 2023–2025; rentelast 2022–2025 |
+| ASML | Omzet 2019–2024; kostprijs en brutowinst 2019–2022; saldo rente en dividend 2019–2025 |
+| Heineken | Balans ultimo 2020–2022; rentelast 2020–2025 |
+| Shell | Omzet 2019–2025; balans ultimo 2020–2025; rentelast 2019–2025 |
+| Iberdrola | Omzet 2019–2025; balans ultimo 2022–2025; dividend 2019–2025 |
+| LVMH | Omzet, kostprijs en brutowinst 2020–2024; saldo rente en dividend 2020–2024 |
+| Sligro | Omzet, kostprijs, brutowinst en saldo rente en dividend 2019 en 2021–2024; dividend 2021 |
+| TotalEnergies, Air Liquide, ABN AMRO, ING, NN, Nordea, Sampo, Santander | Geen |
+
+Waarom de feiten alleen niet volstaan:
+
+- **Omzet, kostprijs en brutowinst:** alleen de rekenrelaties tonen of accijns of andere baten in de omzet zitten. Bij Heineken is
+  dat het geval, en aan het omzetfeit zelf is dat niet te zien. Kostprijs en brutowinst gelden alleen samen met die omzet.
+- **Balans:** deze verslagen melden een verkoopgroep. Of die in het gemelde totaal van de kortlopende verplichtingen zit, staat in de rekenrelaties.
+- **Rentelast:** er zijn meer rentefeiten. Welke samen de brutorente vormen, volgt uit de winststaat in het pakket.
+- **Saldo rente en dividend:** een van de delen kan in een andere post zitten of buiten de operationele kasstroom vallen. Dezelfde optelling
+  gaf bij Shell, Ahold Delhaize en Air Liquide een verkeerd saldo.
+- **Dividend:** bij Iberdrola kan het totaal dividend aan minderheidsaandeelhouders bevatten. Bij Sligro over 2021 ontbreekt een
+  dividendpost, en alleen de kasstroomstaat bewijst dan dat het dividend nul is.
+
+De groepswinst, de operationele kasstroom en de winst per aandeel blijven overal staan.
+
+### Grenzen
+
+- Uitkomsten over meer jaren, zoals groei en periodetotalen, kunnen over andere jaren gaan als een jaar openvalt. Zij noemen die jaren.
+- Mist één van meer indieningen van hetzelfde jaarverslag haar pakket, dan kunnen bedragen openvallen terwijl de andere
+  indiening een leesbaar pakket heeft. Dat gebeurt vooral bij Shell en TotalEnergies. Het is voorzichtig: de indieningen kunnen verschillen.
+- Ontbreken pakketten over meer jaren, dan herhaalt een reden de zin per boekjaar.
+- Niet gedraaid: de bitfout bij Airbus, ASML, Iberdrola, LVMH, Sligro, Air Liquide, ING, NN en Santander, het register zonder
+  verwijzing buiten de drie genoemde ondernemingen, en de melding in de browser.
+
+### Aanvulling: R1-F1 en R1-F2
+
+**R1-F1, een pakket dat stil onvolledig wordt gelezen.** De lezers kiezen bestanden op naam en slaan de rest over. Klopt een naam niet,
+dan leek het rekenbestand niet te bestaan. Een pakket geldt nu alleen als gelezen wanneer vaststaat dat niets ontbreekt:
+
+- `open_pakket` in `normalisatie/lezers/esef.py` opent het pakket voor alle lezers. Het aantal bestanden moet kloppen, en elke naam in de
+  inhoudsopgave moet gelijk zijn aan de naam bij het bestand zelf.
+- `berekeningen` eist elk bestand waarnaar het schema in het pakket verwijst, en minstens één rekenbestand.
+
+Klopt dat niet, dan is het pakket onleesbaar en gelden de reden en de melding van hierboven.
+
+**R1-F2, uitkomsten zonder de oorzaak.** Kaarten schreven zelf dat iets "ontbreekt", ook als Normalisatie de oorzaak al wist.
+
+- Normalisatie legt de reden nu ook vast bij de begin- en eindstand, de kostprijs, de brutowinst en de rentelast.
+- Eén functie, `pakketredenen` in `analyse/ontbrekend.py`, zet die reden achter elke uitkomst die eigen woorden gebruikte: de omzetgroei
+  per jaar en over de periode, de groeikaart, kapitaalallocatie, kas tegenover winst, herinvestering en de bijdrage aan het rendement.
+- De aangewende kapitaalstanden en de rekensom bij de rentedekking lezen dezelfde vastgelegde reden.
+- Vermeldt een verslag geen kostprijs, dan blijft dat de reden. Dat volgt uit de feiten.
+
+**Bewijs**
+
+| Proef | Uitkomst |
+|---|---|
+| Heineken 2024, één bit in de naam van `_cal.xml` | Omzet 2023 open: "Het rapportpakket bij het jaarverslag over 2024 is onleesbaar". Met het hele pakket 30.362 miljoen |
+| Hetzelfde pakket zonder `_cal.xml` | Zelfde uitkomst |
+| Elke bit van de inhoudsopgave van dat pakket, 7.168 gevallen, alleen bij het openen | Nooit een andere bestandenlijst zonder leesfout |
+| Alle 105 pakketten in de vaste lijst en het register | Alle openen, en bevatten elk bestand waarnaar hun schema verwijst |
+| Alles aanwezig | 33 van 33 leveringen gelijk aan `main` van vóór de bouw (`1a6deff`), afgezien van versienummers |
+| Alle pakketten weg en afgekapt, 17 leveringen | Geen ander jaarbedrag. Weg en afgekapt geven dezelfde bedragen, en er valt niet meer open dan vóór deze aanvulling |
+| Elke reden die door het weglaten verandert | Noemt het pakket, op de gevallen hieronder na |
+
+Drie soorten redenen noemen het pakket niet, omdat daar ook met pakket geen bedrag stond: LVMH 2019, waarover geen verslag is, een kostprijs die het
+verslag niet meldt, en de afzonderlijke aankoop van materiële activa bij onder meer Airbus en Shell.
+
+De backendtests, de typecontrole en de architectuurcontrole slagen. De bestaande regressietest heeft een derde geval gekregen: een pakket waarin het
+rekenbestand een verkeerde naam heeft.
+
+Niet gedraaid: losse pakketten en bitfouten bij andere ondernemingen, één boekjaar zonder pakket, en de tekst in de browser. Een periode-uitkomst herhaalt
+de zin per ontbrekend pakket en kan daardoor lang worden.
+
+### Aanvulling: R2-F1
+
+**Oorzaak.** De vorige aanvulling toetste of de rekenbestanden er waren, maar niet of hun verwijzingen ergens uitkwamen. Zonder schema bleef een
+eigen begrip, zoals de netto-omzet van Heineken, een onbekende naam. De lezer accepteerde dat, waardoor de omzet openviel zonder pakketreden.
+
+**Herstel**, in `normalisatie/lezers/esef.py`. Een pakket is onleesbaar als het geen schema heeft, of als een relatie verwijst naar een eigen begrip dat
+het schema in het pakket niet verklaart. Samen met de eerdere toetsen moet nu elke schakel er zijn: schema, rekenbestand en begrip. Een
+verwijzing naar een externe taxonomie, zoals die van ESMA, blijft toegestaan.
+
+| Proef | Uitkomst |
+|---|---|
+| Heineken 2024 zonder schema (R2-F1) | Omzet 2023 open: "Het rapportpakket bij het jaarverslag over 2024 is onleesbaar". De melding noemt "rapportpakket 2024 (NL)" |
+| Hetzelfde pakket zonder `_cal.xml`, en met één bit anders in die naam (R1-F1) | Zelfde uitkomst |
+| Eén eigen begrip uit het schema weg, 8 begrippen na elkaar, alleen de lezer | Alle 8 onleesbaar |
+| Alle 105 pakketten in de vaste lijst en het register | Elk heeft één schema, en elke verwijzing daarnaar komt uit |
+| Alles aanwezig | 33 van 33 leveringen gelijk aan `main` van vóór de bouw (`1a6deff`), afgezien van versienummers |
+
+De backendtests, de typecontrole en de architectuurcontrole slagen. Er is geen test bij gekomen.
+
+**Blijft staan.** R2-F2: een kaart met eigen woorden kiest zelf welke invoervelden zij aan `pakketredenen` doorgeeft. De reden staat bij de getoetste
+uitkomsten. Een centrale afleiding vraagt een verbouwing van die kaarten en is hier niet gedaan. Een nieuwe kaart moet de functie dus zelf aanroepen.
+
+Niet gedraaid: een ontbrekend schema bij andere ondernemingen, opnieuw alle pakketten weg of afgekapt, en de tekst in de browser.

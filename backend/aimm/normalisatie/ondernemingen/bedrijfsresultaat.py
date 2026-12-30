@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from ..gedeeld import enkelvoudig, groepsstaat, segmentstaat, staatkoppen, uitgesplitst
 from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
-from ..xbrl import bereik, controleer_bedragen
+from ..xbrl import bereik, controleer_bedragen, zonder_pakket
 from .groepsstaat import _bedrag
 from .resultatenrekening import (_ACCIJNZEN, _BELASTINGEN, _BRUTO, _BRUTO_IFRS, _CONTRACT, _GOEDEREN,
                                  _IFRS, _INCLUSIEF, _KOSTPRIJS_US,
@@ -344,6 +344,13 @@ def _jaar(jaar, publicatie, posten, feiten, staten, ankers=()):
                schaal=1, bronposten={}, omzet=None, resultaat=None)
     rij["gemeld"] = ["omzet"] if posten.keys() & {*_OMZET, _INCLUSIEF} else []
     invoer = _invoer(posten, feiten, staten, ankers)
+    if pakketreden := zonder_pakket(staten):
+        # Alleen het pakket toont of accijns of andere baten in de omzet zitten en welk bedrijfsresultaat van de groep is. Beide
+        # velden gelden als gemeld: een andere publicatie mag deze opgave niet stilzwijgend vervangen.
+        velden = ("omzet", "resultaat")
+        niet = {veld: _niet_gebruikt(veld, invoer, pakketreden) for veld in velden}
+        return {**rij, "gemeld": list(velden), "zonder_pakket": dict.fromkeys(velden, pakketreden),
+                "herkomst": {veld: {"niet_gebruikt": posten} for veld, posten in niet.items() if posten}}
     beslissing = _bedrijfsresultaat(posten, feiten, staten, ankers, invoer)
     resultaat = beslissing.bedrag
     # Goederenomzet en contractomzet kunnen deelposten zijn. Alleen de afleiding

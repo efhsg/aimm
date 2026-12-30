@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
-from .ontbrekend import meldingen, reden as open_reden
+from .ontbrekend import meldingen, pakketredenen, reden as open_reden
 from .vergelijking import lengteverschil, sluit_niet_aan
 
 MATEN = ("rendement", "marge", "omloop")
@@ -202,6 +202,10 @@ def _kas_na_leases(reeks):
     return uitkomst
 
 
+# De bedragen waarop de kas na leases en rente tegenover de groepswinst rust.
+VRIJE_KAS = ("groepswinst", "operationeel", "investeringen", "leases", "rente", "rente_ontvangen", "dividend_ontvangen", "overige_ontvangsten")
+
+
 def _kasverloop(reeks):
     """De jaren die samen op één schaal passen, in de valuta van het nieuwste jaar met een bedrag. `verbonden`: de jaren die op het
     jaar ervoor aansluiten, omdat beide bedragen dezelfde activiteiten betreffen en vóór dezelfde betalingen zijn."""
@@ -226,8 +230,8 @@ def _kas_per_winst(selectie, reeks):
                 if k in selectie}
     totalen = selectie.get("totalen")
     if not totalen:
-        uitkomst["reden"] = ("Minder dan twee vergelijkbare jaren." if selectie["jaren"]
-                             else "Geen vergelijkbare jaren.")
+        uitkomst["reden"] = (("Minder dan twee vergelijkbare jaren." if selectie["jaren"] else "Geen vergelijkbare jaren.")
+                             + pakketredenen(reeks, *VRIJE_KAS))
         return uitkomst
     if per_jaar := _afwijkend_per_jaar(selectie, reeks):
         uitkomst["per_jaar"] = per_jaar
@@ -284,7 +288,7 @@ def omzetgroei(reeks):
     def groei(van, tot):
         if van.get("omzet") is None or tot.get("omzet") is None:
             missend = [str(r["jaar"]) for r in (van, tot) if r.get("omzet") is None]
-            return None, f'Omzet {" en ".join(missend)} ontbreekt.'
+            return None, f'Omzet {" en ".join(missend)} ontbreekt.{pakketredenen((van, tot), "omzet")}'
         if _omzetvaluta(van) != _omzetvaluta(tot):
             return None, f'{van["jaar"]} is gerapporteerd in {_omzetvaluta(van)} en {tot["jaar"]} in {_omzetvaluta(tot)}.'
         if Decimal(van["omzet"]) <= 0:
@@ -365,7 +369,7 @@ def _bijdrage(maten, eerste, nieuw):
     waarden = {maat: (maten[maat]["begin"], maten[maat]["eind"]) for maat in MATEN}
     if any(w is None or Decimal(w) <= 0 for paar in waarden.values() for w in paar):
         return {"reden": (f'Een bijdrage vraagt positieve waarden van rendement, marge en omloop in '
-                          f'{eerste["jaar"]} en {nieuw["jaar"]}.')}
+                          f'{eerste["jaar"]} en {nieuw["jaar"]}.{pakketredenen((eerste, nieuw), "omzet", "resultaat", "balans")}')}
     r0, r1 = (Decimal(w) for w in waarden["rendement"])
     for i, rij in enumerate((eerste, nieuw)):
         r, m, o = (Decimal(waarden[maat][i]) for maat in MATEN)

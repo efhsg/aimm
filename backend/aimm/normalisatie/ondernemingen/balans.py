@@ -2,7 +2,7 @@
 
 from .. import koppeltabellen
 from ..gedeeld import groepsstaat
-from ..xbrl import bereik, controleer_bedragen
+from ..xbrl import bereik, controleer_bedragen, zonder_pakket
 from .groepsstaat import _bedrag
 
 _US_BALANS = koppeltabellen.us_gaap("ondernemingen")["balans"]
@@ -20,6 +20,12 @@ def _kortlopend(stand, posten, pakket):
     if "activa" not in stand or not {kort, deel}.intersection(posten):
         return
     staten, _, marges = pakket
+    if reden := zonder_pakket(staten):
+        # Meldt de publicatie nergens een verkoopgroep, dan kan haar balans die niet buiten het gemelde totaal houden.
+        if kort not in posten or any(verkoop in tags for tags in marges.values()):
+            stand.pop("kortlopend", None)
+            stand.update(onvolledig=True, balansreden=reden + ".", zonder_pakket=reden)
+        return
     bedragen = marges.get(("", stand["datum"], stand["valuta"]), {})
     feiten = {t: (_bedrag(posten, [t]), m) for t, m in bedragen.items()}
     actief, passief = _KORTLOPEND["activa"], _KORTLOPEND["passiva"]

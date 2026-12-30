@@ -9,7 +9,8 @@ from decimal import Decimal
 from ... import koppeltabellen, per_aandeel, toelichtingsbewijs, voor_esef
 from ...lezers.xbrl import beste_feit
 from ...per_aandeel import _getal
-from ..opbouw import Verslag, ontleed, openstaand, uitkomst
+from ...xbrl import zonder_pakket
+from ..opbouw import NIET_BEWEZEN, Verslag, ontleed, openstaand, uitkomst
 
 _IFRS = {**koppeltabellen.ifrs("gedeeld")["boekwaarde"], **{k: koppeltabellen.ifrs("gedeeld")[k] for k in (
     "eigen_vermogen", "winst_aandeelhouders")}}
@@ -129,6 +130,8 @@ def _esef(pub, eind, staten, boek, een_soort, bron, bestanden, teller):
     verslag = Verslag(eind, valuta, per_aandeel._controle(pub, eind, bestanden)["bekend_op"], gemeld, lambda b, jaar=False: lees(b, jaar)[0],
                        lambda b: lees(b)[1] or Decimal(0), staten, feit, lambda b: bron.naam(pub.referentie, b))
 
+    pakketreden = zonder_pakket(staten)
+
     def vermogen():
         if gemeld(aandeelhouders):
             totaal = lees(aandeelhouders)[0]
@@ -146,9 +149,15 @@ def _esef(pub, eind, staten, boek, een_soort, bron, bestanden, teller):
             aftrek, reden = ontleed(verslag._replace(staten=delen), groep, tabel, een_soort, _IFRS["andere_instrumenten"], False, [])
             return heel - deel, feit(groep, heel), aftrek, reden, {"waarde": str(deel), "feit": feit(minderheid, deel)}
         else:
-            return "Het jaarverslag meldt het eigen vermogen van de aandeelhouders niet als XBRL-bedrag."
+            return (pakketreden + "." if pakketreden and gemeld(groep) and gemeld(minderheid) else
+                    "Het jaarverslag meldt het eigen vermogen van de aandeelhouders niet als XBRL-bedrag.")
         if totaal is None:
             return _TEGENSTRIJDIG
+        if pakketreden:
+            # Alleen de rekenrelaties laten zien of een gemeld ander instrument in dit totaal zit.
+            if any(lees(b)[0] for b in _IFRS["andere_instrumenten"]):
+                return pakketreden + "."
+            return totaal, totaalfeit, [], f"{NIET_BEWEZEN}{pakketreden}."
         # Zonder minderheidsbelang is het groepstotaal hetzelfde bedrag.
         wortel = groep if lees(groep)[0] == totaal and not any(s.get(aandeelhouders) for s in staten) else aandeelhouders
         if lees(wortel)[0] is None:

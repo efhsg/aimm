@@ -692,8 +692,8 @@ def _esef_kas(posten, relaties=(), winst=None, verslag=None, tweede_staat=None, 
         register[-1]["attributes"].update(published=None, date_added="2027-03-01")
     bestanden["ESEF-register"] = bron(dict(data=register))
     for ref, relaties in (("kas", relaties), ("winst", tweede_staat)):
-        if not relaties:
-            continue
+        if relaties is None:
+            continue  # zonder rapportpakket; met () is er een pakket zonder rekenrelaties
         pakket = BytesIO()
         with ZipFile(pakket, "w") as z:
             if verslag:

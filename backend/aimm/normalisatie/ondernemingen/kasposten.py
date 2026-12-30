@@ -22,6 +22,9 @@ _KAN_AANKOOP_ZIJN = "Een andere investeringskasstroom kan aankopen van bedrijfsm
 _GEEN_AANKOOP = "De publicatie meldt geen afzonderlijke aankoop van bedrijfsmiddelen"
 _NIET_INGEDEELD = ("De publicatie laat niet zien welk deel van deze post een aankoop van bedrijfsmiddelen is. "
                    "Daarom telt zij niet mee")
+_GEEN_POST, _ONGELDIG = "Geen afzonderlijke XBRL-post", "Tegenstrijdig of ongeldig bedrag"
+# De redenen die uit de feiten alleen volgen.
+UIT_FEITEN = {_GEEN_POST, _ONGELDIG}
 _NIET_NEGATIEF = {"investeringen", "leases", "rente", "rente_ontvangen", "dividend_ontvangen"}
 ONTVANGEN = {"rente_ontvangen": "ontvangen rente", "dividend_ontvangen": "ontvangen dividend"}
 
@@ -69,12 +72,12 @@ class Winst(NamedTuple):
 def eenduidige_winst(begrip, opgaven, naam="groepswinst"):
     """De winst, of met `naam` de winstbelasting, uit de actuele opgaven en None, of None en de reden waarom zij open blijft."""
     if not opgaven:
-        return None, "Geen afzonderlijke XBRL-post"
+        return None, _GEEN_POST
     winst = Winst(begrip, opgaven, actuele_opgaven(opgaven))
     if any(k[1] != winst.periode or opgaven[k] != winst.waarden for k in winst.actueel):
         return None, f"Geen eenduidige {naam}, periode of valuta"
     if len(winst.waarden) != 1 or None in winst.waarden:
-        return None, "Tegenstrijdig of ongeldig bedrag"
+        return None, _ONGELDIG
     return winst, None
 
 
@@ -122,12 +125,12 @@ class Opgave:
             # Ook een ongeldig bedrag zit al in de operationele kasstroom.
             self.verwerkt.add(veld)
         if not all(t in self.posten for t in tags):
-            self.ontbreekt[veld] = "Geen afzonderlijke XBRL-post"
+            self.ontbreekt[veld] = _GEEN_POST
             return
         self.gemeld.add(veld)
         waarden = [next(iter(self.posten[t])) if len(self.posten[t]) == 1 else None for t in tags]
         if any(v is None or (veld in _NIET_NEGATIEF and v < 0) for v in waarden):
-            self.ontbreekt[veld] = "Tegenstrijdig of ongeldig bedrag"
+            self.ontbreekt[veld] = _ONGELDIG
             return
         self.bronnen[veld] = {t: str(v) for t, v in zip(tags, waarden)}
         self.bedragen[veld] = "0" if verwerkt else str(sum(waarden))

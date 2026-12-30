@@ -12,9 +12,9 @@ from .. import koppeltabellen
 from ..lezers.xbrl import in_woorden, lidnaam
 from ..per_aandeel import _feit
 from ..publicaties import verslagmoment
-from ..xbrl import bereik, verslagnaam
+from ..xbrl import bereik, verslagnaam, zonder_pakket
 from . import verplichtingen
-from .rentelast import RANG, betaalde_leaserente, betaalt_saldo, rentelast, som
+from .rentelast import BETAALD, RANG, betaalde_leaserente, betaalt_saldo, rentelast, som
 from .verplichtingen import AFTREK, MOGELIJK, UITGESLOTEN, VERSCHIL, ZEKER, Begrippen, Open
 
 _TABELLEN = {True: koppeltabellen.ifrs("ondernemingen")["weerbaarheid"],
@@ -122,14 +122,21 @@ def _rente(rij, opgaven, verslagen, leaserente, saldo, bron):
     periode = rij["start"], rij["datum"], rij["valuta"]
     # Alleen een verslag dat het gebruikte resultaat bevestigt, meldt de rente die erbij hoort.
     bevestigd = rij.get("bronnen", {}).get("resultaat") or [p.referentie for p, sleutel in opgaven if sleutel == periode]
+    # Een opgave zonder rapportpakket bevestigt geen resultaat, maar kan de rente anders melden.
+    bevestigd = {*bevestigd, *(p.referentie for p, sleutel in opgaven if sleutel == periode and zonder_pakket(opgaven[p, sleutel][1]))}
     uitkomsten = [(v, rentelast(_TABELLEN[bool(v.pub.verslagperiode)], v.perioden.get(periode, {}), v.staten, v.ankers,
                                 leaserente.get(v.pub.referentie), saldo))
-                  for v in _nieuwste(verslagen[r] for r in set(bevestigd) if r in verslagen)]
+                  for v in _nieuwste(verslagen[r] for r in bevestigd if r in verslagen)]
     if not uitkomsten:
         return {"reden": _GEEN_JAAR}
+    if zonder := next((u for _, u in uitkomsten if "zonder_pakket" in u), None):
+        return zonder
     verslag, keuze = min(uitkomsten, key=lambda vu: (RANG.index(vu[1]["soort"]) if "soort" in vu[1] else len(RANG), "onbewezen" in vu[1]))
     if "reden" in keuze:
         return {"reden": keuze["reden"]}
+    if keuze["soort"] == BETAALD and (pakketreden := next((r for v in verslagen.values() if (r := zonder_pakket(v.staten))), None)):
+        # Of de betaalde rente een saldo is, moet uit de verankering van elk verslag blijken.
+        return {"reden": pakketreden + ".", "zonder_pakket": pakketreden}
     return {"waarde": str(som(keuze["posten"])), "soort": keuze["soort"], "verslag": verslagnaam(verslag.pub),
             "posten": [_post(bron, verslag, periode, b, w) for b, w in keuze["posten"]],
             **({"onbewezen": [_post(bron, verslag, periode, b, w) for b, w in keuze["onbewezen"]]} if "onbewezen" in keuze else {}),
@@ -148,10 +155,23 @@ def _balans(rij, stand, verslagen, weerlegd, bron):
         return {"kas": reden, "kort": reden, "totaal": reden}
     uitkomsten = []
     for verslag in opties:
+        if pakketreden := zonder_pakket(verslag.staten):
+            return _zonder_pakket(pakketreden, opties, stand, bron)
         uitkomsten.append(_uit_verslag(verslag, stand, weerlegd, bron))
         if not any(_open(uitkomsten[-1])):
             break
     return min(uitkomsten, key=_open)
+
+
+def _zonder_pakket(pakketreden, opties, stand, bron):
+    """Kas en verplichtingen als een verslag met deze balans geen rapportpakket heeft: alleen de geldmiddelen kunnen vaststaan, als geen
+    verslag een kastotaal of beleggingen meldt en alle verslagen hetzelfde bedrag geven."""
+    reden = {"reden": pakketreden + "."}
+    kas = [_kas(_TABELLEN[True], v, stand, bron) for v in opties]
+    ruimer = {*_TABELLEN[True].get("kas_totaal", ()), *_TABELLEN[True]["beleggingen"]}
+    zeker = all("waarde" in k for k in kas) and len({Decimal(k["waarde"]) for k in kas}) == 1 and not any(
+        v.perioden[stand].get(t, (None,))[0] for v in opties for t in ruimer)
+    return {"kas": kas[0] if zeker else reden, "verslag": verslagnaam(opties[0].pub), "kort": reden, "totaal": reden}
 
 
 def _open(uitkomst):

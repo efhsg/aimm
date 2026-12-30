@@ -3,7 +3,8 @@
 from decimal import Decimal
 
 from .herkomst import formule
-from .kerncijfers import hiaat, samen
+from .kerncijfers import VRIJE_KAS, hiaat, samen
+from .ontbrekend import pakketredenen
 
 _REGELS = {
     "groepswinst": "Groepswinst",
@@ -24,6 +25,7 @@ _REGELS = {
 }
 # Zo tellen de posten buiten de vrije kasstroom mee in kas na leases en rente.
 _SALDO = {"rente": -1, "rente_ontvangen": 1, "dividend_ontvangen": 1}
+_KASDELEN = {"leases", *_SALDO, "overige_ontvangsten"}
 _ONTVANGSTEN = ("rente_ontvangen", "dividend_ontvangen")
 # Een ondergrens voor de investeringen begrenst elke uitkomst die erop rust.
 _GRENSSOORT = {"investeringen": "minstens", "na_investeringen": "hoogstens", "vrij": "hoogstens"}
@@ -78,6 +80,8 @@ def _open(kas, bedragen, grenzen, herkomst, gelijk):
             return "De bruto investeringen zijn bekend; zie de vrije kasstroom"
         if veld == "materieel" and "investeringen" in bedragen:
             return "Niet afzonderlijk nodig: de bruto investeringen zijn bekend"
+        if veld == "vrij" and (mist := [v for v in _REGELS if v in _KASDELEN and v in kas.get("zonder_pakket", {})]):
+            return ". ".join(f"{_REGELS[v]} ontbreekt ({reden(v)})" for v in mist)
         if veld == "vrij" and "investeringen" in grenzen:
             return grenzen["investeringen"].get("extra_ontvangsten", "Geen bovengrens vast te stellen")
         if veld in _INVOER:
@@ -118,14 +122,17 @@ def _jaar(rij):
         verschil("verschil", "operationeel", "groepswinst")
     if {"operationeel", "materieel"} <= bedragen.keys() and "investeringen" not in bedragen.keys() | grenzen.keys():
         verschil("na_materieel", "operationeel", "materieel")
-    if saldo := [v for v in _SALDO if v in bedragen]:
+    # Mist Normalisatie een deel door een ontbrekend rapportpakket, dan zou een som van de overige delen iets anders betekenen.
+    zonder = kas.get("zonder_pakket", {}).keys()
+    if zonder.isdisjoint(_SALDO) and (saldo := [v for v in _SALDO if v in bedragen]):
         bedragen["saldo_rente"] = sum(_SALDO[v] * bedragen[v] for v in saldo)
         herkomst["saldo_rente"] = formule(
             " ".join(f"{'+' if _SALDO[v] > 0 else '−'} {_REGELS[v].lower()}" for v in saldo).lstrip("+ "),
             *((_REGELS[v], ["kas", v]) for v in saldo))
     if {"operationeel", "investeringen"} <= bedragen.keys():
         verschil("na_investeringen", "operationeel", "investeringen")
-        _kasmaat(kas, bedragen, herkomst)
+        if zonder.isdisjoint(_KASDELEN):
+            _kasmaat(kas, bedragen, herkomst)
     elif "operationeel" in bedragen and "investeringen" in grenzen:
         # Reken met de ondergrens en bewaar de uitkomsten als bovengrens, nooit als volledig bedrag.
         grens = grenzen["investeringen"]
@@ -133,7 +140,7 @@ def _jaar(rij):
         begrensd["na_investeringen"] = bedragen["operationeel"] - begrensd["investeringen"]
         herkomst["na_investeringen"] = _formule_verschil("operationeel", "investeringen")
         velden = ["na_investeringen"]
-        if "extra_ontvangsten" not in grens:
+        if "extra_ontvangsten" not in grens and zonder.isdisjoint(_KASDELEN):
             _kasmaat(kas, begrensd, herkomst, "hoogstens")
             if kas["kasmaat"]["onzeker"]:
                 # Een onbekende ontvangst kan het saldo verhogen: dan is het geen bovengrens.
@@ -255,7 +262,7 @@ def gemiddelde(jaren, minimum=3):
             totalen, maat = _som(passend)
             return {"jaren": sorted(periode["jaren"]), "bedrag": str(Decimal(totalen["vrij"]) / len(passend)),
                     "kasmaat": maat, "uitgesloten": periode["uitgesloten"]}
-    return {"reden": f"Er zijn geen {minimum} boekjaren met kas die vergelijkbaar is met {laatste}.",
+    return {"reden": f"Er zijn geen {minimum} boekjaren met kas die vergelijkbaar is met {laatste}.{pakketredenen(jaren, *VRIJE_KAS)}",
             "uitgesloten": periode["uitgesloten"]}
 
 

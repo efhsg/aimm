@@ -410,7 +410,7 @@ export type Uitkomst = { analyse: {
   /** Wat voor een bedrag zelf geldt, en wat van het gekozen beginjaar afhangt. Een oudere vastgelegde uitkomst heeft ze niet. */
   jaargrenzen?: { bedragen: Jaargrenzen; perioden: Record<number, Jaargrenzen> };
   /** Beide voor de gekozen periode. */ grenzen?: Jaargrenzen[];
-  /** Gepubliceerde bestanden die deze levering mist. */
+  /** Gepubliceerde bestanden die deze levering mist of waarvan zij een onleesbare versie heeft. */
   onbereikbaar?: { soort: string; boekjaar: number }[];
   bron: string; opgehaald_op: string; grondslag?: string | null; verslag?: string; grondslag_reden?: string;
   grondslagbewijs?: Publicatiebewijs[];

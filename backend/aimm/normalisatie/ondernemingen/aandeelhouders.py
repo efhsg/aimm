@@ -18,6 +18,7 @@ from ..boekwaarde.opbouw import Verslag, winst
 from ..lezers.sec import indiening, regels
 from ..lezers.xbrl import US_GAAP, beste_feit, boekjaar, per_aandeel, samengesteld, valuta
 from ..per_aandeel import _feit, _getal, _jaarfeiten, _jaarlang
+from ..xbrl import zonder_pakket
 
 _IFRS, _IFRS_GEDEELD = koppeltabellen.ifrs("ondernemingen"), koppeltabellen.ifrs("gedeeld")
 _US, _US_GEDEELD = koppeltabellen.us_gaap("ondernemingen"), koppeltabellen.us_gaap("gedeeld")
@@ -69,9 +70,10 @@ class _Publicatie(NamedTuple):
     marge: object           # (sleutel, bedrag) -> de afronding volgens de XBRL-nauwkeurigheid, of None zonder bruikbare opgave
     kolommen: object        # () -> de bedragen in de kolommen van het eigen vermogen, met dezelfde sleutels
     andere_uitkering: frozenset = frozenset()
+    pakketreden: str | None = None   # waarom onbekend is of een eigen begrip zo'n uitkering is
 
 
-def esef(uitsplitsingen, ankers, bron):
+def esef(uitsplitsingen, pakketten, bron):
     """Per referentie de feiten zonder uitsplitsing en in de kolommen van het eigen vermogen."""
     andere, uit = _IFRS["aandeelhouders"]["andere_uitkering"], {}
     for pub in {p for per_pub in uitsplitsingen.values() for p in per_pub}:
@@ -87,10 +89,11 @@ def esef(uitsplitsingen, ankers, bron):
             if any(w is not None for w, *_ in gemeld):
                 waarde, marges[sleutel] = beste_feit([g[:2] for g in gemeld])
                 feiten[sleutel] = waarde, next((id for w, _, id in gemeld if w == waarde), None)
-        smal = {andere, *(smal for breed, smal in ankers.get(pub, ()) if breed == andere)}
+        staten, ankers, _ = pakketten[pub]
+        smal = {andere, *(smal for breed, smal in ankers if breed == andere)}
         uit[pub.referentie] = _Publicatie(pub.referentie, pub.gepubliceerd, pub.bekend_op, pub.verslagperiode, feiten, _ESEF,
                                           lambda sleutel, _, marges=marges: marges.get(sleutel) or None,
-                                          lambda feiten=feiten: {k: w for k, (w, _) in feiten.items() if k[-1]}, frozenset(smal))
+                                          lambda feiten=feiten: {k: w for k, (w, _) in feiten.items() if k[-1]}, frozenset(smal), zonder_pakket(staten))
     return uit, partial(_feit, bron)
 
 
@@ -253,7 +256,7 @@ def _boekjaar(pub, start, eind, munt, feit, voortgezet=False):
                        **({"groepswinst": True} if moeder == g.groep else {})}
     tabel = next((t for t in g.tellers if verslag.gemeld(t["winst_gewoon"], True)), g.tellers[-1])
     teller = _teller(winst(verslag, tabel, moeder), _aanwijzing(pub, start, eind, munt, lees, bron))
-    if teller.get("status") == "onzeker" and (verloop := _verloop(pub, start, eind, munt, lees, bron, moeder)):
+    if teller.get("status") == "onzeker" and not pub.pakketreden and (verloop := _verloop(pub, start, eind, munt, lees, bron, moeder)):
         teller |= {"status": "bewezen", "verloop": verloop}
     uit |= {"moederwinst": moederwinst, "teller": teller}
     if (aantal := lees(g.aantal, eenheid=AANDELEN)):

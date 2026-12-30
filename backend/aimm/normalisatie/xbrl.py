@@ -28,6 +28,20 @@ class Vindplaats(NamedTuple):
     herhalingen: dict    # de volgende feiten onder dezelfde sleutel
 
 
+class GeenPakket(dict):
+    """De rekenrelaties van een publicatie zonder bruikbaar rapportpakket: leeg, met de `reden`. Dat er geen relatie bekend is, bewijst
+    niet dat de publicatie er geen heeft. Een regel die op relaties of verankeringen rust, toetst dit met `zonder_pakket`."""
+
+    def __init__(self, reden):
+        super().__init__()
+        self.reden = reden
+
+
+def zonder_pakket(staten):
+    """Waarom de rekenrelaties en verankeringen van deze publicatie onbekend zijn, zonder punt; None als haar pakket gelezen is."""
+    return staten.reden if isinstance(staten, GeenPakket) else None
+
+
 def groepen(register):
     """De opgaven in het register per verslagperiode en pakket: hetzelfde pakket kan vaker zijn ingediend."""
     groepen = defaultdict(list)
@@ -36,23 +50,25 @@ def groepen(register):
     return groepen
 
 
-def onbereikbaar(bestanden, *, pakketten):
-    """De bestanden die het register noemt en die de levering mist, voor zover de getoonde reeks erop kan rusten.
-    `pakketten`: of het model uitkomsten met het rapportpakket onderbouwt. Een verslag van vóór het eerste getoonde
-    boekjaar telt niet: het verslag over dat eerste jaar bevat zelf zijn beginbalans. `bekend_op` is de eerste dag waarop het
-    register het bestand noemt."""
+def onbereikbaar(bestanden, *, pakketten, onleesbaar=()):
+    """De bestanden die de levering mist of waarvan zij een onleesbare versie heeft, voor zover de getoonde reeks erop kan rusten.
+    `pakketten`: of ook het rapportpakket telt. `onleesbaar`: de publicaties waarvan de lezer het rapportpakket niet kon lezen.
+    Een verslag van vóór het eerste getoonde boekjaar telt niet: het verslag over dat eerste jaar bevat zelf zijn beginbalans.
+    `bekend_op` is de eerste dag waarop het register het bestand noemt."""
     per_pakket = groepen(bestanden["ESEF-register"])
     eerste = max((boekjaar(einde) for einde, _ in per_pakket), default=0) + 1 - MAX_BOEKJAREN
     uit = []
     for (einde, _), versies in per_pakket.items():
         for soort, veld in (("jaarverslag", "json_url"), ("rapportpakket", "package_url")):
-            if soort == "rapportpakket" and not (pakketten and any(p.get(veld) for p in versies)):
+            if soort == "rapportpakket" and not pakketten:
                 continue
-            if boekjaar(einde) >= eerste and not any(p.get(veld) in bestanden for p in versies):
+            stuk = soort == "rapportpakket" and any(p.get("fxo_id") in onleesbaar for p in versies)
+            if boekjaar(einde) >= eerste and (stuk or not any(p.get(veld) in bestanden for p in versies)):
                 eerst = min(versies, key=lambda p: lezer.opgave(p).date())
                 uit.append({"soort": soort, "boekjaar": boekjaar(einde), "eind": einde.isoformat(),
                             "bekend_op": lezer.opgave(eerst).date().isoformat(), "bekend_soort": "publicatie" if eerst.get("published") else "register",
-                            "landen": sorted({p["country"] for p in versies if p.get("country")})})
+                            "landen": sorted({p["country"] for p in versies if p.get("country")}),
+                            **({"onleesbaar": True} if stuk else {})})
                 break  # zonder jaarverslag zegt het pakket niets extra
     return sorted(uit, key=lambda b: (b["eind"], b["soort"], b["landen"]), reverse=True)
 
@@ -73,7 +89,7 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
 
 def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onderbouwing, per_rol, vindplaatsen,
             toelichtingen, per_aandeel, uitsplitsingen):
-    # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar.
+    # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar; wat op het pakket rust, houdt `GeenPakket` open.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
     if bron is None:
@@ -102,15 +118,13 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
         "ESEF", publicatie.referentie, publicatie.bekend_op, boekjaar(einde_verslag), taxonomieen)
     if taxonomieen != {IFRS}:
         return
-    pakket = rapport if onderbouwing is not None else None
-    staten, ankers = ({} if per_rol else []), set()
-    if pakket:
-        try:
-            staten, ankers = lezer.berekeningen(pakket, namen, per_rol)
-        except ValueError:
-            pass
     marges = defaultdict(dict)
     if onderbouwing is not None:
+        try:
+            staten, ankers = lezer.berekeningen(rapport, namen, per_rol) if rapport else (_geen_pakket(publicatie, "ontbreekt"), set())
+        except ValueError:
+            staten, ankers = _geen_pakket(publicatie, "is onleesbaar"), set()
+            publicaties[publicatie.referentie]["pakket_onleesbaar"] = True
         onderbouwing[publicatie] = staten, ankers, marges
     ids, herhalingen = {}, defaultdict(list)
     if vindplaatsen is not None:
@@ -144,6 +158,10 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
         if ids.setdefault(plek, (feit.id, feit.waarde)) != (feit.id, feit.waarde):
             herhalingen[plek].append((feit.id, feit.waarde))
         yield publicatie, start, einde.isoformat(), valuta, tag, feit.waarde
+
+
+def _geen_pakket(pub, oorzaak):
+    return GeenPakket(f"Het rapportpakket bij {verslagnaam(pub)} {oorzaak}")
 
 
 def verslagnaam(pub):

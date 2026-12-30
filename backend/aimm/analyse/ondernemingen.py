@@ -13,7 +13,7 @@ from .kaskaart import kaskaart
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers, omzetgroei, omzetperiode
 from .ondernemingsgrenzen import met_voorbehoud, ondernemingsgrenzen, periodegrenzen
-from .ontbrekend import ontbrekend_boekjaar, reden as open_reden, verwijzing
+from .ontbrekend import ontbrekend_boekjaar, reden as open_reden, waarom_open
 from .rendement import met_rendement
 from .toetscijfer import per_jaar, punt
 from .vaststelling import GERAPPORTEERD, VOLGENS_AIMM, onderbouwd
@@ -62,7 +62,7 @@ def _verdeling(rij):
 def _per_100(rij):
     """De kostprijs per 100 omzet, of waarom zij open blijft. Rust alleen op netto-omzet en kostprijs."""
     omzet, kostprijs = rij.get("omzet"), rij.get("kostprijs")
-    reden = (ontbrekend_boekjaar(rij) or verwijzing("Netto-omzet") if omzet is None
+    reden = (ontbrekend_boekjaar(rij) or waarom_open(rij, "omzet", "Netto-omzet") if omzet is None
              else "Omzet niet positief" if Decimal(omzet) <= 0
              else rij.get("kostprijs_reden") or "Kostprijs ontbreekt" if kostprijs is None else None)
     if reden:
@@ -238,6 +238,8 @@ def _omzetbreuken(jaren):
 
 def _kapitaal(stand):
     """Aangewend kapitaal: totale activa min kortlopende verplichtingen."""
+    if "zonder_pakket" in stand:
+        return None, stand["zonder_pakket"]
     if "voortgezet" in stand:
         stand = stand["voortgezet"]
         if stand is None:

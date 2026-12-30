@@ -6,7 +6,7 @@ blijven. Elke conclusie volgt hier, vóór afronding. Alle jaren van de reeks te
 
 from decimal import Decimal
 
-from .ontbrekend import INVOER, verwijzing
+from .ontbrekend import INVOER, waarom_open
 
 _MINSTENS, _HOOGSTENS, _ONGEVEER = "minstens", "hoogstens", "ongeveer"
 _GEEN = "Er is geen jaarverslag over dit boekjaar verwerkt."
@@ -38,7 +38,8 @@ def _jaar(rij, gegeven):
 def _resultaat(rij, met_balans):
     if rij.get("resultaat") is None:
         # Is er een balans, dan ontbreekt niet het hele boekjaar maar alleen het resultaat.
-        return {"reden": verwijzing(INVOER["resultaat"][0]) if rij.get("verslag") or met_balans else rij.get("reden") or _GEEN}
+        return {"reden": waarom_open(rij, "resultaat", INVOER["resultaat"][0]) if rij.get("verslag") or met_balans else rij.get("reden") or _GEEN,
+                **({"zonder_pakket": zonder} if (zonder := rij.get("zonder_pakket", {}).get("resultaat")) else {})}
     keuze = rij.get("onderbouwing", {}).get("resultaat", {})
     return {"waarde": rij["resultaat"], **{k: keuze[k] for k in ("status", "opbouw") if k in keuze},
             "herkomst": rij.get("herkomst", {}).get("resultaat")}
@@ -47,12 +48,12 @@ def _resultaat(rij, met_balans):
 def _dekking(resultaat, rente, per_onderdeel):
     """Resultaat gedeeld door rente, met de grens of benadering die de soort rente meebrengt. Verlies krijgt geen verhouding."""
     if "reden" in resultaat:
-        return {"reden": resultaat["reden"]}
+        return {k: resultaat[k] for k in ("reden", "zonder_pakket") if k in resultaat}
     bedrag = Decimal(resultaat["waarde"])
     if bedrag < 0:
         return {"verlies": True}
     if "reden" in rente:
-        return {"reden": rente["reden"]}
+        return {k: rente[k] for k in ("reden", "zonder_pakket") if k in rente}
     last = Decimal(rente["waarde"])
     if last <= 0:
         return {"reden": "Het verslag meldt geen rentelast boven nul."}

@@ -6,7 +6,7 @@ from decimal import Decimal
 from .cijfer import cijfer
 from .herkomst import formule
 from .notatie import getal, jarenreeks, klein, opsomming, per_tekst
-from .ontbrekend import ontbrekend_boekjaar
+from .ontbrekend import ontbrekend_boekjaar, pakketredenen
 from .vaststelling import BEREKEND
 
 _OMZET, _KOSTPRIJS, _RESULTAAT, _KORTLOPEND = "Netto-omzet", "Kostprijs", "Bedrijfsresultaat", "Kortlopende verplichtingen"
@@ -74,7 +74,7 @@ def _post(rij, veld, begrip, open_reden=None, uitleg=None, status=None, stappen=
     return cijfer(begrip=begrip, periode={"jaar": rij["jaar"], **{naam: dag for naam, dag in (("start", periode.get("start")), ("eind", periode.get("datum"))) if dag}},
                   eenheid=periode.get("valuta"), waarde=rij.get(veld), status=(status or blok.get("status")) if bekend else None, opbouw=blok.get("opbouw"),
                   herkomst={**blok, **({"uitleg": uitleg} if uitleg else {}), **({"stappen": stappen} if stappen else {})} or None,
-                  reden=None if bekend else ontbrekend_boekjaar(rij) or blok.get("reden") or open_reden or f"{begrip} ontbreekt")
+                  reden=None if bekend else ontbrekend_boekjaar(rij) or blok.get("reden") or open_reden or pakketredenen([rij], veld).strip() or f"{begrip} ontbreekt")
 
 
 def _maat(rij, uitkomst, herkomst, begrip, eenheid):

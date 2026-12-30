@@ -197,7 +197,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 167
+PUBLICATIEKEUZE = 168
 # Vanaf deze publicatiekeuze legt een reeks het bewijs voor `prijsreeks` vast zoals nu. Vindt een nieuwe publicatiekeuze meer of ander bewijs,
 # zoals een extra soort of een ruimere herkenning van jaarverslagen, dan wordt zij hier de grens.
 BEWIJS_SINDS = 157
@@ -379,7 +379,9 @@ def reden(reeks):
         return None
     if not (bestanden := reeks.get("onbereikbaar")):
         return reeks.get("reden")
-    return f"Wel gepubliceerd, maar niet op te halen bij het ESEF-register: {_opsomming(map(_bestandsnaam, bestanden))}."
+    gemist, stuk = ([_bestandsnaam(b) for b in bestanden if bool(b.get("onleesbaar")) == onleesbaar] for onleesbaar in (False, True))
+    return " ".join([*([f"Wel gepubliceerd, maar niet op te halen bij het ESEF-register: {_opsomming(gemist)}."] if gemist else []),
+                     *([f"Wel opgehaald, maar onleesbaar: {_opsomming(stuk)}."] if stuk else [])])
 
 
 def _bestandsnaam(b):
@@ -440,7 +442,7 @@ def _niet_gekozen(nieuw, gekozen):
             extra.append(b)
     if extra:
         zin = (f"Daarin {'ontbreken' if len(extra) > 1 else 'ontbreekt'} ook {_opsomming(map(_bestandsnaam, extra))}."
-               if gemist and not rest else reden(nieuw))
+               if gemist and not rest and not any(b.get("onleesbaar") for b in extra) else reden(nieuw))
         jaren = sorted({b["boekjaar"] for b in extra} & {rij.get("jaar") for rij in gekozen.get("jaren", ())}
                        - {b["boekjaar"] for b in gemist})
         return zin + (f" De getoonde cijfers bevatten {_opsomming(map(str, jaren))} wel." if jaren else "")
@@ -472,7 +474,8 @@ def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
                                  else verslagtekst.uit_sec(bestanden, kenmerken.cik, reeks["jaren"]))
     if not esef:
         return reeks
-    reeks["onbereikbaar"] = xbrl.onbereikbaar(bestanden, pakketten=model.RAPPORTPAKKETTEN)
+    reeks["onbereikbaar"] = xbrl.onbereikbaar(bestanden, pakketten=True, onleesbaar={
+        nummer for nummer, p in publicaties.items() if p.get("pakket_onleesbaar")})
     if reeks["onbereikbaar"] and not reeks["jaren"]:
         reeks["reden"] = reden(reeks)
     if reeks.get("per_aandeel"):
