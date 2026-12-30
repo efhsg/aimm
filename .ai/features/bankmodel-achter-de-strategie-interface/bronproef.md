@@ -47,8 +47,8 @@ De maatstaf is een betrouwbare kwaliteits- en prijsanalyse. Deze stap wijzigt ge
 | 3. Robuust | voldoet, met één kanttekening | Wat niet eenduidig te bewijzen is, blijft open met zijn reden. De kanttekening: `banken.py` vangt vier soorten fouten en meldt dan "geen bruikbare jaarcijfers", ook als de oorzaak een fout in de code is. |
 | 4. Voldoende | niet van toepassing | De stap voegt geen veld toe. |
 
-**Aanpassing bij 1 en 2.** Elke presentatiewijze wordt een eigen strategie met één ingang. Na de oplevering voegt de
-monitor de map toe aan de verplichte strategiemappen van de architectuurcontrole.
+**Aanpassing bij 1 en 2.** Elke presentatiewijze wordt een eigen strategie met één ingang. De bouwer voegt de map toe
+aan de verplichte strategiemappen van de architectuurcontrole.
 
 ## Wat bewust niet wordt gedaan
 
