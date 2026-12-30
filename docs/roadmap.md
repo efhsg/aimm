@@ -44,21 +44,21 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-**Eerst de ontvangsten van Ahold Delhaize onderzoeken, daarna de verplichtingen.**
+**Eerst de verplichtingen, daarna de ontvangsten van Ahold Delhaize.**
 Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Er staat geen spec klaar.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
 Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
-| 2 · Daarna | Dekt de kas de financiële verplichtingen? | Onderzoek bij de vijf onzekere gevallen uit stap 10 of aanvullend bewijs voor leases, rente of schuld bij minstens één onderneming een tekort of overschot aantoont. Benoem wat bij de overige gevallen ontbreekt. |
+| 1 · Nu · [onderzoek](onderzoek/kas-en-verplichtingen.md) | Dekt de kas wat binnen een jaar vervalt? | Bij Shell, Heineken en Genuine Parts staat het antwoord over het laatste jaar vast. Bij de overige zeven open gevallen staat waarom het open blijft. Vraagt een besluit van Erwin, want oordelen veranderen. |
+| 2 · Daarna | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
 | 3 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
 | 4 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
 | 5 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
 | 6 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
 
-### Waarom Ahold Delhaize eerst onderzoeken?
+### Waarom de ontvangsten van Ahold Delhaize onderzoeken?
 
 In de [bronproef van stap 13](../.ai/features/.archive/13-vereiste-groei/spec.md#acceptatietest-eigenaar)
 gaat het om **€598 miljoen aan ontvangsten over 2021–2025**. Bij 10% vereist rendement
