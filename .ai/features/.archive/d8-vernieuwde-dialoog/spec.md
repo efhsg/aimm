@@ -1,7 +1,7 @@
 # D8 — De vernieuwde dialoog
 
-**Status:** accepted · vervolg op [D7](../.archive/d7-claude-als-dienst/spec.md) op de [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
-[klikproef](../../../docs/ontwerp/dialoog-vernieuwd/voorbeeld.html) · [bronproef](bronproef.md) · [huisstijl](../../../docs/ontwerp/design.md)
+**Status:** accepted · vervolg op [D7](../d7-claude-als-dienst/spec.md) op de [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
+[klikproef](../../../../docs/ontwerp/dialoog-vernieuwd/voorbeeld.html) · [bronproef](bronproef.md) · [huisstijl](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -20,7 +20,7 @@ Tien van de twaalf waren bruikbaar. Beide diensten melden hun weeklimiet, Claude
 
 ## Wat ik zie
 
-De [klikproef](../../../docs/ontwerp/dialoog-vernieuwd/voorbeeld.html) toont tien standen: lezen, schrijven, rol kiezen, statusbalk,
+De [klikproef](../../../../docs/ontwerp/dialoog-vernieuwd/voorbeeld.html) toont tien standen: lezen, schrijven, rol kiezen, statusbalk,
 vergroot, telefoon, gesprekken, lang antwoord, tegenvraag en mislukt. Zij bepaalt indeling en bediening.
 Spreekt zij deze spec tegen, dan geldt de spec.
 
@@ -44,7 +44,7 @@ Spreekt zij deze spec tegen, dan geldt de spec.
 ### Lezen
 
 - **Een ronde is mijn vraag met het antwoord.** De nieuwste staat bovenaan. Bij het openen van een gesprek staat alleen de nieuwste open.
-  Een ingeklapte ronde toont mijn vraag en de eerste zin van het antwoord, volgens [D4.5](../.archive/d4-5-gesprek-overzien/spec.md).
+  Een ingeklapte ronde toont mijn vraag en de eerste zin van het antwoord, volgens [D4.5](../d4-5-gesprek-overzien/spec.md).
   Ook als de ronde waarin ik overstapte is ingeklapt, zie ik welke rondes op de oude cijfers rusten en welke op de nieuwe.
   Bij een lang antwoord blijft de vraag in beeld. *Alles inklappen* sluit alle rondes, behalve een lopende en een met een open tegenvraag.
 - **Een bevestigd cijfer** heeft een lichte stippellijn. Een klik toont direct eronder de waarde, status en berekening, en de jaarreeks als die er is.
@@ -69,7 +69,7 @@ Spreekt zij deze spec tegen, dan geldt de spec.
    cijfers, de wissel van dienst met een citaat, een vervallen cijfer en een verdwenen sessie houden hun werking. Zij staan bij het schrijfvlak en zijn
    ook zichtbaar als dat dicht is, voor zover zij versturen tegenhouden.
 2. **Twijfel gaat voor rust.** Het teken *niet te controleren* blijft direct bij het getal staan, met de reden op verzoek zoals in
-   [D4.6](../.archive/d4-6-twijfel-naast-het-getal/spec.md). Alleen cijfers die kloppen, worden onopvallender.
+   [D4.6](../d4-6-twijfel-naast-het-getal/spec.md). Alleen cijfers die kloppen, worden onopvallender.
 3. **Een jaarreeks bestaat uit vastgelegde cijfers van deze beurt.** Het zijn de waarden met dezelfde naam op dezelfde kaart, per boekjaar, met hun eigen status.
    Zijn jaren volgens de kaart van die beurt beperkt of niet vergelijkbaar, dan zie ik bij de geopende reeks voor welke jaren dat geldt en waarom.
    Bij de grote reeksen in *Vergroot* zie ik dit al zonder op een cijfer te klikken.
@@ -95,7 +95,7 @@ Botst rust met een zichtbare waarschuwing, dan gaat de waarschuwing voor. Botst 
 | Applicatie | Geeft ze door. Het werkproces leest het verbruik van Codex samen met de modellenlijst, want alleen dat proces kent de aanmeldingen. Na elke beurt bewaart het wat de dienst meldde. |
 | Rapportage | Toont alles. Zij leest de jaarreeks uit de vastgelegde cijfers en rekent niets uit. |
 
-Er verandert geen regel in [CLAUDE.md](../../../CLAUDE.md#architectuur). Een beurt start alleen als ik verstuur.
+Er verandert geen regel in [CLAUDE.md](../../../../CLAUDE.md#architectuur). Een beurt start alleen als ik verstuur.
 
 **Doel van de opdracht voor vervolgvragen.** Help de belegger naar de vraag die zijn oordeel over kwaliteit of prijs nu het meest kan veranderen:
 wat openbleef, waar de conclusie op rust, of het sterkste argument ertegen. Hij begrijpt de vraag zodra hij het antwoord heeft gelezen,
@@ -112,7 +112,7 @@ stelden twee dingen tegelijk. De bouwer kiest de woorden. AIMM keurt vragen niet
 
 ## Proef in de Loop
 
-Gebruik de [testdienst](../../../README.md#de-dialoog-naspelen) met Ahold Delhaize uit de gedeelde broncache. Breid haar uit met vervolgvragen en verbruik.
+Gebruik de [testdienst](../../../../README.md#de-dialoog-naspelen) met Ahold Delhaize uit de gedeelde broncache. Breid haar uit met vervolgvragen en verbruik.
 Er is geen echte beurt nodig. Gebruik 1280 px, *Vergroot* en 390 px.
 
 1. Open een gesprek met drie rondes. Het schrijfvlak is één regel bovenaan. De nieuwste ronde staat open, de andere twee tonen vraag en eerste zin.
@@ -156,6 +156,6 @@ Na de livegang, in mijn eigen AIMM. Dit kost twee beurten van mijn abonnementen.
 - Vervolgvragen bij oude antwoorden, of vragen die AIMM zelf bedenkt.
 - Een grafiek van cijfers die de specialist van het web haalde.
 - Een jaarreeks voor cijfers met het boekjaar in hun naam, zoals *Koers / winst eind boekjaar 2025*. Dat vraagt een keuze in Analyse, in de vorm van
-  [het cijfercontract](../.archive/koers-en-jaarwinst-op-het-cijfercontract/spec.md).
+  [het cijfercontract](../koers-en-jaarwinst-op-het-cijfercontract/spec.md).
 - Verbruik over tijd, een waarschuwing vooraf of automatisch wisselen van dienst.
 - Gesprekken van andere aandelen in de lijst. De klikproef toont ze als voorbeeld; de lijst blijft bij de gekozen notering.

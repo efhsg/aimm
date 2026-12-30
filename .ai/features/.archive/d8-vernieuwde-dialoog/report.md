@@ -7,11 +7,11 @@ berekening en jaarreeks direct onder de zin of tabel. Eén balk toont dienst, mo
 
 ## Keuzes
 
-- **Vervolgvragen in een blok.** [dialoog.md](../../../duiding/dialoog.md) vraagt om een blok `vervolg` onder het antwoord. Duiding haalt het eruit, ook terwijl de tekst nog binnenkomt,
+- **Vervolgvragen in een blok.** [dialoog.md](../../../../duiding/dialoog.md) vraagt om een blok `vervolg` onder het antwoord. Duiding haalt het eruit, ook terwijl de tekst nog binnenkomt,
   en Opslag bewaart de vragen los van het antwoord. Kopie en citaat bevatten ze daardoor niet.
-- **Verbruik in één vorm.** [verbruik.py](../../../backend/aimm/duiding/verbruik.py) bewaart per limiet de duur, het percentage, het herstartmoment en het meetmoment.
+- **Verbruik in één vorm.** [verbruik.py](../../../../backend/aimm/duiding/verbruik.py) bewaart per limiet de duur, het percentage, het herstartmoment en het meetmoment.
   Een limiet zonder bekende duur telt niet mee. Claudes context komt uit `get_context_usage`; mislukt die meting, dan is zij onbekend en blijft het antwoord staan.
-- **De jaarreeks leest de vastgelegde kaart.** [jaarreeks.tsx](../../../frontend/app/dialoog/jaarreeks.tsx) neemt dezelfde naam op dezelfde kaart en rekent niets uit.
+- **De jaarreeks leest de vastgelegde kaart.** [jaarreeks.tsx](../../../../frontend/app/dialoog/jaarreeks.tsx) neemt dezelfde naam op dezelfde kaart en rekent niets uit.
   Een voorbehoud dat alleen voor bepaalde jaren geldt, stond tot nu toe als zin op de kaart. Analyse legt het nu per cijfer en jaar vast; de kaart geeft het mee.
 - **Een smalle reeks loopt door op een volgende rij** met dezelfde schaal, zodat elk bedrag heel blijft en een verlies altijd onder de nullijn staat.
 - **Een tabel met veel kolommen** wordt in het paneel en op de telefoon een lijst per begrip. De eerste kop, zoals de eenheid, en elke kop met een verwijzing blijven erboven staan.
@@ -32,9 +32,9 @@ Per bevinding de aanname die niet klopte, waar zij besliste en wat haar vervangt
 | R1-F6 | Een meting heeft altijd de verwachte vorm | `_meet_context` en `_meld_limiet` in `claude.py`, het verbruik in `codex.py`, `verbruik.py` |
 | Afspraak 3 | Een liggende staaf volstaat als het smal wordt | `Jaarreeks` in `jaarreeks.tsx` |
 
-**Voorbehoud per jaar (R1-F1).** [jaargrenzen.py](../../../backend/aimm/analyse/jaargrenzen.py) legt per cijfer en jaar de reden vast. Een andere lengte of een boekjaar dat niet aansluit,
+**Voorbehoud per jaar (R1-F1).** [jaargrenzen.py](../../../../backend/aimm/analyse/jaargrenzen.py) legt per cijfer en jaar de reden vast. Een andere lengte of een boekjaar dat niet aansluit,
 volgt uit de begin- en einddatum van het bedrag zelf en geldt voor elk bedrag over dat boekjaar, niet voor marges, balansstanden of getallen per 100.
-De grenzen die alleen een onderneming kent, staan in [ondernemingsgrenzen.py](../../../backend/aimm/analyse/ondernemingsgrenzen.py). Rapportage koppelt het cijfer en toont de tekst.
+De grenzen die alleen een onderneming kent, staan in [ondernemingsgrenzen.py](../../../../backend/aimm/analyse/ondernemingsgrenzen.py). Rapportage koppelt het cijfer en toont de tekst.
 
 - Het voorbehoud staat nu bij het afwijkende jaar zelf. Eerder stond het bij beide jaren van een vergelijking.
 - De analyseversie is verhoogd (nu 49, zie [het tweede herstel](#herstel-na-de-tweede-review)). Een gesprek op een oudere uitkomst volgt de bestaande weg: *De cijfers van dit gesprek zijn niet te lezen*, met *Overstappen*. Het toont dus geen reeks zonder voorbehoud.
@@ -50,7 +50,7 @@ De rondegrens noemt aan beide kanten precies de rondes met hun periode. Een nieu
 | R2-F2 | De specialist schrijft de blokopening letterlijk na | `_zichtbaar`, `_blok` en `_vervolgblok` in `programma.py`, voor alle drie de blokken |
 | R2-F3 | Een verlopen percentage verdwijnt met de volgende geslaagde opvraag | `modelkeuze.tsx` bewaart de laatste meting; alleen de server toetste het herstartmoment |
 
-**De grens hoort bij het bedrag (R2-F1).** [jaargrenzen.py](../../../backend/aimm/analyse/jaargrenzen.py) zet elk bedrag met zijn eigen begin- en einddatum af tegen alle boekjaren van de onderneming.
+**De grens hoort bij het bedrag (R2-F1).** [jaargrenzen.py](../../../../backend/aimm/analyse/jaargrenzen.py) zet elk bedrag met zijn eigen begin- en einddatum af tegen alle boekjaren van de onderneming.
 Hetzelfde jaar krijgt zo overal dezelfde zin: *2020 telt 53 weken, een gangbaar boekjaar 52*. De zin noemt alleen het eigen jaar, omdat de andere lange jaren per reeks verschillen (Micron: tot 2009 terug).
 Per periode blijft alleen wat van het beginjaar afhangt: *niet te vergelijken met 2021* bij Groei en welke jaren meetellen in de som van de kas.
 
@@ -59,10 +59,10 @@ Per periode blijft alleen wat van het beginjaar afhangt: *niet te vergelijken me
 - Een breuk tussen twee jaren blijft bij beide staan en noemt ze, ook als het scherm alleen het tweede toont.
 - De analyseversie is 49. Een gesprek op versie 48 of ouder houdt zijn vastgelegde cijfers en volgt de bestaande melding met *Overstappen*.
 
-**Blokopening (R2-F2).** Eén functie in [programma.py](../../../backend/aimm/duiding/programma.py) herkent de opening, tijdens het binnenkomen en daarna, voor alle drie de blokken: drie backticks, eventueel spaties op dezelfde regel,
+**Blokopening (R2-F2).** Eén functie in [programma.py](../../../../backend/aimm/duiding/programma.py) herkent de opening, tijdens het binnenkomen en daarna, voor alle drie de blokken: drie backticks, eventueel spaties op dezelfde regel,
 en de naam in kleine letters of hoofdletters. Daar eindigt zij. Andere opmaak, zoals tildes of een kop *Vervolg*, blijft gewone antwoordtekst.
 
-**Verlopen limiet (R2-F3).** [statusbalk.tsx](../../../frontend/app/dialoog/statusbalk.tsx) laat een percentage zelf vervallen op het herstartmoment, toen nog met een eigen kopie van de regel van de server.
+**Verlopen limiet (R2-F3).** [statusbalk.tsx](../../../../frontend/app/dialoog/statusbalk.tsx) laat een percentage zelf vervallen op het herstartmoment, toen nog met een eigen kopie van de regel van de server.
 Een andere limiet die nog geldt, blijft staan. Sinds de derde review beslist Duiding dat; zie hieronder.
 
 ## Herstel na de derde review
@@ -74,21 +74,21 @@ Een andere limiet die nog geldt, blijft staan. Sinds de derde review beslist Dui
 
 **Het voorbehoud staat op de kaart (R3-F1).** Elke zin uit `data-voorbehoud` staat nu ook als gewone tekst bij de grafiek: één keer per zin, met de jaren ervoor. Analyse en de analyseversie zijn niet gewijzigd.
 
-- `Grenzen` in [bronverantwoording.tsx](../../../frontend/app/verdienkracht/bronverantwoording.tsx) vervangt `Breuken` en houdt haar vorm. De kaarten geven haar dezelfde plaatsen in de jaarrij als hun bedragen.
+- `Grenzen` in [bronverantwoording.tsx](../../../../frontend/app/verdienkracht/bronverantwoording.tsx) vervangt `Breuken` en houdt haar vorm. De kaarten geven haar dezelfde plaatsen in de jaarrij als hun bedragen.
 - De regel staat buiten het element van het cijfer en telt dus niet mee in de uitgelezen waarde. Op de tegel Kas per winst, die zelf het cijfer is, slaat het lezen haar over.
 - Groei en Winstbrug zeiden hetzelfde over weken en vaststelling in eigen woorden. Die zinnen zijn vervangen, zodat het er niet dubbel staat. De regel bij Marge over de *groei* van de omzet blijft: die gaat over twee jaren.
 - Bij Kas is het samengevoegde voorbehoud per jaar opgesplitst in zinnen die ook op de kaart staan. Het bedrag aan ontvangsten per jaar is toelichting bij het cijfer.
 - Een rekenwijze, zoals *aantal in 2020 / aantal in 2025 − 1*, heette in het gesprek ten onrechte *Voorbehoud*. Zij staat nu apart in `data-uitleg`.
 - Het cijferpakket leest dezelfde kaarten en bevat de zinnen dus ook. Een al vastgelegde basis wijzigt niet.
 
-**Eén eigenaar van de geldigheid (R3-F2).** `geldend` in [verbruik.py](../../../backend/aimm/duiding/verbruik.py) geeft vooraf welke limieten nu gelden en wat er na elk vervalmoment geldt, met dat moment als `vanaf`.
-[statusbalk.tsx](../../../frontend/app/dialoog/statusbalk.tsx) kiest alleen nog op de klok. Alleen een vervaltijdstip per limiet zou de volgorde en de terugval naar *onbekend* bij het scherm laten.
+**Eén eigenaar van de geldigheid (R3-F2).** `geldend` in [verbruik.py](../../../../backend/aimm/duiding/verbruik.py) geeft vooraf welke limieten nu gelden en wat er na elk vervalmoment geldt, met dat moment als `vanaf`.
+[statusbalk.tsx](../../../../frontend/app/dialoog/statusbalk.tsx) kiest alleen nog op de klok. Alleen een vervaltijdstip per limiet zou de volgorde en de terugval naar *onbekend* bij het scherm laten.
 
 ## Herstel na de vierde review
 
 | Bevinding | Aanname | Waar zij besliste |
 |---|---|---|
-| R4-F1 | Rapportage mag het voorbehoud over de gekozen periode vervangen door dat over de langste, zodat de zin overal gelijk luidt | `rendementsvoorbehoud` in [index.tsx](../../../frontend/app/verdienkracht/index.tsx), en daarmee de regel *Let op* op de kaart Rendement, de vergelijking van aandelen en de status op de kaart in het gesprek. De tegel Rendement gebruikt alleen óf er een voorbehoud is |
+| R4-F1 | Rapportage mag het voorbehoud over de gekozen periode vervangen door dat over de langste, zodat de zin overal gelijk luidt | `rendementsvoorbehoud` in [index.tsx](../../../../frontend/app/verdienkracht/index.tsx), en daarmee de regel *Let op* op de kaart Rendement, de vergelijking van aandelen en de status op de kaart in het gesprek. De tegel Rendement gebruikt alleen óf er een voorbehoud is |
 
 Het derde herstel voegde die keuze toe om bijna gelijke zinnen op de kaart te vermijden. Zij is weg: de functie geeft weer het voorbehoud dat Analyse bij de gekozen periode levert, zoals op `main`.
 De jaarbedragen houden hun eigen jaargrenzen uit Analyse. Noemen de zin over de periode en die bij een jaarbedrag verschillende jaren, dan zijn beide waar en staan beide op de kaart.
@@ -97,7 +97,7 @@ De jaarbedragen houden hun eigen jaargrenzen uit Analyse. Noemen de zin over de 
 
 | Aanname | Waar zij besliste |
 |---|---|
-| Een tegel heeft hooguit één regel met de vorm van een status | De gedeelde `Tegel` in [kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx). Het derde herstel gaf ook het voorbehoud de klasse `tegelstatus`. In de brede tegel wijst die klasse één rastervak aan, dus vielen beide teksten over elkaar. Een smalle tegel stapelt haar regels en had de fout niet |
+| Een tegel heeft hooguit één regel met de vorm van een status | De gedeelde `Tegel` in [kerncijfers.tsx](../../../../frontend/app/verdienkracht/kerncijfers.tsx). Het derde herstel gaf ook het voorbehoud de klasse `tegelstatus`. In de brede tegel wijst die klasse één rastervak aan, dus vielen beide teksten over elkaar. Een smalle tegel stapelt haar regels en had de fout niet |
 
 De tegel heeft nu één vak met de statusregel en het voorbehoud onder elkaar. Het voorbehoud houdt zijn eigen markering en blijft zo buiten de uitgelezen waarde. Alleen de tegel *Kas na leases en rente / groepswinst* (*Kas per winst*) geeft nu een voorbehoud mee. Elke andere tegel die dat later doet, krijgt dezelfde indeling.
 
@@ -220,7 +220,7 @@ De andere vijf kerncijfers hadden en hebben geen overlap. Beide teksten zijn gel
 
 ## Samenvoeging met `main`
 
-`main` (`730b973`) is in deze branch samengevoegd. Het enige conflict stond in de imports van [onderbouwing.tsx](../../../frontend/app/dialoog/onderbouwing.tsx):
+`main` (`730b973`) is in deze branch samengevoegd. Het enige conflict stond in de imports van [onderbouwing.tsx](../../../../frontend/app/dialoog/onderbouwing.tsx):
 
 - `main` verving de eigen foutopvang door het gedeelde `Vang` uit `melding.tsx`; `Component` is daardoor niet meer nodig.
 - D8 toont de onderbouwing in het gesprek in plaats van op de kaart; `createPortal` is daardoor niet meer nodig.
