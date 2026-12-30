@@ -96,7 +96,7 @@ function leesCijfers(delen: Iterable<Element>, kaart: Kaart) {
 const sleutel = (kaart: Kaart, begrip: string, jaar: number | string) => `${kaart}|${begrip}|${jaar}`;
 
 function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
-  const { cijfer: begrip = "", jaar = "", tekst: eigen, status, voorbehoud } = element.dataset;
+  const { cijfer: begrip = "", jaar = "", tekst: eigen, status, uitleg: berekening, voorbehoud } = element.dataset;
   const herkomst = [...element.querySelectorAll<HTMLElement>("[data-status], [data-eenheid]")][0]?.dataset;
   const kopie = element.cloneNode(true) as HTMLElement;
   // Bij een rij hoort de tweede regel van haar kop, zoals een datum, bij het cijfer.
@@ -125,7 +125,7 @@ function lees(element: HTMLElement, kaart: string): Omit<Cijfer, "id"> {
   });
   const geschat = element.dataset.geschat !== undefined;
   return { kaart, begrip, jaar, geschat, tekst: geschat && !metStatus.includes("geschat") ? `${metStatus} · geschat` : metStatus,
-    toelichting: [...new Set([...open ? delen : [], ...rest, ...uitleg, ...voorbehoud ? [`Voorbehoud · ${voorbehoud}`] : []])].filter(Boolean) };
+    toelichting: [...new Set([...open ? delen : [], ...rest, ...uitleg, berekening ?? "", ...voorbehoud ? voorbehoud.split("\n").map(v => `Voorbehoud · ${v}`) : []])].filter(Boolean) };
 }
 
 /** Een regel uit de herkomst; een kop krijgt de posten mee waar hij bij hoort. */

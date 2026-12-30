@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Duiding, Rol } from "./duiding";
-import { OORDEELROL, TEGENSTEM } from "./vasterollen";
+import { OORDEELROL } from "./vasterollen";
 
 const map = join(process.cwd(), "..", "duiding");
 const VELDEN = ["bedrijf", "cijferpakket", "rol", "vraag"];
@@ -14,15 +14,15 @@ export function leesDuiding(): Duiding {
   if (!rollen.length) throw new Error("duiding/rollen: er is geen rol");
   const dubbel = rollen.find((rol, i) => rol.naam === rollen[i + 1]?.naam);
   if (dubbel) throw new Error(`duiding/rollen: twee rollen heten ${dubbel.naam}`);
-  for (const naam of [TEGENSTEM.rol, OORDEELROL]) if (!rollen.some(rol => rol.naam === naam)) throw new Error(`duiding/rollen: de rol ${naam} ontbreekt`);
+  if (!rollen.some(rol => rol.naam === OORDEELROL)) throw new Error(`duiding/rollen: de rol ${OORDEELROL} ontbreekt`);
   return { rollen, ...leesSjabloon(), denktijd: leesDenktijd(), kaartvraag: leesKaartvraag(), opdrachten: leesOpdrachten() };
 }
 
 function leesRol(bestand: string): Rol {
   const { tekst, eis } = lees(`rollen/${bestand}`);
   const [kop = "", ...delen] = tekst.split(/^## /m);
-  const [, naam, rol] = /^# (.+)\n([^]*)$/.exec(kop) ?? [];
-  eis(naam && rol?.trim(), "begint niet met de naam als kop en daaronder de rol");
+  const [, naam, vraag, rol] = /^# (.+)\n\n(?:\*\*Jouw vraag\*\* — (.+)\n)?([^]*)$/.exec(kop) ?? [];
+  eis(naam && vraag?.trim() && rol?.trim(), "begint niet met de naam als kop en daaronder Jouw vraag en de rol");
   eis(leesbaar(naam!), "heeft een naam zonder letter of cijfer");
   const onderdelen = delen.map(deel => /^(.*)\n?([^]*)$/.exec(deel)!.slice(1).map(d => d.trim()));
   eis(onderdelen.map(([titel]) => titel).join() === ONDERDELEN.join(), `heeft niet precies de onderdelen ${ONDERDELEN.join(", ")}`);
@@ -32,7 +32,7 @@ function leesRol(bestand: string): Rol {
   eis(focus.length, "heeft geen vetgedrukt punt onder Jouw focus");
   eis(focus.every(leesbaar), "heeft onder Jouw focus een vetgedrukt punt zonder letter of cijfer");
   eis(!/\{\{|\}\}/.test(tekst), "bevat een veld; velden horen alleen in het sjabloon");
-  return { naam: naam!.trim(), focus, tekst };
+  return { naam: naam!.trim(), vraag: vraag!.trim(), focus, tekst };
 }
 
 /** Een letter of cijfer sluit ook onzichtbare tekens uit die trim laat staan. */
@@ -70,7 +70,6 @@ function leesOpdrachten() {
     return { naam: naam.trim(), tekst: regels.join(" ").replace(/\s+/g, " ").trim() };
   });
   eis(opdrachten.every(({ naam, tekst }) => /^[a-z-]+$/.test(naam) && tekst), "heeft een opdracht zonder naam in kleine letters of zonder tekst");
-  eis(opdrachten.some(({ naam }) => naam === TEGENSTEM.opdracht), `mist de opdracht ${TEGENSTEM.opdracht}`);
   return opdrachten;
 }
 

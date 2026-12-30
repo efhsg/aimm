@@ -115,6 +115,19 @@ export function voegBlokkenIn(editor: Editor, blokken: JSONContent[]) {
   }).run();
 }
 
+/** Zet een voorgestelde vraag onder wat ik al schreef, als eigen alinea. Staat zij er al, dan blijft het bij die ene keer. */
+export function voegAchteraanIn(editor: Editor, tekst: string) {
+  if (!editor.getText().includes(tekst)) editor.chain().command(({ tr, state }) => {
+    const { doc } = tr, laatste = doc.lastChild, alinea = state.schema.nodes.paragraph!.create(null, state.schema.text(tekst));
+    const leeg = laatste?.type.name === "paragraph" && !laatste.content.size;
+    tr.replaceWith(doc.content.size - (leeg ? laatste.nodeSize : 0), doc.content.size, alinea);
+    return true;
+  }).run();
+  // Meteen, want de focus van Tiptap komt pas in het volgende beeld.
+  editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+  editor.view.focus();
+}
+
 /** Haal een citaat overal uit het concept. */
 export function haalCitaatWeg(editor: Editor, { beurt, passage }: Citaat) {
   editor.chain().focus().command(({ tr }) => {

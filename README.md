@@ -437,10 +437,15 @@ en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat
 Een mislukte verwijzing, ook naar een kaart of passage, krijgt een teken; `duid` in [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) bepaalt de reden voor scherm, lijst en kopie.
 [onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart of toont die reden. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
-Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
+Klik ik op zo'n cijfer, dan toont [jaarreeks.tsx](frontend/app/dialoog/jaarreeks.tsx) ook de andere boekjaren met dezelfde naam op dezelfde vastgelegde kaart, zonder te rekenen. Een cijfer
+over een periode of dag krijgt geen reeks. Analyse beslist in [jaargrenzen.py](backend/aimm/analyse/jaargrenzen.py) bij welke jaarbedragen de vergelijking begrensd is en waarom. Die grens hoort bij het bedrag en is op elke kaart en bij
+5 en 10 jaar gelijk; alleen wat van het gekozen beginjaar afhangt, geldt per periode. Een kaart geeft haar mee met `jaargrens(…)` uit `cijferkenmerk.ts`, of leest haar uit `voorbehoud` als het cijfer dat zelf
+draagt; zonder een van beide toont de reeks het niet. De kaart toont elke zin die zij zo meegeeft ook zelf als tekst bij de grafiek, met `Grenzen` uit `bronverantwoording.tsx`.
+
+De nieuwste ronde staat bovenaan, onder het schrijfvlak. Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
 wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
 
-**Kopieer antwoord** geeft de opgeslagen Markdown van het antwoord met de vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
+**Kopiëren** geeft de opgeslagen Markdown van het antwoord met de vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
 alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers, de geopende webpagina's en de herkomst van die beurt omheen, nooit die van het scherm.
 
 De specialist zoekt en leest zelf op het web, met het gereedschap van haar dienst. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke
@@ -450,6 +455,13 @@ in haar eigen sessie en telt pas mee als zij die las, met de bladzijden erbij, o
 `herkomst` onder haar bericht, dat [programma.py](backend/aimm/duiding/programma.py) uit de tekst haalt; `sec.gov` heet altijd toezicht. [raadpleging.tsx](frontend/app/dialoog/raadpleging.tsx)
 toont dit onder het antwoord. Een weblink in een antwoord werkt alleen naar een pagina die in dit gesprek is geopend, en opent het adres waarop dat lukte.
 Alleen een getal dat AIMM bevestigt is onderstreept; een webpagina heeft ↗, een passage of kaart ›.
+
+Op dezelfde manier vraagt `dialoog.md` om hooguit drie vervolgvragen in een blok `vervolg`, elk met een reden en zo nodig een andere rol. [programma.py](backend/aimm/duiding/programma.py) haalt het blok uit de tekst,
+ook terwijl die nog binnenkomt, en Opslag bewaart de vragen naast het antwoord. Een onleesbaar blok levert geen vragen op. De vraag die een rol beantwoordt, staat als **Jouw vraag** in haar rolbestand.
+
+[verbruik.py](backend/aimm/duiding/verbruik.py) brengt limiet en context van beide diensten in één vorm. AIMM verstuurt er nooit een beurt voor: Codex meldt haar limieten ook bij de modellenlijst, Claude alleen
+tijdens een beurt. Een limiet zonder bekende duur telt niet mee, en na haar herstartmoment heet zij onbekend. `geldend` levert vooraf wat vanaf welk moment geldt; het scherm vergelijkt alleen met de klok. Context is het geheugen na de laatste stap van de laatste beurt: bij Codex `last`, bij Claude
+`get_context_usage`.
 
 Hoort de kaart *Klant en concurrentie* bij de vraag, dan gaan ook de passages uit de vastgelegde cijfers mee, als citaat en met een eigen link per passage.
 De belegger leest ze vooraf via **Bekijk** en na een antwoord via **Verslagtekst**. Het scherm zet de vastgelegde plaats bij de link als het antwoord haar weglaat.
@@ -461,7 +473,7 @@ kaart `kwaliteit` mee. Daaraan ziet de API dat Duiding een eindoordeel geeft, me
 De belegger kiest per gesprek de dienst en per vraag model en denktijd. Een andere dienst kent het lopende gesprek niet; daarmee begint een nieuw gesprek met dezelfde
 vraag, rol, kaarten en cijfers. Het werkproces vraagt de lijst elk uur aan elke dienst, na een mislukte keer elke minuut, en bewaart haar via Opslag; de API leest haar daar.
 [codex.py](backend/aimm/duiding/codex.py) laat denktijden weg die hulpagenten inzetten of na de beurt doorwerken, en voert ze ook niet uit. Codex bevestigt model en denktijd niet.
-Bij een antwoord staan zij daarom als aangevraagd, tenzij de dienst een ander model meldt. Ook Claude mag van AIMM niet zelf op een ander model overstappen. [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx) toont de keuze en
+Bij een antwoord staan zij daarom als aangevraagd, tenzij de dienst een ander model meldt. Ook Claude mag van AIMM niet zelf op een ander model overstappen. [statusbalk.tsx](frontend/app/dialoog/statusbalk.tsx) toont de keuze met het verbruik en [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx)
 de vermelding, ook in de kopie. De laatste keuze staat per dienst in de browser en geldt dus per apparaat.
 
 ### Aanmelden bij Codex
@@ -502,7 +514,9 @@ klaargezette cijfers, met een nagebootste modeldienst.
     sh scripts/proef_dialoog.sh uit
 
 Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag met “tegenvraag” krijgt een tegenvraag terug en bij een vraag met “weiger” bestaat het gekozen model niet.
-Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste.
+Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste. Met “tabel” staat de groepswinst per jaar in een tabel en met “koers” noemt het antwoord een koersverandering.
+Onder elk antwoord staan drie vervolgvragen. “Onbekende rol”, “zonder reden”, “vijf vragen”, “onleesbaar”, “open blok” en “geen vragen” geven een afwijkend blok.
+Codex meldt 6% van de week en 27% context, Claude 53% van de week naast 74% van een onbekende limiet. Met “verlopen” ligt het herstartmoment in het verleden (Claude Code geeft zo'n venster niet door, dan blijft de vorige meting staan) en met “zonder meting” meldt de dienst geen limiet.
 Alleen bij Claude opent “bronnen” echte webpagina's en pdf's, waaronder een die niet bestaat, mislukt bij “bladzijde 7” of “bladzijde 1-20” daarna in hetzelfde gesprek eerst 1-30 en lukt alleen dat deel, stopt “middenin” met een weigering na de eerste regels, is bij “limiet” de limiet bereikt en is bij “aanmelding” het token ongeldig.
 De versies van Codex en Claude staan vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
 dat het proefmodel bij Codex alleen `message_user` en `web_search` krijgt en bij Claude alleen `Read`, `WebFetch` en `WebSearch`. Het echte model van Codex zoekt vanuit een klein programma (`codex-code-mode-host`) en

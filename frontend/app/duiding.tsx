@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-export type Rol = { naam: string; focus: string[]; tekst: string };
+export type Rol = { naam: string; /** De vraag die deze rol beantwoordt. */ vraag: string; focus: string[]; tekst: string };
 /** De inhoud van de map duiding, gekeurd bij de build. */
 export type Duiding = { rollen: Rol[]; sjabloon: string; openingsvraag: string;
   /** De denktijd zolang ik er geen koos. */ denktijd: string;

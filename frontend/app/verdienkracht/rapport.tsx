@@ -2,10 +2,11 @@ import type { Jaar, Periodecijfers, Uitkomst } from "./model";
 import { kostprijsnamen } from "./klant";
 import { invoernaam, postnamen } from "./namen";
 import { afgerond, bedragNotatie, jarenreeks, klein, lengtetekst, metTeken, miljoen, perTekst, procent, punt } from "./notatie";
-import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
+import { Bedragen, Grenzen, kolompaden, postkolom, type Kolom } from "./bronverantwoording";
 import { Staven, rondeStap } from "./grafieken";
 import { Sluiting, procentsom } from "./optelsom";
 import { AlleenScherm, AlleenTekst, reeksregel } from "../tekstvorm";
+import { voorbehoudregels } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijfers }) {
@@ -44,7 +45,7 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
       {/* Van elke 100 omzet: de kosten en wat overblijft. */}
       <Sluiting sommen={reeks.flatMap(({ verdeling: v, marge }) => v && marge != null
         ? [procentsom(100, [v.kostprijs, v.overig, v.verschil, marge])] : [])}/>
-      <Breuken reeks={reeks}/>
+      <Grenzen regels={voorbehoudregels(analyse, reeks.map(r => r.jaar), [...kolompaden(kolommen), "marge"])} genoemd={reeks.map(r => r.voorbehoud)}/>
       {lengtes.length > 0 && <p><strong>Groei van de {klein(omzetnaam)} beperkt vergelijkbaar:</strong> {lengtes.join("; ")}. De groei is niet omgerekend.</p>}
       {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
       {perTekst(reeks.flatMap(r => r.voorbehoud ? [[String(r.jaar), r.voorbehoud] as [string, string]] : [])).map(([jaren, tekst]) =>
@@ -81,7 +82,7 @@ function Bankrapport({ reeks, analyse }: Uitkomst & { reeks: Jaar[] }) {
           jaar: r.jaar, waarde: r.ratio, tekst: procent(r, eenheid), breuk: i > 0 && !!r.breuk,
         }))}/>
       </AlleenScherm>}
-      <Breuken reeks={reeks}/>
+      <Grenzen regels={voorbehoudregels(analyse, reeks.map(r => r.jaar), [...kolompaden(kolommen), "ratio"])}/>
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} analyse={analyse} open={!toonGrafiek}/>
   </>;
