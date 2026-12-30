@@ -155,6 +155,9 @@ gedeelde broncache. Elke versie rekent Verdienkracht zelf opnieuw uit de opgesla
 
 ## Buiten deze stap
 
+- **De sluitzin bij een som** ("Door afronding …", "Door een verschil in de bron …") uit `verdienkracht/optelsom.tsx`.
+  Die blijft volgens [design.md](../../../docs/ontwerp/design.md) bij dat gedeelde onderdeel en telt niet mee in de
+  richting *weg*. Welke posten in de sommen van deze kaarten tellen, bepaalt Analyse.
 - **Weerbaarheid, Rendement op kapitaal, Klant en concurrentie** en **de vijf kaarten over groei en winst.** Elk in een
   eigen groep, met dezelfde meting en proef.
 - **Kerncijfers.** De tegels verwoorden de conclusie en de reden voorlopig zelf via `kasmaat.ts`. De functie
