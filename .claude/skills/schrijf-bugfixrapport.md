@@ -23,8 +23,9 @@ scherm. Schrijf pas als je weet welke keuze de fout mogelijk maakte.
   de verwante gevallen.
 - *Gewenst gedrag.* De uitkomst voor de belegger, wie erover beslist en wat erbuiten valt, niet de bewerking.
   Staat er "er verandert niets" naast een beginsel, zeg dan welke voorgaat.
-- *Acceptatie.* Een korte proef die mislukt als alleen het geval is hersteld, de hele soort dekt en in de
-  testomgeving van de lus te doen is. Neem het geval op dat het eerst misgaat.
+- *Acceptatie.* De kleinste proef die laat zien dat de oorzaak weg is: het gemelde geval en het geval dat het
+  eerst misgaat als alleen het gemelde is hersteld. De bouwer levert in zodra zij klopt, in de testomgeving van
+  de lus. De hele soort staat als beginsel onder Gewenst gedrag; daar toetst de review haar aan.
 
 **Laat toetsen.** Eén reproduceerbaar symptoom met een bekende oorzaak kan direct de lus in. Elk ander
 rapport gaat eerst door de specreview: `start-loop spec .ai/bugfix/<naam>` ([start-loop](start-loop.md)). Zij
