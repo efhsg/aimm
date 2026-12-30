@@ -50,7 +50,7 @@ Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
+| 1 · Nu · [onderzocht](onderzoek/rendement-op-extra-kapitaal.md) | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet het kapitaal zonder kas naast het bedrijfsresultaat over vijf jaar. Zeg of het resultaat meegroeide of achterbleef, alleen als dat niet van het gekozen jaar afhangt. Geen percentage op nieuw kapitaal. |
 | 2 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
 | 3 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
 | 4 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
