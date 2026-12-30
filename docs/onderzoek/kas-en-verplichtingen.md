@@ -52,4 +52,6 @@ leveranciersfinanciering via banken. Een vast oordeel zou daar te stellig zijn.
 ## Niet nagegaan
 
 - IFRS 16 over leases binnen andere balansposten: de tekst was niet vrij te lezen.
-- Hoeveel leveranciersfinanciering andere ondernemingen in hun handelsschulden hebben.
+- Hoeveel leveranciersfinanciering andere ondernemingen dan Ahold en Heineken in hun handelsschulden hebben. Bij Heineken is dat in 2025
+  1.760 miljoen EUR, bij Ahold in 2024 1.286. Beide zijn groter dan de ruimte in het oordeel (1.065 en 797). Wie haar als lening telt,
+  krijgt daar geen overschot.

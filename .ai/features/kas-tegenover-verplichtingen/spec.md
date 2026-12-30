@@ -112,8 +112,8 @@ Punten 1–6 zijn te bewijzen met de leveringen in de gedeelde broncache.
 - **Apple, Philip Morris en UnitedHealth.** Overige verplichtingen onder US GAAP zijn een restpost, waarin leases en rente kunnen zitten.
 - **TotalEnergies en Iberdrola.** Hun eigen begrip is alleen aan een breed totaal verankerd. Een naam is geen bewijs.
 - **NextEra.** Er is geen verslag over deze boekjaren verwerkt. De oorzaak is een aparte vraag.
-- **Leveranciersfinanciering als schuld tellen.** Bij Ahold gaat het in 2025 om 1.396 miljoen EUR. Bij andere ondernemingen is het bedrag
-  niet nagegaan, en het staat bij Ahold alleen in een tekstblok.
+- **Leveranciersfinanciering als schuld tellen.** Bij Ahold gaat het in 2025 om 1.396 miljoen EUR. Heineken en Ahold melden het alleen in een
+  tekstblok; zie de bronproef. Bij andere ondernemingen is het bedrag niet nagegaan.
 - **Leases in handelsschulden opsporen buiten de bestaande XBRL-uitsplitsingen en smallere XBRL-ankers.**
 
 Deze punten blijven staan in het [onderzoek](../../../docs/onderzoek/kas-en-verplichtingen.md#wat-open-blijft).
@@ -135,6 +135,9 @@ Genuine Parts is van de 22 de enige die in de laatste vijf jaren alleen kas incl
 | Rentelast | 4.671 | 620 | 815 |
 | Nieuwe bovengrens | 13.799 | 3.708 | 4.397 |
 
-Voor Heineken 2025 en Ahold Delhaize 2024 is het bedrag aan leveranciersfinanciering in deze proef onbekend.
+Volgens tekstblokken in de jaarverslagen zit er in de handelsschulden bij Heineken in 2025 1.760 miljoen EUR leveranciersfinanciering,
+waarvan banken 969 al aan leveranciers betaalden. Bij Ahold Delhaize is dat in 2024 1.286, waarvan 1.100 betaald. De ruimte in het
+oordeel is 1.065 en 797. Wie de hele financiering als lening telt, krijgt dus geen overschot. Daarom staat de aanname op de kaart.
+Tekst telt niet als XBRL-bedrag; de bedragen gaan niet mee in de berekening.
 Bij Shell sloot in [stap 10](../.archive/10-weerbaarheid/spec.md) het totaal aan leningen over 2025 van 75.643 miljoen USD aan op de
 toelichting, inclusief 28.933 aan leases. De proef rekende met de opgeslagen grenzen, niet met gewijzigde code.
