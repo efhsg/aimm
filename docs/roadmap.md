@@ -37,6 +37,9 @@ hele broncache moet nog worden vastgesteld.
 | [Banken en verzekeraars](#afbakening) | Voor Nordea en Santander ontbreken vergelijkbare bankmaten in enkele jaren. Bij Tryg verschillen de [beschikbare publicaties](#stand-na-09e). |
 | [Architectuur](#architectuur-bekende-afwijkingen) | Onder meer Vergelijking en Beslissing trekken nog zelf enkele conclusies. Neem die regels mee bij wijziging van het betreffende scherm. Geef voorrang aan fouten die een oordeel veranderen of de volgende stap blokkeren. |
 
+**Ontwikkelproces.** Waar kunnen we de [doorlooptijd van bouw tot livegang](#doorlooptijd-van-bouw-tot-livegang) verkorten?
+De vaste opslagcontrole blijft actief.
+
 ## Wat komt hierna?
 
 **Eerst de dekking vaststellen, daarna de ontvangsten van Ahold Delhaize onderzoeken.**
@@ -298,15 +301,31 @@ en hoeveel extra operationele winst levert die groei later op?
 
 ## Architectuur en onderhoud
 
-**Sneller betrouwbaar live · gearchiveerd, 30 december.** De spec
-[betrouwbare cijfers bij verwerkingsfouten](../.ai/features/.archive/betrouwbare-cijfers-bij-verwerkingsfouten/spec.md)
-is vervallen: lus #323 herstelde wat zij beloofde. De eerdere analyse bleef in de proef bewaard en verdween bij openen. Het
-[bugfixrapport](../.ai/bugfix/.archive/bewaarde-cijfers-bij-opslagfout/report.md) beschrijft het herstel.
-De proef met [één lus zonder vaste opslagcontrole](../.ai/features/.archive/sneller-live-met-een-controle-per-taak/spec.md) gaat niet door (besluit Erwin).
-In lus #331 en #332 hielden alle servercontroles samen het herstel in twee van de eerste zes ronden op, samen ongeveer vier minuten.
-De bouw en de herstelronden kostten veel meer tijd. De controles uit 09i en 09l blijven actief.
+### Doorlooptijd van bouw tot livegang
 
-**Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
+**Besloten op 30 december 2026.** Erwin heeft de [proef met één lus zonder vaste opslagcontrole](../.ai/features/.archive/sneller-live-met-een-controle-per-taak/spec.md)
+laten vervallen. De controles uit 09i en 09l blijven actief. Sinds `3ba0ba7` bepaalt ook
+het beschikbare containergeheugen hoeveel leveringen de opslagcontrole tegelijk verwerkt.
+
+**Gemeten.** In de eerste zes ronden van #331 en #332 hielden de servercontroles samen
+het herstel in twee ronden op, in totaal ongeveer vier minuten. Bouw en herstel kostten
+veel meer tijd. Hoeveel vertraging de opslagcontrole afzonderlijk veroorzaakte en hoeveel
+eerder de release zonder die controle klaar zou zijn geweest, is onbekend.
+
+**Open.** Onderzoek eerst welke herstelronden met betere voorbereiding of een eerdere
+bronproef te voorkomen waren. Vergelijk daarvoor in de logboeken van vergelijkbare lussen
+de tijd van bouwstart tot livegang. Splits bouw, review, controles en herstel uit, zoek
+naar dubbele controles op dezelfde versie en tel overlappende tijd één keer.
+Overweeg een controle pas te schrappen als de aantoonbare tijdwinst opweegt tegen het
+risico dat fouten pas na livegang opvallen.
+
+**Afgerond.** De aparte spec [betrouwbare cijfers bij verwerkingsfouten](../.ai/features/.archive/betrouwbare-cijfers-bij-verwerkingsfouten/spec.md)
+is vervallen. Sinds [lus #323](../.ai/bugfix/.archive/bewaarde-cijfers-bij-opslagfout/report.md)
+blijft de bewaarde analyse na een opslagfout ook bij opnieuw openen zichtbaar.
+
+### Architectuurcontrole in de Loop
+
+De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
 dan herstelt eerst de stap Refactor de structuur zonder uitkomsten, tabellen, strategieën of testverwachtingen
 te wijzigen. Lukt dat niet, dan herstelt Build met de reden van Refactor

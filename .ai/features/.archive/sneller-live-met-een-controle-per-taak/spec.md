@@ -1,6 +1,19 @@
 # Sneller live met één controle per taak
 
-**Niet gebouwd · besluit Erwin, 30 december 2026**: de gemeten tijdwinst is klein · [Roadmap](../../../../docs/roadmap.md#fundament-onder-de-volgende-stappen) · [Meetbasis](bronproef.md)
+**Gearchiveerd · besluit Erwin, 30 december 2026.** De proef zonder vaste opslagcontrole
+is niet uitgevoerd. De controle blijft actief. De [doorlooptijd van bouw tot livegang](../../../../docs/roadmap.md#doorlooptijd-van-bouw-tot-livegang)
+blijft een open vraag.
+
+De [meetbasis](bronproef.md) schatte voor twee ronden van #308 bij gelijke start
+6 minuten en 7 seconden minder wachttijd. Die schatting dateert van vóór de aanpassing
+van de parallelle verwerking in `3ba0ba7`. In twee van de eerste zes ronden van #331 en
+#332 vertraagden alle servercontroles samen het herstel met in totaal ongeveer vier minuten.
+Uit die meting volgt geen afzonderlijke tijdwinst voor het weglaten van de opslagcontrole.
+De netto tijdwinst tot livegang is onbekend.
+
+[Lus #323](../../../bugfix/.archive/bewaarde-cijfers-bij-opslagfout/report.md) heeft de
+opslagfout uit de veiligheidsproef hersteld. Hieronder staat de oorspronkelijke proefopzet
+ter referentie. De beschreven wijzigingen aan de Loop en de opdrachten zijn vervallen.
 
 ## Resultaat
 
@@ -44,7 +57,7 @@ opvallen. Bij onzekerheid over de onderneming blijft de bestaande weigering van 
   `scripts/architectuur/` blijven intact. Ook `scripts/bewijs.sh` blijft gelijk. Geen testkiezer,
   verkleinde suite, nieuwe bewijsopslag, nachtelijke controles of aparte meetdienst.
 
-## Bewezen oplossing
+## Onderbouwing van het voorstel
 
 [De meting](bronproef.md) wijst de opslagcontrole aan als langste van drie parallelle controles.
 De bestaande release kan passend bewijs al hergebruiken. Zoals bij
