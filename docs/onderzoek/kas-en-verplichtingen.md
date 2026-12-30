@@ -33,7 +33,7 @@ De rentelast als marge is een voorzichtige aanname, geen bewezen grens.
 | Genuine Parts | open in 2021–2025 | 2024 en 2025 tekort: in 2025 hoogstens 477 kas tegenover minstens 1.692 miljoen USD |
 | Ahold Delhaize | open in 2021–2025 | 2024 overschot; de andere jaren blijven open |
 
-Open in het laatste jaar gaat van 10 naar 7. Bij de andere acht nagerekende IFRS-ondernemingen verandert geen oordeel met de
+Open in het laatste jaar gaat van 10 naar 7. Bij de andere zeven nagerekende IFRS-ondernemingen verandert geen oordeel met de
 rentemarge; bij Air Liquide, LVMH en Sligro wordt de bovengrens wel lager. Regel 2 is alleen bij Genuine Parts nagerekend.
 
 **Waarom Ahold open blijft.** Zonder rentemarge zou 2025 een overschot tonen: 3.605 kas tegenover 3.582 miljoen EUR, een
