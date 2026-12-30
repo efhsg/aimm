@@ -23,7 +23,7 @@ export function Verslagverwachting({ verslag }: { verslag?: Verslag | null }) {
 const Regels = ({ tekst }: { tekst: string }) => tekst.split("\n").map((regel, i) => <Fragment key={i}>{i > 0 && <br/>}{regel}</Fragment>);
 
 /** Dezelfde melding op elk tabblad als het ophalen of vernieuwen van de jaarcijfers mislukte, of een opmerking over een
-    bronbestand dat de getoonde cijfers niet raakt. `getroffen`: wat op dit
+    bronbestand dat de getoonde jaarcijfers niet raakt. `getroffen`: wat op dit
     tabblad op de getoonde cijfers rust. */
 export function Ophaalmelding({ cijfers: { fout, opmerking, volledig }, getroffen, knop }: {
   cijfers: Cijferstand; getroffen: string; knop?: ReactNode;
