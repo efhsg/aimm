@@ -33,7 +33,7 @@ open en was bij 10 die van kas met de verplichtingen open; dat zijn er nu 7. Mar
 | Open punt | Gevolg voor de belegger |
 |---|---|
 | Verversing en historie | De [liveproef](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md) bevestigt Shell. Voor Ahold Delhaize ontbreekt nog bevestiging van de liveverversing. Bij een later toegevoegde oudere notering kan historische koers/winst tot de volgende verversing ontbreken. |
-| [Kas en verplichtingen](#wat-de-normalisatie-nog-kan-verbeteren) | De indeling van ontvangsten kan bij Ahold het prijsoordeel veranderen. Bij Apple en Nike blijven leasebetalingen onzeker. Bij 7 van 22 ondernemingen blijft de kasdekking in het laatste jaar open; het [onderzoek](onderzoek/kas-en-verplichtingen.md#wat-open-blijft) zegt waarom. |
+| [Kas en verplichtingen](#wat-de-normalisatie-nog-kan-verbeteren) | De ontvangen leasebetalingen van Ahold blijven een voorbehoud; het [onderzoek](onderzoek/ontvangsten-ahold.md) adviseert niet te bouwen. Bij Apple en Nike blijven leasebetalingen onzeker. Bij 7 van 22 ondernemingen blijft de kasdekking in het laatste jaar open; het [onderzoek](onderzoek/kas-en-verplichtingen.md#wat-open-blijft) zegt waarom. |
 | [Omzet, bedrijfsresultaat en rendement](#andere-vragen-aan-de-normalisatie) | Verschillen tussen gepubliceerde totalen, herzieningen en afgestoten activiteiten beperken de vergelijking van marges en rendementen. |
 | [Beurswaarde](#wat-veronderstelt-de-koers) | In de [proef van 25 december](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) was de beurswaarde voor 18 van 22 ondernemingen beschikbaar. Zonder voldoende bewijs voor het aantal aandelen blijven afhankelijke prijsmaatstaven open. |
 | [Banken en verzekeraars](#afbakening) | Voor Nordea en Santander ontbreken vergelijkbare bankmaten in enkele jaren. Bij Tryg verschillen de [beschikbare publicaties](#stand-na-09e). |
@@ -44,31 +44,22 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-**Eerst de ontvangsten van Ahold Delhaize.**
 Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Er staat geen spec klaar.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
 Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
-| 2 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
-| 3 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
-| 4 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
-| 5 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
+| 1 · Nu | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
+| 2 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
+| 3 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
+| 4 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
 
-### Waarom de ontvangsten van Ahold Delhaize onderzoeken?
+### Wat leverde het onderzoek naar Ahold Delhaize op?
 
-In de [bronproef van stap 13](../.ai/features/.archive/13-vereiste-groei/spec.md#acceptatietest-eigenaar)
-gaat het om **€598 miljoen aan ontvangsten over 2021–2025**. Bij 10% vereist rendement
-vraagt de koers op basis van de gemiddelde kas **3,54% groei**. Tellen de ontvangsten mee,
-dan daalt dat naar **3,18%**. De rente in de proef was **3,26%**. De indeling bepaalt dus
-of de vereiste groei boven de rente ligt. AIMM toont die onzekerheid al.
-
-Onderzoek of de gepubliceerde XBRL-relaties de indeling bewijzen zonder af te gaan op de
-naam van een bedrijfseigen begrip. Blijft het bewijs onvoldoende, behoud dan het voorbehoud
-en leg vast wat ontbreekt. De [bouwproef](../.ai/features/.archive/13-vereiste-groei/report.md#bronproef)
-geeft de bedragen om de uitkomst te controleren.
+De ontvangsten zijn huur van onderhuurders en horen economisch bij de kas. XBRL bewijst dat niet zonder op de naam
+af te gaan. Bij 10% vereist rendement scheelt het 3,54% of 3,18% groei, rond een rente van 3,26%. **Prijs** toont beide.
+Het [onderzoek](onderzoek/ontvangsten-ahold.md) legt het bewijs vast en adviseert het voorbehoud te laten staan.
 
 ## Afbakening
 
@@ -263,7 +254,7 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   en meldt geen bedrag; ook dat blijft open. De reparatie staat sinds 24 december 2026 op `main`.
 - **Overige investeringsontvangsten.** Ahold meldt ontvangen onderverhuur (138 miljoen EUR in 2025)
   met een eigen begrip dat alleen aan overige investeringskasstromen is verankerd.
-  Welk bewijs uit de publicatie mag zo'n post indelen zonder op de naam af te gaan?
+  Het [onderzoek](onderzoek/ontvangsten-ahold.md) vond alleen bewijs in tekst; het voorbehoud blijft.
 - **Omzet en marge.** De [grens van 0,1%](../.ai/features/.archive/02-verdienkracht/bronnenonderzoek.md#aansluiting-binnen-de-jaarregel)
   was bedoeld als waarschuwing. Bij US GAAP kan de [omzet nu wegvallen](../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L88)
   als die meer dan 0,1% van de omzet boven de som van kostprijs en brutowinst ligt.
