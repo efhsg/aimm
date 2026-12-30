@@ -16,11 +16,16 @@ export const Grenzen = ({ regels, genoemd = [] }: { regels: [jaar: number, tekst
 export const kolompaden = (kolommen: Kolom[]) => kolommen.flatMap(([, , , pad]) => pad ?? []);
 
 /** `tekst` geeft de waarde zonder herkomst; een kolom zonder `tekst` is alleen bewijs. `pad` is de plaats van het cijfer in de jaarrij. */
-export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string, pad?: string];
+export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string, pad?: string,
+  /** Waar het cijfer staat, als elke lezer het rechtstreeks uit de uitkomst haalt. */ plek?: (r: Jaar) => object];
 
 /** Een bedrag uit het verslag met zijn herkomst. `omzetnaam` staat in de rekenwijze van het resultaat. */
 export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string, omzetnaam = ""): Kolom {
-  return [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam} omzetnaam={omzetnaam}/></>, (r, valuta) => {
+  return [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam} omzetnaam={omzetnaam}/></>, posttekst(veld), veld];
+}
+/** Het bedrag van een jaar in de tekstvorm, met zijn valuta als die afwijkt en met zijn voorbehoud. */
+export function posttekst(veld: Bedragveld): NonNullable<Kolom[2]> {
+  return (r, valuta) => {
     const h = r.herkomst?.[veld];
     const { reden, voorbehoud } = h ?? {};
     // De reden bij het jaar staat al bij de maatstaf.
@@ -28,7 +33,7 @@ export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | 
     const munt = r.perioden?.[veld]?.valuta ?? r.valuta;
     return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${h?.merk ? ` (${h.merk})` : ""}${
       voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}`;
-  }, veld];
+  };
 }
 type Bedragveld = Post | "kostprijs" | "brutowinst" | "rente" | "overig" | "kosten";
 
@@ -135,7 +140,7 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
               {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}
             {r.afwijkende_perioden?.marge && <small className={styles.herkomst}>Marge · {r.afwijkende_perioden?.marge.valuta} ·
               {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
-          {kolommen.map(([naam, cel, , pad]) => <td className={styles.waarde} data-label={naam} key={naam} {...cijfer(naam, r.jaar, { voorbehoud: pad && jaargrens(analyse, pad, r.jaar) })}><div>{cel(r)}</div></td>)}
+          {kolommen.map(([naam, cel, , pad, plek]) => <td className={styles.waarde} data-label={naam} key={naam} {...plek ? plek(r) : cijfer(naam, r.jaar, { voorbehoud: pad && jaargrens(analyse, pad, r.jaar) })}><div>{cel(r)}</div></td>)}
           {!uitleg && <td className={styles.waarde} data-label={analyse.maat} {...cijfer(analyse.maat ?? "", r.jaar, { voorbehoud: jaargrens(analyse, maatpad(r), r.jaar) })}><div className={styles.uitkomst}>
             {r.reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.reden}</small></>
               : <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}

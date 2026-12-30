@@ -61,6 +61,8 @@ type Stand = MetHerkomst & {
 type Standen = { begin?: string; eind?: string; gemiddeld?: string;
   /** Per balans de begrippen achter de uitsplitsing en wat de kortlopende verplichtingen omvatten. */
   toelichting?: Partial<Record<"begin" | "eind", { uitsplitsing?: string; kortlopend?: string }>> };
+/** De plaats van een gedeeld jaarcijfer in de jaarrij; daar staan ook zijn `jaargrenzen`. */
+export type Jaarveld = "omzet" | "kostprijs" | "kostprijs_per_100";
 export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   kas?: MetHerkomst & {
     na_aankopen: { titel: string; uitleg?: string } & (
@@ -97,6 +99,7 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   valuta?: string;
   kostprijs?: string | null;
   brutowinst?: string | null;
+  /** De jaarbedragen die meer kaarten delen, elk in de vorm van het cijfercontract. */ cijfers?: Record<Jaarveld, Uitkomstcijfer>;
   /** Kostprijs / netto-omzet × 100, of waarom die openblijft. */
   kostprijs_per_100?: MetHerkomst & { waarde?: string; reden?: string; voorbehoud?: string; breuk?: Jaar["breuk"] };
   marge?: string;
