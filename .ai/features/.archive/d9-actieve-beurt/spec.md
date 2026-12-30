@@ -1,8 +1,8 @@
 # D9 — De actieve beurt bovenaan
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
-[klikproef](../../../docs/ontwerp/dialoog-actieve-beurt/voorbeeld.html) ·
-[huisstijl](../../../docs/ontwerp/design.md) · vervolg op [D8](../.archive/d8-vernieuwde-dialoog/spec.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#duiding-in-gesprek-met-een-specialist) ·
+[klikproef](../../../../docs/ontwerp/dialoog-actieve-beurt/voorbeeld.html) ·
+[huisstijl](../../../../docs/ontwerp/design.md) · vervolg op [D8](../d8-vernieuwde-dialoog/spec.md)
 
 ## Resultaat
 
@@ -18,7 +18,7 @@ Zonder vergelijkbare cijfers van sectorgenoten blijft dat deel van mijn eerste v
 
 ## De drie standen van AI Chat in PromptManager
 
-De [klikproef](../../../docs/ontwerp/dialoog-actieve-beurt/voorbeeld.html) toont de plaats en werking van de onderdelen.
+De [klikproef](../../../../docs/ontwerp/dialoog-actieve-beurt/voorbeeld.html) toont de plaats en werking van de onderdelen.
 De volgorde hieronder geldt direct onder de compacte kop van het gesprek, ook in *Vergroot* en op de telefoon.
 
 | Wanneer | Bovenaan | Daaronder | Onderaan |
@@ -88,7 +88,7 @@ opnieuw proberen. Een nieuwe poging krijgt een eigen paar met verwijzing naar de
 ## Bronproef
 
 Shell PLC, Euronext Amsterdam, SHELL.AS, GB00BP6MXD84. Gedeelde broncache, ESEF NL,
-LEI `21380068P1DRHMJ8KU70`, boekjaren 2021–2025. De [winstbrug](../.archive/van-bedrijfsresultaat-naar-groepswinst/report.md)
+LEI `21380068P1DRHMJ8KU70`, boekjaren 2021–2025. De [winstbrug](../van-bedrijfsresultaat-naar-groepswinst/report.md)
 toont een last als negatieve bijdrage. Bedragen in miljoenen USD.
 
 | Shell 2025 | Bron in `shel-2025-12-31-en.json` | Controle |
@@ -102,7 +102,7 @@ toont een last als negatieve bijdrage. Bedragen in miljoenen USD.
 noot 23, p. 283. Dezelfde tabel geeft 45% over 2024. Het gewogen wettelijke tarief van 43% in 2025
 gebruikt een andere winstgrondslag. In 2024 lagen last en betaling verder uiteen, 13.401 en 12.002
 (f-41 en f-403). De bijdragen op de winstbrug over 2021–2025 zijn −9.199, −21.941, −12.991, −13.401
-en −11.637. Ook als ik de winstbrug kies, bevat het [meegestuurde cijferpakket](../.archive/brug-van-winst-naar-kas/report.md)
+en −11.637. Ook als ik de winstbrug kies, bevat het [meegestuurde cijferpakket](../brug-van-winst-naar-kas/report.md)
 de betaalde winstbelasting uit *Brug van winst naar kas*. De kaart kan een Engelse naam tonen.
 Het XBRL-begrip bij f-402 identificeert de post. De toelichting op het belastingtarief en de
 sectorvergelijking vragen aanvullend bewijs.
@@ -115,20 +115,20 @@ De drie schermbeelden van Erwin en PM `4b3fe46a`, `yii/views/ai-chat/index.php`,
 onder in het eigen paar. De klikproef volgt die indeling. AIMM gebruikt eigen kleuren, een smaller paneel,
 de beleggersgegevens en de bestaande cijfercontrole. De hele editorregel doet wat *Reply* in PM doet.
 
-In AIMM `d86276d` sluit [de editor](../../../frontend/app/dialoog/index.tsx) pas in `rondAf`, na het antwoord
-van de gespreksroute. [De beurt](../../../frontend/app/dialoog/beurt.tsx) toont bij een kaart de vraag
+In AIMM `d86276d` sluit [de editor](../../../../frontend/app/dialoog/index.tsx) pas in `rondAf`, na het antwoord
+van de gespreksroute. [De beurt](../../../../frontend/app/dialoog/beurt.tsx) toont bij een kaart de vraag
 zowel in de kop als bij het bericht. De actuele beurt blijft verplicht open in de lijst.
 
 - **Rapportage** beheert volgorde, focus, voorlopige weergave en de koppeling tussen het actieve vlak en de lijst.
-- **Duiding** onderscheidt publieke mededelingen, bronactiviteit en antwoord. [Codex](../../../backend/aimm/duiding/codex.py)
+- **Duiding** onderscheidt publieke mededelingen, bronactiviteit en antwoord. [Codex](../../../../backend/aimm/duiding/codex.py)
   houdt `commentary` nu al buiten het antwoord. Een dienst zonder herkenbaar afzonderlijke mededeling
   gebruikt de stille weergave. Duiding vraagt de specialist om de inhoudelijke opbouw.
 - **Opslag** bewaart de beurt met haar eigen bewijs. De **applicatie** geeft de juiste beurt en voortgang door.
-  De [gespreksroute](../../../backend/aimm/dialoog.py) levert al beurt-ID en aanmaaktijd. De laatste wijziging
+  De [gespreksroute](../../../../backend/aimm/dialoog.py) levert al beurt-ID en aanmaaktijd. De laatste wijziging
   is geen begintijd.
 
 Deze spec gaat voor op de klikproef en vervangt in D8 de plaats van de editor, de verplichte open ronde
-en het altijd zichtbare verbruik. Overige [D8-bediening](../.archive/d8-vernieuwde-dialoog/spec.md) blijft werken,
+en het altijd zichtbare verbruik. Overige [D8-bediening](../d8-vernieuwde-dialoog/spec.md) blijft werken,
 ook dienstwissel, vergroten, tegenvragen, overnemen, kopiëren en waarschuwingen. Betrouwbare herkomst en
 zichtbare blokkades gaan voor ruimtewinst. De klikproef gebruikt vaste antwoorden en lokale tijden.
 Nieuwe berekeningen, automatische selectie van sectorgenoten en wijzigingen aan de jaarcijfers vallen buiten D9.

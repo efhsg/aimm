@@ -5,8 +5,8 @@
 Wie aan zet is, staat bovenaan. Na *Verstuur* verschijnt meteen het actieve vlak met rol, stippen, klok en een nog gesloten *Stop*, met de vraag
 één keer als eerste regel van **Vraag en antwoord**. Het antwoord komt in hetzelfde vlak. De editor opent erboven, met het antwoord leesbaar eronder.
 
-- **Rapportage.** [index.tsx](../../../frontend/app/dialoog/index.tsx) beslist volgorde, focus en voorlopige verzending.
-  [beurt.tsx](../../../frontend/app/dialoog/beurt.tsx) toont elke beurt als één paar. Het laatste antwoord staat in het actieve vlak of in zijn
+- **Rapportage.** [index.tsx](../../../../frontend/app/dialoog/index.tsx) beslist volgorde, focus en voorlopige verzending.
+  [beurt.tsx](../../../../frontend/app/dialoog/beurt.tsx) toont elke beurt als één paar. Het laatste antwoord staat in het actieve vlak of in zijn
   geopende rij, nooit op beide plekken. Actief vlak, editor en lijst delen één schuifvak.
 - **Aanvaarding.** Een verzending is aangenomen zodra haar kenmerk in het gesprek staat. Die ene regel geldt na een gewone bevestiging, een
   weggevallen antwoord en herladen. Alleen een weigering van AIMM bewijst het tegendeel. AIMM verstuurt nooit zelf opnieuw.
@@ -75,7 +75,7 @@ in Chromium op 1400 px, 800 × 420 px en 375 px.
 | Claude leest vier bronnen, eindlezing mislukt | *Onderzoek* toont twee geopende pagina's met *alleen een uittreksel* en *bladzijde 1-10*, twee niet gelezen adressen en de zoekopdracht; na herstel staat dit onder *Cijfers en bronnen* |
 | 375 px met lang antwoord | De drie standen in volgorde, zonder horizontaal schuiven |
 
-Herhalen: volg [De dialoog naspelen](../../../README.md#de-dialoog-naspelen). Een vraag met “onderzoek” geeft twee mededelingen en vijf zoekopdrachten.
+Herhalen: volg [De dialoog naspelen](../../../../README.md#de-dialoog-naspelen). Een vraag met “onderzoek” geeft twee mededelingen en vijf zoekopdrachten.
 
 De proeven van beide reviews zijn op deze versie samen herhaald, met de vertraagde, weggevallen, late en geweigerde bevestiging.
 
