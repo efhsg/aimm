@@ -8,7 +8,7 @@ naam=${1:?Gebruik: compose-setup.sh <naam>}
 bezet() {
     git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r map; do
         cat "$map/.env" 2>/dev/null || true
-    done | grep -qx "AIMM_WEB_PORT=$1" || ! docker run --rm -p "127.0.0.1:$1:1" postgres:18.6-trixie true >/dev/null 2>&1
+    done | grep -qx "AIMM_WEB_PORT=$1" || ! docker run --rm --memory 64m -p "127.0.0.1:$1:1" postgres:18.6-trixie true >/dev/null 2>&1
 }
 poort=
 if [ ! -L .env ] && grep -Fqx "COMPOSE_PROJECT_NAME=$naam" .env 2>/dev/null; then
