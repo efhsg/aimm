@@ -45,7 +45,7 @@ De vaste opslagcontrole blijft actief.
 ## Wat komt hierna?
 
 **Eerst de verplichtingen, daarna de ontvangsten van Ahold Delhaize.**
-Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Er staat geen spec klaar.
+Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Voor stap 1 staat een spec klaar.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
 Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
