@@ -169,3 +169,44 @@ De nagebootste gevallen zijn getoetst in cijferlijst en pakkettekst, niet op het
 - Gesprekken van vóór analyseversie 51 blijven leesbaar en tonen de woorden van toen. Een reden kan daar zonder bedrag
   staan. Een gesprek legt vast wat de belegger toen zag.
 - Buiten de lijst `loop-65` zijn geen andere leveringen uit de broncache nagerekend.
+
+### Aanvulling: openingsvraag en koersfactor (R1-F1, R1-F3, R1-F4)
+
+Deze aanvulling gaat voor waar de tekst hierboven afwijkt.
+
+**Oorzaak.** Een verandering die open is, nam mee weg wat eraan vastzat. De openingsvraag liet alles achter een open
+cijfer vallen, ook "niet zinvol → 16,5" (R1-F1). Analyse leverde de koersfactor alleen als koers / winst aan beide
+kanten een getal had; anders ontbrak de regel (R1-F3). De verslagtekst hierboven noemde de koersfactor "open", maar
+de eerste bouw toonde haar niet. Ook schreven drie tegels hun reden nog zelf (R1-F4).
+
+**Herstel.**
+
+- De openingsvraag noemt bij een open verandering ook beide kanten zodra een daarvan "niet zinvol" is. De
+  pakkettekst gebruikt dezelfde toets, `bijzin.inWoorden` in `koerscijfers.ts`.
+- `koerskaart.py` levert de koersfactor als open cijfer als koers / winst aan een kant niet zinvol is. De reden is
+  dezelfde als bij de verandering van koers / winst. Tabel en cijferlijst tonen haar.
+- De tegels voor twaalf maanden, gemiddelde winst en uitkering tonen de reden van Analyse. Een klein verlies staat er
+  niet meer als nul.
+- De analyseversie is nu 52. Wat hierboven over versie 51 staat, geldt voor 52.
+
+**Bewijs.** Startversie en herstel rekenden op dezelfde gegevens van de twaalf aandelen, over 5 en 10 jaar.
+
+| Route | Uitkomst |
+|---|---|
+| Cijferlijst, alle cijfers | dezelfde 18 cijfers wijzigen, met de bedragen uit de tabel hierboven. Er komen vijf open koersfactoren bij. Al het andere is gelijk |
+| Koersfactor | open met de verliesreden bij Shell, Genuine Parts en TotalEnergies over 5 jaar en Micron over 3 en 10 jaar |
+| Openingsvraag, gelezen in de app | Shell "open, niet zinvol → 16,5", Genuine Parts "open, niet zinvol → 251,5", TotalEnergies "open, niet zinvol → 14,8", Micron over 3 en 10 jaar "open, niet zinvol → 9,6" |
+| Openingsvraag zonder verlies of om een andere reden open | Shell over 1 jaar toont de getallen, Shell over 10 jaar alleen "open" |
+| Wisselproef op de openingsvraag van Shell | zonder het woord bij het begin: "open". Met het woord bij de verandering: "niet zinvol, open → 16,5" |
+| Tegels, nagebootst en gelezen in de pakkettekst | Nike met een klein verlies: ≈ −0,011 USD over twaalf maanden en ≈ −0,0016 USD gemiddeld. Netflix met de kas van 2021 als laatste jaar: hoogstens −132 miljoen USD |
+| Tabel van Shell op 375 pixels | de regel van de koersfactor toont een streepje met de reden eronder; de pagina schuift niet zijwaarts |
+
+Alle 505 backendtests, de typecontrole en de architectuurcontrole slagen.
+
+**Blijft open.**
+
+- De koersfactor is een nieuwe regel in tabel en cijferlijst, omdat het gewenste gedrag haar open wil tonen. Is koers /
+  winst om een andere reden open, dan ontbreekt de koersfactor zoals op de startversie.
+- De regel "Koers / winst eind boekjaar" in de tabel van Koers en jaarwinst noemt alleen de verhoudingen met een getal.
+  Een jaareinde dat niet zinvol is, valt daar weg, zoals op de startversie. Op Prijs door de jaren staat het wel, met
+  woord en bedrag. Acceptatiepunt 5 laat geen wijziging toe van cijfers buiten de 18.

@@ -274,7 +274,7 @@ export function Koerswinsttekst({ verloop, venster }: { verloop: Verloop; venste
   const { jaareinden: strook, winst, koers_winst } = verloop;
   const dezelfde = (reden?: string) => !reden || reden === w.leeszin.reden ? "" : ` (${reden.replace(/\.$/, "")})`;
   const { betekenis } = w.koers_winst_eind;
-  const zinloos = [w.koers_winst_begin, w.koers_winst_eind].some(c => c.woorden) ? `${bijzin.verhouding(w)}, verandering ` : "";
+  const zinloos = bijzin.inWoorden(w) ? `${bijzin.verhouding(w)}, verandering ` : "";
   return <>
     <div>{winst.begrip}: {bijzin.winst(w) ?? `open${dezelfde(w.winst.reden)}`}{w.winst_in_koersvaluta && `, ${bijzin.in_koersvaluta(w)}`}</div>
     <div>{koers_winst.begrip}: {w.koers_winst.waarde == null ? `${zinloos}${w.koers_winst.woorden ?? "open"}${dezelfde(w.koers_winst.reden)}` : `${verschil(w.koers_winst.waarde)}, ${bijzin.verhouding(w)}`}

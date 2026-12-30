@@ -70,7 +70,7 @@ export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas
   const kasnaam = klein(reeksen.kas.voluit ?? reeksen.kas.begrip);
   const bedragen = SOORTEN.some(s => !open(j[s])) && delen(u, j);
   const tegenKas = !open(aandeel) ? `${vanDeKas(aandeel)} van de ${kasnaam}`
-    : aandeel.woorden && `deel van de ${kasnaam} ${aandeel.woorden}: ${grenswoord(kas)}${getal(kas)} miljoen ${kas.eenheid}`;
+    : aandeel.woorden && `deel van de ${kasnaam} ${aandeel.woorden}: ${klein(zonderEindpunt(aandeel.reden ?? ""))}`;
   const percentages = opsomming.format(SOORTEN.map(s => r[s]?.waarde == null ? `${s} open` : `${met(r[s].grens, punt(r[s].waarde))}% ${s}`));
   return <Tegel naam="Uitkeringsrendement" periode={`uitkering ${j.jaar}`}
     getal={r.waarde == null ? <Ontbreekt/>

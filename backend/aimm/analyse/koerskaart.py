@@ -303,13 +303,16 @@ class _Kaart:
         uit |= verandering("winst", "Verandering winst per aandeel", w, samen["winst"], {k: f"winst_{k}" for k in _KANTEN})
         uit |= verandering("winst_in_koersvaluta", f"Verandering winst per aandeel in {valuta}", w, samen["winst"], namen)
         uit |= verandering("koers_winst", "Verandering koers / winst", w, samen["prijs"], {k: f"koers_winst_{k}" for k in _KANTEN})
-        if factoren := w.get("factoren"):
-            in_valuta = f" in {valuta}" if "winst_in_koersvaluta" in w else ""
+        # Is koers / winst aan een kant niet zinvol, dan blijft de factor open om dezelfde reden als haar verandering.
+        if (factoren := w.get("factoren")) or any(w[kant].get("niet_zinvol") for kant in _KANTEN):
+            vreemd = any(f"winst_{kant}_koersvaluta" in uit for kant in _KANTEN)
+            winstveld = "winst_in_koersvaluta" if vreemd else "winst"
             uit["koersfactor"] = cijfer(
-                begrip="Samen de koersfactor", periode=periode, waarde=factoren["koers"], eenheid="factor", status=BEREKEND, voorbehoud=samen["prijs"],
-                herkomst={**formule(f"winstfactor{in_valuta} × factor koers / winst; elke factor is einde ÷ begin",
-                                    ("winst per aandeel", ["winst_in_koersvaluta" if in_valuta else "winst"]), ("koers / winst", ["koers_winst"])),
-                          "stappen": [" × ".join(getal(factoren[k], 4, 4) for k in ("winst", "koers_winst"))]})
+                begrip="Samen de koersfactor", periode=periode, waarde=factoren and factoren["koers"], eenheid="factor", status=BEREKEND if factoren else None,
+                reden=None if factoren else w["koers_winst"]["reden"], voorbehoud=samen["prijs"],
+                herkomst={**formule(f"winstfactor{f' in {valuta}' if vreemd else ''} × factor koers / winst; elke factor is einde ÷ begin",
+                                    *([("winst per aandeel", [winstveld])] if winstveld in uit else []), ("koers / winst", ["koers_winst"])),
+                          "stappen": [" × ".join(getal(factoren[k], 4, 4) for k in ("winst", "koers_winst"))] if factoren else []})
         return uit | {"leeszin": cijfer(begrip="Waar de koersverandering vandaan kwam", periode=periode, woorden=w["leeszin"].get("tekst"), reden=w["leeszin"].get("reden"),
                                         status=None if "reden" in w["leeszin"] else BEREKEND, voorbehoud=samen["prijs"])}
 

@@ -124,7 +124,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       [`${klein(c.voluit!)} van ${dag(v.periode.start)} tot ${dag(v.periode.eind)}`, met(c.waarde != null ? verschil(c.waarde) : undefined, ...v.kort)],
       ...w ? [
         [klein(w.winst.begrip), met(bijzin.winst(w), bijzin.in_koersvaluta(w))],
-        [klein(w.koers_winst.begrip), met(w.koers_winst.waarde != null ? verschil(w.koers_winst.waarde) : w.koers_winst.woorden, bijzin.verhouding(w), w.koers_winst_eind.betekenis)],
+        [klein(w.koers_winst.begrip), met(w.koers_winst.waarde != null ? verschil(w.koers_winst.waarde) : w.koers_winst.woorden ?? (bijzin.inWoorden(w) ? "open" : undefined), bijzin.verhouding(w), w.koers_winst_eind.betekenis)],
         [klein(w.leeszin.begrip), w.leeszin.woorden?.replace(/\.$/, "")]] satisfies Cijfer[] : [],
     ];
   },
