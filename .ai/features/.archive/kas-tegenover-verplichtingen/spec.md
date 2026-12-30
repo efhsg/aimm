@@ -1,7 +1,7 @@
 # Dekt de kas wat binnen een jaar vervalt?
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
-[onderzoek](../../../docs/onderzoek/kas-en-verplichtingen.md) · kaart volgens [design.md](../../../docs/ontwerp/design.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#wat-komt-hierna) ·
+[onderzoek](../../../../docs/onderzoek/kas-en-verplichtingen.md) · kaart volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -75,7 +75,7 @@ Delhaize over 2025 een overschot van 0,6%. Dat is te stellig.
 | Jaarbedragen uit Weerbaarheid en startkas voor Prijs | Analyse, `waarderingsbasis.py` |
 | Beeld en tekst | Rapportage, zonder eigen berekening |
 
-Bij `ifrs-full:TradeAndOtherCurrentPayables` vervangt regel 1 de afspraak uit [stap 10](../.archive/10-weerbaarheid/spec.md)
+Bij `ifrs-full:TradeAndOtherCurrentPayables` vervangt regel 1 de afspraak uit [stap 10](../10-weerbaarheid/spec.md)
 dat zo'n verzamelbegrip geheel in de bovengrens telt. Voor andere verzamelbegrippen blijft die afspraak staan. Geen regel noemt
 een onderneming.
 
@@ -116,7 +116,7 @@ Punten 1–6 zijn te bewijzen met de leveringen in de gedeelde broncache.
   tekstblok; zie de bronproef. Bij andere ondernemingen is het bedrag niet nagegaan.
 - **Leases in handelsschulden opsporen buiten de bestaande XBRL-uitsplitsingen en smallere XBRL-ankers.**
 
-Deze punten blijven staan in het [onderzoek](../../../docs/onderzoek/kas-en-verplichtingen.md#wat-open-blijft).
+Deze punten blijven staan in het [onderzoek](../../../../docs/onderzoek/kas-en-verplichtingen.md#wat-open-blijft).
 
 ## Bronproef
 
@@ -139,5 +139,5 @@ Volgens tekstblokken in de jaarverslagen zit er in de handelsschulden bij Heinek
 waarvan banken 969 al aan leveranciers betaalden. Bij Ahold Delhaize is dat in 2024 1.286, waarvan 1.100 betaald. De ruimte in het
 oordeel is 1.065 en 797. Wie de hele financiering als lening telt, krijgt dus geen overschot. Daarom staat de aanname op de kaart.
 Tekst telt niet als XBRL-bedrag; de bedragen gaan niet mee in de berekening.
-Bij Shell sloot in [stap 10](../.archive/10-weerbaarheid/spec.md) het totaal aan leningen over 2025 van 75.643 miljoen USD aan op de
+Bij Shell sloot in [stap 10](../10-weerbaarheid/spec.md) het totaal aan leningen over 2025 van 75.643 miljoen USD aan op de
 toelichting, inclusief 28.933 aan leases. De proef rekende met de opgeslagen grenzen, niet met gewijzigde code.

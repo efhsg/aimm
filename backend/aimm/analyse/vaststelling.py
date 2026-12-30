@@ -158,7 +158,9 @@ def _uit_balansposten(posten):
 
 
 def _kas(deel):
-    return {"status": _uit_balansposten(deel.get("posten"))} if deel.get("waarde") is not None else {}
+    if deel.get("waarde") is None:
+        return {}
+    return {"status": GRENS if deel.get("grens") else _uit_balansposten(deel.get("posten"))}
 
 
 def _rente(deel):

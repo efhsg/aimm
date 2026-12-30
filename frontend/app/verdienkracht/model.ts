@@ -351,7 +351,7 @@ type Open = { reden: string };
 export type Verplichting = (Open & { zeker?: undefined }) | {
   reden?: undefined; laag: string | null; hoog: string | null; zeker: Balanspost[]; mogelijk: Balanspost[]; niet_geteld: Balanspost[];
   /** Wat het verslag binnen een post aftrekt. */ aftrek?: Balanspost[]; /** Het gemelde totaal min zijn onderdelen, als die niet gelijk zijn. */ verschil?: Balanspost[];
-  uitleg?: string; status: string; /** Hoe is vastgesteld dat de leases in de leningen zitten. */ leases_in_leningen?: string;
+  uitleg?: string; status: string; /** De aanname van AIMM waarop `hoog` rust. */ aanname?: string; /** Hoe is vastgesteld dat de leases in de leningen zitten. */ leases_in_leningen?: string;
 };
 /** Resultaat gedeeld door rente. Een verlies heeft geen verhouding. */
 export type Rentedekking = { waarde?: string; grens?: "minstens" | "hoogstens" | "ongeveer"; verlies?: true; reden?: string; status?: string; geschat?: true };
@@ -365,7 +365,7 @@ export type Weerbaarjaar = {
     status?: string; geschat?: true;
     /** Lasten in hetzelfde saldo die rente kunnen zijn. De rente is dan minstens `waarde`. */ onbewezen?: Balanspost[] };
   dekking: Rentedekking;
-  kas: { waarde?: string; status?: string; posten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
+  kas: { waarde?: string; /** De balans meldt alleen de kas met geblokkeerde kas samen. */ grens?: "hoogstens"; status?: string; posten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
   kort: Verplichting; totaal: Verplichting;
   /** `laag` en `hoog`: de kas gedeeld door de hoogste en de laagste verplichting. `niets`: er vervalt niets. */
   /** Elk getoond cijfer van dit jaar, het jaar in woorden, en wat het in de reeks bijzonder maakt. */

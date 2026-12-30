@@ -223,8 +223,10 @@
         "us-gaap:AvailableForSaleSecuritiesDebtSecuritiesCurrent",
         "us-gaap:DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent"
       ],
+      "kas_met_geblokkeerd": [
+        "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      ],
       "kas_onzeker": [
-        "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
         "us-gaap:RestrictedCashAndCashEquivalentsAtCarryingValue"
       ],
       "leningen": [

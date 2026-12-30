@@ -33,13 +33,13 @@ export function Keuze<T extends string>({ naam, waarde, zet, opties, uitleg }: {
 /** Alle invoer van de belegger. Wat uit de opgeslagen cijfers komt, staat al ingevuld en blijft te wijzigen. */
 export function Formulier({ i, basis, wijzig, begin }: { i: Invoer; basis: Basis; wijzig: Doe; begin: boolean }) {
   const laatste = basis.jaren.at(-1);
-  const bekend = (w?: string | null) => w == null ? undefined : `laatst bekend: ${punt(Number(w) / 1e6, 0)} (${laatste!.jaar})`;
-  const totaal = laatste?.weerbaarheid.totaal;
+  const bekend = (w?: string | null, grens?: string) => w == null ? undefined : `laatst bekend: ${grens ? `${grens} ` : ""}${punt(Number(w) / 1e6, 0)} (${laatste!.jaar})`;
+  const { totaal, kas } = laatste?.weerbaarheid ?? {}, kasbekend = bekend(kas?.waarde, kas?.grens);
   const start = (veld: keyof typeof START | "toelichting") => (w: string) => wijzig(v => ({ ...v, start: { ...v.start, [veld]: w } }));
   const uitleg: Partial<Record<keyof typeof START, string>> = {
     koers: basis.koersvaluta, koersdatum: "de dag van de toetskoers", wisselkoers: `${basis.rekenvaluta} per ${basis.koersvaluta}, op de koersdatum`, wisseldatum: "dezelfde dag als de toetskoers", aandelen: "miljoen, op de koersdatum",
-    omzet: `miljoen ${basis.rekenvaluta} per jaar${bekend(laatste?.omzet) ? `; ${bekend(laatste?.omzet)}` : ""}`, kas: `miljoen ${basis.rekenvaluta}${bekend(laatste?.weerbaarheid.kas?.waarde) ? `; ${bekend(laatste?.weerbaarheid.kas?.waarde)}` : ""}`,
-    schuld: `miljoen ${basis.rekenvaluta}${totaal && totaal.reden === undefined && (totaal.laag || totaal.hoog) ? `; in het verslag over ${laatste!.jaar}: ${[totaal.laag && `minstens ${punt(Number(totaal.laag) / 1e6, 0)}`, totaal.hoog && `hoogstens ${punt(Number(totaal.hoog) / 1e6, 0)}`].filter(Boolean).join(" en ")}` : ""}` };
+    omzet: `miljoen ${basis.rekenvaluta} per jaar${bekend(laatste?.omzet) ? `; ${bekend(laatste?.omzet)}` : ""}`, kas: `miljoen ${basis.rekenvaluta}${kasbekend ? `; ${kasbekend}` : ""}`,
+    schuld: `miljoen ${basis.rekenvaluta}${totaal && totaal.reden === undefined && (totaal.laag || totaal.hoog) ? `; in het verslag over ${laatste!.jaar}: ${[totaal.laag && `minstens ${punt(Number(totaal.laag) / 1e6, 0)}`, totaal.hoog && `hoogstens ${punt(Number(totaal.hoog) / 1e6, 0)}`].filter(Boolean).join(" en ")}${totaal.aanname ? `. ${totaal.aanname}` : ""}` : ""}` };
   return <>
     <Uitklap titel="Invoer: start en kapitaalkosten" open={begin}>
       <div className={styles.velden}>
