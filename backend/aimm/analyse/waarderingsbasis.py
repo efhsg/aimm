@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from ..boekjaren import PRIJSJAREN
 from .prijs import kenmerk_van, past_bij
+from .weerbaarheidscijfers import balansregels
 
 _POSTEN = ("omzet", "resultaat", "marge")
 _KASPOSTEN = ("investeringen", "afschrijvingen", "leases", "groepswinst")
@@ -28,15 +29,20 @@ def waarderingsbasis(prijs, verdienkracht):
     dag = _koersdag(prijs, valuta)
     aantal, beurswaarde = prijs["aantal"], prijs["beurswaarde"]
     aandelen = aantal.get("waarde") if "waarde" in beurswaarde else None
+    kas = laatste["weerbaarheid"].get("kas", {})
+    balansen = [{"jaar": j["jaar"], **j["weerbaarheid"]} for j in jaren if "totaal" in j["weerbaarheid"]]
     return {"notering": prijs["notering"], "koersvaluta": koers.get("valuta") or prijs["notering"]["valuta"], "rekenvaluta": valuta,
             "koers": dag, "ongeschikt": _ongeschikt(prijs["eenheid"]), "rente": (prijs.get("vereiste_groei") or {}).get("rente"),
             "aandelen": {"waarde": aandelen, "bron": aantal.get("bron"), "peildatum": aantal.get("peildatum"),
                          "controle": aantal.get("controle"), "opgehaald_op": aantal.get("opgehaald_op"), "feit": aantal.get("feit")} if aandelen
             else {"reden": beurswaarde.get("reden") or aantal.get("reden")},
-            "jaren": jaren, "jaarcijfers": verdienkracht["opgehaald_op"], "publicatiekeuze": verdienkracht.get("publicatiekeuze"),
+            "jaren": jaren, "balansregels": balansregels(balansen, ("totaal",)),
+            "jaarcijfers": verdienkracht["opgehaald_op"], "publicatiekeuze": verdienkracht.get("publicatiekeuze"),
             "start": {"koers": dag.get("waarde"), "koersdatum": dag.get("datum"), "wisselkoers": dag.get("wisselkoers"),
                       "wisseldatum": dag["datum"] if dag.get("wisselkoers") else None, "aandelen": _miljoen(aandelen),
-                      "omzet": _miljoen(laatste.get("omzet")), "kas": _miljoen(laatste["weerbaarheid"].get("kas", {}).get("waarde"))}}
+                      "omzet": _miljoen(laatste.get("omzet")),
+                      # Een kasmaximum is geen startkas.
+                      "kas": None if kas.get("grens") else _miljoen(kas.get("waarde"))}}
 
 
 def grondslagkenmerk(basis):

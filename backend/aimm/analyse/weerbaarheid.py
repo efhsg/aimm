@@ -69,17 +69,21 @@ def _dekking(resultaat, rente, per_onderdeel):
 
 
 def _kasdekking(kas, kort):
-    """De laagste en hoogste dekking, en wat vaststaat: een tekort, precies genoeg of meer, een overschot, of geen van alle."""
+    """De laagste en hoogste dekking, en wat vaststaat: een tekort, precies genoeg of meer, een overschot, of geen van alle.
+    Een kasmaximum bewijst alleen een tekort en geeft alleen een hoogste dekking."""
     if reden := kas.get("reden") or kort.get("reden"):
         return {"reden": reden}
+    maximum = kas.get("grens") == _HOOGSTENS
     bedrag, laag, hoog = Decimal(kas["waarde"]), Decimal(kort["laag"] or 0), kort["hoog"] and Decimal(kort["hoog"])
     if hoog == 0:
         return {"oordeel": "niets"}
-    oordeel = ("tekort" if laag > bedrag else "onzeker" if hoog is None or hoog > bedrag
+    oordeel = ("tekort" if laag > bedrag else "onzeker" if maximum or hoog is None or hoog > bedrag
                else "genoeg" if hoog == bedrag else "overschot")
     if oordeel == "onzeker" and hoog is None and not laag:
         return {"reden": "Van wat binnen een jaar vervalt is geen bedrag of grens bekend."}
-    return {"oordeel": oordeel, "laag": str(bedrag / hoog) if hoog else None, "hoog": str(bedrag / laag) if laag else None}
+    if maximum and not laag:
+        return {"reden": "De kas is alleen als maximum bekend, en van wat binnen een jaar vervalt staat geen bedrag vast."}
+    return {"oordeel": oordeel, "laag": str(bedrag / hoog) if hoog and not maximum else None, "hoog": str(bedrag / laag) if laag else None}
 
 
 def _krapste(rijen):

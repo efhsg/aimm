@@ -15,11 +15,13 @@ from ..publicaties import verslagmoment
 from ..xbrl import bereik, verslagnaam, zonder_pakket
 from . import verplichtingen
 from .rentelast import BETAALD, RANG, betaalde_leaserente, betaalt_saldo, rentelast, som
-from .verplichtingen import AFTREK, MOGELIJK, UITGESLOTEN, VERSCHIL, ZEKER, Begrippen, Open
+from .verplichtingen import AFTREK, MET_LENING, MOGELIJK, TOT_RENTELAST, UITGESLOTEN, VERSCHIL, ZEKER, Begrippen, Open
 
 _TABELLEN = {True: koppeltabellen.ifrs("ondernemingen")["weerbaarheid"],
              False: koppeltabellen.us_gaap("ondernemingen")["weerbaarheid"]}
 _BEGRIPPEN = {ifrs: Begrippen(tabel) for ifrs, tabel in _TABELLEN.items()}
+# Een gelabelde toelichting op leases bewijst dat er leases zijn. AIMM leest haar tekst hier niet.
+LEASETOELICHTINGEN = tuple(koppeltabellen.ifrs("ondernemingen")["vervanging"]["toelichting_leases"])
 LEASEPLAATSEN = tuple(_TABELLEN[False]["leaseplaatsen"])
 _GEEN_JAAR = "Geen verslag meldt dit boekjaar."
 _GEEN_RESULTAAT = "Zonder bedrijfsresultaat over dit boekjaar is er geen rentelast die daarbij hoort."
@@ -35,6 +37,7 @@ class Verslag(NamedTuple):
     ankers: object       # (breder, smaller)
     plaatsen: object     # () -> (begrip, einddatum) -> balansposten waarnaar het verslag verwijst
     onderdelen: object   # () -> (einddatum, valuta, begrip) -> bedrijfsonderdeel -> bedrag
+    leasetoelichting: bool = False  # het verslag labelt een toelichting op leases
 
 
 def _lid(leden, stroom):
@@ -65,17 +68,17 @@ def weerbaarheid(jaren, kas, verslagen, bron):
     per_jaar = {rij["jaar"]: rij for rij in jaren}
     rijen = [per_jaar.get(jaar, {"jaar": jaar}) for jaar in range(min(per_jaar), max(per_jaar) + 1)]
     standen = [_stand(rij, jaren, verslagen) for rij in rijen]
-    weerlegd = set()
-    balansen = [_balans(rij, stand, verslagen, weerlegd, bron) for rij, stand in zip(rijen, standen)]
+    rentes = [_rente(rij, kas.get(rij["jaar"], {}), verslagen, leaserente, saldo, bron) if "start" in rij else {
+        "reden": _GEEN_RESULTAAT if stand else _GEEN_JAAR} for rij, stand in zip(rijen, standen)]
+    lasten, weerlegd = [_hoogste_rentelast(rente) for rente in rentes], set()
+    balansen = [_balans(rij, stand, verslagen, weerlegd, bron, last) for rij, stand, last in zip(rijen, standen, lasten)]
     if weerlegd:
         # Eén tegengesproken uitsplitsing bewijst in geen enkel jaar wat er in die post zit.
-        balansen = [_balans(rij, stand, verslagen, weerlegd, bron) for rij, stand in zip(rijen, standen)]
+        balansen = [_balans(rij, stand, verslagen, weerlegd, bron, last) for rij, stand, last in zip(rijen, standen, lasten)]
     uit = []
-    for rij, stand, balans in zip(rijen, standen, balansen):
+    for rij, stand, rente, balans in zip(rijen, standen, rentes, balansen):
         basis = {"jaar": rij["jaar"], **({"start": rij["start"]} if "start" in rij else {}),
                  **({"eind": stand[1], "valuta": stand[2]} if stand else {})}
-        rente = _rente(rij, kas.get(rij["jaar"], {}), verslagen, leaserente, saldo, bron) if "start" in rij else {
-            "reden": _GEEN_RESULTAAT if stand else _GEEN_JAAR}
         uit.append({**basis, "rente": rente, **balans})
     return uit
 
@@ -143,7 +146,12 @@ def _rente(rij, opgaven, verslagen, leaserente, saldo, bron):
             **({"uitleg": keuze["uitleg"]} if keuze["uitleg"] else {})}
 
 
-def _balans(rij, stand, verslagen, weerlegd, bron):
+def _hoogste_rentelast(rente):
+    """De volledige rentelast of een bovengrens daarvan. Een ondergrens of betaalde rente begrenst niets."""
+    return Decimal(rente["waarde"]) if "waarde" in rente and rente["soort"] != BETAALD and "onbewezen" not in rente else None
+
+
+def _balans(rij, stand, verslagen, weerlegd, bron, rentelast):
     """Kas en verplichtingen uit het verslag van de gekozen eindbalans, en anders uit het nieuwste verslag dat de stand bewijst."""
     if stand is None:
         return {k: {"reden": _GEEN_JAAR} for k in ("kas", "kort", "totaal")}
@@ -157,7 +165,7 @@ def _balans(rij, stand, verslagen, weerlegd, bron):
     for verslag in opties:
         if pakketreden := zonder_pakket(verslag.staten):
             return _zonder_pakket(pakketreden, opties, stand, bron)
-        uitkomsten.append(_uit_verslag(verslag, stand, weerlegd, bron))
+        uitkomsten.append(_uit_verslag(verslag, stand, weerlegd, bron, rentelast))
         if not any(_open(uitkomsten[-1])):
             break
     return min(uitkomsten, key=_open)
@@ -175,15 +183,15 @@ def _zonder_pakket(pakketreden, opties, stand, bron):
 
 
 def _open(uitkomst):
-    """Hoeveel er open blijft; wat binnen een jaar vervalt en de kas gaan voor het totaal."""
-    return ["reden" in uitkomst["kort"], "reden" in uitkomst["kas"], "reden" in uitkomst["totaal"]]
+    """Hoeveel er open blijft; wat binnen een jaar vervalt en de kas gaan voor het totaal. Een kasbedrag gaat voor een kasmaximum."""
+    return ["reden" in uitkomst["kort"], "reden" in uitkomst["kas"], "grens" in uitkomst["kas"], "reden" in uitkomst["totaal"]]
 
 
 def _meldt_balans(verslag, stand):
     return _TABELLEN[bool(verslag.pub.verslagperiode)]["activa"] in verslag.perioden.get(stand, {})
 
 
-def _uit_verslag(verslag, stand, weerlegd, bron):
+def _uit_verslag(verslag, stand, weerlegd, bron, rentelast):
     """`weerlegd` groeit met de posten waarvan de leases de uitsplitsing tegenspreken."""
     ifrs = bool(verslag.pub.verslagperiode)
     begrippen, feiten = _BEGRIPPEN[ifrs], verslag.perioden[stand]
@@ -196,7 +204,7 @@ def _uit_verslag(verslag, stand, weerlegd, bron):
         return {} if None in delen.values() else delen
 
     plaatsen = {begrip: posten for (begrip, eind), posten in verslag.plaatsen().items() if eind == stand[1]}
-    leasebewijs = any((posten.get(t, (None,))[0] or 0) > 0 for (_, eind, valuta), posten in verslag.perioden.items()
+    leasebewijs = verslag.leasetoelichting or any((posten.get(t, (None,))[0] or 0) > 0 for (_, eind, valuta), posten in verslag.perioden.items()
                       if (eind, valuta) == stand[1:]
                       for t in (*begrippen.leases, *begrippen.tabel["leaserente"], begrippen.tabel.get("leaseaflossing")))
     for veld in ("totaal", "kort"):
@@ -208,10 +216,12 @@ def _uit_verslag(verslag, stand, weerlegd, bron):
             continue
         delen, volledig, tegen = verplichtingen.met_leases(begrippen, feiten, verslag.staten, delen, posten, plaatsen, veld == "kort")
         weerlegd |= tegen
-        per_soort = {soort: [_post(bron, verslag, stand, d.begrip, d.bedrag, d.bronnen, **_toelichting(d, verslag, bron))
+        grenzen = verplichtingen.band(begrippen, delen, leasebewijs, volledig, rentelast)
+        per_soort = {soort: [_post(bron, verslag, stand, d.begrip, d.bedrag, d.bronnen, **_toelichting(d, verslag, bron),
+                                   **_telling(d, grenzen, rentelast))
                              for d in sorted(delen, key=lambda d: -d.bedrag) if d.soort == soort]
             for soort in (ZEKER, MOGELIJK, UITGESLOTEN, AFTREK, VERSCHIL)}
-        uit[veld] = {**verplichtingen.band(begrippen, delen, leasebewijs, volledig), "zeker": per_soort[ZEKER],
+        uit[veld] = {**grenzen, "zeker": per_soort[ZEKER],
                      "mogelijk": per_soort[MOGELIJK], "niet_geteld": per_soort[UITGESLOTEN],
                      **{soort: per_soort[soort] for soort in (AFTREK, VERSCHIL) if per_soort[soort]}}
         if any(lid for d in delen for _, lid, *_ in d.bronnen):
@@ -238,6 +248,14 @@ def _toelichting(deel, verslag, bron):
     return extra
 
 
+def _telling(deel, grenzen, rentelast):
+    """Hoe een post met handels- en overige schulden in de bovengrens telt, als die er is."""
+    if not deel.handel or grenzen["hoog"] is None:
+        return {}
+    return {"telling": deel.handel if deel.handel == MET_LENING else "zonder_rentelast" if rentelast is None
+            else TOT_RENTELAST if "rentegrens" in grenzen else "binnen_rentelast"}
+
+
 def _naam(bron, verslag, begrip):
     """Het label van het begrip, en zonder label het begrip in woorden."""
     referentie = verslag.pub.referentie
@@ -245,7 +263,8 @@ def _naam(bron, verslag, begrip):
 
 
 def _kas(tabel, verslag, stand, bron):
-    """Geldmiddelen plus kortlopende beleggingen met een eigen standaardpost onder de activa. Een totaal telt eenmaal."""
+    """Geldmiddelen plus kortlopende beleggingen met een eigen standaardpost onder de activa. Een totaal telt eenmaal. Meldt het verslag
+    geen eigen bedrag voor geldmiddelen maar de balans wel de kas met geblokkeerde kas samen, dan is de kas hoogstens dat bedrag."""
     feiten = verslag.perioden[stand]
 
     def bedrag(post):
@@ -257,9 +276,12 @@ def _kas(tabel, verslag, stand, bron):
     rollen = verplichtingen.balansrollen(tabel, verslag.staten, "activa")
     cal = verplichtingen.opgeteld(rollen[0]) if rollen else {}
     posten = bereik(cal, [tabel["activa"]])
-    niet = lijst(t for t in tabel["kas_onzeker"] if t in posten and bedrag(t))
+    ruimer = [t for t in tabel.get("kas_met_geblokkeerd", ()) if t in posten and bedrag(t) is not None]
     totaal = next((t for t in tabel.get("kas_totaal", ()) if t in posten and bedrag(t) is not None), None)
     kas = totaal or next((t for t in tabel["kas"] if bedrag(t) is not None), None)
+    maximum = kas is None and bool(ruimer)
+    kas = ruimer[0] if maximum else kas
+    niet = lijst(t for t in (*ruimer, *tabel["kas_onzeker"]) if t in posten and bedrag(t) and t != kas)
     if kas is None:
         return {"reden": "Het verslag meldt geen eigen bedrag voor geldmiddelen en kasequivalenten.", "niet_geteld": niet}
     opties = [kas, *(t for t in tabel["beleggingen"] if t in posten and t != kas and bedrag(t))]
@@ -268,5 +290,5 @@ def _kas(tabel, verslag, stand, bron):
     if any(bedrag(t) < 0 for t in geteld):
         return {"reden": "Het verslag meldt een negatief kasbedrag.", "niet_geteld": niet}
     bevat = [t for post in geteld for t in cal.get(post, {}) if bedrag(t) is not None]
-    return {"waarde": str(sum((bedrag(t) for t in geteld), Decimal(0))), "niet_geteld": niet, "posten": lijst(geteld),
+    return {"waarde": str(sum((bedrag(t) for t in geteld), Decimal(0))), **({"grens": "hoogstens"} if maximum else {}), "niet_geteld": niet, "posten": lijst(geteld),
             **({"bevat": lijst(bevat)} if bevat else {})}

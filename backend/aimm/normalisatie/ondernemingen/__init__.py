@@ -109,7 +109,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
                     waarde = None if feit.waarde is None else Decimal(feit.waarde)
                     perioden[feit.periode[0] or None, feit.periode[1].isoformat(), feit.valuta][feit.begrip].append((waarde, feit.marge))
             return weerbaarheid.Verslag(pub, {k: {t: beste_feit(w) for t, w in v.items()} for k, v in perioden.items()},
-                                        pakketten[pub][0], ankers[pub], dict, dict)
+                                        pakketten[pub][0], ankers[pub], dict, dict,
+                                        any(pub in toelichtingen[t] for t in weerbaarheid.LEASETOELICHTINGEN))
         nummer = pub.referentie
 
         @cache

@@ -122,3 +122,39 @@ def test_naast_de_brutorente_telt_alleen_bewezen_leaserente(post, bedrag, gewich
     uit = rentelast(tabel, feiten, {"winst": ({}, {winst: {saldo: 1}, saldo: {t: g for t, (_, g) in som.items()}})}, ())
     assert sum(w for _, w in uit["posten"]) == rente
     assert _dekking({"waarde": "77"}, {**uit, "waarde": str(rente)}, False) == {"waarde": str(Decimal(77) / rente), **dekking}
+
+
+_EIGEN_HANDEL = {(OVERIG, EIGEN)}
+
+
+@pytest.mark.parametrize("posten, ankers, rente, leasebewijs, grenzen", [
+    ({LENING: 60, OVERIG: 100}, (), 10, False, ("60", "70")),
+    # De rentelast telt eenmaal over alle posten samen, en nooit voor meer dan de posten zelf.
+    ({LENING: 60, OVERIG: 100, EIGEN: 30}, _EIGEN_HANDEL, 10, False, ("60", "70")),
+    ({LENING: 60, OVERIG: 4}, (), 10, False, ("60", "64")),
+    # Zonder volledige rentelast, met een ander breder begrip of met een lening zonder eigen bedrag telt de hele post.
+    ({LENING: 60, OVERIG: 100}, (), None, False, ("60", "160")),
+    ({EIGEN: 100}, _EIGEN_HANDEL | {("ifrs-full:CurrentLiabilities", EIGEN)}, 10, False, (None, "100")),
+    ({EIGEN: 100}, _EIGEN_HANDEL | {(EIGEN, LENING)}, 10, True, (None, "100")),
+    # Een bewezen uitsplitsing gaat voor; alleen de rest van de post valt onder de rentelast.
+    ({EIGEN: {LENING: 40, HANDEL: 30}}, _EIGEN_HANDEL | {(EIGEN, LENING)}, 10, False, ("40", "50")),
+    # Zijn er leases, dan zitten zij niet in de begrensde post. Zonder andere plaats blijft de bovengrens open.
+    ({OVERIG: 100}, (), 10, True, (None, None)),
+])
+def test_handelsschulden_tellen_tot_de_rentelast_tenzij_er_een_lening_in_zit(posten, ankers, rente, leasebewijs, grenzen):
+    begrippen, kort, passiva = Begrippen(_TABEL), _TABEL["kortlopend"][0], _TABEL["passiva"]
+    delen_van = {post: w for post, w in posten.items() if isinstance(w, dict)}
+    posten = {post: 100 if post in delen_van else w for post, w in posten.items()}
+    bedragen = {**posten, **{k: w for d in delen_van.values() for k, w in d.items()}, kort: sum(posten.values()), passiva: sum(posten.values())}
+    staten = {"balans": ({}, {passiva: {kort: 1}, kort: dict.fromkeys(posten, 1)}),
+              "toelichting": ({}, {post: dict.fromkeys(d, 1) for post, d in delen_van.items()})}
+    delen, _ = opbouw(begrippen, {t: (Decimal(w), Decimal(0)) for t, w in bedragen.items()}, staten, ankers, lambda _: {}, True, set())
+    uit = band(begrippen, delen, leasebewijs, True, None if rente is None else Decimal(rente))
+    assert (uit["laag"], uit["hoog"]) == grenzen
+
+
+def test_een_kasmaximum_bewijst_alleen_een_tekort():
+    maximum = {"waarde": "80", "grens": "hoogstens"}
+    assert _kasdekking(maximum, {"laag": "100", "hoog": "200"}) == {"oordeel": "tekort", "laag": None, "hoog": "0.8"}
+    assert _kasdekking(maximum, {"laag": "40", "hoog": "50"}) == {"oordeel": "onzeker", "laag": None, "hoog": "2"}
+    assert "reden" in _kasdekking(maximum, {"laag": None, "hoog": "50"})

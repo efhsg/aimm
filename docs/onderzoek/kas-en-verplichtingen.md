@@ -2,7 +2,8 @@
 
 Onderzoek van 30 december 2026, met de code op `main` en de leveringen in de gedeelde broncache. De vraag is in het
 laatste jaar open bij 10 van 22 reguliere ondernemingen ([telling](../../.ai/features/.archive/dekking-per-onderneming/bronproef.md)).
-De [spec](../../.ai/features/kas-tegenover-verplichtingen/spec.md) werkt de twee regels uit. Er is niets gebouwd.
+De [spec](../../.ai/features/kas-tegenover-verplichtingen/spec.md) werkt de twee regels uit; het
+[bouwverslag](../../.ai/features/kas-tegenover-verplichtingen/report.md) toont de uitkomst.
 
 ## Oorzaak
 

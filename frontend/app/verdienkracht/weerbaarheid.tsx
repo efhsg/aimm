@@ -120,7 +120,7 @@ type Kolom = {
   rente: Balk; kas?: Balk;
 };
 /** Een staaf vanaf nul, de regels erboven, en de streep voor de kas binnen een onzeker vak. */
-type Balk = { vakken?: Vak[]; boven: string[]; /** Of `boven` een woord is dat even zwaar telt als een verhouding. */ vet?: boolean; streep?: number; onder: string[][] };
+type Balk = { vakken?: Vak[]; /** Of de kas alleen hoogstens zo groot is. */ maximum?: boolean; boven: string[]; /** Of `boven` een woord is dat even zwaar telt als een verhouding. */ vet?: boolean; streep?: number; onder: string[][] };
 
 /** Resultaat tegenover rente. Alleen een tekort dat volgens de uitkomst vaststaat is gearceerd. */
 function rentebalk({ dekking: d, resultaat, rente }: Pick<Weerbaarjaar["cijfers"], "resultaat" | "rente" | "dekking">): Balk {
@@ -144,17 +144,19 @@ const grensregels = (c: Uitkomstcijfer, getal: (w: string) => string) => c.berei
 /** Kas tegenover wat binnen een jaar vervalt: vast tot de laagste verplichting, een licht vak tot de hoogste. */
 function kasbalk({ kas, kort, totaal, kasdekking: d }: Weerbaarjaar["cijfers"]): Balk {
   const bedragen = (c: Uitkomstcijfer) => isOpen(c) ? ["open"] : grensregels(c, miljoen);
-  const onder = [bedragen(kas), bedragen(kort), bedragen(totaal)];
+  // Een kasmaximum heet voluit hoogstens, net als de dekking die eruit volgt.
+  const maximum = !!kas.grens;
+  const onder = [maximum ? [`${grenswoord(kas)}${miljoen(kas.waarde!)}`] : bedragen(kas), bedragen(kort), bedragen(totaal)];
   if (isOpen(d) || isOpen(kort)) return { boven: [], onder };
   const [min, max] = kanten(kort), k = Number(kas.waarde), laag = Number(min ?? 0), hoog = max == null ? undefined : Number(max), tekort = d.toets?.woorden === "tekort";
-  const boven = d.woorden ? [d.toets?.woorden ?? d.woorden] : [...grensregels(d, w => `${keer(w, 2)}×`), ...d.toets ? [d.toets.woorden] : []];
+  const boven = d.woorden ? [d.toets?.woorden ?? d.woorden] : [...maximum ? [`${grenswoord(d)}${keer(d.waarde!, 2)}×`] : grensregels(d, w => `${keer(w, 2)}×`), ...d.toets ? [d.toets.woorden] : []];
   const vakken: Vak[] = tekort && k >= laag ? [{ soort: "tekort", van: 0, tot: k }] : [
-    { soort: "nodig", van: 0, tot: Math.min(k, laag) },
+    { soort: "nodig", van: 0, tot: Math.min(k, laag), grens: maximum },
     { soort: tekort ? "tekort" : "nodig", van: k, tot: laag, grens: !tekort },
     { soort: "nodig", van: laag, tot: hoog ?? k, grens: true },
-    { soort: "over", van: hoog ?? k, tot: k },
+    { soort: "over", van: hoog ?? k, tot: k, grens: maximum },
   ];
-  return { boven, onder, vakken: vakken.filter(v => v.tot > v.van), streep: hoog != null && k > laag && k < hoog ? k : undefined };
+  return { boven, onder, maximum, vakken: vakken.filter(v => v.tot > v.van), streep: hoog != null && k > laag && k < hoog ? k : undefined };
 }
 
 function kolommen({ jaren, stel, cijfers }: Weerbaarheid): Kolom[] {
@@ -172,6 +174,9 @@ function kolommen({ jaren, stel, cijfers }: Weerbaarheid): Kolom[] {
     rente: { boven: cijfers.stel.woorden ? [cijfers.stel.woorden] : [], vet: true, onder: [["geen"], ["bedrag"]] } });
   return uit;
 }
+
+/** In een smalle kolom staat een woord vóór een getal op een eigen regel. */
+const opRegels = (tekst: string) => tekst.startsWith("hoogstens ") ? tekst.split(" ") : [tekst];
 
 const schaal = (balken: Balk[]) => {
   const waarden = balken.flatMap(b => b.vakken?.flatMap(v => [v.van, v.tot]) ?? []);
@@ -210,7 +215,7 @@ function Staand({ svg, breed, alle, label, kolom }: Tekening & { kolom: number }
   const nieuwste = alle.findLastIndex(k => !k.stel);
   let y = 58;
   const rijen = (["rente", "kas"] as const).map((veld, n) => {
-    const balken = alle.map(k => k[veld]);
+    const balken = alle.map(k => k[veld] && { ...k[veld], boven: k[veld].boven.flatMap(opRegels), onder: k[veld].onder.map(r => r.flatMap(opRegels)) });
     const met = balken.flatMap(b => b ?? []);
     const leeg = !met.some(b => b.vakken);
     const boven = leeg ? 8 : Math.max(...met.map(b => b.boven.length)) * REGEL + 6;
@@ -271,7 +276,8 @@ function Liggend({ svg, breed, alle, label }: Tekening) {
     return { veld, links, vak, op: (w: number) => links + 2 + (w - laag) / (hoog - laag || 1) * (vak - 4) };
   });
   // Elke regel: jaar met merk, de verhouding, de staaf en de bedragen.
-  const hoogten = alle.map(k => k.stel && !k.rente.vakken ? 50 : k.merk && !k.stel ? 104 : 90);
+  // Bij een kasmaximum past het oordeel niet achter het bedrag en krijgt het een eigen regel.
+  const hoogten = alle.map(k => (k.stel && !k.rente.vakken ? 50 : k.merk && !k.stel ? 104 : 90) + (k.kas?.maximum ? 15 : 0));
   const begin = hoogten.map((_, i) => KOP + hoogten.slice(0, i).reduce((s, h) => s + h, 0));
   const hoogte = KOP + hoogten.reduce((s, h) => s + h, 0);
   return <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img" aria-label={label}>
@@ -299,7 +305,8 @@ function Liggend({ svg, breed, alle, label }: Tekening) {
             {!b.boven.length && <><rect x={links} y={top + 20} width={vak} height={dik} className={styles.ontbreekvlak}/>
               <text x={links + vak / 2} y={top + 34} textAnchor="middle" className={styles.ontbreektekst}>open</text></>}
             {k.stel && !b.vakken ? <text x={links} y={top + 30}>geen bedrag</text> : <>
-              <text x={links} y={top + 56}>{b.onder[0]!.join(" ")}{verhoudingen.length > 0 && oordeel.length > 0 && ` · ${oordeel[0]}`}</text>
+              <text x={links} y={top + 56}>{b.onder[0]!.join(" ")}{!b.maximum && verhoudingen.length > 0 && oordeel.length > 0 && ` · ${oordeel[0]}`}</text>
+              {b.maximum && verhoudingen.length > 0 && <text x={links} y={top + 86}>{oordeel[0]}</text>}
               <text x={links} y={top + 71}>{veld === "rente" ? "rente " : "1 jr "}{b.onder[1]!.join(" ")}</text></>}
           </g>;
         })}
@@ -316,9 +323,9 @@ function Legenda({ w }: { w: Weerbaarheid }) {
     {vakken.some(v => v.soort === "over" && !v.grens) && <span><i className={styles.vrijekas}/>Blijft over</span>}
     {vakken.some(v => v.soort === "nodig" && !v.grens) && <span><i className={eigen.legenda_nodig}/>Nodig en gedekt</span>}
     {vakken.some(v => v.soort === "tekort") && <span><i className={eigen.legenda_tekort}/>Tekort of verlies</span>}
-    {vakken.some(v => v.grens && v.soort === "nodig") && <span><i className={eigen.legenda_grens}/>Grens: kan nodig zijn</span>}
+    {vakken.some(v => v.grens && v.soort === "nodig") && <span><i className={eigen.legenda_grens}/>Grens: kan nodig{alle.some(b => b.maximum && b.vakken) && " of gedekt"} zijn</span>}
     {vakken.some(v => v.grens && v.soort === "over") && <span><i className={styles.kasgrens}/>Grens: blijft hoogstens over</span>}
-    {alle.some(b => b.streep != null) && <span><i className={eigen.legenda_kas}/>Stand van de kas</span>}
+    {alle.some(b => b.streep != null) && <span><i className={eigen.legenda_kas}/>Stand van de kas{alle.some(b => b.streep != null && b.maximum) && ", soms hoogstens"}</span>}
     {/[≥≤]/.test(tekst) && <span>≥ minstens, ≤ hoogstens</span>}
     {geschat && <span>≈ op {geschat}</span>}
   </p>;

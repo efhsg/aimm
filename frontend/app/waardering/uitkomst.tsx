@@ -228,11 +228,11 @@ export function Aanloop({ basis, invoer }: { basis: Basis; invoer: Invoer }) {
     ["Operationeel resultaat", j => j.resultaat == null ? open() : <>{mln(String(Number(j.resultaat) / 1e6))}<Herkomst rij={j} pad={["resultaat"]} naam={`Operationeel resultaat ${j.jaar}`} eenheid={`miljoenen ${j.valuta}`}/></>],
     ["Operationele marge", j => j.marge == null ? open() : pct(j.marge)],
     ["Investeringen", kas("investeringen")], ["Afschrijvingen", kas("afschrijvingen")], ["Leasebetalingen", kas("leases")],
-    ["Kas", j => balans(`Kas ${j.jaar}`, j.weerbaarheid.kas), invoer.start.kas],
+    ["Kas", j => balans(`Kas ${j.jaar}`, j.weerbaarheid.kas, woord(j.weerbaarheid.kas?.grens)), invoer.start.kas],
     ["Rentelast", j => balans(`Rentelast ${j.jaar}`, j.weerbaarheid.rente, rentegrens(j.weerbaarheid.rente ?? {}))],
     ["Financiële verplichtingen", j => {
       const t = j.weerbaarheid.totaal;
-      return !t || t.reden !== undefined ? open(t?.reden) : <>{verplichtingtekst(t, w => mln(String(Number(w) / 1e6)))}
+      return !t || t.reden !== undefined ? open(t?.reden) : <>{verplichtingtekst(t, w => mln(String(Number(w) / 1e6)))}{t.aanname && <small>aanname van AIMM</small>}
         <Posten naam={`Financiële verplichtingen ${j.jaar}`} posten={t.zeker}/></>;
     }, invoer.start.schuld],
     ["Resultaat ÷ rente", j => { const d = j.weerbaarheid.dekking; return d && dekkingtekst(d, j.weerbaarheid.per_onderdeel) || open(d?.reden); }],
@@ -244,6 +244,7 @@ export function Aanloop({ basis, invoer }: { basis: Basis; invoer: Invoer }) {
       <tbody>{rijen.map(([naam, cel, begin]) => <tr key={naam}><th scope="row">{naam}</th>{jaren.map(j => <td key={j.jaar} className="num">{cel(j)}</td>)}
         <td className="num">{begin === undefined ? "" : start(begin)}</td></tr>)}</tbody>
     </table></div>}
+    {basis.balansregels?.map(regel => <p key={regel}>{regel}</p>)}
     {laatste && <p>De publicatie over {laatste.jaar} is geen openingsbalans van de koersdatum. Omzet, kas en schuld bij de start zijn schattingen.{invoer.start.toelichting && <> Jouw toelichting: {invoer.start.toelichting}</>}</p>}
     <p>Koers {basis.koers.waarde ? `${perAandeel(basis.koers.waarde, basis.koersvaluta)} op ${dag(basis.koers.datum!)} (EODHD, opgehaald op ${ophaaldatum(basis.koers.opgehaald_op!, "short")})` : `open. ${basis.koers.reden ?? ""}`}
       {basis.koers.wisselkoers && ` · ${naarVeld(basis.koers.wisselkoers)} ${basis.rekenvaluta} per ${basis.koersvaluta}`}{basis.koers.wisselreden && ` · wisselkoers open: ${basis.koers.wisselreden}`}
