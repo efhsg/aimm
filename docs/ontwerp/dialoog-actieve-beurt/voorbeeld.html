@@ -713,22 +713,50 @@
         }
         const pick = (act, label, c = "plain") =>
           '<button class="' + c + '" data-act="' + act + '">' + label + "</button>";
-        const amount = '<button class="money" data-act="proof" aria-expanded="false">−11.637</button>';
-        function basis() {
+        const taxPost = {
+          card: "Van bedrijfsresultaat naar groepswinst",
+          title: "Winstbelasting · bijdrage aan groepswinst",
+          series: ["−9.199", "−21.941", "−12.991", "−13.401", "−11.637"],
+          explanation:
+            "In 2025 verlaagt de gerapporteerde belastinglast van 11.637 miljoen USD de groepswinst. Daarom staat de bijdrage met een minteken op de kaart.",
+          origin: "Geconsolideerde winst-en-verliesrekening · Taxation charge",
+          fact: "ifrs-full:IncomeTaxExpenseContinuingOperations · f-40 · 11.637.000.000 USD",
+        };
+        const cashPost = {
+          card: "Brug van winst naar kas",
+          title: "Betaalde winstbelasting · kasuitstroom",
+          series: ["−5.476", "−13.120", "−13.712", "−12.002", "−11.638"],
+          explanation:
+            "Shell betaalde 11.638 miljoen USD in 2025. De kasbrug toont deze betaling als uitgaande kasstroom. Het bedrag komt uit het meegestuurde cijferpakket.",
+          origin: "Geconsolideerd kasstroomoverzicht · Income taxes paid",
+          fact: "ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities · f-402 · 11.638.000.000 USD",
+        };
+        const amount = (post) =>
+          '<button class="money" data-act="proof" aria-expanded="false">' + post.series.at(-1) + "</button>";
+        function series(post) {
           return (
-            '<div class="box flow" hidden data-basis><h3>Winstbelasting · bijdrage aan groepswinst</h3><div class="sub">Shell PLC · miljoenen USD · boekjaren 2021–2025</div><div class="numbers">' +
-            ["−9.199", "−21.941", "−12.991", "−13.401", "−11.637"]
-              .map((v, i) => "<div><span>" + (2021 + i) + "</span>" + v + "</div>")
-              .join("") +
-            '</div><p>In 2025 verlaagt de gerapporteerde belastinglast van 11.637 miljoen USD de groepswinst. Daarom staat de bijdrage met een minteken op de kaart.</p><details><summary>Herkomst van dit bedrag</summary><p>Shell PLC · ESEF NL 2025 · geconsolideerde winst-en-verliesrekening · Taxation charge</p><p class="sub">ifrs-full:IncomeTaxExpenseContinuingOperations · f-40 · 11.637.000.000 USD</p><p class="sub">1 januari t/m 31 december 2025 · gerapporteerd</p></details></div>'
+            "<h3>" +
+            post.title +
+            '</h3><div class="sub">' +
+            post.card +
+            ' · Shell PLC · miljoenen USD · boekjaren 2021–2025</div><div class="numbers">' +
+            post.series.map((v, i) => "<div><span>" + (2021 + i) + "</span>" + v + "</div>").join("") +
+            "</div><p>" +
+            post.explanation +
+            "</p><details><summary>Herkomst van dit bedrag</summary><p>Shell PLC · ESEF NL 2025 · " +
+            post.origin +
+            '</p><p class="sub">' +
+            post.fact +
+            '</p><p class="sub">1 januari t/m 31 december 2025 · gerapporteerd</p></details>'
           );
         }
+        const basis = (post) => '<div class="box flow" hidden data-basis>' + series(post) + "</div>";
         const answer = () =>
           '<div class="flow"><p><b>Shell rapporteert een belastingdruk van 39% in 2025.</b> Dat hangt onder meer af van waar Shell winst maakt. De wettelijke tarieven in die landen kwamen voor Shell gewogen uit op 43%. Verkopen van bedrijfsonderdelen verlaagden de belastinglast.</p>' +
           "<p>Op de winstbrug staat " +
-          amount +
+          amount(taxPost) +
           " miljoen USD. Dat is het effect van de belastinglast op de winst. Wat Shell aan belasting heeft overgemaakt, staat in de kasstroom.</p>" +
-          basis() +
+          basis(taxPost) +
           '<details><summary>Hoe verhoudt dit zich tot 2024?</summary><p>De effectieve druk daalde van 45% naar 39%. Volgens Shell kwam een groter deel van de winst uit landen met lagere tarieven. De invloed van verkopen kan per jaar sterk verschillen.</p><div class="sub">Shell Annual Report 2025 · noot 23, p. 283 · Taxation</div></details>' +
           '<div class="note"><strong>Vergelijking nog open</strong><br>Voor een oordeel over de sector ontbreken hier gelijksoortige cijfers van andere ondernemingen over dezelfde jaren.</div>' +
           '<div class="sub">AI-uitleg · Een stippellijn markeert een cijfer dat overeenkomt met de kaart. Overige getallen en de uitleg zijn niet door AIMM gecontroleerd.</div>' +
@@ -736,7 +764,15 @@
           pick("proof", "Bekijk jaarreeks en herkomst") +
           '<h3>Shell Annual Report 2025</h3><p>Noot 23, p. 283 · Tabel over de aansluiting van wettelijke tarieven op de belastinglast. De 43% gebruikt winst exclusief het aandeel in joint ventures en deelnemingen. De 39% gebruikt de hele winst vóór belasting. Het verschil is dus niet alleen een effect van verkopen.</p><p class="sub">Aanvullende bron · staat los van de controle op de winstbrug</p></div></details></div>';
         const cash = () =>
-          '<div class="flow"><p><b>Shell betaalde in 2025 11.638 miljoen USD aan winstbelasting.</b> De belastinglast in de winst-en-verliesrekening was 11.637 miljoen USD. Het verschil is klein, maar de bedragen meten iets anders.</p><p>In 2024 was het verschil duidelijker. Shell betaalde 12.002 miljoen USD en boekte een last van 13.401 miljoen USD.</p><div class="sub">AI-uitleg · De kasbetaling komt uit een aanvullende bron. Getallen zonder stippellijn zijn niet door AIMM gecontroleerd.</div><details><summary>Cijfers en bronnen</summary><p>Shell PLC · ESEF NL 2025 · Income taxes paid · kasstroomoverzicht · f-402 en f-403. Taxation charge · winst-en-verliesrekening · f-40 en f-41.</p></details></div>';
+          '<div class="flow"><p><b>Shell betaalde in 2025 11.638 miljoen USD aan winstbelasting.</b> Op de kasbrug staat die betaling als ' +
+          amount(cashPost) +
+          " miljoen USD. De belastinglast in de winst-en-verliesrekening was 11.637 miljoen USD.</p>" +
+          basis(cashPost) +
+          "<p>In 2024 was het verschil duidelijker. Shell betaalde 12.002 miljoen USD en boekte een last van 13.401 miljoen USD.</p>" +
+          '<div class="sub">AI-uitleg · Een stippellijn markeert een cijfer dat overeenkomt met de kaart. Overige getallen en de uitleg zijn niet door AIMM gecontroleerd.</div>' +
+          '<details><summary>Cijfers en bronnen</summary><div class="box flow"><h3>Brug van winst naar kas</h3><p>Boekjaar 2025 · kasuitstroom · −11.638 miljoen USD</p>' +
+          pick("proof", "Bekijk jaarreeks en herkomst") +
+          "<p>Shell PLC · ESEF NL 2025 · Income taxes paid · kasstroomoverzicht · f-402 en f-403. Taxation charge · winst-en-verliesrekening · f-40 en f-41.</p></div></details></div>";
         function makeEditor() {
           const start = !current() && !pending,
             active = running();
@@ -959,7 +995,11 @@
             '<header class="head"><div class="row apart"><div class="meta"><h2>Van bedrijfsresultaat naar groepswinst</h2><div class="sub">Shell PLC · Euronext Amsterdam · 2021–2025</div></div><div class="row"><button class="plain" data-act="settings" aria-expanded="false">Codex ⌄</button><button data-act="show" aria-expanded="false">' +
             (start ? "Bekijk cijfers" : "Cijfers") +
             ' ⌄</button></div></div><div hidden data-settings class="box flow"><h3>Codex · gpt-6.3-astra · high</h3><p>Weekverbruik · 5%</p><p>Gespreksgeheugen · nog geen meting</p></div>' +
-            basis() +
+            '<div class="box flow" hidden data-basis><h3>Meegestuurde cijfers · selectie uit het pakket</h3>' +
+            [taxPost, cashPost]
+              .map((post) => "<details><summary>" + post.card + "</summary>" + series(post) + "</details>")
+              .join("") +
+            "</div>" +
             "</header>" +
             (mode === "offline"
               ? '<div class="note" role="alert"><strong>Bijwerken mislukt</strong><br>Je leest de vorige versie van het gesprek. ' +

@@ -103,8 +103,9 @@ noot 23, p. 283. Dezelfde tabel geeft 45% over 2024. Het gewogen wettelijke tari
 gebruikt een andere winstgrondslag. In 2024 lagen last en betaling verder uiteen, 13.401 en 12.002
 (f-41 en f-403). De bijdragen op de winstbrug over 2021–2025 zijn −9.199, −21.941, −12.991, −13.401
 en −11.637. Ook als ik de winstbrug kies, bevat het [meegestuurde cijferpakket](../.archive/brug-van-winst-naar-kas/report.md)
-de post *Betaalde winstbelasting* uit *Brug van winst naar kas*. De toelichting op het belastingtarief
-en de sectorvergelijking vragen aanvullend bewijs.
+de betaalde winstbelasting uit *Brug van winst naar kas*. De kaart kan een Engelse naam tonen.
+Het XBRL-begrip bij f-402 identificeert de post. De toelichting op het belastingtarief en de
+sectorvergelijking vragen aanvullend bewijs.
 
 ## Toets aan PM en taakverdeling
 
@@ -154,7 +155,8 @@ De oorspronkelijke belastingpost blijft bereikbaar en het concept blijft intact.
    van −11.637 miljoen USD in 2025. Open de editor onder het antwoord. De cursor staat nu boven het leesbare antwoord.
 3. Vraag “Hoeveel winstbelasting heeft Shell in 2025 daadwerkelijk betaald?” De specialist staat direct
    weer bovenaan. Open tijdens het wachten het eerste paar. Na afloop kan ik beide paren tegelijk lezen.
-   Het tweede antwoord noemt 11.638 miljoen USD betaald. Controleer via de meegestuurde cijfers
-   de post *Betaalde winstbelasting* (−11.638) op de kasbrug en de herkomst ervan.
+   Shell betaalde 11.638 miljoen USD. Het antwoord mag dit als kasuitstroom van −11.638 miljoen USD noemen.
+   Controleer op de kasbrug de uitgaande betaling van −11.638 miljoen USD en de herkomst
+   `ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities`. De cijferlink houdt het minteken.
    Alleen als de post in de vastgelegde levering ontbreekt, mag de kasbetaling openblijven.
    Sluit het tweede paar. Het eerste houdt zijn eigen vraag, antwoord en bron.
