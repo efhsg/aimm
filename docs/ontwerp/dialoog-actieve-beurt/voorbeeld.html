@@ -724,10 +724,10 @@
         };
         const cashPost = {
           card: "Brug van winst naar kas",
-          title: "Betaalde winstbelasting · kasuitstroom",
+          title: "Winstbelasting op operationele activiteiten · kasuitstroom",
           series: ["−5.476", "−13.120", "−13.712", "−12.002", "−11.638"],
           explanation:
-            "Shell betaalde 11.638 miljoen USD in 2025. De kasbrug toont deze betaling als uitgaande kasstroom. Het bedrag komt uit het meegestuurde cijferpakket.",
+            "Shell betaalde in 2025 voor operationele activiteiten 11.638 miljoen USD aan winstbelasting. De kasbrug toont deze uitgaande kasstroom. De betaling op investeringsactiviteiten staat hier buiten.",
           origin: "Geconsolideerd kasstroomoverzicht · Income taxes paid",
           fact: "ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities · f-402 · 11.638.000.000 USD",
         };
@@ -764,13 +764,14 @@
           pick("proof", "Bekijk jaarreeks en herkomst") +
           '<h3>Shell Annual Report 2025</h3><p>Noot 23, p. 283 · Tabel over de aansluiting van wettelijke tarieven op de belastinglast. De 43% gebruikt winst exclusief het aandeel in joint ventures en deelnemingen. De 39% gebruikt de hele winst vóór belasting. Het verschil is dus niet alleen een effect van verkopen.</p><p class="sub">Aanvullende bron · staat los van de controle op de winstbrug</p></div></details></div>';
         const cash = () =>
-          '<div class="flow"><p><b>Shell betaalde in 2025 11.638 miljoen USD aan winstbelasting.</b> Op de kasbrug staat die betaling als ' +
+          '<div class="flow"><p><b>Shell betaalde in 2025 in totaal 11.884 miljoen USD aan winstbelasting.</b> Daarvan ging 11.638 miljoen USD naar belasting op operationele activiteiten en 246 miljoen USD naar belasting op investeringsactiviteiten.</p>' +
+          '<p>De kasbrug toont het operationele deel als ' +
           amount(cashPost) +
           " miljoen USD. De belastinglast in de winst-en-verliesrekening was 11.637 miljoen USD.</p>" +
           basis(cashPost) +
-          "<p>In 2024 was het verschil duidelijker. Shell betaalde 12.002 miljoen USD en boekte een last van 13.401 miljoen USD.</p>" +
+          '<p>Het <em>Shell Tax Contribution Report 2025</em>, p. 11, onderbouwt het totaal. De afzonderlijke bronbelasting van 299 miljoen USD valt erbuiten.</p>' +
           '<div class="sub">AI-uitleg · Een stippellijn markeert een cijfer dat overeenkomt met de kaart. Overige getallen en de uitleg zijn niet door AIMM gecontroleerd.</div>' +
-          '<details><summary>Cijfers en bronnen</summary><div class="box flow"><h3>Brug van winst naar kas</h3><p>Boekjaar 2025 · kasuitstroom · −11.638 miljoen USD</p>' +
+          '<details><summary>Cijfers en bronnen</summary><div class="box flow"><h3>Brug van winst naar kas</h3><p>Boekjaar 2025 · operationele kasuitstroom · −11.638 miljoen USD</p>' +
           pick("proof", "Bekijk jaarreeks en herkomst") +
           "<p>Shell PLC · ESEF NL 2025 · Income taxes paid · kasstroomoverzicht · f-402 en f-403. Taxation charge · winst-en-verliesrekening · f-40 en f-41.</p></div></details></div>";
         function makeEditor() {
@@ -895,7 +896,7 @@
                 : active
                   ? ""
                   : r.kind === "cash"
-                    ? "Shell betaalde in 2025 11.638 miljoen USD aan winstbelasting."
+                    ? "Shell betaalde in 2025 in totaal 11.884 miljoen USD aan winstbelasting."
                     : "Shell rapporteert een belastingdruk van 39% in 2025.";
           return (
             '<div class="pair" data-round><button class="pairtitle" data-index="' +

@@ -12,8 +12,8 @@ Open ik de editor, dan schrijf ik boven dat antwoord. Ik kan elke vraag met haar
 
 Bij Shell verdwijnt nu de periode zodra ik verstuur. Mijn vraag staat tweemaal boven de voortgang.
 Straks zie ik bij de eerste vraag hoe de belastinglast de groepswinst in 2025 met 11.637 miljoen USD
-verlaagt. Bij de tweede kan ik nagaan hoeveel Shell werkelijk betaalde. De kasbetaling van 11.638 miljoen USD
-heeft een andere bronpost. Ik kan de twee paren tegelijk openen en houd de bedragen uit elkaar.
+verlaagt. Bij de tweede zie ik hoeveel Shell werkelijk betaalde en welk deel daarvan op de kasbrug staat.
+Ik kan de twee paren tegelijk openen en houd de belastinglast, de operationele betaling en het totaal uit elkaar.
 Zonder vergelijkbare cijfers van sectorgenoten blijft dat deel van mijn eerste vraag open.
 
 ## De drie standen van AI Chat in PromptManager
@@ -96,14 +96,21 @@ toont een last als negatieve bijdrage. Bedragen in miljoenen USD.
 | Winst vóór belasting | f-37 | 29.756 |
 | Belastinglast | f-40, `ifrs-full:IncomeTaxExpenseContinuingOperations` | 11.637, dus −11.637 op de winstbrug |
 | Groepswinst | f-43 | 29.756 − 11.637 = 18.119 |
-| Betaalde winstbelasting | f-402, `ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities` | 11.638, dus −11.638 op de kasbrug (uitgaande kasstroom) |
+| Winstbelasting betaald uit operationele activiteiten | f-402, `ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities` | 11.638, dus −11.638 op de kasbrug (uitgaande kasstroom) |
+
+**Correctie na de live proef van 30 december 2026.** Het [Shell Tax Contribution Report 2025, p. 11][belastingrapport]
+vermeldt daarnaast 246 miljoen USD aan winstbelasting op investeringsactiviteiten. Samen betaalde Shell
+11.884 miljoen USD aan winstbelasting. De 299 miljoen USD aan bronbelasting staat daar los van.
+Het rapport onderbouwt het totaal. De cijferlink naar f-402 onderbouwt alleen het operationele deel.
+
+[belastingrapport]: https://www.shell.com/what-we-do/our-strategy/sustainability/our-approach/tax-transparency/tax-contribution-report/_jcr_content/root/main/section_1738608692/text.multi.stream/1797862959125/2b1d5008b961fcdd0723784aceba66154ebbd676/shell-tax-contribution-report-2025.pdf#page=13
 
 11.637 / 29.756 geeft 39,1%. Shell rapporteert afgerond 39% in *Annual Report and Accounts 2025*,
 noot 23, p. 283. Dezelfde tabel geeft 45% over 2024. Het gewogen wettelijke tarief van 43% in 2025
-gebruikt een andere winstgrondslag. In 2024 lagen last en betaling verder uiteen, 13.401 en 12.002
+gebruikt een andere winstgrondslag. In 2024 lagen last en operationele betaling verder uiteen, 13.401 en 12.002
 (f-41 en f-403). De bijdragen op de winstbrug over 2021–2025 zijn −9.199, −21.941, −12.991, −13.401
 en −11.637. Ook als ik de winstbrug kies, bevat het [meegestuurde cijferpakket](../brug-van-winst-naar-kas/report.md)
-de betaalde winstbelasting uit *Brug van winst naar kas*. De kaart kan een Engelse naam tonen.
+de operationele belastingbetaling uit *Brug van winst naar kas*. De kaart kan een Engelse naam tonen.
 Het XBRL-begrip bij f-402 identificeert de post. De toelichting op het belastingtarief en de
 sectorvergelijking vragen aanvullend bewijs.
 
@@ -155,8 +162,10 @@ De oorspronkelijke belastingpost blijft bereikbaar en het concept blijft intact.
    van −11.637 miljoen USD in 2025. Open de editor onder het antwoord. De cursor staat nu boven het leesbare antwoord.
 3. Vraag “Hoeveel winstbelasting heeft Shell in 2025 daadwerkelijk betaald?” De specialist staat direct
    weer bovenaan. Open tijdens het wachten het eerste paar. Na afloop kan ik beide paren tegelijk lezen.
-   Shell betaalde 11.638 miljoen USD. Het antwoord mag dit als kasuitstroom van −11.638 miljoen USD noemen.
-   Controleer op de kasbrug de uitgaande betaling van −11.638 miljoen USD en de herkomst
-   `ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities`. De cijferlink houdt het minteken.
-   Alleen als de post in de vastgelegde levering ontbreekt, mag de kasbetaling openblijven.
+   Controleer in het [belastingrapport, p. 11][belastingrapport] dat Shell in totaal 11.884 miljoen USD
+   winstbelasting betaalde, waarvan 11.638 op operationele activiteiten en 246 op investeringsactiviteiten.
+   Open op de kasbrug de cijferlink voor −11.638 miljoen USD. Die behoudt het minteken en toont
+   `ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities`. De belastinglast van −11.637 miljoen USD
+   blijft bij de winstbrug. Alleen voor een ontbrekende bron blijft de bijbehorende uitkomst open.
+   Zonder bewijs voor het totaal mag het antwoord de operationele betaling niet als totaal presenteren.
    Sluit het tweede paar. Het eerste houdt zijn eigen vraag, antwoord en bron.
