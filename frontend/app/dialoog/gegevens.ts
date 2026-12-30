@@ -20,6 +20,7 @@ export type Beurt = {
   /** Wat AIMM vroeg. Zonder denktijd is de beurt van vóór de keuze; zonder model is het standaardmodel gevraagd. */ gevraagd_model: string | null; gevraagde_denktijd: string | null;
   antwoord: string; lengte: number; tegenvraag: { vraag: string; opties: string[] } | null; fout: string | null; gemaakt_op: string; gewijzigd_op: string;
   /** Wat de specialist het laatst over haar onderzoek meldde. Geen deel van het antwoord. */ mededeling: string | null;
+  /** Het einde is gemeld, maar verwijzingen, tegenvraag, fout en eindtijd zijn nog niet gelezen. */ onvolledigGelezen?: boolean;
   /** Begin en eind op de klok van dit apparaat, in milliseconden. Open als het moment niet vaststaat. */ begin?: number; eind?: number;
   /** Per link die de specialist kreeg en in dit antwoord gebruikt: het cijfer zoals het bij het versturen is vastgelegd. */
   verwijzingen: Record<string, Cijfer>;
@@ -104,13 +105,14 @@ export function useGesprek(id: string, bestaat: boolean) {
   const huidig = useRef(id);
   huidig.current = id;
 
-  /** Neem de stand van de server over. Tekst die de voortgang al verder bracht, blijft staan. */
+  /** Neem de stand van de server over. Tekst die de voortgang al verder bracht en een gemeld einde blijven staan. */
   const neemOver = useCallback((nieuw: Gesprek) => {
     if (nieuw.id !== huidig.current) return;
     meld("");
     // Beurten komen er alleen bij. Een lezing met minder is van vóór wat hier al staat.
     zet(oud => oud?.id === nieuw.id && oud.beurten.length > nieuw.beurten.length ? oud : { ...nieuw, beurten: nieuw.beurten.map(gelezen => {
       const vorige = oud?.id === nieuw.id ? oud.beurten.find(v => v.id === gelezen.id) : undefined;
+      if (vorige && !loopt(vorige.status) && loopt(gelezen.status)) return vorige;
       const { begin, eind } = tijden(gelezen, nieuw.nu), b = { ...gelezen, begin: begin && (vorige?.begin ?? begin), eind };
       return vorige && loopt(b.status) && vorige.lengte > b.lengte ? { ...b, antwoord: vorige.antwoord, lengte: vorige.lengte } : b;
     }) });
@@ -153,14 +155,13 @@ export function useGesprek(id: string, bestaat: boolean) {
         if (b.id !== actief) return b;
         // De server telt tekens zoals Python. Wat al binnen is, telt niet nogmaals.
         const nieuw = [...tekst].slice(b.lengte - vanaf);
-        return { ...b, mededeling, raadpleging, status: event.type === "einde" ? b.status : status, antwoord: b.antwoord + nieuw.join(""), lengte: b.lengte + nieuw.length };
+        return { ...b, mededeling, raadpleging, status, onvolledigGelezen: event.type === "einde", antwoord: b.antwoord + nieuw.join(""), lengte: b.lengte + nieuw.length };
       }) });
     };
     bron.addEventListener("deel", verwerk);
     bron.addEventListener("einde", event => {
       bron.close();
       verwerk(event);
-      laad().then(g => { if (!g) timer = setTimeout(() => opnieuw(n => n + 1), 2000); });
     });
     bron.onerror = () => {
       zetVerbonden(false);
@@ -172,17 +173,29 @@ export function useGesprek(id: string, bestaat: boolean) {
     };
   }, [id, actief, poging, laad]);
 
+  // Het einde staat vast zodra de voortgang het meldt. De rest van de beurt lees ik na, tot dat lukt.
+  const nalezen = !!laatste?.onvolledigGelezen;
+  useEffect(() => {
+    if (!nalezen) return;
+    laad();
+    const timer = setInterval(laad, 2000);
+    return () => clearInterval(timer);
+  }, [nalezen, laad]);
+
   return { gesprek: actueel, fout, verbonden, laad, neemOver };
 }
 
-/** Een verzending waarvan nog niet vaststaat dat AIMM haar aannam. `id` wordt de beurt; `van` is de beurt die ik opnieuw probeer. `op` is mijn klik. */
-export type Onderweg = { id: string; op: number; van?: string };
+/** Mijn vraag zoals zij naar AIMM gaat. `basis` is het kenmerk van de cijfers. */
+export type Bericht = Pick<Beurt, "id" | "nummer" | "rol" | "inhoud" | "kaarten" | "periode"> & { basis: string; dienst: string; model: string | null; denktijd: string };
+/** Een verzending waarvan nog niet vaststaat dat AIMM haar aannam of weigerde. `id` wordt de beurt en `op` is mijn klik. Zij bewaart het hele verzoek:
+    mijn `bericht`, of met `van` de beurt die ik opnieuw probeer. Zo blijft na herladen hetzelfde verzoek over. */
+export type Onderweg = { id: string; op: number; url: string } & ({ bericht: Bericht; van?: undefined } | { van: string; bericht?: undefined });
 
 /** Wat ik nog niet heb verstuurd. Wat ontbreekt, volgt het laatste bericht. `basis` is het kenmerk van de cijfers die voor
     een nieuw gesprek of een overstap zijn vastgelegd; zij blijven gelden tot ik zelf overstap.
     `nagaan` geldt zodra dat gebeurt terwijl er al tekst staat: getallen daarin veranderen niet mee. */
 export type Concept = { id: string; /** De dienst die ik koos. Bij een lopend gesprek met een andere dienst begint daarmee een nieuw gesprek. */ dienst?: string; nagaan?: boolean; inhoud?: JSONContent; rol?: string; kaarten?: Gekozen[]; periode?: number; basis?: string;
-  /** Tot AIMM haar aanneemt, blijft de rest van dit concept zoals ik het verstuurde. */ onderweg?: Onderweg; /** Mijn laatste aangenomen verzending: daar begint haar klok, ook na herladen. */ begonnen?: Onderweg };
+  /** Tot AIMM haar aanneemt of weigert, blijft de rest van dit concept zoals ik het verstuurde. */ onderweg?: Onderweg; /** Mijn laatste aangenomen verzending: daar begint haar klok, ook na herladen. */ begonnen?: Pick<Onderweg, "id" | "op"> };
 type Stand = {
   open: boolean; lijst: boolean;
   /** Op een smal scherm even weg voor de cijfers. */ weg: boolean;

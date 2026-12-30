@@ -9,7 +9,7 @@ import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
 import { cijfernaam, type Cijferverwijzing, type Gesprekspakket } from "./cijfers";
 import { Bericht, berichtregel, Schrijfvlak } from "./editor";
-import { loopt, reden, useGesprek, usePaneel, vraag, Weigering, type Basis, type Beurt as Ronde, type Vervolgvraag, type Concept, type Gesprek, type Meegestuurd, type Onderweg, type Scherm } from "./gegevens";
+import { loopt, reden, useGesprek, usePaneel, vraag, Weigering, type Basis, type Beurt as Ronde, type Bericht as Verzoek, type Vervolgvraag, type Concept, type Gesprek, type Meegestuurd, type Onderweg, type Scherm } from "./gegevens";
 import { gelijk, type Gekozen } from "./kaarten";
 import { kaartvraag } from "./kaartcijfers";
 import { conceptnaam, Lijst } from "./lijst";
@@ -165,14 +165,14 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const schermperiode = scherm.periode;
   const { gesprek: id, nieuw, concepten, schrijf, wijzig } = paneel;
   const duiding = useDuiding();
-  /** Na een weggevallen verbinding kon AIMM niet nagaan of mijn verzending is aangenomen. */
+  /** Ik kreeg op mijn verzending geen antwoord en vond haar nog niet in het gesprek. Zij kan nog aankomen. */
   const [onzeker, zetOnzeker] = useState(false);
   const { gesprek, fout, verbonden, laad, neemOver } = useGesprek(id, !nieuw || onzeker);
   /** De cijfers die voor dit concept zijn vastgelegd. */
   const [vastgelegd, zetVastgelegd] = useState<Basis>();
   /** Waarom de server deze stand van het scherm niet vastlegde. */
   const [weigering, zetWeigering] = useState<{ stand: string; reden: string; verouderd: boolean }>();
-  const [vaste, zetVaste] = useState<Meegestuurd & { nummer: number }>();
+  const [vaste, zetVaste] = useState<Pick<Meegestuurd, "basis" | "fout"> & { nummer: number }>();
   const [laadfout, meldLaadfout] = useState("");
   const [melding, meld] = useState("");
   const [geweigerd, weiger] = useState<{ kaarten: Gekozen[]; reden: string }>();
@@ -203,6 +203,8 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   /** Ik koos een andere dienst dan die van dit gesprek. Die kent dit gesprek niet, dus daarmee begint een nieuw. */
   const andereDienst = !!gesprek && dienst !== gesprek.dienst;
   const actief = !!onderweg || loopt(laatste?.status);
+  /** Of de specialist iets terugvraagt, weet ik pas als het einde is gelezen. */
+  const nalezen = !!laatste?.onvolledigGelezen;
 
   const wachtend = gesprek?.open_tegenvraag;
   /** De specialist stelt ze bij zijn laatste antwoord. Tijdens een volgende vraag, na een tegenvraag of zonder volledig antwoord zijn er geen. */
@@ -327,13 +329,16 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const rondes = useMemo(() => {
     const beurten = gesprek?.beurten ?? [];
     if (!onderweg || beurten.some(b => b.id === onderweg.id)) return beurten;
-    const eerdere = beurten.find(b => b.id === onderweg.van), gemaakt_op = new Date(onderweg.op).toISOString();
+    // Bij een nieuwe poging staat de vraag in het gesprek. Tot dat is gelezen, blijft haar regel weg; mijn concept is een ander bericht.
+    const vraag = onderweg.van ? beurten.find(b => b.id === onderweg.van) : { ...onderweg.bericht!, gevraagd_model: onderweg.bericht!.model, vraag: "", antwoord_op: wachtend ?? null };
+    if (!vraag) return beurten;
+    const gemaakt_op = new Date(onderweg.op).toISOString();
     const nieuwe: Ronde = {
-      ...eerdere ?? { inhoud: concept.inhoud!, rol: rol!, kaarten, periode, basis: 0, vraag: "", antwoord_op: wachtend ?? null }, id: onderweg.id, nummer: beurten.length + 1, poging_van: onderweg.van ?? null,
-      status: "wacht", stoppen: false, model: null, gevraagd_model: eerdere?.gevraagd_model ?? null, gevraagde_denktijd: null, antwoord: "", lengte: 0, tegenvraag: null, vervolg: null, context: null, fout: null,
+      ...vraag, basis: 0, id: onderweg.id, nummer: beurten.length + 1, poging_van: onderweg.van ?? null,
+      status: "wacht", stoppen: false, model: null, gevraagde_denktijd: null, antwoord: "", lengte: 0, tegenvraag: null, vervolg: null, context: null, fout: null,
       mededeling: null, raadpleging: null, verwijzingen: {}, passages: {}, gemaakt_op, gewijzigd_op: gemaakt_op };
     return [...beurten, nieuwe];
-  }, [gesprek, onderweg, concept.inhoud, rol, kaarten, periode, wachtend]);
+  }, [gesprek, onderweg, wachtend]);
   const rolgegevens = duiding.rollen.find(r => r.naam === rol);
 
   const pas = useCallback((deel: Partial<typeof concept>) => {
@@ -470,12 +475,16 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       vlak.animate([{ transform: "translateY(-16px)", opacity: 0.55 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "ease-out" });
   }, [schrijfBoven, bovenste, boven]);
   // Loopt een antwoord af terwijl ik schrijf, dan komt de editor erboven en blijft hij in beeld. Lees ik al verderop in dat antwoord, dan blijft die regel staan.
+  // De suggesties in de editor komen pas als het einde is gelezen; ook dan telt alleen wat er boven die regel bij kwam.
+  const schrijfhoogte = useRef(0);
   useLayoutEffect(() => {
+    const deel = schrijfdeel.current!, vorige = schrijfhoogte.current;
+    schrijfhoogte.current = schrijfBoven ? deel.offsetHeight : 0;
     if (!schrijfBoven) return;
-    const deel = schrijfdeel.current!, schuif = schuifvak();
+    const schuif = schuifvak();
     if (deel.contains(document.activeElement)) deel.scrollIntoView({ block: "nearest" });
-    else if (schuif.scrollTop > 0 && (boven?.lastElementChild?.getBoundingClientRect().bottom ?? 0) > schuif.getBoundingClientRect().top) schuif.scrollTop += deel.offsetHeight;
-  }, [schrijfBoven, boven]);
+    else if (schuif.scrollTop > 0 && (boven?.lastElementChild?.getBoundingClientRect().bottom ?? 0) > schuif.getBoundingClientRect().top) schuif.scrollTop += deel.offsetHeight - vorige;
+  }, [schrijfBoven, boven, nalezen]);
   /** Groeit het actieve vlak terwijl ik eronder schrijf of een eerder paar lees, dan blijft staan wat ik zie. */
   const meet = useCallback((vlak: HTMLElement | null) => {
     if (!vlak) return;
@@ -535,14 +544,14 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     element?.focus({ preventScroll: true });
   };
 
-  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen && dienst && !andereDienst && !modelkeuze.weg ? {
+  const body = useMemo((): Verzoek | undefined => basis && pakket && rol && concept.inhoud && !vervallen && dienst && !andereDienst && !modelkeuze.weg ? {
     id: concept.id, nummer: (gesprek?.beurten.length ?? 0) + 1, rol, inhoud: concept.inhoud,
     kaarten, basis: basis.kenmerk, periode, dienst, model, denktijd,
   } : undefined, [dienst, andereDienst, vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode, model, denktijd, modelkeuze.weg]);
   const wachtOp = gesprek?.sessie_verloren || andereDienst ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
-    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer."
+    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer." : nalezen ? "Het einde van het antwoord wordt nog geladen."
       : !dienst ? "Diensten laden…" : modelkeuze.weg ? "Kies een ander model om te versturen." : "";
-  const mag = !!body && !actief && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
+  const mag = !!body && !actief && !nalezen && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
 
   const leeft = useRef(true);
   useEffect(() => {
@@ -558,7 +567,9 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     if (!beurt) return;
     zetOnzeker(false);
     wijzig({ nieuw: false });
-    const begonnen = onderweg ?? concept.begonnen;
+    const begonnen = onderweg ? { id: onderweg.id, op: onderweg.op } : concept.begonnen;
+    // De beurt rust op de cijfers die ik meestuurde; die hoef ik niet opnieuw te lezen.
+    if (onderweg?.bericht && vastgelegd?.kenmerk === onderweg.bericht.basis) zetVaste({ basis: vastgelegd, fout: null, nummer: beurt.basis });
     if (beurt.id !== concept.id) return schrijf(id, c => ({ ...c, onderweg: undefined, begonnen }));
     // Wat ik sinds een onbevestigde verzending veranderde, is nog niet verstuurd.
     const rest = concept.inhoud && vorm(concept.inhoud) !== vorm(beurt.inhoud) ? concept.inhoud : undefined;
@@ -566,11 +577,13 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     if (!rest) return;
     meld("Je vorige bericht is al verstuurd. Dit gewijzigde bericht is nog niet verstuurd.");
     zetSchrijft(true);
-  }, [gesprek, onderweg, concept, id, schrijf, wijzig]);
+  }, [gesprek, onderweg, vastgelegd, concept, id, schrijf, wijzig]);
 
   /** Laat mijn handeling meteen zien en verstuur daarna. Het verzoek draagt het kenmerk van de beurt: twee keer aankomen geeft er één. */
-  async function verzend(nieuwe: Onderweg, url: string, body: unknown) {
+  async function verzend(nieuwe: Onderweg) {
+    const herhaald = onzeker;
     flushSync(() => {
+      zetOnzeker(false);
       schrijf(id, c => ({ ...c, onderweg: nieuwe }));
       meld("");
       sluitControle(true);
@@ -582,37 +595,41 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     });
     naarBoven();
     try {
-      neemOver(await vraag<Gesprek>(url, body));
+      neemOver(await vraag<Gesprek>(nieuwe.url, nieuwe.bericht ?? {}));
     } catch (f) {
-      if (leeft.current) await controleerOntvangst(nieuwe, f);
+      // Een weigering is een antwoord van AIMM zelf. Kan AIMM een herhaald verzoek nu niet opstellen, dan zegt dat niets over het eerste.
+      const geweigerd = f instanceof Weigering && (f.status < 500 || f.status === 503 && !herhaald);
+      if (leeft.current) await controleerOntvangst(nieuwe, geweigerd ? f.message : undefined);
     }
   }
 
-  /** Ga na of AIMM deze verzending aannam; `fout` is wat er bij het versturen misging. AIMM verstuurt nooit vanzelf opnieuw. */
-  async function controleerOntvangst(verzonden: Onderweg, fout?: unknown) {
+  /** Ga na of AIMM deze verzending aannam. Staat zij niet in het gesprek, dan bewijst alleen een `weigering` dat zij niet meer komt: AIMM kan de vraag nog
+      aan het vastleggen zijn. AIMM verstuurt nooit vanzelf opnieuw. */
+  async function controleerOntvangst(verzonden: Onderweg, weigering?: string) {
     zetOnzeker(false);
-    // Een weigering is een antwoord van AIMM zelf. Viel alleen dat antwoord weg, dan kan AIMM de vraag nog aan het vastleggen zijn.
-    const geweigerd = fout instanceof Weigering && (fout.status < 500 || fout.status === 503);
-    let nu: Awaited<ReturnType<typeof laad>>;
-    for (const wacht of geweigerd ? [0] : [0, 2000, 4000]) {
+    for (const wacht of weigering ? [0] : [0, 2000, 4000]) {
       if (wacht) await new Promise(klaar => setTimeout(klaar, wacht));
       if (!leeft.current) return;
-      nu = await laad();
-      if (nu?.beurten.some(b => b.id === verzonden.id)) return;
+      if ((await laad())?.beurten.some(b => b.id === verzonden.id)) return;
     }
     if (!leeft.current) return;
-    if (nu === undefined && !geweigerd) return zetOnzeker(true);
+    if (!weigering) return zetOnzeker(true);
     schrijf(id, c => ({ ...c, onderweg: undefined }));
     // Mijn vraag staat weer klaar, met de cursor erin.
     if (!verzonden.van) requestAnimationFrame(() => { if (leeft.current) opent.current(); });
-    meld(geweigerd ? reden(fout) : "AIMM heeft je vraag niet ontvangen. Je tekst staat er nog.");
+    meld(weigering);
     probeer(n => n + 1);
   }
+  useEffect(() => {
+    if (!onzeker) return;
+    const timer = setInterval(laad, 5000);
+    return () => clearInterval(timer);
+  }, [onzeker, laad]);
 
   function verstuur() {
     if (!mag) return;
     modelkeuze.leg();
-    verzend({ id: concept.id, op: Date.now() }, `${bron}/gesprekken/${id}/beurten${query}`, body);
+    verzend({ id: concept.id, op: Date.now(), url: `${bron}/gesprekken/${id}/beurten${query}`, bericht: body! });
   }
 
   async function stop(beurt: string) {
@@ -730,7 +747,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   return <>
     <div ref={balk} className={styles.balk}>
       <Statusbalk keuze={modelkeuze} kiesDienst={kiesDienst} nieuw={andereDienst || !gesprek?.beurten.some(b => !loopt(b.status))} open={balkOpen} zetOpen={zetBalkOpen}
-        context={andereDienst ? undefined : gesprek?.beurten.findLast(b => !loopt(b.status))?.context}
+        context={andereDienst ? undefined : gesprek?.beurten.findLast(b => !loopt(b.status) && !b.onvolledigGelezen)?.context}
         knop={basis && <button type="button" onClick={() => toon(kaarten.at(-1), periode)}>Toon cijfers</button>}/>
     </div>
     {/* Wat een schermlezer van de overgang hoort; de lopende tijd valt erbuiten. */}
@@ -740,8 +757,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       {gesprek?.sessie_verloren && <Melding soort="fout" kop="Dit gesprek kan niet verder." knop={<button type="button" onClick={() => opnieuwBeginnen()}>Nieuw gesprek</button>}>
         De sessie bij {gesprek.dienst} bestaat niet meer. Je kunt alles nog teruglezen.</Melding>}
       {melding && <Melding soort="fout" kop="Niet gelukt.">{melding}</Melding>}
-      {onzeker && onderweg && <Melding soort="fout" kop="Het is nog onbekend of je vraag is aangekomen." knop={<button type="button" onClick={() => { naarBoven(); controleerOntvangst(onderweg); }}>Opnieuw controleren</button>}>
-        AIMM verstuurt haar niet vanzelf opnieuw. Je vraag, rol en kaarten blijven bewaard.</Melding>}
+      {onzeker && onderweg && <Melding soort="fout" kop="Het is nog onbekend of je vraag is aangekomen." knop={<span className={styles.acties}>
+        <button type="button" onClick={() => { naarBoven(); controleerOntvangst(onderweg); }}>Opnieuw controleren</button>
+        <button type="button" onClick={() => verzend(onderweg)}>Opnieuw versturen</button></span>}>
+        AIMM blijft dit nagaan en verstuurt haar niet vanzelf opnieuw. Je vraag, rol en kaarten blijven bewaard. Verstuur je haar zelf opnieuw, dan komt zij hooguit één keer in het gesprek.</Melding>}
       {!onderweg && (fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}
         {nummer > 0 && " Je leest de vorige stand."}</Melding>}
       {/* React verplaatst alleen het actieve vlak; de editor houdt bij het einde van een antwoord zijn cursor en selectie. */}
@@ -766,7 +785,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
             opnieuw={!onderweg && b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek!.sessie_verloren
               ? {
                 met: `${modelnaam(b.gevraagd_model, gesprek!.dienst)}, denktijd ${b.gevraagde_denktijd ?? duiding.denktijd}`,
-                doe: () => { const nieuwe = { id: crypto.randomUUID(), op: Date.now(), van: b.id }; verzend(nieuwe, `/api/v1/gesprekken/${id}/beurten/${b.id}/opnieuw?nieuw=${nieuwe.id}`, {}); },
+                doe: () => { const nieuw = crypto.randomUUID(); verzend({ id: nieuw, op: Date.now(), van: b.id, url: `/api/v1/gesprekken/${id}/beurten/${b.id}/opnieuw?nieuw=${nieuw}` }); },
                 neemOver: () => { open(); voegBlokkenIn(editor.current!, b.inhoud.content!); },
               } : undefined}
             stop={() => stop(b.id)}/>
