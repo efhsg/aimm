@@ -289,6 +289,9 @@
         "ifrs-full:TradeAndOtherPayablesToTradeSuppliers",
         "ifrs-full:NoncurrentPayablesToTradeSuppliers"
       ],
+      "handels_en_overige_schulden": [
+        "ifrs-full:TradeAndOtherCurrentPayables"
+      ],
       "derivaten": [
         "ifrs-full:CurrentDerivativeFinancialLiabilities",
         "ifrs-full:NoncurrentDerivativeFinancialLiabilities",

@@ -100,6 +100,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
 
     ankers = {p: relaties for p, (_, relaties, _) in pakketten.items()}
 
+    leasedatums = frozenset(pub.verslagperiode for t in weerbaarheid.LEASETOELICHTINGEN for pub in toelichtingen[t])
+
     def verslag(pub):
         """Alle groepsfeiten en rekenrelaties van één publicatie."""
         if pub in pakketten:
@@ -109,7 +111,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
                     waarde = None if feit.waarde is None else Decimal(feit.waarde)
                     perioden[feit.periode[0] or None, feit.periode[1].isoformat(), feit.valuta][feit.begrip].append((waarde, feit.marge))
             return weerbaarheid.Verslag(pub, {k: {t: beste_feit(w) for t, w in v.items()} for k, v in perioden.items()},
-                                        pakketten[pub][0], ankers[pub], dict, dict)
+                                        pakketten[pub][0], ankers[pub], dict, dict,
+                                        leasedatums)
         nummer = pub.referentie
 
         @cache

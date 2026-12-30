@@ -96,6 +96,7 @@ export type Basisjaar = Jaar & { weerbaarheid: Partial<Pick<Weerbaarjaar, "eind"
   /** Wat het leasebedrag voor de aflossing betekent, en de winst die niet voor de gewone aandeelhouders is. */ leasebetekenis?: string | null; winst_anderen?: string | null };
 export type Basis = {
   notering: { code: string; isin: string }; koersvaluta: string; rekenvaluta: string; ongeschikt: string | null; jaarcijfers: string; jaren: Basisjaar[];
+  /** Voor welke jaren kas of financiële verplichtingen een grens zijn, en waarom. */ balansregels?: string[];
   koers: { waarde?: string; datum?: string; opgehaald_op?: string; wisselkoers?: string; wisselreden?: string; reden?: string };
   aandelen: { waarde?: string; bron?: string; peildatum?: string | null; controle?: { datum: string; waarde: string } | null; opgehaald_op?: string; feit?: Feit | null; reden?: string };
   rente: VereisteGroei["rente"]; start: Partial<Record<keyof typeof START, string | null>>;

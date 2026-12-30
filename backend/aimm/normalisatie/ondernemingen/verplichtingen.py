@@ -3,7 +3,8 @@
 De rekenrelaties van de publicatie moeten sluiten op het balanstotaal. Per post beslist daarna de koppeltabel: financieel,
 uitgesloten of geen van beide. Een post die geen van beide is, kan financiering bevatten en verhoogt alleen de bovengrens.
 Een uitsplitsing in dezelfde publicatie kan zo'n post nauwer maken. Een eigen begrip volgt zijn verankering, nooit zijn naam
-of de posten ernaast.
+of de posten ernaast. Handels- en overige schulden zijn bij IFRS geen lening, maar er kan te betalen rente in zitten: zij tellen
+in de bovengrens samen tot hoogstens de rentelast van het boekjaar.
 """
 
 from decimal import Decimal
@@ -14,6 +15,9 @@ from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
 from ..xbrl import bereik
 
 ZEKER, MOGELIJK, UITGESLOTEN, AFTREK, VERSCHIL = "zeker", "mogelijk", "uitgesloten", "aftrek", "verschil"
+# Hoe een post met handels- en overige schulden in de bovengrens telt: tot de rentelast, of geheel omdat er volgens een smaller anker
+# een lening of lease zonder eigen bedrag in zit.
+TOT_RENTELAST, MET_LENING = "tot_rentelast", "met_lening"
 GEEN_RELATIES = "De balans in het verslag heeft geen bruikbare rekenrelaties."
 
 
@@ -33,6 +37,8 @@ class Begrippen:
         # Deze begrippen kunnen geen lease bevatten die het verslag apart noemt.
         self.nooit_lease = self.zonder_leases | self.leases | frozenset(tabel["overig_financieel"])
         self.handelsschulden, self.derivaten = frozenset(tabel["handelsschulden"]), frozenset(tabel["derivaten"])
+        self.handel_en_overig = frozenset(tabel.get("handels_en_overige_schulden", ()))
+        self.lening_of_lease = frozenset(tabel["leningen"]) | self.zonder_leases | self.leases
         self.verkoopgroep, self.eigen_vermogen = frozenset(tabel["verkoopgroep"]), frozenset(tabel["eigen_vermogen"])
         self.uitgesloten = self.handelsschulden | self.derivaten | self.verkoopgroep | frozenset(tabel["niet_financieel"])
 
@@ -48,6 +54,14 @@ class Begrippen:
         return {post: next(iter(soorten)) for post, soorten in breder.items()
                 if not self.soort(post) and len(soorten) == 1 and None not in soorten}
 
+    def handelsposten(self, ankers):
+        """Handels- en overige schulden, met de eigen begrippen waarvan dat het enige bredere begrip is."""
+        breder = {}
+        for breed, smal in ankers:
+            breder.setdefault(smal, set()).add(breed)
+        return self.handel_en_overig | {post for post, breed in breder.items() if breed <= self.handel_en_overig
+                                        and voorvoegsel(post) not in (IFRS, US_GAAP)}
+
 
 class Deel(NamedTuple):
     """Een post die op één plaats in de balans meetelt."""
@@ -60,6 +74,7 @@ class Deel(NamedTuple):
     rest: bool = False        # wat overblijft van de post na aftrek van de afzonderlijk gemelde delen
     in_mogelijk: bool = False # zit in een post die al bij de bovengrens telt
     saldo: str | None = None  # de post waarin dit deel met een aftrek is gesaldeerd; het bedrag is dat van vóór de aftrek
+    handel: str | None = None  # bij handels- en overige schulden: TOT_RENTELAST of MET_LENING
     plaatsen: frozenset = frozenset()  # alleen bij een lease uit de toelichting: de delen waarin zij kan zitten
 
 
@@ -121,16 +136,17 @@ def opbouw(begrippen, feiten, staten, ankers, per_onderdeel, kort, weerlegd):
             continue
         try:
             waarden, onderdelen = _sluit(cal, wortel, begrippen.eigen_vermogen, feiten, per_onderdeel)
-            balans = _Balans(begrippen, feiten, staten, begrippen.eigen(ankers), cal, waarden, onderdelen, weerlegd)
-            return balans.verdeel(wortel, kort), bereik(opgeteld(cal), [wortel])
+            balans = _Balans(begrippen, feiten, staten, ankers, cal, waarden, onderdelen, weerlegd)
+            return balans.met_handel(balans.verdeel(wortel, kort)), bereik(opgeteld(cal), [wortel])
         except Open as fout:
             reden = str(fout)
     raise Open(reden)
 
 
 class _Balans:
-    def __init__(self, begrippen, feiten, staten, eigen, cal, waarden, onderdelen, weerlegd):
-        self.weerlegd, self.eigen = weerlegd, eigen
+    def __init__(self, begrippen, feiten, staten, ankers, cal, waarden, onderdelen, weerlegd):
+        self.weerlegd, self.ankers, self.eigen = weerlegd, ankers, begrippen.eigen(ankers)
+        self.handel = begrippen.handelsposten(ankers)
         self.b, self.feiten, self.cal, self.waarden, self.onderdelen = begrippen, feiten, cal, waarden, onderdelen
         self.andere = [c for _, (_, c) in sorted(staten.items()) if c is not cal]
 
@@ -146,6 +162,34 @@ class _Balans:
                 if ander != soort and (ander or voorvoegsel(t) in (IFRS, US_GAAP)) and self.feiten.get(t, (None,))[0]:
                     return None
         return soort
+
+    def met_handel(self, delen):
+        """De delen, met bij handels- en overige schulden hoe zij in de bovengrens tellen."""
+        takken = {post: set(kinderen) for post, kinderen in self.cal.items()}
+        for cal in self.andere:
+            for post, kinderen in cal.items():
+                takken.setdefault(post, set()).update(kinderen)
+        geteld = {d.begrip for d in delen}
+        # Wat apart op de balans staat of een eigen deel is, zit niet nog eens in een andere post.
+        binnen = {post: set(kinderen) for post, kinderen in takken.items()}
+        for breed, smal in self.ankers:
+            if smal not in self.waarden and smal not in geteld:
+                binnen.setdefault(breed, set()).add(smal)
+
+        def uitgesplitst(post, lening):
+            # De balans sluit: een lening die daar in de post zit, heeft een bedrag of is leeg.
+            return (lening in bereik(self.cal, [post])
+                    or lening in bereik(takken, [post]) and any(d.begrip == lening != d.post for d in delen))
+
+        relaties = {*self.ankers, *((post, kind) for post, kinderen in takken.items() for kind in kinderen)}
+        met_lening = {breed for breed, smal in relaties
+                      if breed in self.handel and smal in self.b.lening_of_lease and not uitgesplitst(breed, smal)}
+
+        def telling(post):
+            onder = {t for t in bereik(binnen, [post]) & met_lening if t == post or self.feiten.get(t, (None,))[0]}
+            return MET_LENING if onder or any(post in bereik(takken, [t]) for t in met_lening) else TOT_RENTELAST
+
+        return [d._replace(handel=telling(d.begrip)) if d.soort == MOGELIJK and d.begrip in self.handel else d for d in delen]
 
     def _bronnen(self, post, gewicht=1):
         """De gemelde feiten achter een post: haar eigen bedrag, dat per bedrijfsonderdeel of dat van haar delen."""
@@ -204,7 +248,7 @@ class _Balans:
     def _uitsplitsing(self, post, bedrag, kort, balanspost, pad):
         """De nauwste uitsplitsing van deze post die de publicatie met rekenrelaties bewijst, anders de hele post. Is de post nul, dan
         telt alleen een uitsplitsing met een aftrek: haar onderdelen kunnen binnen de afronding op iets anders dan nul uitkomen."""
-        beste = [Deel(post, bedrag, MOGELIJK, kort, balanspost, self._bronnen(post))]
+        beste = heel = [Deel(post, bedrag, MOGELIJK, kort, balanspost, self._bronnen(post))]
         for cal in self.andere if balanspost not in self.weerlegd else ():
             kinderen = cal.get(post)
             if not kinderen or not set(kinderen.values()) <= {1, -1} or kinderen.keys() & (self.waarden.keys() | pad):
@@ -231,7 +275,8 @@ class _Balans:
                 delen.append(Deel(post, rest, VERSCHIL, kort, balanspost, self._bronnen(post)))
             if af:
                 delen = [d._replace(saldo=post) for d in delen]
-            beste = min((beste, delen), key=_ruimte)
+            # Een bewezen uitsplitsing gaat voor de grens op handels- en overige schulden, ook als zij de ruimte niet kleiner maakt.
+            beste = min((beste, delen), key=lambda keuze: (*_ruimte(keuze), post in self.handel and keuze is heel))
         return beste if bedrag or _gesaldeerd(beste) else []
 
 
@@ -252,7 +297,7 @@ def _grenzen(delen):
         laag += max(Decimal(0), sum(d.bedrag for s, d in leases if s == saldi) - sum(over[s] for s in saldi))
     hoog += sum(d.bedrag for _, d in leases if not d.in_mogelijk)
     verschillen = [d.bedrag for d in delen if d.soort == VERSCHIL]
-    if any(d.soort in (ZEKER, MOGELIJK) for d in delen):
+    if any(d.handel or d.soort in (ZEKER, MOGELIJK) for d in delen):
         hoog += sum(v for v in verschillen if v > 0)
     return max(Decimal(0), laag + sum(v for v in verschillen if v < 0)), hoog
 
@@ -309,21 +354,31 @@ def met_leases(begrippen, feiten, staten, delen, posten, plaatsen, alleen_kort):
     return delen, volledig, weerlegd
 
 
-def band(begrippen, delen, leasebewijs, volledig):
-    """De onder- en bovengrens uit deze delen. Zonder zekere post is er geen ondergrens: ontbrekend is geen nul."""
+def band(begrippen, delen, leasebewijs, volledig, rentelast=None):
+    """De onder- en bovengrens uit deze delen. Zonder zekere post is er geen ondergrens: ontbrekend is geen nul.
+
+    `rentelast`: het volledige bedrag of een bovengrens daarvan. Daarmee tellen alle handels- en overige schulden samen niet verder
+    mee dan dat bedrag en bevatten zij geen lease; zonder rentelast tellen zij geheel mee. `rentegrens` staat er als dat de bovengrens
+    verlaagt, met het deel van die posten dat meetelt."""
     zeker = [d for d in delen if d.soort == ZEKER]
-    mogelijk = [d for d in delen if d.soort == MOGELIJK]
+    begrensd = [d for d in delen if d.handel == TOT_RENTELAST] if rentelast is not None else []
+    mogelijk = [d for d in delen if d.soort == MOGELIJK and d not in begrensd]
     laag, hoog = _grenzen(delen)
+    if begrensd:
+        zonder = _grenzen([d._replace(soort=UITGESLOTEN) if d in begrensd else d for d in delen])[1]
+        geheel, hoog = hoog, min(hoog, zonder + rentelast)
     uit = {"laag": str(laag) if laag or not hoog else None, "hoog": str(hoog)}
     if not volledig:
         uit["hoog"], uit["uitleg"] = None, "Een lease uit de toelichting past in geen enkele balanspost. Alleen het zekere deel telt."
         return uit
     leningen = [d for d in zeker if d.begrip not in begrippen.leases]
-    if leasebewijs and zeker and not mogelijk and len(leningen) == len(zeker):
+    if leasebewijs and (zeker or begrensd) and not mogelijk and len(leningen) == len(zeker):
         # Alle andere posten sluiten leases uit. Zij zitten dus in de leningen, tenzij ook die ze uitsluiten.
         if all(d.begrip in begrippen.nooit_lease for d in leningen):
             uit["hoog"] = None
             uit["uitleg"] = "Het verslag noemt leases, maar geen balanspost kan ze bevatten. Alleen het zekere deel telt."
         else:
             uit["leases_in_leningen"] = True
+    if begrensd and hoog < geheel and uit["hoog"] is not None:
+        uit["rentegrens"] = {"rentelast": str(rentelast), "telt": str(hoog - zonder)}
     return uit

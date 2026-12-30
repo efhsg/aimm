@@ -32,6 +32,16 @@ _BEWERKING = {
     "rest": "wat van de post overblijft na aftrek van de afzonderlijk gemelde delen",
     "onderdelen": "het verslag meldt dit bedrag alleen per bedrijfsonderdeel; AIMM telt de onderdelen op",
 }
+# Waarom een post met handels- en overige schulden geheel of voor een deel in de bovengrens telt.
+_TELLING = {
+    "tot_rentelast": "Van {posten} telt {samen}hoogstens {telt} mee in de bovengrens. De grens is de rentelast van dit boekjaar, {grens}{rentelast}.",
+    "binnen_rentelast": "De hele post telt mee in de bovengrens, want zij is niet hoger dan {last} van dit boekjaar.",
+    "zonder_rentelast": "De hele post telt mee in de bovengrens, want voor dit boekjaar is geen volledige rentelast of bovengrens daarvan bekend.",
+    "met_lening": "De hele post telt mee in de bovengrens, want volgens het verslag zit er een lening of lease in zonder afzonderlijk bedrag.",
+}
+_AANNAME = ("AIMM neemt aan dat handels- en overige schulden in de bovengrens tot {last} van het boekjaar meetellen. "
+            "Leveranciersfinanciering daarin telt niet als lening.")
+_KASMAXIMUM = "Het verslag meldt alleen de kas samen met geblokkeerde kas. De kas is dus hoogstens dit bedrag. Daaruit volgt nooit een overschot."
 _ROLLEN = {
     "rente": (("posten", None), ("onbewezen", "Kan rente zijn, telt niet mee")),
     "kas": (("posten", None), ("bevat", "Zit al in dit bedrag"), ("niet_geteld", "Kan ook iets anders bevatten, telt niet mee")),
@@ -58,7 +68,22 @@ def _aangehaald(namen):
     return " en ".join(f"“{naam}”" for naam in namen)
 
 
-def _post(post):
+def _last(rente):
+    """De rentelast als grens, met de kwalificatie die de rente zelf ook heeft."""
+    return "het maximum van de rentelast" if _rentegrens(rente) else "de rentelast"
+
+
+def _tellingzin(post, deel, rente):
+    """Welk deel van een post met handels- en overige schulden in de bovengrens telt, en waarom."""
+    if not (telling := post.get("telling")):
+        return None
+    grens, samen = deel.get("rentegrens") or {}, [p["naam"] for p in deel["mogelijk"] if p.get("telling") == telling]
+    bedragen = {k: _gemeld(w, post["eenheid"]) for k, w in grens.items()}
+    return _TELLING[telling].format(posten=_aangehaald(samen) if len(samen) > 1 else "deze post", samen="samen " if len(samen) > 1 else "",
+                                     last=_last(rente), grens=f"{g} " if (g := _rentegrens(rente)) else "", **bedragen)
+
+
+def _post(post, deel, rente):
     """Eerst wat AIMM met het bedrag deed, daarna de feiten zoals het verslag ze meldt."""
     zinnen, bewerking = [], post.get("bewerking")
     if bewerking:
@@ -72,6 +97,8 @@ def _post(post):
         bevat = f" en noemt {_aangehaald(post['bevat'])} als onderdeel" if post.get("bevat") else ""
         zinnen.append(f"Dit is een eigen begrip van het bedrijf. Het verslag koppelt het aan {_aangehaald(ankers)}{bevat}. "
                       "Dat bewijst niet dat het hele bedrag financiering is.")
+    if telling := _tellingzin(post, deel, rente):
+        zinnen.append(telling)
     return {"zinnen": zinnen, "feiten": [{**feit, **({"rol": rol} if (rol := _rol(feit)) else {})} for feit in post["feiten"]]}
 
 
@@ -82,8 +109,8 @@ def _rol(feit):
     return " · ".join(delen)
 
 
-def _herkomst(deel, soort, regels):
-    groepen = [{**({"kop": kop} if kop else {}), "posten": [_post(p) for p in deel[veld]]} for veld, kop in _ROLLEN[soort] if deel.get(veld)]
+def _herkomst(deel, soort, regels, rente=None):
+    groepen = [{**({"kop": kop} if kop else {}), "posten": [_post(p, deel, rente) for p in deel[veld]]} for veld, kop in _ROLLEN[soort] if deel.get(veld)]
     return {"regels": [r for r in regels if r], "groepen": groepen} if groepen or soort == "verplichting" else None
 
 
@@ -154,7 +181,7 @@ def _cijfers(jaar, resultaatnaam):
         verkoop = (f"Verplichtingen bij activa die voor verkoop worden aangehouden tellen niet mee: {_gemeld(jaar['verkoopgroep'], valuta)}."
                    if veld == "totaal" and jaar.get("verkoopgroep") else None)
         return maak(veld, deel, **{"eenheid": valuta, **_tussen(deel["laag"], deel["hoog"])},
-                    herkomst=_herkomst(deel, "verplichting", [balans, deel.get("uitleg"), verkoop]))
+                    herkomst=_herkomst(deel, "verplichting", [balans, deel.get("uitleg"), deel.get("aanname"), verkoop], rente))
 
     # Alleen een tekort dat vaststaat heet zo: bij totale financieringslasten kan de rente zelf lager zijn dan het resultaat.
     tekort = "verlies" in dekking or "waarde" in dekking and rente["soort"] != "financieringslasten" and Decimal(resultaat["waarde"]) < Decimal(rente["waarde"])
@@ -168,7 +195,8 @@ def _cijfers(jaar, resultaatnaam):
                         basis=_NA_RENTE if "verlies" in dekking and jaar.get("per_onderdeel") else None,
                         grens=_grens(dekking).strip() or None, toets={"woorden": "tekort"} if tekort else None,
                         reden=dekking.get("reden") or _grensreden(jaar)),
-        "kas": maak("kas", kas, waarde=kas.get("waarde"), eenheid=valuta, herkomst=_herkomst(kas, "kas", [balans])),
+        "kas": maak("kas", kas, waarde=kas.get("waarde"), eenheid=valuta, grens=kas.get("grens"),
+                    herkomst=_herkomst(kas, "kas", [balans, _KASMAXIMUM if kas.get("grens") else None])),
         "kort": verplichting("kort"),
         "kasdekking": maak("kasdekking", kasdekking, eenheid="keer", **{"woorden": _NIETS, "toets": {"woorden": "niets vervalt"}} if kasoordeel == "niets"
                            else {**_tussen(kasdekking["laag"], kasdekking["hoog"]), "toets": {"woorden": kasoordeel}} if kasoordeel else {}),
@@ -209,10 +237,14 @@ def _rentezin(w):
     return f"{f'{mits} heeft {jaar} de {merk}' if mits else f'De {merk} is die van {jaar}'}: het resultaat was {dekking} de rente; {slot}."
 
 
+def _kasbedrag(kas):
+    return f"{_grens(kas)}{miljoen(kas['waarde'])}" if "waarde" in kas else "open"
+
+
 def _kaszin(jaar):
     dekking, kas, oordeel = jaar["kasdekking"], jaar["kas"], jaar["kasdekking"].get("oordeel")
     if "reden" in dekking:
-        return f"Of de kas{f' van {miljoen(kas['waarde'])}' if 'waarde' in kas else ''} nu volstaat voor {_VERVALT}, is open."
+        return f"Of de kas{f' van {_kasbedrag(kas)}' if 'waarde' in kas else ''} nu volstaat voor {_VERVALT}, is open."
     if oordeel == "niets":
         return "Nu vervalt er niets binnen een jaar."
     if oordeel == "onzeker":
@@ -266,7 +298,7 @@ def _jaarzin(jaar, valuta):
     grens = "" if "waarde" not in rente else f"{g} " if (g := _rentegrens(rente)) else "≈ " if rente.get("geschat") else ""
     return (f"{jaar['jaar']}{f' ({m})' if (m := jaar.get('merk')) and 'verlies' not in dekking else ''}: "
             f"{f'in {v}: ' if (v := jaar.get('valuta')) and v != valuta else ''}resultaat / rente {verhouding} (resultaat {bedrag(jaar['resultaat'])}, "
-            f"{_SOORT['betaald'] if rente.get('soort') == 'betaald' else 'rente'} {grens}{bedrag(rente)}); kas / {_VERVALT} {kas} (kas {bedrag(jaar['kas'])}, "
+            f"{_SOORT['betaald'] if rente.get('soort') == 'betaald' else 'rente'} {grens}{bedrag(rente)}); kas / {_VERVALT} {kas} (kas {_kasbedrag(jaar['kas'])}, "
             f"binnen een jaar {bedrag(jaar['kort'])}, totaal ook later {bedrag(jaar['totaal'])})")
 
 
@@ -280,6 +312,13 @@ def _open_redenen(jaren):
                 per_reden.setdefault(reden, []).append(naam)
         regels += [(jaar["jaar"], f"{', '.join(namen)} open: {klein(zonder_punt(reden))}") for reden, namen in per_reden.items()]
     return per_tekst(regels)
+
+
+def balansregels(jaren, velden):
+    """Voor welke jaren de kas alleen een maximum is en de rentelast de bovengrens van deze verplichtingen bepaalt."""
+    maxima = [(j["jaar"], _KASMAXIMUM) for j in jaren if j["kas"].get("grens")]
+    aannames = [(j["jaar"], zin) for j in jaren if (zin := next((j[veld]["aanname"] for veld in velden if "aanname" in j[veld]), None))]
+    return [f"{welke}: {zin}" for welke, zin in per_tekst(maxima + aannames)]
 
 
 def _regels(w, grondslag, resultaatnaam):
@@ -305,6 +344,7 @@ def _regels(w, grondslag, resultaatnaam):
     if any("reden" not in j["kort"] and (j["kort"]["laag"] is None or j["kort"]["laag"] != j["kort"]["hoog"]) for j in jaren):
         uit.append("Binnen een jaar en totaal: minstens is wat zeker aan geldgevers, verhuurders en andere financiers betaald moet worden. "
                    "Hoogstens telt ook posten mee die financiering kunnen bevatten. Handelsschulden en derivaten met een eigen post tellen niet mee.")
+    uit += balansregels(jaren, ("kort", "totaal"))
     afgeleid = [(j["jaar"], j["resultaat"]["opbouw"]) for j in jaren if j["resultaat"].get("opbouw")]
     uit += [f"{resultaatnaam} over {welke}: {opbouw}." for welke, opbouw in per_tekst(afgeleid)]
     leases = [(j["jaar"], status) for j in jaren for status in [j["kort"].get("leases_in_leningen") or j["totaal"].get("leases_in_leningen")] if status]
@@ -348,6 +388,9 @@ def met_weerbaarheidscijfers(analyse):
         return analyse
     naam, krapste = analyse["kapitaal"]["teller"], w["krapste"] or {"jaren": ()}
     for jaar in w["jaren"]:
+        for veld in ("kort", "totaal"):
+            if "rentegrens" in jaar[veld]:
+                jaar[veld]["aanname"] = _AANNAME.format(last=_last(jaar["rente"]))
         jaar["cijfers"] = _cijfers(jaar, naam)
         if jaar["jaar"] in krapste["jaren"]:
             jaar["merk"] = _MERK[krapste["soort"]]
