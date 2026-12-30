@@ -194,11 +194,13 @@ def open_pakket(inhoud):
 
 def _eigen_begrippen(zipbestand, namen):
     # De locator verwijst naar een XML-id. Alleen het schema bepaalt de
-    # begripsnaam en namespace, het JSON-verslag kiest zijn eigen prefix.
+    # begripsnaam en namespace, het JSON-verslag kiest zijn eigen prefix. Een begrip
+    # uit een namespace zonder eigen prefix in het verslag begint met `#`.
     begrippen = {}
-    for info in zipbestand.infolist():
-        if not info.filename.lower().endswith(".xsd"):
-            continue
+    schemas = [info for info in zipbestand.infolist() if info.filename.lower().endswith(".xsd")]
+    if not schemas:
+        raise BadZipFile("Het pakket mist zijn schema.")
+    for info in schemas:
         if info.file_size > 32 * 1024 * 1024:
             raise ValueError("Te groot ESEF-schema.")
         schema = ElementTree.fromstring(zipbestand.read(info))
@@ -208,11 +210,11 @@ def _eigen_begrippen(zipbestand, namen):
             if "://" not in plek:
                 zipbestand.getinfo(posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), plek)))
         prefixes = [p for p, uri in namen.items() if uri == schema.get("targetNamespace")]
-        if len(prefixes) != 1 or prefixes[0] in (IFRS, US_GAAP):
-            continue
+        eigen = len(prefixes) == 1 and prefixes[0] not in (IFRS, US_GAAP)
         for element in schema.findall("{http://www.w3.org/2001/XMLSchema}element"):
             if element.get("id") and element.get("name"):
-                begrippen[info.filename, element.get("id")] = samengesteld(prefixes[0], element.get("name"))
+                begrippen[info.filename, element.get("id")] = (
+                    samengesteld(prefixes[0], element.get("name")) if eigen else f"#{info.filename}#{element.get('id')}")
     return begrippen
 
 
@@ -230,7 +232,7 @@ def berekeningen(pakket, namespaces, per_rol=False):
     """Houd de afzonderlijke rekenstaten uit het rapportpakket gescheiden.
 
     Per rol (of als lijst) de presentatie- en rekenrelaties, en de paren breder-smaller
-    uit de definitielinks. Een begrip dat het pakket niet verklaart, begint met `#`.
+    uit de definitielinks. Een begrip uit een andere taxonomie begint met `#`.
     """
     x = "{http://www.w3.org/1999/xlink}"
     linkbase = "{http://www.xbrl.org/2003/linkbase}"
@@ -262,9 +264,11 @@ def berekeningen(pakket, namespaces, per_rol=False):
                         schema, _, tag = loc.attrib[x + "href"].partition("#")
                         if ifrs_schema(schema):
                             tag = _ifrs_fragment(tag)
+                        elif "://" in schema:
+                            tag = f"#{schema}#{tag}"
                         else:
-                            pad = posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), schema))
-                            tag = begrippen.get((pad, tag), f"#{pad}#{tag}")
+                            # Verklaart het pakket een eigen begrip niet, dan staat niet vast waarover de relatie gaat: onleesbaar.
+                            tag = begrippen[posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), schema)), tag]
                         namen[loc.attrib[x + "label"]] = tag
                     if link.tag == definitie:
                         for arc in link.findall("{*}definitionArc"):

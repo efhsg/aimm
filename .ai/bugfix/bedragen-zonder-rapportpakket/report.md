@@ -204,3 +204,27 @@ rekenbestand een verkeerde naam heeft.
 
 Niet gedraaid: losse pakketten en bitfouten bij andere ondernemingen, één boekjaar zonder pakket, en de tekst in de browser. Een periode-uitkomst herhaalt
 de zin per ontbrekend pakket en kan daardoor lang worden.
+
+### Aanvulling: R2-F1
+
+**Oorzaak.** De vorige aanvulling toetste of de rekenbestanden er waren, maar niet of hun verwijzingen ergens uitkwamen. Zonder schema bleef een
+eigen begrip, zoals de netto-omzet van Heineken, een onbekende naam. De lezer accepteerde dat, waardoor de omzet openviel zonder pakketreden.
+
+**Herstel**, in `normalisatie/lezers/esef.py`. Een pakket is onleesbaar als het geen schema heeft, of als een relatie verwijst naar een eigen begrip dat
+het schema in het pakket niet verklaart. Samen met de eerdere toetsen moet nu elke schakel er zijn: schema, rekenbestand en begrip. Een
+verwijzing naar een externe taxonomie, zoals die van ESMA, blijft toegestaan.
+
+| Proef | Uitkomst |
+|---|---|
+| Heineken 2024 zonder schema (R2-F1) | Omzet 2023 open: "Het rapportpakket bij het jaarverslag over 2024 is onleesbaar". De melding noemt "rapportpakket 2024 (NL)" |
+| Hetzelfde pakket zonder `_cal.xml`, en met één bit anders in die naam (R1-F1) | Zelfde uitkomst |
+| Eén eigen begrip uit het schema weg, 8 begrippen na elkaar, alleen de lezer | Alle 8 onleesbaar |
+| Alle 105 pakketten in de vaste lijst en het register | Elk heeft één schema, en elke verwijzing daarnaar komt uit |
+| Alles aanwezig | 33 van 33 leveringen gelijk aan `main` van vóór de bouw (`1a6deff`), afgezien van versienummers |
+
+De backendtests, de typecontrole en de architectuurcontrole slagen. Er is geen test bij gekomen.
+
+**Blijft staan.** R2-F2: een kaart met eigen woorden kiest zelf welke invoervelden zij aan `pakketredenen` doorgeeft. De reden staat bij de getoetste
+uitkomsten. Een centrale afleiding vraagt een verbouwing van die kaarten en is hier niet gedaan. Een nieuwe kaart moet de functie dus zelf aanroepen.
+
+Niet gedraaid: een ontbrekend schema bij andere ondernemingen, opnieuw alle pakketten weg of afgekapt, en de tekst in de browser.
