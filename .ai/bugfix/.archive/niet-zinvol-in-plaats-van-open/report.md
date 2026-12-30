@@ -1,6 +1,6 @@
 # Bij verlies staat "open" waar "niet zinvol" hoort
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** concept · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 besluit Erwin op 30 december 2026: overal "niet zinvol", met het verliesbedrag in de reden
 
 ## Symptoom
@@ -33,11 +33,11 @@ de reden noemt het bedrag niet, zodat de omvang van het verlies bij het cijfer o
 
 Analyse onderscheidt "niet zinvol" van "open", maar niet elke lezer volgt dat. De cijferlijst kent voor een cijfer
 zonder getal alleen "open". De tabel op Koers en jaarwinst zet er met opzet een streepje
-([koerscijfers.ts](../../../frontend/app/koerscijfers.ts): "niet zinvol staat bij de grafiek"). De reden schrijft
+([koerscijfers.ts](../../../../frontend/app/koerscijfers.ts): "niet zinvol staat bij de grafiek"). De reden schrijft
 Analyse op vier plekken, telkens zonder het bedrag:
-[koerswinst.py](../../../backend/aimm/analyse/koerswinst.py), [prijs.py](../../../backend/aimm/analyse/prijs.py),
-de prijshistorie en [uitkering.py](../../../backend/aimm/analyse/uitkering.py). Alleen
-[boekwaarde.py](../../../backend/aimm/analyse/boekwaarde.py) geeft het bedrag mee.
+[koerswinst.py](../../../../backend/aimm/analyse/koerswinst.py), [prijs.py](../../../../backend/aimm/analyse/prijs.py),
+de prijshistorie en [uitkering.py](../../../../backend/aimm/analyse/uitkering.py). Alleen
+[boekwaarde.py](../../../../backend/aimm/analyse/boekwaarde.py) geeft het bedrag mee.
 
 De soort: een uitkomst in woorden die Analyse vaststelt, wordt onderweg een ontbrekend cijfer.
 
@@ -249,3 +249,61 @@ regels "Koers / winst eind boekjaar" noemen nu beide winsten, met als reden "De 
 
 **Grens.** Acceptatiepunt 5 vraagt dat alle cijfers buiten de 18 gelijk blijven. Deze zes regels wijken daar in tekst
 van af, omdat het gewenste gedrag op elke plek "niet zinvol" vraagt. Geen getal wijzigt.
+
+<!-- promptmanager-loop-run-trace run=924 -->
+### Runspoor AIMM #329
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #329 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #329
+- Keten: `Bugfix`
+- Branch: `delivery/run-924-niet-zinvol-in-plaats-van-open` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `dc66bb9ca8be`, spec `433dae4f2e07`
+
+#### Release
+
+- Releasecommit: `87fb976def48`
+- Mergecommit: `0c94e16c148a`
+- Gedeployde commit: `0c94e16c148a`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `dc66bb9ca8be`, spec `433dae4f2e07`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `dc66bb9ca8be`, spec `433dae4f2e07`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `dc66bb9ca8be`, spec `433dae4f2e07`
+- Eerdere controlerondes: 2
+
+#### Hoofdbranch
+
+- Hoofdbranch `4335409d9973` samengevoegd vóór de review: merge `3ad306998814`
+- Controles op het samengevoegde resultaat (item #15936): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `73e59433f7fe`, spec `433dae4f2e07`, bevindingen: 4
+  - hoog: Bij Shell over vijf jaar levert bijzin.verhouding correct ‘niet zinvol → 16,5’, maar met() gooit die tekst weg doordat de verandering open is, waardoor de openingsvraag de specialist alleen ‘Verandering koers / winst: open’ geeft en de wisselproef op deze route faalt bij alle vijf getroffen periode…
+  - hoog: De nieuwe uitzondering in noemtWaarde accepteert ook bij nieuwe gesprekken en ongeacht het cijfer ‘open’ als bevestiging van ‘niet zinvol’, ‘verlies’ of ‘geen winst’, zodat een tegenstrijdige verwijzing de bestaande controle passeert en de belegger ten onrechte bevestiging krijgt van een ontbrekend…
+  - hoog: Bij Shell, Genuine Parts, TotalEnergies en beide getroffen perioden van Micron ontbreekt de koersfactor volledig in de opgeslagen kaart en daarmee in tabel en cijferlijst, hoewel het gewenste gedrag en het herstelverslag een open koersfactor met dezelfde verliesreden voorschrijven.
+  - middel: De tegels voor gemiddelde winst, twaalf maanden en uitkering stellen bij de woorduitkomst nog zelf de reden uit bedragen samen, waardoor Analyse en Rapportage dezelfde uitleg onderhouden en een klein verlies door afronding op de tegel als nul kan verschijnen terwijl Analyse het verliesbedrag bewaar…
+  - Tegelijk met de controles (item #15936): controles green in 229 s, review in 97 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `a773372babb5`, spec `433dae4f2e07`, bevindingen: 2
+  - hoog: Bij Sligro 2020 en 2021, Shell en Genuine Parts 2021 en Micron 2023 en 2024 verwijdert \_strook de zes vastgestelde woorduitkomsten vóór de tabel en cijferlijst van Koers en jaarwinst, waardoor de belegger alleen de andere winstgrondslag ziet terwijl de bestaande getallen en bandbreedte behouden kun…
+  - middel: De afronding op miljoenen maakt bij een nagebootste kas van −42.000 EUR de reden ‘−0 miljoen EUR’ en doet hetzelfde bij kleine negatieve boekwaarden, waardoor de omvang van het verlies ontbreekt en het verschil met precies nul nauwelijks zichtbaar is.
+  - Tegelijk met de controles (item #15949): controles green in 334 s, review in 102 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `dc66bb9ca8be`, spec `433dae4f2e07`, bevindingen: 1
+  - hoog: Bij een nagebootste ontbrekende slotkoers op de opgeslagen gegevens van Sligro, Shell en Genuine Parts over 2021 en Micron over 2024 overschrijft \_boekjaar de vastgestelde verliesuitkomst van het voorgaande winstjaar, waardoor Prijs door de jaren ‘open’ toont en het jaareinde uit Koers en jaarwinst…
+  - Tegelijk met de controles (item #15959): controles green in 175 s, review in 80 s
+
+#### Acceptatieproeven
+
+- Versie `87fb976def48`: AFKEUREN
+
+#### Eigenaarsbesluiten
+
+- 2026-12-30 11:21:08: release geaccepteerd via MCP
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
