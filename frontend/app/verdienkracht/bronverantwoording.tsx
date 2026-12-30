@@ -54,10 +54,6 @@ export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: stri
       const getal = Number(waarde) < 0 ? `(${bedrag(waarde)})` : bedrag(waarde);
       return (teken < 0 ? " − " : i ? " + " : "") + getal;
     }).join("");
-    // De namen uit de publicatie, zoals de herkomst ze vastlegt.
-    const h = rij.herkomst?.[veld];
-    const namen = new Map([...h?.feiten ?? [], ...h?.tegenproef?.feiten ?? []].map(f => [f.begrip, f.naam]));
-    const begripnaam = (tag: string) => namen.get(tag) ?? tag;
     return <><small className={styles.herkomst}>
       {keuze.opbouw}
       {keuze.reden && <> · {keuze.reden}</>}
@@ -68,9 +64,7 @@ export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: stri
           <br/>Controle vanuit de gerapporteerde winst
           <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
         </> : keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
-          <br/>Geen afzonderlijk {klein(naam)} gerapporteerd. AIMM laat in {rij.jaar} {opsomming.format(
-            (keuze.buiten ?? []).map(tag => `${begripnaam(tag)} van ${bedrag(keuze.posten?.[tag])} miljoen ${rij.valuta ?? ""}`))} buiten
-          de berekening.
+          <br/>{rij.cijfers?.resultaat?.herkomst?.uitleg}
           <br/>{omzetnaam} − totale lasten + uitgesloten lasten
           <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
           <br/>Vóór belasting + uitgesloten lasten − baten buiten de {klein(omzetnaam)}

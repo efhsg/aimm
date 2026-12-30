@@ -95,7 +95,7 @@ def analyseer(reeks: dict) -> dict:
     if model is ondernemingen:
         return met_jaarcijfers(bij_verdienkracht(model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid)))
     if model:
-        return bij_verdienkracht(model.analyseer(reeks))
+        return met_jaarcijfers(bij_verdienkracht(model.analyseer(reeks)))
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}
 
 

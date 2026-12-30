@@ -1,8 +1,9 @@
-import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
+import type { Jaar, Jaarveld, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
 import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
-import { Bedragen, Grenzen, kolompaden, postkolom, type Kolom } from "./bronverantwoording";
-import { Herkomst, Status, vind } from "./herkomst";
-import { invoernaam, maatnaam, maatregel, postnamen } from "./namen";
+import { Bedragen, Bronpost, Grenzen, kolompaden, postkolom, type Kolom } from "./bronverantwoording";
+import { Herkomst, Status, herkomstVan, vind } from "./herkomst";
+import { getalnotatie, isOpen, plaatsVan, type Jaarkaart } from "./jaarkaart";
+import { ONBENOEMD, invoernaam, maatnaam, maatregel } from "./namen";
 import { Sluiting, procentsom } from "./optelsom";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
@@ -12,25 +13,27 @@ import { Staaf } from "./kasbrug";
 import brug from "../kasbrug.module.css";
 import styles from "../verdienkracht.module.css";
 
+const MATEN = { rendement: "kapitaal.rendement", marge: "kapitaal.marge", omloop: "kapitaal.omloop" } as const;
+const STANDEN = ["kapitaal.begin", "kapitaal.eind", "kapitaal.gemiddeld"] as const;
+const OMLOOPSTANDEN = ["kapitaal.omloopbasis.begin", "kapitaal.omloopbasis.eind", "kapitaal.omloopbasis.gemiddeld"] as const;
+/** De bedragen en maten van het rendement, met de posten die het rekenmodel van de uitkomst gebruikt. */
+export const rendementkaart = (kaart: Kaart): Jaarkaart => ({ kaart: "rendement",
+  velden: [..."posten" in kaart ? kaart.posten.map(([veld]) => veld) : [kaart.resultaat, kaart.baten], ...STANDEN, ...OMLOOPSTANDEN, ...kaart.maten.map(([veld]) => MATEN[veld])] });
+
 export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & { kaart: Kaart; ontleding?: Periodecijfers["ontleding"]; voorbehoud?: string }) {
-  const reeks = analyse.jaren;
-  const basisnaam = kaart.basis;
-  const { resultaat, inkomsten } = postnamen(analyse);
-  const posten: [Post, string][] = "posten" in kaart ? kaart.posten : [[kaart.resultaat, resultaat], [kaart.baten, inkomsten]];
-  const bedrag = bedragNotatie(reeks.flatMap(r => [
-    ...posten.map(([veld]) => r[veld]), r.kapitaal?.gemiddeld,
-    ...Object.values(r.begin?.kwartaal?.bronposten ?? {}),
-    ...[r.begin, r.eind].flatMap(s => [s?.segmentactiva?.afgestoten, s?.voortgezet?.afgestoten.activa, s?.voortgezet?.afgestoten.kortlopend]),
-    ...[r.begin, r.eind, r.omloopbasis?.begin, r.omloopbasis?.eind].flatMap(s => (s?.opgaven ?? [s]).flatMap(bron =>
-      Object.values(bron?.bronposten ?? {}).filter(v => Number.isFinite(Number(v))))),
-  ]));
-  // Hoe de uitkomst de standen en hun posten noemt in haar eigen berekening.
-  const standnaam = { begin: invoernaam(reeks, ["kapitaal", "gemiddeld"], "begin", "Beginstand"), eind: invoernaam(reeks, ["kapitaal", "gemiddeld"], "eind", "Eindstand") };
-  const gemiddeldnaam = invoernaam(reeks, ["kapitaal", "rendement"], "gemiddeld", `Gemiddeld ${basisnaam}`);
+  const reeks = analyse.jaren, basisnaam = kaart.basis;
+  const deze = rendementkaart(kaart), nu = reeks.at(-1)?.cijfers ?? {};
+  const naamVan = (veld: Jaarveld) => nu[veld]?.begrip ?? ONBENOEMD;
+  const posten = deze.velden.filter((veld): veld is Post => !veld.includes("."));
+  const notatie = getalnotatie(reeks, deze.velden), plek = plaatsVan(deze, reeks);
+  const bedrag = bedragNotatie(reeks.flatMap(r => [...posten.map(veld => r[veld]), ...STANDEN.map(veld => r.cijfers?.[veld]?.waarde)]));
+  const standnaam = { begin: naamVan("kapitaal.begin"), eind: naamVan("kapitaal.eind") }, gemiddeldnaam = naamVan("kapitaal.gemiddeld");
+  // Hoe de uitkomst de posten van een stand noemt in haar eigen berekening.
   const [activa, kortlopend, vermogen] = ([["activa", "Totale activa"], ["kortlopend", "Kortlopende verplichtingen"], ["vermogen", "Eigen vermogen"]] as const)
     .map(([veld, anders]) => invoernaam(reeks, ["kapitaal", "eind"], veld, anders)) as [string, string, string];
   function balans(r: Jaar, kant: "begin" | "eind", omloop = false) {
     const stand = omloop ? r.omloopbasis?.[kant] : r[kant];
+    const veld: Jaarveld = omloop ? `kapitaal.omloopbasis.${kant}` : `kapitaal.${kant}`;
     const cijfers = omloop ? r.kapitaal?.omloopbasis : r.kapitaal;
     // Ook een volledig ontbrekende stand toont de reden uit de analyse.
     if (!stand) return <>—<Herkomst rij={r} pad={omloop ? ["kapitaal", "omloopbasis", kant] : ["kapitaal", kant]}
@@ -71,7 +74,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
           {toelichting?.kortlopend && ` · ${toelichting.kortlopend}`}
         </small>{post("kortlopend", kortlopend)}</>}
       </>}
-      {stand.leaseverschil && <small className={styles.herkomst}>Leasegrondslag wijkt af · buiten het gemiddelde</small>}
+      {r.cijfers?.[veld]?.voorbehoud?.map(zin => <small key={zin} className={styles.herkomst}>{zin}</small>)}
       {stand.kwartaal && <small className={styles.herkomst}>
         Groepsbalans aan het einde van het eerste kwartaal · {stand.kwartaal.datum} · {stand.valuta}
         <br/>{stand.kwartaal.referentie} · {stand.kwartaal.publicatie}
@@ -89,28 +92,31 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
     </>;
   }
   // Met een ontleding staan deze bedragen al per jaar bij de marge.
-  const kolommen: Kolom[] = posten.map(([veld, naam]) => {
-    const [kop, cel, tekst] = postkolom(veld, naam, bedrag, inkomsten);
-    return [kop, cel, ontleding ? undefined : tekst, veld];
+  const inkomsten = "posten" in kaart ? "" : naamVan(kaart.baten);
+  const kolommen: Kolom[] = posten.map(veld => {
+    const [kop, , tekst] = postkolom(veld, naamVan(veld), bedrag, inkomsten);
+    const cel = (r: Jaar) => <>{bedrag(r.cijfers?.[veld]?.waarde)}<Bronpost rij={r} veld={veld} naam={kop} omzetnaam={inkomsten}/></>;
+    return [kop, cel, ontleding ? undefined : tekst, veld, r => plek(veld, r)];
   });
-  kolommen.push(
-    [standnaam.begin, r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
-    [standnaam.eind, r => <>{balans(r, "eind")}{r.omloopbasis && balans(r, "eind", true)}</>],
-    [gemiddeldnaam, r => <>{bedrag(r.kapitaal?.gemiddeld)} {r.valuta}
-      <Herkomst rij={r} pad={["kapitaal", "gemiddeld"]} naam={gemiddeldnaam} eenheid={`miljoenen ${r.valuta ?? ""}`}/>
-      {r.omloopbasis && <div>Omloop · {bedrag(r.kapitaal?.omloopbasis?.gemiddeld)} {r.omloopbasis.valuta}
-        <Herkomst rij={r} pad={["kapitaal", "omloopbasis", "gemiddeld"]} naam={`${gemiddeldnaam} voor de omloop`}
-          eenheid={`miljoenen ${r.omloopbasis.valuta}`}/></div>}</>],
-  );
-  for (const [veld, naam, eenheid] of kaart.maten) {
-    kolommen.push([naam, r => {
-      const waarde = r.kapitaal?.[veld].waarde;
+  const gemiddeld = (r: Jaar, veld: "kapitaal.gemiddeld" | "kapitaal.omloopbasis.gemiddeld") => {
+    const c = r.cijfers?.[veld];
+    return c && <>{notatie(c) ?? "Open"} {c.waarde && c.eenheid}<Herkomst rij={r} bron={herkomstVan(c)} naam={c.begrip} eenheid={`miljoenen ${c.eenheid ?? ""}`}/></>;
+  };
+  // Elke stand heeft een eigen plek; de stand voor de omloop staat eronder als haar valuta of periode afwijkt.
+  const stand = (kant: "begin" | "eind"): Kolom => [standnaam[kant], r => <>{balans(r, kant)}
+    {r.omloopbasis && <div {...plek(`kapitaal.omloopbasis.${kant}`, r)}>{balans(r, kant, true)}</div>}</>, undefined, undefined, r => plek(`kapitaal.${kant}`, r)];
+  kolommen.push(stand("begin"), stand("eind"), [gemiddeldnaam, r => <>{gemiddeld(r, "kapitaal.gemiddeld")}
+    {r.omloopbasis && <div {...plek("kapitaal.omloopbasis.gemiddeld", r)}>Omloop · {gemiddeld(r, "kapitaal.omloopbasis.gemiddeld")}</div>}</>,
+    undefined, undefined, r => plek("kapitaal.gemiddeld", r)]);
+  for (const [maat] of kaart.maten) {
+    const veld = MATEN[maat];
+    kolommen.push([naamVan(veld), r => {
+      const c = r.cijfers?.[veld];
       // De reden staat per maat en jaar al één keer boven de tabel; de cel verwijst ernaar.
-      return <>{waarde != null ? <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>
-        : r.kapitaal?.[veld].reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small {...BEWIJS}>reden hierboven</small></> : "—"}
-        {r.kapitaal?.[veld].voorbehoud && <Status tekst="met voorbehoud, zie hierboven"/>}
-        <Herkomst rij={r} pad={["kapitaal", veld]} naam={naam} eenheid={eenheid || "per 100"}/></>;
-    }, undefined, `kapitaal.${veld}`]);
+      return c && <>{isOpen(c) ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>reden hierboven</small></> : <strong>{notatie(c)}{c.eenheid === "%" && "%"}</strong>}
+        {c.voorbehoud && <Status tekst="met voorbehoud, zie hierboven"/>}
+        <Herkomst rij={r} bron={herkomstVan(c)} naam={c.begrip} eenheid={c.eenheid}/></>;
+    }, undefined, veld, r => plek(veld, r)]);
   }
   const valuta = reeks.findLast(r => r.valuta)?.valuta;
   return <div className="card" id="rendement">
@@ -125,7 +131,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
           return { jaar: r.jaar, waarde, breuk: i > 0 && !!r.kapitaal?.[veld].breuk, tekst: waarde == null ? undefined : percentage(Number(waarde)) + eenheid };
         });
         const redenen = perTekst(reeks.flatMap(r => {
-          const reden = r.kapitaal?.[veld].reden;
+          const reden = r.cijfers?.[MATEN[veld]]?.reden;
           return reden ? [[String(r.jaar), reden] as [string, string]] : [];
         }));
         return <div key={veld}>
