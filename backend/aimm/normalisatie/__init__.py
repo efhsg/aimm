@@ -420,7 +420,8 @@ def voorbehoud(reeksen, actueel):
     reeks, delen = reeksen.get(actueel), []
     if reeks and reeks.get("onbereikbaar"):
         delen.append(f"{reden(reeks)} Alleen uitkomsten die daarop rusten, blijven open.")
-    if _tijd(reeksen.get(nieuwste)) > _tijd(reeks):
+    # Wordt een even nieuwe levering alsnog de gegevensbasis zodra het bijwerken slaagt, dan is de nieuwste niet afgekeurd.
+    if _tijd(reeksen.get(nieuwste)) > max(_tijd(reeks), _tijd(reeksen.get(gegevensbasis(reeksen)))):
         delen.append(f"De nieuwste levering is niet gekozen. {_niet_gekozen(reeksen[nieuwste], reeks or {})}")
     return " ".join(delen) or None
 

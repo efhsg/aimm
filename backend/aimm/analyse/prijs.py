@@ -47,19 +47,25 @@ def verouderd(uitkomst, reeks, gegevens, analyseversie):
     return not uitkomst or uitkomst["basis"] != _herkomst(reeks, gegevens, analyseversie)
 
 
-def jaarcijferkenmerk(verdienkracht):
-    """Waaraan een prijs de jaarcijfers van deze uitkomst van Verdienkracht herkent, of None zonder jaarcijfers."""
-    return (verdienkracht or {}).get("opgehaald_op")
+def jaarcijferkenmerk(cijfers):
+    """Waaraan een prijs de jaarcijfers van deze reeks of uitkomst van Verdienkracht herkent, of None zonder jaarcijfers. Een nieuwe
+    publicatiekeuze verwerkt dezelfde levering opnieuw: de ophaaltijd alleen wijst dus geen versie aan."""
+    return cijfers and kenmerk_van(cijfers.get("opgehaald_op"), cijfers.get("publicatiekeuze"))
+
+
+def kenmerk_van(opgehaald_op, publicatiekeuze):
+    return opgehaald_op and f"{opgehaald_op} · {publicatiekeuze}"
 
 
 def past_bij(uitkomst):
     """Het `jaarcijferkenmerk` van de jaarcijfers waar deze prijs bij past, of None als zij er geen gebruikt."""
-    return uitkomst["basis"]["jaarcijfers"] if uitkomst else None
+    return kenmerk_van(uitkomst["basis"]["jaarcijfers"], uitkomst["basis"].get("publicatiekeuze")) if uitkomst else None
 
 
 def past(uitkomst, verdienkracht):
-    """Of deze prijs op dezelfde jaarcijfers rust als deze uitkomst van Verdienkracht. Zonder jaarcijfers past alleen een prijs die er geen gebruikt."""
-    return bool(uitkomst) and past_bij(uitkomst) == jaarcijferkenmerk(verdienkracht)
+    """Of deze prijs naast deze uitkomst van Verdienkracht mag staan: zij rust op dezelfde jaarcijfers, of op geen. In dat laatste
+    geval klopt de koers en blijft alles wat jaarcijfers vraagt open, met de reden."""
+    return bool(uitkomst) and past_bij(uitkomst) in (None, jaarcijferkenmerk(verdienkracht))
 
 
 def op_koersbestand(uitkomst, opgehaald_op):
@@ -104,7 +110,7 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     verloop = _verloop(gegevens.pop("reeks"), gegevens.pop("dividend"), gegevens["koers"].get("valuta"))
     koers, eenheid = gegevens["koers"], gegevens["eenheid"]
     aandeel = (reeks or {}).get("per_aandeel") or {}
-    zonder = {"reden": (reeks and reeks.get("reden")) or "Er zijn nog geen jaarcijfers met winst per aandeel."}
+    zonder = {"reden": (reeks and reeks.get("reden")) or "Er zijn geen bruikbare jaarcijfers met winst per aandeel."}
     winst = _winst(aandeel.get("winst") or zonder, eenheid)
     aantal = _aantal(aandeel.get("aantal"), koers, eenheid) or zonder
     koers_winst = _koers_winst(koers, eenheid, winst, gegevens, verloop["punten"])
@@ -386,7 +392,7 @@ def _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, punten, aandee
     # Is de laatste jaarwinst open, dan geven het begrip en de valuta van het nieuwste bekende jaar de maat.
     maat = winst if "valuta" in winst else next((b for _, b in reversed(bedragen) if b["waarde"] is not None), None)
     if maat is None:
-        return {"jaren": [], "reden": winst.get("reden") or "Er zijn nog geen jaarcijfers met winst per aandeel."}
+        return {"jaren": [], "reden": winst.get("reden") or "Er zijn geen bruikbare jaarcijfers met winst per aandeel."}
     te_kort = "Een gemiddelde vraagt minstens drie vergelijkbare boekjaren."
     if not bedragen:
         return {"valuta": maat["valuta"], "jaren": [], "reden": te_kort}
@@ -577,7 +583,7 @@ def _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, geg
     """Kas na leases en rente van het laatste boekjaar, en gemiddeld, als percentage van dezelfde beurswaarde."""
     cijfers = verdienkracht.get("kerncijfers")
     if not cijfers:
-        return {"reden": verdienkracht.get("reden") or "Er zijn nog geen jaarcijfers met kas na leases en rente."}
+        return {"reden": verdienkracht.get("reden") or "Er zijn geen bruikbare jaarcijfers met kas na leases en rente."}
     kas = cijfers["perioden"][str(PRIJSJAREN)]["kas_na_leases"]
     uit = {k: kas[k] for k in ("jaar", "bedrag", "valuta", "grens", "grens_reden", "kasmaat") if k in kas}
     if "bedrag" not in kas:
@@ -628,7 +634,7 @@ def _boekwaarde(cijfers, aantal, koers, eenheid, gegevens, punten):
 def _historie(jaren, koers, eenheid, splitsingen):
     """Koers / winst aan het eind van de laatste boekjaren, op de winst van het jaar zelf en in `voor` op die van het jaar
     ervoor, met per reeks het laagste, middelste en hoogste getal."""
-    if reden := _eenheid(eenheid) or (None if jaren else "Er zijn nog geen jaarcijfers met winst per aandeel."):
+    if reden := _eenheid(eenheid) or (None if jaren else "Er zijn geen bruikbare jaarcijfers met winst per aandeel."):
         return {"reden": reden}
     soort, uit = _soort(eenheid), []
     basis = _bedrag(jaren[0].get("voor", {}).get("bedragen", {}), soort).get("basis")

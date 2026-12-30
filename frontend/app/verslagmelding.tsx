@@ -33,7 +33,7 @@ export function Ophaalmelding({ cijfers: { fout, opmerking, volledig }, getroffe
   // Een nieuwe ophaalbeurt wist de fout van de vorige, niet wat aan de getoonde cijfers ontbreekt.
   const reden = fout || (deels && "Niet elk bestand was bereikbaar. Alleen uitkomsten die daarop rusten, blijven open.");
   if (!reden) return opmerking ? <Melding soort="info" kop="Niet elk bronbestand is beschikbaar."><Regels tekst={opmerking}/></Melding> : null;
-  return <Melding soort="fout" kop={!laatste ? "Jaarcijfers ophalen mislukt." : deels ? "Jaarcijfers deels opgehaald."
+  return <Melding soort="fout" kop={!laatste ? "Jaarcijfers laden mislukt." : deels ? "Jaarcijfers deels opgehaald."
     : "Jaarcijfers vernieuwen mislukt."} knop={knop}>
     <Regels tekst={reden}/>{volledig && laatste && <>{reden.includes("\n") ? <br/> : " "}{deels ? "Je ziet" : `${getroffen} met`} de jaarcijfers tot en met {laatste}, opgehaald op{" "}
       {ophaaldatum(volledig.opgehaald_op, "short")}.{!deels && " Nieuwe verslagen volgen na een geslaagde verversing."}</>}

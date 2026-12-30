@@ -20,7 +20,7 @@ def uitkering(verdienkracht, uitkeringen, jaren, noemer, grenzen):
     rekendag van het kasrendement, met de dag, de koersen en zo nodig waarom zij een schatting is, of de reden waarom zij open is.
     `grenzen`: de jaargrenzen bij de bedragen van Verdienkracht."""
     if not verdienkracht.get("kerncijfers"):
-        return {"reden": verdienkracht.get("reden") or "Er zijn nog geen jaarcijfers met dividend en inkoop."}
+        return {"reden": verdienkracht.get("reden") or "Er zijn geen bruikbare jaarcijfers met dividend en inkoop."}
     per_jaar = {u["jaar"]: u for u in uitkeringen}
     rijen = [(r, _jaar(r, per_jaar.get(r["jaar"], {}), grenzen)) for r in verdienkracht["jaren"][-jaren:]]
     uit = [u for _, u in rijen]

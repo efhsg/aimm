@@ -53,7 +53,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
     <div className={bezig || verschillen || verslagbericht ? `card ${styles.ophalen}${bezig ? ` ${styles.actief}` : ""}` : undefined}>
       <div className={styles.bron}>
         <div role="status">
-          {status === "controleren" && "Cijfers laden…"}
+          {status === "controleren" && (analyse ? "Cijfers controleren…" : "Cijfers laden…")}
           {status === "bezig" && <strong>{analyse ? "Nieuwe cijfers ophalen…" : "Jaarcijfers ophalen…"}</strong>}
           {status === "onbekend" && <strong>Geen verbinding. We proberen het opnieuw.</strong>}
           {verschillen && <strong>{aantal
