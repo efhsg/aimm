@@ -31,7 +31,7 @@ export type Prijsanalyse = Aandeeldeel & {
   gemiddelde_winst: Gemiddeldewinst<Feit>;
   historie: Historie;
   uitkering: Uitkering;
-  kaart: Prijskaart<Record<"koers_winst" | "winst" | "beurswaarde" | "kasrendement", Maatstaf> & { /** Elk getal apart, voor de vergelijking met een ander aandeel. */
+  kaart: Prijskaart<Record<"koers_winst" | "winst" | "beurswaarde" | "kasrendement" | "uitkeringsrendement", Maatstaf> & { /** Elk getal apart, voor de vergelijking met een ander aandeel. */
     naast_elkaar: Record<"jaarwinst" | "gemiddelde" | "kasrendement", Maatstaf> }>;
   /** Ontbreekt in een gesprek dat vóór stap 13 is vastgelegd. */
   vereiste_groei?: VereisteGroei;
@@ -272,7 +272,7 @@ function Tegels({ a, achterstand, verdienkracht }: { a: Prijsanalyse; achterstan
     <Tegel naam="Beurswaarde" {...maatstaf(t.beurswaarde)}
       getal={bw.waarde ? <strong>{ongeveer(bw)}{miljoen(bw.waarde)} <small>miljoen {bw.valuta}</small></strong> : ontbreekt}/>
     <Tegel naam="Kasrendement" {...maatstaf(t.kasrendement)}/>
-    <Uitkeringsrendement u={a.uitkering} kas={a.kasrendement} koersdag={koers.datum}/>
+    <Uitkeringsrendement tegel={t.uitkeringsrendement} u={a.uitkering} kas={a.kasrendement}/>
   </ul>;
 }
 

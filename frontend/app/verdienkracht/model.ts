@@ -269,6 +269,12 @@ export type Kerntegel = {
   /** Het verloop in de grafiek, met wat het betekent. */ punten?: { jaar: number; waarde?: string; winst?: string; open?: true; geschat?: true; sluitAan?: true }[];
   beschrijving?: string; uitleg?: string[];
 };
+type Kopzin = { kop: string; tekst: string };
+/** Wat de kaart Jaarcijfers en marge over de gekozen periode zegt; `backend/aimm/analyse/jaarcijfers.py` vult haar. `valuta`: die van de staven. */
+export type Margekaart = {
+  valuta: string | null; opmerkingen: [jaren: string, tekst: string][]; beperkt?: Kopzin; voorbehoud: Kopzin[]; /** Hoe het resultaat is vastgesteld. */ status: string;
+  gemiddelde?: Uitkomstcijfer; /** Per jaar met een voorganger. */ groei: Record<string, Uitkomstcijfer>; periodegroei?: Uitkomstcijfer;
+};
 export type Periodecijfers = {
   tegels: Record<"marge" | "rendement" | "kas_per_winst" | "kas_na_leases", Kerntegel>;
   jaren: [number, number];
@@ -282,10 +288,7 @@ export type Periodecijfers = {
     per_jaar?: Partial<Record<NonNullable<Kasmaat["conclusie"]>, number[]>>;
     /** Per totaal en per deel van de kasstroom hoe het is vastgesteld. */ bedragmarkeringen?: Record<string, string[]>;
   };
-  omzet: { jaren: Record<string, string>; redenen: Record<string, string>; voorbehoud?: Voorbehoud;
-    /** Per jaar waarvan de lengte afwijkt van zijn voorganger. */
-    lengtes: Record<string, Lengte>;
-    periode?: { van: number; tot: number; groei?: string; reden?: string; voorbehoud?: string; lengte?: Lengte } };
+  margekaart: Margekaart;
   kas_na_leases: Partial<Kasbedrag> & {
     jaar: number; reden?: string; vorig_jaar?: number; vorige?: Kasbedrag; verschil?: string;
     verschil_reden?: string; groei?: string; groei_reden?: string; lengte?: Lengte; kasmaat?: Kasmaat;

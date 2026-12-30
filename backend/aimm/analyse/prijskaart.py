@@ -17,6 +17,7 @@ from .kerncijfers import dagtekst as dag
 from .koerskaart import splitsstappen
 from .nietzinvol import woorden
 from .notatie import getal, groot, jarenreeks, klein, miljoen, opsomming, per_aandeel, per_tekst, zonder_punt
+from .uitkeringskaart import deelredenen, tegenover_kas, uitgekeerd
 from .vaststelling import GESCHAT
 
 _TIJDZONE = ZoneInfo("Europe/Amsterdam")
@@ -688,6 +689,7 @@ def _tegels(u):
                               regels=[f"Aantal {'per ' + dag(aantal['peildatum']) if aantal.get('peildatum') else 'zonder peildatum'}{_aantalverschil(aantal)}"
                                       if bw.get("waarde") else None]),
         "kasrendement": rendement,
+        "uitkeringsrendement": _uitkeringstegel(u["uitkering"], koers.get("datum")),
         "naast_elkaar": {
             "jaarwinst": _tegel("Koers / winst op de jaarwinst", _verhouding("Koers / winst", kw), periode=f"winst {winst['boekjaar']}" if winst.get("boekjaar") else None,
                                 vergelijking=open_, regels=[f"winst {_oud(leeftijd)}" if kw.get("waarde") else None, eerder(kw.get("datum")), terugval, voortgezet,
@@ -721,6 +723,23 @@ def _kastegel(kas, koersdag):
                       f"over {jarenreeks(gem['jaren'])}") if vergeleken else gem.get("reden")
     return _tegel("Kasrendement", _verhouding("Kasrendement", kas, "%"), periode=f"kas {kas['jaar']}" if kas.get("jaar") else None,
                   vergelijking=met_gemiddelde if bekend else kas.get("reden"), regels=regels)
+
+
+def _uitkeringstegel(uitkering, koersdag):
+    """Wat het laatste boekjaar uitkeerde tegenover de beurswaarde en tegenover de kas."""
+    naam = "Uitkeringsrendement"
+    if "reden" in uitkering:
+        return _tegel(naam, cijfer(begrip=naam, reden=uitkering["reden"]))
+    r, j = uitkering["rendement"], uitkering["jaren"][-1]
+    bekend, (van_de_kas, kasregels) = r.get("waarde") is not None, tegenover_kas(j)
+    if bekend:
+        delen = opsomming(f"{s} open" if (deel := r.get(s) or {}).get("waarde") is None else f"{_met({'grens': deel.get('grens')}, _procent(deel['waarde']))}% {s}"
+                          for s in ("dividend", "inkoop"))
+    else:
+        delen = uitgekeerd(j) if any(j[s].get("waarde") is not None for s in ("dividend", "inkoop")) else None
+    return _tegel(naam, _verhouding(naam, r, "%"), periode=f"uitkering {j['jaar']}", vergelijking=" · ".join(filter(None, (delen, van_de_kas))),
+                  regels=[_terugvalzin(r["datum"], koersdag) if bekend and r.get("terugval") else None,
+                          f"≈: {r['beurs_geschat']}" if bekend and r.get("beurs_geschat") else None, *deelredenen(j), *kasregels])
 
 
 # ---------------------------------------------------------------- een bank of verzekeraar

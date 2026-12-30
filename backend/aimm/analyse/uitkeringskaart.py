@@ -8,7 +8,7 @@ from .cijfer import cijfer, reeks
 from .herkomst import bron, formule, saldo
 from .kasvoorbehoud import kasbedrag, vastgesteld, voorbehouden
 from .nietzinvol import woorden
-from .notatie import klein, miljoen, per_tekst, zonder_punt
+from .notatie import getal, groot, klein, miljoen, opsomming, per_tekst, zonder_punt
 from .vaststelling import BEREKEND, UIT_POSTEN, uit_posten
 
 _DELEN = {"dividend": "aan aandeelhouders van de moedermaatschappij", "inkoop": "vóór verrekening van uitgifte"}
@@ -23,15 +23,106 @@ _ZIE_BOVEN = "Open: zie de bedragen hierboven."
 
 def uitkeringskaart(uitkomst):
     """`reeksen`: wat voor een bedrag in elk jaar en over de periode geldt. `jaren` en `periode`: de cijfers. `groter`: de jaren waarin
-    vaststaat dat de uitkering groter was dan de kas."""
+    vaststaat dat de uitkering groter was dan de kas. `zinnen`: wat de bedragen begrenst, zoals de kaart het onder haar grafiek zegt."""
     if "reden" in uitkomst:
         return {**uitkomst, "periode": {"van_de_kas": cijfer(voluit=_OVER_PERIODE, periode={"jaren": []}, reden=uitkomst["reden"])}}
     bekend = any("waarde" in j["verschil"] for j in uitkomst["jaren"])
     open_ = None if bekend else "Voor geen enkel jaar staat het verschil of een grens daarvan vast."
+    jaren, periode = [_jaar(j) for j in uitkomst["jaren"]], _periode(uitkomst["periode"], uitkomst["jaren"], bekend)
     return {"reeksen": {veld: reeks(begrip=kort, voluit=voluit or kort, formule=_FORMULES.get(veld), reden=open_ if veld == "verschil" else None,
                                     voorbehoud=[_GROEP] if veld == "kas" else None) for veld, (kort, voluit) in _NAMEN.items()},
-            "jaren": [_jaar(j) for j in uitkomst["jaren"]], "periode": _periode(uitkomst["periode"], uitkomst["jaren"], bekend),
+            "jaren": jaren, "periode": periode, "zinnen": _zinnen(jaren, periode, bekend),
             "rendement": uitkomst["rendement"], "groter": uitkomst["groter"]}
+
+
+# ---------------------------------------------------------------- de zinnen bij de bedragen
+
+
+def _naam(veld):
+    return klein(_NAMEN[veld][0])
+
+
+def _open(deel):
+    return deel.get("waarde") is None
+
+
+def _in_zin(tekst):
+    return klein(zonder_punt(tekst))
+
+
+def _grens(deel):
+    return f"{deel['grens']} " if deel.get("grens") else ""
+
+
+def _circa(deel):
+    return "≈ " if deel.get("geschat") else ""
+
+
+def uitgekeerd(j):
+    """Dividend en inkoop met hun grens, of dat zij open zijn; de eenheid staat één keer als beide bekend zijn."""
+    beide = not any(_open(j[s]) for s in _DELEN)
+    return opsomming(f"{_naam(s)} open" if _open(j[s]) else f"{_naam(s)} {_grens(j[s])}{miljoen(j[s]['waarde'])}" +
+                     ("" if beide and s == "dividend" else f" miljoen {j[s]['eenheid']}") for s in _DELEN)
+
+
+def deelredenen(j):
+    """Waarom dividend of inkoop open of begrensd is; geldt voor beide dezelfde reden, dan één keer."""
+    def regel(naam, deel):
+        return f"{naam} {deel.get('grens') or 'open'}: {_in_zin(deel['reden'])}" if deel.get("reden") else None
+    dividend, inkoop = j["dividend"], j["inkoop"]
+    if _open(dividend) and _open(inkoop) and dividend.get("reden") == inkoop.get("reden"):
+        return [regel(opsomming(map(_naam, _DELEN)), dividend)]
+    return [regel(_naam(s), j[s]) for s in _DELEN]
+
+
+def tegenover_kas(j):
+    """Het deel van de kas dat is uitgekeerd en wat dat begrenst: (vergelijking, regels). Staat het deel open, dan is er geen vergelijking."""
+    deel, kas, kasnaam = j["van_de_kas"], j["kas"], klein(_NAMEN["kas"][1])
+    if not _open(deel):
+        tekst = f"{_grens(deel)}{_circa(deel)}{getal(deel['waarde'], 0)}% van de {kasnaam}"
+    elif deel.get("woorden"):
+        tekst = f"deel van de {kasnaam} {deel['woorden']}: {_in_zin(deel.get('reden') or '')}"
+    else:
+        # Is alleen een deel van de uitkering open, dan staat die reden er al.
+        toon = deel.get("reden") and (_open(kas) or not _open(j["som"]))
+        return None, [f"verhouding tot de {_naam('kas')} open: {_in_zin(deel['reden'])}"] if toon else []
+    return tekst, [f"≈ van de {_naam('kas')}: {kas['geschat']}" if kas.get("geschat") else None, kas.get("opbouw"), *(kas.get("voorbehoud") or ()),
+                   klein(kas["reden"]) if kas.get("reden") else None, klein(_GROEP)]
+
+
+def _zinnen(jaren, periode, bekend):
+    """`redenen`: waarom een bedrag openblijft. `bij_bedragen`: wat op het scherm al bij het bedrag zelf staat, voor de tekst zonder tabel.
+    `slot`: wat voor de hele kaart geldt. `open_jaren`: de bedragen per jaar als geen enkel verschil vaststaat."""
+    kas = periode.get("kas") or next((j["kas"] for j in reversed(jaren) if not _open(j["verschil"])), {})
+    bij_kas = [z for z in (f"≈: de {_naam('kas')} is {kas['geschat']}" if kas.get("geschat") else None, kas.get("opbouw"), *(kas.get("voorbehoud") or ())) if z]
+    uitgelegd = " ".join(z["tekst"] for z in periode["toelichting"])
+
+    def reden(veld, deel, stand):
+        return f"{_naam(veld)} {stand}: {_in_zin(deel['reden'])}"
+
+    def redenen(j):
+        k, verschil = j["kas"], j["verschil"]
+        return [reden("kas", k, "open") if _open(k) and k.get("reden") else None, *deelredenen(j),
+                # De kas en de uitkering zijn er wel, maar hun grenzen werken elkaar tegen.
+                reden("verschil", verschil, "open") if _open(verschil) and not _open(k) and not _open(j["som"]) and verschil.get("reden") else None,
+                *dict.fromkeys(z for s in _DELEN for z in j[s].get("voorbehoud") or ())]
+
+    def bij_bedragen(j):
+        k, verschil, deel = j["kas"], j["verschil"], j["van_de_kas"]
+        return [reden("kas", k, k.get("grens")) if not _open(k) and k.get("reden") and _in_zin(k["reden"]) not in uitgelegd else None,
+                *(f"{_naam('kas')}: {z}" for z in k.get("voorbehoud") or () if z not in bij_kas),
+                reden("verschil", verschil, verschil.get("grens")) if not _open(verschil) and verschil.get("reden") else None,
+                reden("van_de_kas", deel, deel.get("woorden") or "open") if _open(deel) and not _open(k) and not _open(j["som"]) and deel.get("reden") else None]
+
+    def per_jaar(regels):
+        return per_tekst((j["jaar"], zin) for j in jaren for zin in regels(j) if zin)
+
+    def kastekst(k):
+        return f"{_naam('kas')} open" if _open(k) else f"{_naam('kas')} {_grens(k)}{_circa(k)}{miljoen(k['waarde'])} miljoen {k['eenheid']}"
+
+    return {"redenen": per_jaar(redenen), "bij_bedragen": per_jaar(bij_bedragen),
+            "slot": ". ".join([*map(groot, bij_kas), _GROEP, "AIMM meldt het verschil, niet waar het vandaan kwam"]) + ".",
+            **({} if bekend else {"open_jaren": [[j["jaar"], f"{kastekst(j['kas'])} · {uitgekeerd(j)}"] for j in jaren]})}
 
 
 def _uitkomst(deel, eenheid, geschat=None, **bij):

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from .cijfer import cijfer
 from .herkomst import formule
-from .notatie import getal, klein, opsomming
+from .notatie import getal, jarenreeks, klein, opsomming, per_tekst
 from .ontbrekend import ontbrekend_boekjaar
 from .vaststelling import BEREKEND
 
@@ -148,6 +148,48 @@ def _verdeling(rij, per):
     return {f"verdeling.{deel}": _maat(rij, {"waarde": waarde}, herkomst[deel], namen[deel], per) for deel, waarde in (rij.get("verdeling") or {}).items()}
 
 
+def _lengte(van, tot, lengte):
+    return f"{van} telt {lengte['van']} weken, {tot} telt er {lengte['tot']}"
+
+
+def _margekaart(rijen, groei, gemiddeld):
+    """Wat de kaart over deze periode bij haar bedragen zegt. `valuta`: die van de staven; een omzet in een andere valuta past niet op die schaal."""
+    namen = {veld: klein(rijen[-1]["cijfers"][veld]["begrip"]) for veld in ("omzet", "resultaat", "marge")}
+    omzet, reeksnaam = {r["jaar"]: r["cijfers"]["omzet"] for r in rijen}, f"Groei van de {namen['omzet']}"
+    valuta = next((c["eenheid"] for c in reversed(omzet.values()) if c.get("waarde") is not None and c.get("eenheid")), None)
+    opmerkingen, status, voorbehoud = [], [], []
+    for r in rijen:
+        jaar, c = r["jaar"], r["cijfers"]
+        munt, reden = c["omzet"].get("eenheid"), groei["redenen"].get(str(jaar))
+        opmerkingen += [(jaar, zin) for zin in (
+            c["marge"].get("reden"), f"{_OMZET} in {munt}, niet op deze schaal" if c["omzet"].get("waarde") is not None and munt != valuta else None,
+            f"{reeksnaam} niet vast te stellen: {reden}" if reden else None) if zin]
+        status += [(jaar, f"{namen['resultaat']} {c['resultaat']['status']}")] if c["resultaat"].get("status") else []
+        voorbehoud += [(jaar, r["voorbehoud"])] if r.get("voorbehoud") else []
+    periode, lengtes = groei.get("periode"), groei["lengtes"]
+    # Bij jaargroei gaat het om het boekjaar en zijn voorganger, bij periodegroei om begin- en eindjaar.
+    ongelijk = [_lengte(int(jaar) - 1, jaar, lengte) for jaar, lengte in lengtes.items()]
+    if periode and periode.get("lengte"):
+        ongelijk.append(_lengte(periode["van"], periode["tot"], periode["lengte"]))
+    ook = (f" en bij de groei van de {namen['omzet']} in {jarenreeks(groei['voorbehoud']['jaren'])}" if groei.get("voorbehoud") else "") + (
+        f" en over {periode['van']}–{periode['tot']}" if periode and periode.get("voorbehoud") else "")
+
+    def groeicijfer(waarde, reden, lengte, **over):
+        return cijfer(begrip=reeksnaam, waarde=waarde, eenheid="%", reden=reden, status=BEREKEND if waarde is not None else None,
+                      kort=["beperkt vergelijkbaar"] if lengte else None, **over)
+
+    # Het eerste jaar heeft geen voorganger om mee te vergelijken; dat is geen open uitkomst.
+    per_jaar = {jaar: groeicijfer(groei["jaren"].get(jaar), groei["redenen"].get(jaar), lengtes.get(jaar), periode={"jaar": int(jaar)})
+                for jaar in map(str, omzet) if jaar in groei["jaren"] or jaar in groei["redenen"]}
+    return {"valuta": valuta, "opmerkingen": per_tekst(opmerkingen), "status": " · ".join(f"{jaren}: {zin}" for jaren, zin in per_tekst(status)),
+            "voorbehoud": [{"kop": "Voorbehoud", "tekst": f"bij de {namen['omzet']} en de {namen['marge']} van {jaren}{ook} · {zin}."} for jaren, zin in per_tekst(voorbehoud)],
+            **({"beperkt": {"kop": f"{reeksnaam} beperkt vergelijkbaar:", "tekst": f"{'; '.join(dict.fromkeys(ongelijk))}. De groei is niet omgerekend."}} if ongelijk else {}),
+            **({"gemiddelde": cijfer(begrip=f"Gemiddelde {namen['marge']}", periode={"jaren": gemiddeld["gemiddeld_jaren"]}, waarde=gemiddeld["gemiddeld"], eenheid="%",
+                                     status=BEREKEND)} if "gemiddeld" in gemiddeld else {}),
+            "groei": per_jaar, **({"periodegroei": groeicijfer(periode.get("groei"), periode.get("reden"), periode.get("lengte"),
+                                                               periode={"van": {"jaar": periode["van"]}, "tot": {"jaar": periode["tot"]}})} if periode else {})}
+
+
 def met_jaarcijfers(analyse):
     """Zet bij elk boekjaar de cijfers klaar. De status van een bronpost staat dan al in haar herkomst."""
     per = f"per 100 {klein(_OMZET)}"
@@ -165,4 +207,7 @@ def met_jaarcijfers(analyse):
             cijfers |= {**{veld: _post(rij, veld, naam) for veld, naam in _BANKPOSTEN.items()}, "ratio": _jaarmaat(rij, "ratio", analyse)}
         if cijfers:
             rij["cijfers"] = cijfers
+    for n, periode in ((analyse.get("kerncijfers") or {}).get("perioden") or {}).items():
+        if rijen := [r for r in analyse["jaren"][-int(n):] if "marge" in r.get("cijfers", {})]:
+            periode["margekaart"] = _margekaart(rijen, periode["omzet"], periode["marge"])
     return analyse
