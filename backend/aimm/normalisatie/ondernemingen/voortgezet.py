@@ -7,7 +7,7 @@ from decimal import Decimal
 from .. import koppeltabellen
 from ..gedeeld import groepsstaat, staatkoppen
 from ..lezers.xbrl import US_GAAP, samengesteld
-from ..xbrl import bereik, controleer_bedragen
+from ..xbrl import bereik, controleer_bedragen, zonder_pakket
 
 _US = koppeltabellen.us_gaap("ondernemingen")["voortgezet"]
 _IFRS = koppeltabellen.ifrs("ondernemingen")["afstoting"]
@@ -259,8 +259,10 @@ def toets_afstoting(rij, opgaven, ankers):
         return
     dossiers = set(bronnen.get("resultaat", ())).union(bronnen.get("omzet", ()))
     verkoop = tuple(_IFRS["verkoop"])
-    for (pub, periode), (_, _, feiten) in opgaven.items():
-        if pub.referentie not in dossiers or periode != (rij["start"], rij["datum"], rij["valuta"]):
+    for (pub, periode), (_, staten, feiten) in opgaven.items():
+        # Een opgave zonder rapportpakket bevestigt omzet noch resultaat, maar haar feiten kunnen wel een afstoting tonen.
+        pakketreden = zonder_pakket(staten)
+        if (pub.referentie not in dossiers and not pakketreden) or periode != (rij["start"], rij["datum"], rij["valuta"]):
             continue
 
         def bedrag(tag):
@@ -271,8 +273,13 @@ def toets_afstoting(rij, opgaven, ankers):
         # een waarschuwingssignaal naast twee standaardfeiten. Gebruik het bedrag nooit als balanscorrectie.
         herrubricering = set(_IFRS["herrubricering_omrekening"])
         eigen = {smal for breed, smal in ankers.get(pub, ()) if breed in herrubricering}
-        afrekening = bedrag(_IFRS["kasmutatie"]) and any(bedrag(t) for t in eigen)
+        afrekening = bedrag(_IFRS["kasmutatie"]) and (pakketreden or any(bedrag(t) for t in eigen))
         if bedrag(_IFRS["resultaat"]) and (actief or afrekening or any(map(bedrag, verkoop))):
+            if pakketreden:
+                rij["balansbeperking"] = ("Het verslag toont resultaten van beëindigde activiteiten. Het is onzeker welk deel van het "
+                                          f"kapitaal bij de voortgezette activiteiten hoort. {pakketreden}.")
+                rij["zonder_pakket"] = {**rij.get("zonder_pakket", {}), "balans": pakketreden}
+                return
             rij["balansbeperking"] = (
                 "Het verslag toont afzonderlijke resultaten en kasstromen of een afrekening voor beëindigde "
                 "activiteiten. Het is onzeker welk deel van het kapitaal bij de voortgezette activiteiten hoort.")

@@ -32,11 +32,19 @@ INVOER = {
                   "staan de begin- of eindbalansen niet eenduidig vast, en daarmee het gemiddeld aangewend kapitaal"),
                  ("rendement", "omloop"), _gemiddeld_open),
 }
+# Waar Normalisatie een invoer anders noemt.
+_VELD = {"kapitaal": "balans"}
+_LIDWOORD = {"resultaat": "het", "omzet": "de", "kapitaal": "het"}
 NAMEN = {"marge": "operationele marge", "rendement": "rendement op aangewend kapitaal", "omloop": "omloop"}
 
 
 def verwijzing(naam):
     return f"{naam} niet vast te stellen"
+
+
+def waarom_open(rij, veld, naam):
+    """Waarom de invoer `veld` open is: het rapportpakket dat Normalisatie mist, anders de korte verwijzing."""
+    return rij.get("zonder_pakket", {}).get(veld) or verwijzing(naam)
 
 
 def ontbrekend_boekjaar(rij):
@@ -59,7 +67,7 @@ def open_invoer(rij, maat=None):
 
 def reden(rij, maat=None):
     """De korte verwijzing voor een maat die door open invoer wegvalt, anders None."""
-    return ". ".join(verwijzing(INVOER[veld][0]) for veld in open_invoer(rij, maat)) or None
+    return ". ".join(dict.fromkeys(waarom_open(rij, _VELD.get(veld, veld), INVOER[veld][0]) for veld in open_invoer(rij, maat))) or None
 
 
 def _vast(rijen, veld, maten):
@@ -77,15 +85,22 @@ def _vast(rijen, veld, maten):
 def meldingen(reeks):
     """Per open invoer één zin: wat ontbreekt, waarom, welke maten en jaren wegvallen en wat vaststaat."""
     uitkomst = []
-    for veld, (_, (enkel, meer), alle, _) in INVOER.items():
-        rijen = [r for r in reeks if veld in open_invoer(r)]
-        if not rijen:
-            continue
-        jaren = [r["jaar"] for r in rijen]
-        maten = [m for m in alle if any(_open(r, veld, m) for r in rijen)]
-        tekst = (f"Voor {jarenreeks(jaren)} {enkel if len(jaren) == 1 else meer}. Daardoor ontbreken "
-                 f"{opsomming([NAMEN[m] for m in maten])} voor {'dat jaar' if len(jaren) == 1 else 'die jaren'}.")
-        if vast := _vast(rijen, veld, maten):
-            tekst += f" {opsomming(vast).capitalize()} {'staat' if len(vast) == 1 else 'staan'} vast."
-        uitkomst.append({"invoer": veld, "jaren": jaren, "maten": maten, "tekst": tekst})
+    for veld, (naam, (enkel, meer), alle, _) in INVOER.items():
+        open_ = [r for r in reeks if veld in open_invoer(r)]
+        # Een ontbrekend rapportpakket is geen gebrek van het jaarverslag en krijgt een eigen zin.
+        pakket = {r["jaar"]: reden for r in open_ if (reden := r.get("zonder_pakket", {}).get(_VELD.get(veld, veld)))}
+        if pakket:
+            uitkomst.append(_melding([r for r in open_ if r["jaar"] in pakket], veld, alle, f"Voor {jarenreeks(list(pakket))} "
+                                     f"staat {_LIDWOORD[veld]} {naam.lower()} niet vast. {'. '.join(dict.fromkeys(pakket.values()))}."))
+        if rijen := [r for r in open_ if r["jaar"] not in pakket]:
+            uitkomst.append(_melding(rijen, veld, alle, f"Voor {jarenreeks([r['jaar'] for r in rijen])} {enkel if len(rijen) == 1 else meer}."))
     return uitkomst
+
+
+def _melding(rijen, veld, alle, oorzaak):
+    jaren = [r["jaar"] for r in rijen]
+    maten = [m for m in alle if any(_open(r, veld, m) for r in rijen)]
+    tekst = f"{oorzaak} Daardoor ontbreken {opsomming([NAMEN[m] for m in maten])} voor {'dat jaar' if len(jaren) == 1 else 'die jaren'}."
+    if vast := _vast(rijen, veld, maten):
+        tekst += f" {opsomming(vast).capitalize()} {'staat' if len(vast) == 1 else 'staan'} vast."
+    return {"invoer": veld, "jaren": jaren, "maten": maten, "tekst": tekst}

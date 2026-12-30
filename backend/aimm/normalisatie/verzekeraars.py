@@ -11,8 +11,6 @@ from .xbrl import esef
 _IFRS_GROEP = koppeltabellen.ifrs("verzekeraars")["groep"]
 _DIENSTEN = koppeltabellen.ifrs("verzekeraars")["diensten"]
 _US_GAAP = koppeltabellen.us_gaap("verzekeraars")["groep"]
-# Een verzekeraar rekent alleen met rechtstreeks gemelde feiten; een rapportpakket onderbouwt niets extra.
-RAPPORTPAKKETTEN = False
 
 
 def dossiers(feiten):

@@ -12,7 +12,7 @@ from typing import NamedTuple
 from .. import koppeltabellen
 from ..per_aandeel import _feit
 from ..publicaties import verslagmoment
-from ..xbrl import verslagnaam
+from ..xbrl import verslagnaam, zonder_pakket
 from .kasposten import alle_posten, kasstaat, stromen
 
 _IFRS = koppeltabellen.ifrs("ondernemingen")["uitkering"]
@@ -38,6 +38,7 @@ class _Opgave(NamedTuple):
     feit: object          # (begrip, bedrag, feit-id) -> feit met vindplaats
     tabel: dict
     financiering: str
+    pakketreden: str | None = None   # waarom regels, delen en ankers onbekend zijn
 
 
 def uitkeringen(jaren, kas, ankers, leden, bron):
@@ -66,11 +67,16 @@ def _kies(uitkomsten, namen):
     for uitkomst, naam in zip(uitkomsten, namen):
         if "waarde" in uitkomst:
             return {**uitkomst, "verslag": naam}
+        if "zonder_pakket" in uitkomst:
+            # Dit verslag gaat voor; een later verslag kan een ander bedrag noemen.
+            return {"reden": uitkomst["reden"], "verslag": naam}
     return {**uitkomsten[0], "verslag": namen[0]} if uitkomsten else {"reden": _GEEN_VERSLAG}
 
 
 def _samen(uitkomsten):
     """Eén uitkomst uit alle indieningen van hetzelfde verslag."""
+    if zonder := next((u for u in uitkomsten if "zonder_pakket" in u), None):
+        return zonder
     if len({(Decimal(u["waarde"]), u.get("grens")) if "waarde" in u else None for u in uitkomsten}) > 1:
         return {"reden": "Meer indieningen van hetzelfde jaarverslag melden dit bedrag verschillend."}
     return uitkomsten[0]
@@ -86,7 +92,7 @@ def _opgave(pub, periode, posten, staten, feiten, ankers, leden, bron):
         return _feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, periode[:2], begrip, bedrag, periode[2], id)
 
     return _Opgave(posten, regels or None, delen, ankers, [f for f in leden if f.periode and f.valuta == periode[2]
-                   and (f.periode[0], f.periode[1].isoformat()) == periode[:2]], feit, tabel, totalen["financiering"])
+                   and (f.periode[0], f.periode[1].isoformat()) == periode[:2]], feit, tabel, totalen["financiering"], zonder_pakket(staten))
 
 
 def _bedrag(opgave, begrip):
@@ -128,6 +134,8 @@ def _dividend(opgave):
     if not alles:
         return _uitkomst(opgave, {totaal: alles})
     regels = opgave.regels or {}
+    if ander is not None and opgave.pakketreden:
+        return _open_pakket(opgave)
     if ander is not None and minderheid in opgave.delen.get(totaal, ()) and ander <= alles:
         return _uitkomst(opgave, {totaal: alles, minderheid: -ander})
     if ander is not None and regels.get(totaal) == regels.get(minderheid) == -1:
@@ -143,6 +151,10 @@ def _dividend(opgave):
         "Het verslag meldt alleen het totale dividend. Daarin kan dividend aan minderheidsaandeelhouders zitten."))
 
 
+def _open_pakket(opgave):
+    return {"reden": opgave.pakketreden + ".", "zonder_pakket": True}
+
+
 def _getal(waarde):
     try:
         return Decimal(waarde)
@@ -153,6 +165,8 @@ def _getal(waarde):
 def _afwezig(opgave, soort):
     """Geen post voor deze betaling: nul als alle andere posten haar naar hun aard uitsluiten, anders open. Ook een post met saldo
     nul telt mee: daarin kunnen een betaling en een ontvangst tegen elkaar wegvallen."""
+    if opgave.pakketreden:
+        return _open_pakket(opgave)
     if opgave.regels is None:
         return {"reden": f"Het verslag meldt geen afzonderlijke post voor {_NAAM[soort]}, en de rekenrelaties van de "
                          "financieringskasstroom sluiten niet aantoonbaar."}

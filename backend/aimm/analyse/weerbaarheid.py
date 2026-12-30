@@ -6,7 +6,7 @@ blijven. Elke conclusie volgt hier, vóór afronding. Alle jaren van de reeks te
 
 from decimal import Decimal
 
-from .ontbrekend import INVOER, verwijzing
+from .ontbrekend import INVOER, waarom_open
 
 _MINSTENS, _HOOGSTENS, _ONGEVEER = "minstens", "hoogstens", "ongeveer"
 _GEEN = "Er is geen jaarverslag over dit boekjaar verwerkt."
@@ -38,7 +38,7 @@ def _jaar(rij, gegeven):
 def _resultaat(rij, met_balans):
     if rij.get("resultaat") is None:
         # Is er een balans, dan ontbreekt niet het hele boekjaar maar alleen het resultaat.
-        return {"reden": verwijzing(INVOER["resultaat"][0]) if rij.get("verslag") or met_balans else rij.get("reden") or _GEEN}
+        return {"reden": waarom_open(rij, "resultaat", INVOER["resultaat"][0]) if rij.get("verslag") or met_balans else rij.get("reden") or _GEEN}
     keuze = rij.get("onderbouwing", {}).get("resultaat", {})
     return {"waarde": rij["resultaat"], **{k: keuze[k] for k in ("status", "opbouw") if k in keuze},
             "herkomst": rij.get("herkomst", {}).get("resultaat")}

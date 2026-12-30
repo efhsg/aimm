@@ -103,7 +103,7 @@ def _termen(herkomst):
 def _omzet(rij, gemist):
     herkomst = rij.get("herkomst", {}).get("omzet")
     if rij.get("omzet") is None:
-        return open_bedrag(rij, gemist, "Geen eenduidige netto-omzet")
+        return open_bedrag(rij, gemist, rij.get("zonder_pakket", {}).get("omzet") or "Geen eenduidige netto-omzet")
     periode = omzetperiode(rij)
     return {"bedrag": rij["omzet"], **_context(periode), "status": uit_herkomst(herkomst) or GERAPPORTEERD,
             "afronding": _afronding(rij, herkomst), **({"voorbehoud": rij["voorbehoud"]} if rij.get("voorbehoud") else {})}
@@ -111,7 +111,7 @@ def _omzet(rij, gemist):
 
 def resultaatpunt(rij, gemist):
     if rij.get("resultaat") is None:
-        return open_bedrag(rij, gemist, "Geen eenduidig bedrijfsresultaat")
+        return open_bedrag(rij, gemist, rij.get("zonder_pakket", {}).get("resultaat") or "Geen eenduidig bedrijfsresultaat")
     return {"bedrag": rij["resultaat"], **_context(rij.get("perioden", {}).get("resultaat", rij)),
             "status": rij.get("onderbouwing", {}).get("resultaat", {}).get("status"),
             "afronding": _afronding(rij, rij.get("herkomst", {}).get("resultaat"))}

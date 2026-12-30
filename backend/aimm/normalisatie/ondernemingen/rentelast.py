@@ -7,6 +7,7 @@ rekenrelaties van het verslag, niet uit het teken of de naam van het feit.
 from decimal import Decimal
 
 from ..lezers.xbrl import IFRS, US_GAAP, voorvoegsel
+from ..xbrl import zonder_pakket
 
 BRUTO, FINANCIERINGSLASTEN, BETAALD = "bruto", "financieringslasten", "betaald"
 RANG = BRUTO, FINANCIERINGSLASTEN, BETAALD
@@ -86,6 +87,10 @@ def rentelast(tabel, feiten, staten, ankers, leaserente=None, saldo=False):
     """{soort, posten: [(begrip, bedrag)], uitleg} of {reden}, met `onbewezen` als een last ernaast ook rente kan zijn: de rente
     is dan minstens dit bedrag. `leaserente`: de bewezen post voor betaalde leaserente. `saldo`: de betaalde rente van deze
     onderneming is een saldo (`betaalt_saldo`)."""
+    if pakketreden := zonder_pakket(staten):
+        # Zonder rentefeiten kan ook de winststaat geen brutorente tonen; dan volstaat het gemelde totaal.
+        elders = any(_bedrag(feiten, t) is not None for t in tabel["rentelasten"])
+        return not elders and _totaal(tabel, feiten) or {"reden": pakketreden + ".", "zonder_pakket": True}
     if bruto := _bruto(tabel, feiten, staten):
         return bruto
     elders = {t: abs(w) for t in tabel["rentelasten"] if (w := _bedrag(feiten, t)) is not None}

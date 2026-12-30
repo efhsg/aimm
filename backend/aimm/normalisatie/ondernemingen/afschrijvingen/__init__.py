@@ -4,6 +4,7 @@ Hier staan de publieke aanroep en de keuze per grondslag. Welk bewijs telt, besl
 `strategieen/`. Wat voor elke grondslag gelijk is, staat in `bewijs`.
 """
 
+from ...xbrl import zonder_pakket
 from .bewijs import Open, Opgave
 from .strategieen import ifrs, us_gaap
 
@@ -36,6 +37,9 @@ def vergelijkbaar(jaren, opties, toelichtingen, feiten, zonder_financiele_leases
         # De grondslag van de publicaties bepaalt de strategie.
         strategie = ifrs.ifrs if any(pub.verslagperiode for pub in gemeld) else us_gaap.us_gaap
         try:
+            # De aankoop die een publicatie bevestigt, rust op haar rapportpakket; zonder pakket is onbekend of zij meetelt.
+            if pakketreden := next((r for _, staten, _ in gemeld.values() if (r := zonder_pakket(staten))), None):
+                raise Open(pakketreden)
             strategie(Opgave(kas, gemeld, bevestigd, feiten, lees, rij["jaar"] in zonder_financiele_leases))
         except Open as fout:
             kas["ontbreekt"]["vervanging"] = fout.reden

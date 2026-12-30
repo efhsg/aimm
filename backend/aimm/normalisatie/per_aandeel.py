@@ -162,7 +162,7 @@ def begrens(aandeel, onbereikbaar):
     gemist = next((b for b in onbereikbaar if b["eind"] == eind), None)
     if gemist and aantal["enige_soort"]["stand"] != "meer":
         landen = f" ({', '.join(gemist['landen'])})" if gemist["landen"] else ""
-        reden = (f"Het {gemist['soort']} over {gemist['boekjaar']}{landen} was niet op te halen. Dit bewijs geldt pas als elke "
+        reden = (f"Het {gemist['soort']} over {gemist['boekjaar']}{landen} was niet {'te lezen' if gemist.get('onleesbaar') else 'op te halen'}. Dit bewijs geldt pas als elke "
                  "indiening van het verslag is gelezen.")
         return {**aandeel, "aantal": {**aantal, "enige_soort": {**aantal["enige_soort"], "stand": "open", "onbereikbaar": True, "reden": reden}}}
     return aandeel

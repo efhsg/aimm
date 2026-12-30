@@ -8,6 +8,7 @@ from decimal import Decimal, InvalidOperation
 from functools import cached_property
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
+from zlib import error as Zlibfout
 
 from .xbrl import (IFRS, INSTANTIE, ISO4217, LEI, STANDAARDLABEL, US_GAAP, fasb_namespace, ifrs_namespace, ifrs_schema, ifrs_versie,
                    labelregels, samengesteld)
@@ -204,6 +205,10 @@ def _ifrs_fragment(fragment):
     return voor + samengesteld(IFRS, naam) if gevonden else fragment
 
 
+# Wat een beschadigd pakket bij het uitpakken en ontleden kan geven.
+ONLEESBAAR = (BadZipFile, Zlibfout, EOFError, OSError, RuntimeError, NotImplementedError, ElementTree.ParseError, InvalidOperation, KeyError)
+
+
 def berekeningen(pakket, namespaces, per_rol=False):
     """Houd de afzonderlijke rekenstaten uit het rapportpakket gescheiden.
 
@@ -273,7 +278,7 @@ def berekeningen(pakket, namespaces, per_rol=False):
                         staat[totaal][deel] = gewicht
                     if not per_rol:
                         staten.append(dict(staat))
-    except (BadZipFile, ElementTree.ParseError, InvalidOperation, KeyError) as fout:
+    except ONLEESBAAR as fout:
         raise ValueError("Onleesbare ESEF-rekenrelaties.") from fout
     return staten, ankers
 
@@ -299,7 +304,7 @@ def labels(pakket, namespaces):
 
                 for tag, *label in labelregels(ElementTree.fromstring(xml), begrip):
                     gevonden[tag].append(label)
-    except (BadZipFile, ElementTree.ParseError, KeyError):
+    except (*ONLEESBAAR, ValueError):
         return {}
     return dict(gevonden)
 

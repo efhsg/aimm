@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from multiprocessing import get_context
 from time import sleep
 
@@ -8,8 +9,10 @@ import pytest
 from aimm import bronlevering, normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.banken import _esef_jaar
+from aimm.normalisatie.ondernemingen import bedrijfsresultaat
 from aimm.normalisatie.publicaties import laatste
 from aimm.normalisatie.xbrl import Publicatie, onbereikbaar
+from aimm.normalisatie.xbrl import esef as lees_esef
 from aimm.ophalen import esef
 from aimm.ophalen.web import Antwoord
 from aimm.opslag import Broncache, Bronfout
@@ -177,6 +180,25 @@ def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch, tm
     monkeypatch.setattr(esef, "jaarverslag", lambda pad: Antwoord(nu, None if pad.endswith(weg) else b"x", "HTTP 502"))
     bestanden = {"ESEF-register": Bronbestand(nu, register), **dict(esef.levering("LEI", register, {}, Broncache(tmp_path).verzoeksloten()))}
     assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
+
+
+@pytest.mark.parametrize("pakket, oorzaak", [({}, "ontbreekt"), ({"/LEI/a.zip": b"PK half"}, "is onleesbaar")])
+def test_zonder_bruikbaar_rapportpakket_blijft_een_bedrag_open_met_reden(pakket, oorzaak):
+    """De omzet kan accijns bevatten; alleen de rekenrelaties uit het pakket kunnen dat tonen."""
+    nu = datetime(2026, 12, 22, tzinfo=UTC)
+    opgave = {"period_end": "2025-12-31", "date_added": "2026-03-01", "fxo_id": "a", "json_url": "/LEI/a.json", "package_url": "/LEI/a.zip"}
+    feiten = json.dumps({"documentInfo": {"namespaces": {"ifrs-full": "https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full", "l": "http://standards.iso.org/iso/17442",
+                                                         "iso4217": "http://www.xbrl.org/2003/iso4217"}},
+                         "facts": {"f": {"value": "36375", "decimals": 0, "dimensions": {
+                             "concept": "ifrs-full:Revenue", "entity": "l:LEI", "period": "2025-01-01T00:00:00/2026-01-01T00:00:00", "unit": "iso4217:EUR"}}}}).encode()
+    bestanden = {naam: Bronbestand(nu, inhoud) for naam, inhoud in {
+        "ESEF-register": json.dumps({"data": [{"attributes": opgave}]}).encode(), "/LEI/a.json": feiten, **pakket}.items()}
+    onderbouwing = {}
+    (publicatie, *periode, tag, waarde), = [f for _, uit in lees_esef(bestanden, "LEI", {}, onderbouwing, per_rol=True) for f in uit]
+    staten, ankers, _ = onderbouwing[publicatie]
+    rij = bedrijfsresultaat._jaar(2025, publicatie, {tag: {Decimal(waarde)}}, {tag: (Decimal(waarde), Decimal(0))}, staten, ankers)
+    assert rij["omzet"] is None and "omzet" in rij["gemeld"]
+    assert rij["zonder_pakket"]["omzet"] == f"Het rapportpakket bij het jaarverslag over 2025 {oorzaak}"
 
 
 @pytest.mark.parametrize("nu_gemeld, op_schijf, opgevraagd", [

@@ -172,7 +172,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
 
         # Een vervangen post sluit alleen de stand uit die erop berust.
         actueel = laatste([p for p in volledig_gemeld if p not in vervangen])
-        geldig = bool(actueel) and strijdig.isdisjoint(actueel)
+        geldig = bool(actueel) and strijdig.isdisjoint(actueel) and all(
+            "zonder_pakket" not in s or any(eerder(p, q) for q in actueel) for p, s in opgaven.items())
         if geldig:
             stand = opgaven[actueel[0]]
             bevestigd = [p for p in volledig_gemeld if p not in vervangen and p not in strijdig
@@ -224,6 +225,10 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             redenen = {versies[k].get("onderbouwing", {}).get(veld, {}).get("reden") for k in sleutels}
             return redenen.pop() if len(redenen) == 1 else None
 
+        def open_pakket(veld, sleutels):
+            """De reden als een actuele opgave dit bedrag niet zonder haar rapportpakket kan vaststellen."""
+            return next((r for k in sleutels if (r := versies[k].get("zonder_pakket", {}).get(veld))), None)
+
         if resultaat not in actueel:
             reden = gedeelde_reden(resultaat, (k for k in versies if k[0] in recent))
             if reden:
@@ -231,6 +236,11 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         perioden = rij["perioden"] = {}
         for veld, pubs in sorted(actueel.items()):
             bron = versies[pubs[0]]
+            if pakketreden := open_pakket(veld, pubs):
+                rij[veld] = None
+                rij.setdefault("onzeker", {})[veld] = pakketreden + "."
+                rij.setdefault("zonder_pakket", {})[veld] = pakketreden
+                continue
             if not all(gelijk(bron, versies[p], veld) for p in pubs):
                 rij[veld] = None
                 rij.setdefault("onzeker", {})[veld] = gedeelde_reden(veld, pubs) or (
@@ -280,7 +290,12 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         rij, refs = jaarbedragen(jaar, versies)
         perioden = rij.get("perioden")
         if not perioden:
-            return rij
+            # Houdt alleen het ontbrekende rapportpakket de bedragen open, dan blijft de gemelde balans bruikbaar.
+            gemeld = {periode(r): {k: r[k] for k in ("start", "datum", "valuta")} for (pub, _), r in versies.items() if pub.referentie in refs}
+            if "zonder_pakket" not in rij or len(gemeld) != 1:
+                return rij
+            rij.update(*gemeld.values())
+            return kies_balans(rij, versies, vorige, {resultaat, omzet} - {None}, refs)
         baten = perioden.get(omzet)
         basis = perioden.get(resultaat) or baten or next(iter(perioden.values()))
         rij.update(basis)
@@ -288,6 +303,8 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
             omzetrefs = rij["bronnen"][omzet]
             afzonderlijk = dict(baten, jaar=jaar, referentie=", ".join(omzetrefs), bronnen={omzet: omzetrefs})
             afzonderlijk[omzet] = rij[omzet]
+            if "zonder_pakket" in rij:
+                afzonderlijk["zonder_pakket"] = rij["zonder_pakket"]
             rij["batenbasis"] = kies_balans(afzonderlijk, versies, vorige, {omzet}, omzetrefs)
             return kies_balans(rij, versies, vorige, {resultaat}, refs)
         return kies_balans(rij, versies, vorige, {resultaat, omzet} - {None}, refs)
@@ -306,6 +323,20 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         return None, []
 
     def kies_balans(rij, versies, vorige, tellers, referenties):
+        rij = kies_standen(rij, versies, vorige, tellers, referenties)
+        # Een open stand of aansluiting kan op een ontbrekend rapportpakket rusten: van dit jaar of van het slot van het vorige.
+        standen_ = [s for kant in ("begin", "eind") for s in rij[kant].get("opgaven", ())]
+        reden = next(filter(None, [*(s.get("zonder_pakket") for s in standen_),
+                                   *(r for o in versies.values() for r in o.get("zonder_pakket", {}).values()),
+                                   *((vorige or {}).get("zonder_pakket", {}).values())]), None)
+        if reden and not (volledig(rij["begin"]) and volledig(rij["eind"]) and "balansbeperking" not in rij):
+            rij["balansbeperking"] = f"De begin- of eindbalans van {rij['jaar']} staat niet vast. {reden}."
+            rij["zonder_pakket"] = {**rij.get("zonder_pakket", {}), "balans": reden}
+        if reden and "balansconflicten" in rij:
+            rij["balansconflicten"] = {veld: f"{tekst} {reden}." for veld, tekst in rij["balansconflicten"].items()}
+        return rij
+
+    def kies_standen(rij, versies, vorige, tellers, referenties):
         # De referentie van de rij noemt dezelfde dossiers als `referenties`.
         jaar, refs = rij["jaar"], rij["referentie"]
         datum = (date.fromisoformat(rij["start"]) - timedelta(days=1)).isoformat()
@@ -319,7 +350,7 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         slot, per_post = aansluitbewijs(vorige, jaar, datum, rij["valuta"])
         aansluiting = set().union(*per_post)
         dossiers = aansluiting.union(*(bronnen.get(k, ()) for k in tellers))
-        openingsbronnen = {p for p in passend if p.referentie in dossiers}
+        openingsbronnen = {p for p in passend if p.referentie in dossiers or "zonder_pakket" in passend[p]}
         zonder_opening = kies_stand(rij, "begin", openingsbronnen)
         kies_stand(rij, "eind", passend)
 

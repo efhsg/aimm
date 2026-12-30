@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from .. import koppeltabellen
 from ..publicaties import verslagmoment
-from ..xbrl import bereik, sluit_aan, verslagnaam
+from ..xbrl import bereik, sluit_aan, verslagnaam, zonder_pakket
 from .rentelast import meldt_saldo, rentesoorten
 
 # Per grondslag; True is IFRS.
@@ -42,7 +42,10 @@ def _jaar(rij, verslagen):
         return {"reden": _ANDERE_PERIODE}
     samen = set.intersection(*(set(b or ()) for b in (rij["bronnen"].get("resultaat"), belasting["bronnen"], kas.get("winst_bevestigd"))))
     if not (samen := [verslagen[r] for r in samen if r in verslagen]):
-        return {"reden": _NIET_SAMEN}
+        # Een opgave zonder rapportpakket bevestigt geen bedrijfsresultaat en kan de ontbrekende zijn.
+        pakketreden = next((r for o in rij["opgaven"] if o["referentie"] in verslagen
+                            and (r := zonder_pakket(verslagen[o["referentie"]].staten))), None)
+        return {"reden": pakketreden + "." if pakketreden else _NIET_SAMEN}
     periode, = perioden
     verslag = max(samen, key=lambda v: (verslagmoment(v.pub), v.pub.referentie))
     pub = verslag.pub

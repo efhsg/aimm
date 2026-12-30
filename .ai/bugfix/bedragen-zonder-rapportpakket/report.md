@@ -81,3 +81,86 @@ Gebruik de leveringen van de vaste lijst in de gedeelde broncache. Laat pakkette
    nog de juiste waarde hadden, met de reden waarom de feiten alleen niet volstaan.
 
 Hooguit één kleine regressietest is gerechtvaardigd: zij bewaakt dat ontbrekend bewijs geen ander bedrag oplevert.
+
+## Reparatie
+
+### Oorzaak
+
+Zonder pakket kreeg elke beslisregel lege rekenrelaties en lege verankeringen. Dat is dezelfde invoer als bij een publicatie
+die geen relaties meldt. Geen regel kon het verschil zien. Het gemis moet dus vanaf de plek waar het pakket wordt gelezen meegaan.
+
+### Herstel
+
+- **Eén kenmerk bij de lezing.** `_feiten` in `normalisatie/xbrl.py` geeft bij een ontbrekend of onleesbaar pakket een
+  `GeenPakket` door: lege staten met de reden, zoals "Het rapportpakket bij het jaarverslag over 2022 ontbreekt" of
+  "… is onleesbaar". Elke andere leesfout in een pakket, zoals een beschadigd bestand daarin, telt nu ook als onleesbaar.
+- **Elke regel die op relaties of verankeringen rust, houdt zijn bedrag open met die reden.** Dat zijn de omzet, het bedrijfsresultaat,
+  de kortlopende verplichtingen, de kasposten en de kasbrug, leases, afschrijvingen, dividend en inkoop, de rentelast, de
+  geldmiddelen, de winstbrug, het resultaat van de aandeelhouders, de boekwaarde, en de inkomsten en kosten van banken.
+- **Een verslag zonder pakket telt mee als melding.** Een ander verslag vult het bedrag niet stilzwijgend in.
+- **Analyse neemt de reden over.** Het rentesaldo en de vrije kasstroom worden niet meer opgeteld uit de delen die overblijven.
+- **De melding op de tabbladen** noemt ook onleesbare pakketten: "Wel opgehaald, maar onleesbaar: rapportpakket 2022 (NL)."
+- De keuzeversie van Normalisatie gaat van 167 naar 168 en de analyseversie van 57 naar 58.
+
+### Bewijs
+
+Gemeten met de leveringen van `loop-65` en die uit het register: 42 leveringen, waarvan 16 verschillende met ESEF-pakketten.
+De metingen onder Symptoom misten de nieuwere pakketten op `.xbri` (11 van de 141, vooral over 2024 en 2025). Deze proef haalt ze ook weg.
+
+| Stap | Uitkomst |
+|---|---|
+| 1. Alles aanwezig | 42 van 42 leveringen gelijk aan de startversie `d95ec2e`, afgezien van versienummers |
+| 2. Alle pakketten weg | Geen jaarbedrag en geen uitkomst per boekjaar heeft een andere waarde. Heineken houdt de omzet en omloopsnelheid open, Shell en Ahold Delhaize het saldo van rente en dividend |
+| 3. Alles halverwege afgekapt | Bij alle 16 dezelfde bedragen als in stap 2, met "is onleesbaar" als reden en in de melding |
+| 4. Eén pakket weg | Voor elke onderneming en elk boekjaar gedaan, dus ook Heineken 2022. Geen jaarbedrag krijgt een andere waarde |
+
+Verder nagelopen, omdat dezelfde toestand ook zo kan ontstaan:
+
+- **Een bitfout in elke rekenstaat, terwijl het zipbestand verder heel is** (Heineken, Ahold Delhaize,
+  ABN AMRO, Shell, TotalEnergies, Nordea en Sampo): dezelfde bedragen als in stap 2.
+- **Een register zonder verwijzing naar het pakket** (Heineken, Ahold Delhaize, ABN AMRO): geen ander bedrag, en de melding noemt de pakketten.
+- **Meer indieningen van hetzelfde verslag, waarvan één zonder pakket** (Shell, TotalEnergies, Nordea, Sampo en Santander, elk pakket
+  afzonderlijk): geen enkel bedrag krijgt een andere waarde.
+
+De backendtests, de typecontrole en de architectuurcontrole slagen. Er is één regressietest bij, voor een ontbrekend en een onleesbaar pakket:
+de omzet blijft open met de reden. In `test_verdienkracht.py` liet de testhulp het hele pakket weg waar "geen
+rekenrelaties" bedoeld was. Zij maakt daar nu een leesbaar pakket zonder relaties; de verwachte bedragen zijn niet gewijzigd.
+De melding is getoetst aan de tekst die de server levert, niet in de browser.
+
+### Wat nu openvalt en in de startversie zonder pakket nog klopte
+
+Alleen in stap 2. Uitkomsten die van deze bedragen zijn afgeleid, zoals de omloopsnelheid, marge en rentedekking, gaan mee open.
+
+| Onderneming | Bedragen |
+|---|---|
+| Ahold Delhaize | Omzet, kostprijs en brutowinst 2020–2025; balans ultimo 2023–2025 |
+| Airbus | Omzet 2022–2025; kostprijs en brutowinst 2023–2025; rentelast 2022–2025 |
+| ASML | Omzet 2019–2024; kostprijs en brutowinst 2019–2022; saldo rente en dividend 2019–2025 |
+| Heineken | Balans ultimo 2020–2022; rentelast 2020–2025 |
+| Shell | Omzet 2019–2025; balans ultimo 2020–2025; rentelast 2019–2025 |
+| Iberdrola | Omzet 2019–2025; balans ultimo 2022–2025; dividend 2019–2025 |
+| LVMH | Omzet, kostprijs en brutowinst 2020–2024; saldo rente en dividend 2020–2024 |
+| Sligro | Omzet, kostprijs, brutowinst en saldo rente en dividend 2019 en 2021–2024; dividend 2021 |
+| TotalEnergies, Air Liquide, ABN AMRO, ING, NN, Nordea, Sampo, Santander | Geen |
+
+Waarom de feiten alleen niet volstaan:
+
+- **Omzet, kostprijs en brutowinst:** alleen de rekenrelaties tonen of accijns of andere baten in de omzet zitten. Bij Heineken is
+  dat het geval, en aan het omzetfeit zelf is dat niet te zien. Kostprijs en brutowinst gelden alleen samen met die omzet.
+- **Balans:** deze verslagen melden een verkoopgroep. Of die in het gemelde totaal van de kortlopende verplichtingen zit, staat in de rekenrelaties.
+- **Rentelast:** er zijn meer rentefeiten. Welke samen de brutorente vormen, volgt uit de winststaat in het pakket.
+- **Saldo rente en dividend:** een van de delen kan in een andere post zitten of buiten de operationele kasstroom vallen. Dezelfde optelling
+  gaf bij Shell, Ahold Delhaize en Air Liquide een verkeerd saldo.
+- **Dividend:** bij Iberdrola kan het totaal dividend aan minderheidsaandeelhouders bevatten. Bij Sligro over 2021 ontbreekt een
+  dividendpost, en alleen de kasstroomstaat bewijst dan dat het dividend nul is.
+
+De groepswinst, de operationele kasstroom en de winst per aandeel blijven overal staan.
+
+### Grenzen
+
+- Uitkomsten over meer jaren, zoals groei en periodetotalen, kunnen over andere jaren gaan als een jaar openvalt. Zij noemen die jaren.
+- Mist één van meer indieningen van hetzelfde jaarverslag haar pakket, dan kunnen bedragen openvallen terwijl de andere
+  indiening een leesbaar pakket heeft. Dat gebeurt vooral bij Shell en TotalEnergies. Het is voorzichtig: de indieningen kunnen verschillen.
+- Ontbreken pakketten over meer jaren, dan herhaalt een reden de zin per boekjaar.
+- Niet gedraaid: de bitfout bij Airbus, ASML, Iberdrola, LVMH, Sligro, Air Liquide, ING, NN en Santander, het register zonder
+  verwijzing buiten de drie genoemde ondernemingen, en de melding in de browser.

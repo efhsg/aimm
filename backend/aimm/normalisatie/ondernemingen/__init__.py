@@ -21,10 +21,6 @@ from .kasstroom import KAS_EN_WINST, kasopgaven
 from .resultatenrekening import _RESULTATENREKENING
 
 
-# Het rapportpakket onderbouwt de afgeleide bedragen.
-RAPPORTPAKKETTEN = True
-
-
 def dossiers(feiten):
     """De SEC-dossiers met bijlagen die dit model vraagt: de herzieningen en elk jaarverslag."""
     return sec_dossiers(feiten, True)
@@ -159,7 +155,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
         if reeks["bron"] == "ESEF":
             aandeel["voor_esef"] = voor_esef.jaarverslagen(kenmerken, aandeel["verslagen"], vindplaatsen, bestanden)
     bewijzen = (aandeelhouders.sec(feiten, bron, bestanden, kenmerken.cik, bewijs) if reeks["bron"] == "SEC"
-                else aandeelhouders.esef(uitsplitsingen, ankers, bron))
+                else aandeelhouders.esef(uitsplitsingen, pakketten, bron))
     per_boekjaar = aandeelhouders.boekjaren(jaren, (aandeel or {}).get("boekjaren", ()), bewijzen)
     # Ook een verslag dat voor de resultaatreeks niet telt, kan een balans of betaalde rente bewijzen.
     verslagen = {pub.referentie: verslag(pub) for pub in {*pakketten, *(pub for opgaven in kas.values() for pub, _ in opgaven)}}

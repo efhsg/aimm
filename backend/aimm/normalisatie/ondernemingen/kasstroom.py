@@ -3,9 +3,9 @@
 from decimal import Decimal
 
 from ..publicaties import actuele_opgaven
-from ..xbrl import verslagnaam
+from ..xbrl import verslagnaam, zonder_pakket
 from .kas.strategieen import ifrs, us_gaap
-from .kasposten import KASSTROOM, Opgave, alle_posten, eenduidige_winst, stromen, vaste_aankoop
+from .kasposten import KASSTROOM, UIT_FEITEN, Opgave, alle_posten, eenduidige_winst, stromen, vaste_aankoop
 
 _KASPOSTEN = {s[t] for s in KASSTROOM.values() for t in ("operationeel", "operationeel_voortgezet")}
 KAS_EN_WINST = _KASPOSTEN | {s[t] for s in KASSTROOM.values() for t in ("groepswinst", "groepswinst_voortgezet")}
@@ -43,7 +43,14 @@ def _in_publicatie(pub, sleutel, posten, staten, feiten, ankers, segmenten):
             opgave.financiering.get(t) != -1 for t in opgave.bronnen["leases"]):
         del opgave.bedragen["leases"]
         opgave.ontbreekt["leases"] = "De groepsbetaling is niet uitgesplitst naar voortgezette activiteiten"
-    return dict(bewijs=opgave, verwerkt=sorted(opgave.verwerkt), namen=opgave.namen, start=start, datum=datum,
+    if pakketreden := zonder_pakket(staten):
+        # De volledige aankoop en elk bedrag dat zijn plaats in de kasstroomstaat nodig heeft, blijven open.
+        opgave.gemeld.add("investeringen")
+        opgave.ontbreekt.update({veld: pakketreden for veld, reden in opgave.ontbreekt.items() if reden not in UIT_FEITEN},
+                                investeringen=pakketreden)
+        for naam in ("bedragen", "grenzen", "uitleg"):
+            getattr(opgave, naam).pop("investeringen", None)
+    return dict(bewijs=opgave, pakketreden=pakketreden, verwerkt=sorted(opgave.verwerkt), namen=opgave.namen, start=start, datum=datum,
                 valuta=valuta, publicatie=pub.gepubliceerd, referentie=pub.referentie, verslag=verslagnaam(pub),
                 basis="Voortgezette activiteiten" if voortgezet else "Hele groep",
                 **{naam: getattr(opgave, naam) for naam in _PER_VELD})
@@ -64,7 +71,7 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
                for k, gegevens in opties.items()}
     kas = [opgaven[k] for k in kandidaten]
     rij = kas[0].copy()
-    del rij["bewijs"]
+    del rij["bewijs"], rij["pakketreden"]
     for naam in _PER_VELD:
         rij[naam] = rij[naam].copy()
     if any(r["basis"] != rij["basis"] for r in kas):
@@ -123,6 +130,8 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             onderwerp = "De volledige investeringsuitgaven" if veld == "investeringen" else "De bedragen"
             reden = (f"{onderwerp} staan bij onzekere publicatievolgorde niet vast" if len(actueel) > 1 and samen
                      else "Geen gezamenlijke bevestiging met de operationele kasstroom")
+            # Laat een van deze opgaven het bedrag open door haar ontbrekende rapportpakket, dan is dat de oorzaak.
+            reden = next((r["pakketreden"] for r in rijen if r["pakketreden"] and r["ontbreekt"].get(veld) == r["pakketreden"]), reden)
             rij["ontbreekt"][veld] = reden
             rij["uitleg"].pop(veld, None)
         else:
@@ -148,12 +157,17 @@ def kasopgave(opties, ankers_per_publicatie=None, segmenten_per_publicatie=None)
             rij["uitleg"].pop(veld, None)
             rij["herkomst"].pop(veld, None)
             rij["verwerkt"] = [v for v in rij["verwerkt"] if v != veld]
-            rij["ontbreekt"][veld] = "De actuele opgaven delen dit bedrag verschillend in; de volgorde staat niet vast"
+            rij["ontbreekt"][veld] = next((r["pakketreden"] for r in kas if r["pakketreden"]),
+                                          "De actuele opgaven delen dit bedrag verschillend in; de volgorde staat niet vast")
     # Geen deeluitkomst uit een selectie van de actuele kasopgaven.
     if (vaste_aankoop(rij) is not None or "materieel" not in rij["bedragen"]
             or not all("materieel" in opgaven[k]["bedragen"] for k in kandidaten)):
         for naam in _PER_VELD:
             rij[naam].pop("materieel", None)
+    if pakketreden := next((r["pakketreden"] for r in kas if r["pakketreden"] and "materieel" in r["bewijs"].gemeld), None):
+        rij["ontbreekt"]["materieel"] = pakketreden
+    if zonder := {veld: reden for veld, reden in rij["ontbreekt"].items() if reden in {r["pakketreden"] for r in opgaven.values()}}:
+        rij["zonder_pakket"] = zonder
     rij["herkomst"] = {veld: {**rij["herkomst"].get(veld, {}), **({"referentie": bron[veld]} if bron.get(veld) else {})}
                        for veld in rij["bronnen"].keys() | rij["herkomst"].keys()}
     if "investeringen" in rij["ontbreekt"] and "investeringen" not in rij["grenzen"]:

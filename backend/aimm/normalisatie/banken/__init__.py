@@ -7,7 +7,7 @@ from .. import boekwaarde, grondslag, herkomst, koppeltabellen, toelichtingsbewi
 from ..gedeeld import eigen_vermogen, herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.xbrl import IFRS, voorvoegsel
-from ..xbrl import esef, sluit_aan
+from ..xbrl import esef, sluit_aan, zonder_pakket
 from .rekenrelaties import (BRUTO, INKOMSTEN, KOSTEN, KREDIETANKERS, KREDIETVERLIEZEN, VOOR_BELASTING,
                             ankers_van, baten_met_kosten, kredietposten, onderdelen, valt_onder)
 from .strategieen import beheer_en_afschrijving, gerapporteerd, lasten_met_kredietlast
@@ -141,6 +141,10 @@ def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None
     if VOOR_BELASTING in waarden:
         rij["voor_belasting"] = str(waarden[VOOR_BELASTING])
         rij["bronposten"]["voor_belasting"] = [VOOR_BELASTING]
+    if pakketreden := zonder_pakket(staten):
+        # Alleen de rekenrelaties bewijzen welk totaal alle baten en welke som alle bedrijfskosten omvat.
+        velden = ("inkomsten", "kosten")
+        return {**rij, "gemeld": sorted({*rij["gemeld"], *velden}), "zonder_pakket": dict.fromkeys(velden, pakketreden), "reden": pakketreden}
     # Tegenstrijdige rekenstaten mogen elkaar niet aanvullen.
     staten = [staat for staat in staten if VOOR_BELASTING in staat]
     bewijzen = [set(_passende_baten(staat, ankers)) for staat in staten]
@@ -171,10 +175,6 @@ def _esef_jaar(jaar, publicatie, sleutel, posten, staten, ankers=(), marges=None
     if ontbreekt:
         rij["reden"] = "Geen eenduidig onderbouwd ESEF-totaal voor " + " en ".join(ontbreekt)
     return rij
-
-
-# Het rapportpakket onderbouwt de afgeleide bedragen.
-RAPPORTPAKKETTEN = True
 
 
 def dossiers(feiten):

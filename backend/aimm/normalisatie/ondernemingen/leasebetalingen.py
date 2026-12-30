@@ -17,6 +17,7 @@ from .. import koppeltabellen
 from ..lezers.toelichting import betaalde_leaserente, leasebetalingen, tabellen
 from ..lezers.xbrl import boekjaar
 from ..publicaties import eerder, laatste
+from ..xbrl import zonder_pakket
 from .groepsstaat import _bedrag
 from .kasposten import UIT_TOELICHTING
 
@@ -77,10 +78,11 @@ def vul_aan(jaren, opties, toelichtingen, ankers):
         for (pub, s), (posten, staten, _) in gemeld.items():
             if s == sleutel and (opgave := _lees(kas, posten, staten, zinnen(pub), regels(pub), pub.referentie)):
                 opgaven[pub] = opgave
-        _kies(kas, opgaven, [m for (pub, _), (posten, _, _) in gemeld.items() for m in afzonderlijk(rij["jaar"], pub, posten)])
+        pakketreden = next((r for _, staten, _ in gemeld.values() if (r := zonder_pakket(staten))), None)
+        _kies(kas, opgaven, pakketreden, [m for (pub, _), (posten, _, _) in gemeld.items() for m in afzonderlijk(rij["jaar"], pub, posten)])
 
 
-def _kies(kas, opgaven, afzonderlijk):
+def _kies(kas, opgaven, pakketreden, afzonderlijk):
     volledig = {pub: o for pub, o in opgaven.items() if o.reden is None}
     betalingen = {pub: o for pub, o in opgaven.items() if o.betaling is not None}
     if not betalingen:
@@ -94,7 +96,10 @@ def _kies(kas, opgaven, afzonderlijk):
     if not reden and afzonderlijk:
         reden = (f"Een publicatie meldt betaalde rente op leases afzonderlijk: \u201c{afzonderlijk[0]}\u201d. De rentelast mag haar "
                  "dan niet benaderen, en dit bedrag is niet als bron toegestaan")
-    if reden:
+    # Zonder rapportpakket is onbekend of een publicatie de leasebetaling anders indeelt of de leaserente afzonderlijk meldt.
+    if pakketreden:
+        kas["zonder_pakket"] = {**kas.get("zonder_pakket", {}), "leases": pakketreden}
+    if reden := pakketreden or reden:
         kas["ontbreekt"]["leases"] = reden
         kas["herkomst"]["leases"] = {"bekend": [[tag, 0, extra] for tag, _, extra in keuze.termen]}
         return
