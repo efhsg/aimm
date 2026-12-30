@@ -15,14 +15,21 @@ De lijst noemt ook de periodecijfers en de open groeiregels die eerst alleen op 
   [historiekaart.py](../../../backend/aimm/analyse/historiekaart.py) zetten elk cijfer in de vorm van
   [cijfer.py](../../../backend/aimm/analyse/cijfer.py). [kasvoorbehoud.py](../../../backend/aimm/analyse/kasvoorbehoud.py) schrijft wat een kas begrenst.
 - Welke uitkeringsbedragen meetellen, beslist [uitkering.py](../../../backend/aimm/analyse/uitkering.py) eenmaal. De invoer van "kas min uitkering"
-  noemt ze; de grafiek en de controle op dat verschil volgen die.
+  noemt ze met hun teken. Teken 0 betekent, zoals al bij de bronposten: telt niet mee. De grafiek, de controle en de cijferlijst lezen alleen die invoer.
 - [cijferregel.ts](../../../frontend/app/cijferregel.ts) beschrijft een regel met een bedrag eenmaal, voor de kaart en de cijferlijst.
 - **De vorm heeft twee nieuwe velden.** `eis` is de rendementseis waarbij een groei geldt. `toets` zegt wat vaststaat als de groei naast de
   rente ligt, met de uitleg erbij.
 - Analyseversie 48 en prijsversie 42: uitkomsten worden opnieuw berekend en eerdere gesprekken krijgen de bestaande melding.
 
-**Aanname die nu nergens meer beslist:** de weergave mag naam, reden, toets, voorbehoud en de meetellende bedragen zelf samenstellen, en de
-cijferlijst leest dat uit de weergave terug.
+## Aannames die niet klopten
+
+| Aanname | Waar zij besliste | Nu |
+|---|---|---|
+| De weergave mag naam, reden, toets en voorbehoud zelf samenstellen, en de cijferlijst leest dat uit de weergave terug | De drie kaarten en hun lezers | Elk komt uit de uitkomst |
+| Kas min uitkering volgt altijd uit de totale uitkering | De invoer in de cijferlijst; de grafiek koos zelf dividend en inkoop zodra de som niet telde | Beide volgen de invoer van het verschil. Wat niet meetelt, staat in de cijferlijst als "Telt niet mee", met bedrag of "open" en de reden (R1-F1) |
+| Een uitleg mag naast het cijfer nog eens als losse tekst in de uitkomst staan | De uitleg van de rentetoets; ook de aanname, de terugval van de wisselkoers en "niet getoetst" bij Vereiste groei, de uitgesloten jaren bij Uitkering en kas en het onbevestigde begin bij Prijs door de jaren | Elke uitleg staat eenmaal in de uitkomst. Die van de toets staat bij het cijfer; wat voor alle cijfers geldt, staat bij de kaart of de periode (R1-F2) |
+| Alleen de uitkering en haar verhouding hebben uitgesloten jaren | De cijferlijst bij de periodekas | De uitleg hoort bij de periode en geldt voor alle drie de cijfers (R1-F3) |
+| Een bron heeft altijd een naam, regels en een ophaaltijd | Bekijk bedragen en de bronregel van Vereiste groei; de gedeelde bronvermelding in [bronnen.tsx](../../../frontend/app/bronnen.tsx) | Alleen wat er is, komt in beeld; het percentage blijft staan (R1-F4) |
 
 ## Te beslissen door Erwin
 
@@ -98,7 +105,7 @@ Er is geen regel of cijfer weg. Over 5 en 10 jaar zijn de toevoegingen in de pak
 | SHELL.AS | 2021–2025 | ≈ 83% | 102.911 USD | ≈ 123.617 USD |
 | TTE.PA | 2021–2025 | 77% | 75.979 USD | 99.036 USD |
 
-Waar jaren buiten de som blijven, staat de reden bij het cijfer: ASML 2021–2023, Netflix 2021 en Disney 2022.
+Waar jaren buiten de som blijven, staat de reden bij alle drie de cijfers: ASML 2021–2023, Netflix 2021 en Disney 2022.
 
 Open regels van Vereiste groei, met de reden vooraan:
 
@@ -118,6 +125,17 @@ Open regels van Vereiste groei, met de reden vooraan:
 | SHELL | deel van de koers zonder groei, 2025 | "Dit is de winst uit voortgezette activiteiten." |
 | SLIGR | eigen groei, 2021–2024, beide regels | "2020 ontbreekt in de jaarcijfers." |
 | DIS, GOOGL, GPC, MU, NFLX, NKE | Prijs door de jaren, elk cijfer met een bedrag | "Het begin van deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen." |
+
+Bij "Kas min uitkering" noemt de toelichting de bedragen die echt meetellen, in plaats van de totale uitkering. De waarden zijn gelijk.
+
+| Aandeel en jaar | Was "Uit Uitgekeerd" | Nu "Uit Betaalde inkoop" | Nu "Telt niet mee: Betaald dividend" |
+|---|---|---|---|
+| ASML 2021 | hoogstens 9.928,6 miljoen EUR | 8.560,3 | hoogstens 1.368,3 |
+| ASML 2022 en 2023 | hoogstens 7.199,5 en 3.348,3 miljoen EUR | 4.639,7 en 1.000 | hoogstens 2.559,8 en 2.348,3 |
+| GOOGL 2024 en 2025 | hoogstens 69.585 en 55.758 miljoen USD | 62.222 en 45.709 | hoogstens 7.363 en 10.049 |
+| GOOGL 2021, NFLX 2021–2025 | minstens, gelijk aan de inkoop | gelijk bedrag | open, met de reden |
+
+Bij Sligro 2020–2024 is dit verschil open. Daar noemt de toelichting dividend en inkoop rechtstreeks, elk met de eigen reden.
 
 De reden bij de open eigen groei van de groepswinst van Disney en Micron (2022–2026) stond er als voorbehoud en staat nu vooraan als reden.
 Laagste, middelste en hoogste hebben in de cijferlijst dezelfde tekst; het gesprek kan nu elk van de drie bedragen apart herkennen.
@@ -139,14 +157,27 @@ Beide versies zijn berekend uit dezelfde kopie van de opgeslagen gegevens van 29
 
 - *Weg*: 211 cijfers getoetst, geen enkel toont nog een weggehaald kenmerk.
 - *Erbij*: 211 cijfers getoetst, elk toont de gewijzigde tekst.
-- Buiten de telling blijven de vaste woorden "zoals gerapporteerd" bij een bronpost, en de actuele koers / winst in Prijs door de jaren, die buiten
-  deze stap valt.
+- *Elk kenmerk afzonderlijk*, zoals alleen de toets, alleen het voorbehoud of alleen de bronnen: 295 proeven over kaart, pakkettekst, cijferlijst en
+  openingsvraag. Van reden, toets, uitleg, voorbehoud, status en bron blijft geen oude tekst staan.
+- Wat overblijft: namen die ook in een andere naam voorkomen, en bij Shell "afgeleid uit toelichting". Dat is het eigen voorbehoud van de
+  groei, naast de opbouw van de kas zelf. Buiten de telling blijven de vaste woorden "zoals gerapporteerd" en de actuele koers / winst in Prijs
+  door de jaren, die buiten deze stap valt.
+- Zonder peildatum valt de kaart Vereiste groei uit. Analyse levert die dag altijd bij een koers of rente; er is niets voor gebouwd.
 
-**Keuzeproef**, Micron 2026 met een bovengrens van de kas: alleen de meetellende bedragen gewijzigd in dividend. De grafiek toont dan "dividend 610 ·
-inkoop 650" in plaats van "uitgekeerd 1.260", en de controle meldt dat de getallen niet aansluiten. De grens blijft gelijk.
+**Herstel, elk met de oorspronkelijke fout**
+
+- *ASML en Alphabet*: 9.966,9 − 8.560,3 = 1.406,6 miljoen EUR (2021) en 71.278 − 45.709 = 25.569 miljoen USD (2025), allebei hoogstens. De
+  invoer in de cijferlijst telt nu op tot het getoonde verschil.
+- *Periodekas ASML*: bij 20.826 miljoen EUR over 2024–2025 staat waarom 2021, 2022 en 2023 apart staan. Netflix en Disney volgen dezelfde regel.
+- *Toets bij Ahold*, 10% op de gemiddelde kas: verwijderd bij alleen dat cijfer verdwijnen woorden en uitleg uit kaart, pakkettekst en cijferlijst.
+  Gewijzigd tonen ze alle drie alleen de nieuwe tekst.
+- *Rentebron bij Ahold* verwijderd: "Rente · 3,26% op 21 december 2026" blijft staan, zonder bronvermelding. Zonder ophaaltijd vervalt alleen die.
+
+**Keuzeproef**, Micron 2026 met een bovengrens van de kas: alleen de meetellende bedragen gewijzigd in dividend. De grafiek toont dan "dividend 610"
+in plaats van "uitgekeerd 1.260", en de controle meldt een verschil van 650 miljoen USD. De grens blijft gelijk.
 
 **Oudere jaarcijfers**: bij AD.AS, MU.US en SLIGR.AS is elk veld dat deze kaarten gebruiken een keer overal weggelaten (55, 50 en 55 proeven). Geen
-veld breekt Prijs af waar de startversie wel doorrekende.
+veld breekt Prijs af waar de startversie wel doorrekende. Deze proef is van vóór het herstel, dat geen velden van de jaarcijfers raakt.
 
 **Controles**: de typecontrole van de frontend slaagt en de architectuurcontrole vindt geen schendingen. Van de drie backendtestbestanden rond Analyse en Prijs
 slagen 198 tests. Eén kon hier niet draaien omdat zij een testdatabase nodig heeft

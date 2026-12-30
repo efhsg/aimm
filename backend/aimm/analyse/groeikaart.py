@@ -25,7 +25,8 @@ _EIGEN = {"groepswinst": "Groepswinst", "per_aandeel": "Winst per aandeel"}
 
 def groeikaart(uitkomst, kas, koers_winst, winst, koers, notering):
     """`kas` is het kasrendement, `koers_winst` en `winst` zijn die van de tegel. De `rente` blijft zoals zij geleverd is, want ook de waardering
-    gebruikt haar. `toelichting`: de zinnen onder de tabel; wat een cijfer begrenst, staat ook bij dat cijfer."""
+    gebruikt haar. Voor elke berekende groei gelden `toelichting`, het voorbehoud van de beurswaarde, `terugval` en `aanname`. Wat voor één groei geldt, zoals
+    haar toets, staat alleen bij dat cijfer."""
     rente, regels = uitkomst["rente"], uitkomst.get("regels")
     dag_ = kas if "beurswaarde" in kas else koers_winst if "datum" in koers_winst else {"datum": koers.get("datum")}
     slotkoers = cijfer(begrip="Slotkoers", peildatum=dag_.get("datum"), waarde=dag_.get("koers"), eenheid=koers.get("valuta"), per="aandeel",
@@ -34,13 +35,11 @@ def groeikaart(uitkomst, kas, koers_winst, winst, koers, notering):
     beurs = f"≈ van de beurswaarde: {kas['beurs_geschat']}" if "beurs_geschat" in kas else None
     cellen = [c for r in (regels or {}).values() for c in r.get("cellen", ())]
     niet_getoetst = f"AIMM kon niet toetsen of deze groei blijvend kan zijn. {rente['reden']}" if cellen and rente and "waarde" not in rente else None
-    toetsen = [{"kop": t["woorden"], "tekst": t["uitleg"]} for code, t in _TOETSEN.items() if "uitleg" in t and any(c.get("toets") == code for c in cellen)]
     uit = {"eisen": uitkomst["eisen"], "rente": rente, "eigen": _eigen_groei(uitkomst["eigen"]), "zonder_groei": _zonder_groei(uitkomst["zonder_groei"], winst),
            "reeks": reeks(begrip=_BEGRIP, voluit=f"{_BEGRIP} bij een rendementseis van", eenheid="%", per="jaar", reden=uitkomst.get("reden"),
-                          formule="(rendementseis − kasrendement) ÷ (1 + kasrendement)",
-                          voorbehoud=[zin for zin in (f"Niet getoetst. {niet_getoetst}" if niet_getoetst else None, beurs, terugval, _AANNAME) if zin]),
+                          formule="(rendementseis − kasrendement) ÷ (1 + kasrendement)"),
            "aanname": _AANNAME, "terugval": terugval,
-           "toelichting": [*toetsen, *([{"kop": "Niet getoetst", "tekst": niet_getoetst}] if niet_getoetst else [])],
+           "toelichting": [{"kop": "Niet getoetst", "tekst": niet_getoetst}] if niet_getoetst else [],
            "invoer": {"slotkoers": slotkoers}}
     if cellen and rente and "waarde" in rente:
         uit["grens"] = cijfer(begrip="De grens voor blijvende groei", voluit=f"de rente op tienjaars staatsleningen in {rente['valuta']}", peildatum=rente["datum"],

@@ -167,7 +167,7 @@ const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
     return v ? [v.cijfers.leeszin?.reden, v.leeftijd, geenOordeel] : [];
   },
   // Zonder historie blijft staan wat de koerslijn begrenst.
-  prijshistorie: ({ a }) => a && "historie" in a && a.historie.reden === undefined && a.historie.voorbehoud || (a?.verloop.koers?.voorbehoud ?? []),
+  prijshistorie: ({ a }) => (a && "historie" in a && a.historie.reden === undefined ? a.historie : a?.verloop.koers)?.voorbehoud ?? [],
 };
 
 const verhoudingstekst = (v: { waarde?: string; grens?: string; niet_zinvol?: boolean }, eenheid = "") =>

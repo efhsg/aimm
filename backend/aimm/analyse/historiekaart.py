@@ -20,17 +20,16 @@ _WINST = "Verwaterde winst per aandeel"
 
 def historiekaart(historie, koers, notering, onbevestigd):
     """`jaren`: per boekjaar `zelf`, `ervoor` en hun `invoer`. `spreiding`: per grondslag de drie waarden of waarom zij ontbreken.
-    `voorbehoud`: wat voor elke uitkomst geldt."""
+    `voorbehoud`: wat voor elke berekende uitkomst geldt."""
     if "reden" in historie:
-        return {**historie, "spreiding": {k: _spreiding(k, {}, [], None, historie["reden"]) for k in _BASIS}}
-    jaren, voorbehoud = historie["jaren"], [ONBEVESTIGD] if onbevestigd else None
+        return {**historie, "spreiding": {k: _spreiding(k, {}, [], historie["reden"]) for k in _BASIS}}
+    jaren = historie["jaren"]
     reeksen = {"zelf": (historie, [j["jaar"] for j in jaren if "waarde" in j]), "ervoor": (historie["voor"], [j["jaar"] for j in jaren if "waarde" in j.get("voor", {})])}
-    bekend = any(tellen for _, tellen in reeksen.values())
-    return {"jaren": [_jaar(j, voorbehoud) for j in jaren], "spreiding": {k: _spreiding(k, *reeks_, voorbehoud) for k, reeks_ in reeksen.items()},
-            "herkomst": {"bronnen": [*([koersbron(koers, notering)] if "opgehaald_op" in koers else []), bron("jaarverslag")]}, **({"voorbehoud": voorbehoud} if voorbehoud and bekend else {})}
+    return {"jaren": [_jaar(j) for j in jaren], "spreiding": {k: _spreiding(k, *reeks_) for k, reeks_ in reeksen.items()},
+            "herkomst": {"bronnen": [*([koersbron(koers, notering)] if "opgehaald_op" in koers else []), bron("jaarverslag")]}, **({"voorbehoud": [ONBEVESTIGD]} if onbevestigd else {})}
 
 
-def _spreiding(grondslag, waarden, jaren, voorbehoud, reden=None):
+def _spreiding(grondslag, waarden, jaren, reden=None):
     """De drie waarden op één grondslag. Zijn er te weinig jaren, dan zijn zij open met dezelfde reden."""
     basis = _BASIS[grondslag]
     bekend = "mediaan" in waarden
@@ -40,11 +39,11 @@ def _spreiding(grondslag, waarden, jaren, voorbehoud, reden=None):
                  else f"{kop} is koers / winst voor geen van deze boekjaren te berekenen")
     return {"basis": basis, "jaren": jaren, **({} if bekend else {"reden": reden}), **{
         veld: cijfer(begrip=veld.capitalize(), voluit=f"{veld.capitalize()} waarde aan het eind van de boekjaren", periode={"jaren": jaren}, basis=basis, eenheid="keer",
-                     **({"waarde": waarden[bron_], "status": BEREKEND, "voorbehoud": voorbehoud} if bekend else {"reden": reden}))
+                     **({"waarde": waarden[bron_], "status": BEREKEND} if bekend else {"reden": reden}))
         for veld, bron_ in (("laagste", "laagste"), ("middelste", "mediaan"), ("hoogste", "hoogste"))}}
 
 
-def _jaar(j, voorbehoud):
+def _jaar(j):
     if "eind" not in j:
         return {"jaar": j["jaar"], "invoer": {}, "zelf": cijfer(begrip=f"Koers / winst {j['jaar']}, op de winst over {j['jaar']}", basis=_BASIS["zelf"], reden=j.get("reden"))}
     slot, invoer = j.get("koers"), {}
@@ -52,7 +51,7 @@ def _jaar(j, voorbehoud):
         invoer["slotkoers"] = cijfer(begrip="Slotkoers", peildatum=slot["datum"], waarde=slot["waarde"], eenheid=slot["valuta"], per="aandeel")
     uit = {"jaar": j["jaar"], "eind": j["eind"], "invoer": invoer}
     for grondslag, v, winstjaar in (("zelf", j, j["jaar"]), ("ervoor", j["voor"], j["voor"]["jaar"])):
-        uit[grondslag] = _verhouding(grondslag, j["jaar"], v, winstjaar, slot, invoer, voorbehoud)
+        uit[grondslag] = _verhouding(grondslag, j["jaar"], v, winstjaar, slot, invoer)
     return {**uit, **({"overgang": [verhouding(s) for s in j["overgang"]]} if j.get("overgang") else {})}
 
 
@@ -65,7 +64,7 @@ def _winst(winst, jaar):
                   herkomst={"feiten": [feit], "bronnen": elders} if feit else None)
 
 
-def _verhouding(grondslag, jaar, v, winstjaar, slot, invoer, voorbehoud):
+def _verhouding(grondslag, jaar, v, winstjaar, slot, invoer):
     winst, wissel, bekend = v["winst"], v.get("wisselkoers"), "waarde" in v
     delen = [("slotkoers", ["invoer", "slotkoers"]), ("winst per aandeel", ["invoer", f"winst_{grondslag}"])]
     invoer[f"winst_{grondslag}"] = c = _winst(winst, winstjaar)
@@ -80,5 +79,5 @@ def _verhouding(grondslag, jaar, v, winstjaar, slot, invoer, voorbehoud):
                        + (f" uit {c['basis']}" if "basis" in c else ""))
     return cijfer(begrip=f"Koers / winst {jaar}, op de winst over {winstjaar}", peildatum=slot["datum"] if slot else None, periode={"jaar": winstjaar}, basis=_BASIS[grondslag],
                   waarde=v.get("waarde"), eenheid="keer", woorden=("verlies" if Decimal(winst["waarde"]) < 0 else "geen winst") if v.get("niet_zinvol") else None,
-                  reden=v.get("reden"), status=BEREKEND if bekend else None, voorbehoud=voorbehoud if bekend else None,
+                  reden=v.get("reden"), status=BEREKEND if bekend else None,
                   herkomst={**formule("slotkoers × wisselkoers ÷ winst per aandeel" if wissel else "slotkoers ÷ winst per aandeel", *delen), "stappen": stappen})

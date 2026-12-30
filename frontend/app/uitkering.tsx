@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { bronregels, Bronnen } from "./bronnen";
 import { grenswoord, type Punt, type Reeks } from "./cijfer";
 import { lijstcijfer, plek, voorbehoudregel, type Cijferregel } from "./cijferregel";
+import type { Uit } from "./cijferkenmerk";
 import type { Zin } from "./koerscijfers";
 import { Rij, Winstbron, feitregel, miljoenbedrag, type Feit } from "./prijstabel";
 import { useBreedte } from "./verdienkracht/grafieken";
@@ -17,7 +18,7 @@ import styles from "./verdienkracht.module.css";
 /** Een deel van het uitkeringsrendement met zo nodig de kant waarnaar het begrensd is. */
 type Uitkomst = { waarde?: string; status?: string; geschat?: true; grens?: string; reden?: string };
 type Veld = "dividend" | "inkoop" | "som" | "kas" | "verschil" | "van_de_kas";
-/** De invoer van `verschil` noemt de bedragen die daarin meetellen, elk met zijn teken. */
+/** De invoer van `verschil` noemt de bedragen die de grafiek toont; bij teken 0 telt een bedrag niet mee. */
 type Jaar = { jaar: number } & Record<Veld, Punt>;
 export type Rekendag = { status?: string; datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string;
   /** Waarom de beurswaarde, en dus elk rendement erop, een schatting is. */
@@ -26,8 +27,8 @@ export type Rekendag = { status?: string; datum?: string; koers?: string; wissel
 export type Uitkering = { reden: string; periode: { kas?: undefined; van_de_kas: Punt } } | {
   reden?: undefined; reeksen: Record<Veld, Reeks>; jaren: Jaar[];
   rendement: Uitkomst & Rekendag & { dividend?: Uitkomst; inkoop?: Uitkomst };
-  /** `toelichting`: welke jaren niet in de som tellen en waarom. */
-  periode: { som?: Punt; kas?: Punt; van_de_kas: Punt; toelichting: Zin[] };
+  /** `toelichting`: welke jaren niet in de som tellen en waarom. `redenen`: dezelfde jaren met de reden die de kaart al bij het jaar noemt. */
+  periode: { som?: Punt; kas?: Punt; van_de_kas: Punt; toelichting: (Zin & { redenen?: Zin[] })[] };
   /** De jaren waarin vaststaat dat de uitkering groter was dan de kas. */
   groter: number[];
 };
@@ -36,6 +37,10 @@ type Kasrendement = { waarde?: string; geschat?: true; jaar?: number; grens?: st
 
 const SOORTEN = ["dividend", "inkoop"] as const;
 const TEKEN: Record<string, string> = { minstens: "≥ ", hoogstens: "≤ " };
+/** De bedragen waaruit een cijfer volgens Analyse volgt, en welke daarvan meetellen. */
+const invoer = (c: Punt) => c.herkomst?.invoer?.map(({ pad, teken }) => ({ veld: pad.at(-1) as Veld, teken })) ?? [];
+const meetellend = (c: Punt) => invoer(c).filter(({ teken }) => teken !== 0);
+const uitInvoer = (c: Punt, jaar: number | "periode"): Uit => meetellend(c).map(({ veld }) => ["uitkering", veld, jaar] as const);
 const open = (c: Punt) => c.waarde == null;
 const met = (grens: string | undefined, tekst: string) => grens ? `${grens} ${tekst}` : tekst;
 const kort = ({ grens }: Punt, tekst: string) => grens ? (TEKEN[grens] ?? `${grens} `) + tekst : tekst;
@@ -168,7 +173,7 @@ function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
         </p></AlleenScherm>
         <Verschilstaven u={u} valuta={valuta}/>
         <Sluiting sommen={jaren.flatMap(j => open(j.verschil) ? [] : [bedragsom(j.verschil.eenheid, j.verschil.waarde!,
-          j.verschil.herkomst?.invoer?.map(({ pad, teken }) => (teken ?? NaN) * Number(j[pad.at(-1) as Veld]?.waarde ?? NaN)) ?? [])])}/>
+          meetellend(j.verschil).map(({ veld, teken }) => (teken ?? NaN) * Number(j[veld]?.waarde ?? NaN)))])}/>
         <p>{deel ? <>Over {over} keerde {naam} {zin("van_de_kas", deel)} van de kas uit: {zin("som", som)} van {zin("kas", totaal)}.</>
           : <><span {...plek({ id: sleutel("van_de_kas", "periode") })}><strong>Verhouding over de periode open.</strong> {p.van_de_kas.reden}</span>
             {som && totaal && <> Over {over}: {zin("som", som)} uitgekeerd tegenover {zin("kas", totaal)} kas.</>}</>}
@@ -199,9 +204,6 @@ const staafstijl = ({ betekenis, grens }: Punt) => [betekenis === "tekort" ? sty
 
 const [PLOT, RIJ] = [130, 74];
 
-/** Welke bedragen de uitkering in beeld brengen: de som als die in het verschil telt, en anders dividend en inkoop apart. */
-const inBeeld = (j: Jaar): Veld[] => j.verschil.herkomst?.invoer?.some(({ pad }) => pad.at(-1) === "som") ? ["som"] : [...SOORTEN];
-
 /** Staand een staaf per jaar vanaf de nullijn; liggend, met een regel per jaar, zodra kas en uitkering niet onder een staaf passen. */
 function Verschilstaven({ u, valuta }: { u: Bekend; valuta: string }) {
   const { jaren, reeksen } = u;
@@ -209,7 +211,7 @@ function Verschilstaven({ u, valuta }: { u: Bekend; valuta: string }) {
   const ligt = breed / jaren.length < 150;
   const rijen = jaren.map(j => {
     const past = !open(j.verschil) && j.verschil.eenheid === valuta;
-    return { j, waarde: past ? Number(j.verschil.waarde) : undefined, regels: (["kas", ...inBeeld(j)] as Veld[]).map(veld => open(j[veld]) ? `${naamIn(u, veld)} open`
+    return { j, waarde: past ? Number(j.verschil.waarde) : undefined, regels: invoer(j.verschil).map(({ veld }) => open(j[veld]) ? `${naamIn(u, veld)} open`
       : `${naamIn(u, veld)} ${kort(j[veld], getal(j[veld]))}${j[veld].eenheid === valuta ? "" : ` ${j[veld].eenheid}`}`) };
   });
   const waarden = rijen.flatMap(r => r.waarde ?? []);
@@ -272,15 +274,17 @@ function jaarregels({ reeksen }: Bekend, j: Jaar): Jaarregel[] {
   const bedrag = (c: Punt, circa = ongeveer(c)) => open(c) ? undefined : `${grenswoord(c)}${circa}${miljoenbedrag(c.waarde!)} ${c.eenheid}`;
   const regel = (veld: Veld, deel: Partial<Cijferregel> = {}, c = j[veld]): Jaarregel =>
     ({ id: sleutel(veld, j.jaar), naam: naam(veld), cijfer: c, bron: c, bedrag: bedrag(c), regels: [c.reden, ...c.herkomst?.stappen ?? []].filter(r => !!r) as string[], ...deel });
-  const { kas, van_de_kas: deel } = j;
+  const { kas, van_de_kas: deel, verschil } = j;
+  const betaald = SOORTEN.map(s => regel(s, { bij: j[s].basis, regels: [j[s].reden, j[s].herkomst?.uitleg].filter(r => !!r) as string[], uitleg: herkomstregels(j[s]) }));
+  const buiten = betaald.filter((_, i) => invoer(verschil).some(({ veld, teken }) => veld === SOORTEN[i] && teken === 0));
   return [
-    ...SOORTEN.map(s => regel(s, { bij: j[s].basis, regels: [j[s].reden, j[s].herkomst?.uitleg].filter(r => !!r) as string[], uitleg: herkomstregels(j[s]) })),
-    regel("som", { bij: reeksen.som.formule, uit: SOORTEN.map(s => ["uitkering", s, j.jaar]) }),
+    ...betaald,
+    regel("som", { bij: reeksen.som.formule, uit: uitInvoer(j.som, j.jaar) }),
     // Bij de kas zeggen de woorden onder de naam al dat zij een schatting is.
     regel("kas", { bij: [kas.opbouw, kas.geschat].filter(Boolean).join(" · ") || undefined, bedrag: bedrag(kas, ""), uit: [["kas", "Kas na leases en rente", j.jaar]],
       regels: [...kas.voorbehoud ?? [], ...kas.reden ? [kas.reden] : []] }),
-    regel("verschil", { uit: [["uitkering", "kas", j.jaar], ["uitkering", "som", j.jaar]] }),
-    regel("van_de_kas", { uit: [["uitkering", "som", j.jaar], ["uitkering", "kas", j.jaar]],
+    regel("verschil", { uit: uitInvoer(verschil, j.jaar), uitleg: buiten.map(r => `Telt niet mee: ${r.naam}: ${[r.bedrag ?? "open", ...r.regels].join(" · ")}`) }),
+    regel("van_de_kas", { uit: uitInvoer(deel, j.jaar),
       bedrag: open(deel) ? undefined : `${grenswoord(deel)}${ongeveer(deel)}${punt(deel.waarde!, 2)}%`, regels: deel.reden ? [deel.reden] : [] }),
   ];
 }
@@ -316,13 +320,13 @@ function periodetekst({ periode: p }: Bekend, veld: typeof PERIODE[number]) {
 export function uitkeringscijfers(u: Uitkering) {
   if (u.reden !== undefined) return [];
   const { reeksen, periode: p, jaren } = u;
+  const buiten = p.toelichting.flatMap(z => z.redenen ?? [z]).map(({ kop, tekst }) => `${kop} · ${tekst}`);
   const periode = valutaVan(jaren) ? PERIODE.flatMap((veld): Cijferregel[] => {
     const c = p[veld], tekst = periodetekst(u, veld);
     if (!c || !tekst && veld !== "van_de_kas") return [];
     return [{ id: sleutel(veld, "periode"), naam: reeksen[veld].voluit ?? reeksen[veld].begrip, jaar: jarenreeks(p.van_de_kas.periode.jaren ?? []), cijfer: c,
       bedrag: tekst && (veld === "van_de_kas" ? tekst : `${tekst} miljoen ${c.eenheid}`), bij: typeof c.opbouw === "string" ? c.opbouw : undefined, regels: c.reden ? [c.reden] : [],
-      uitleg: [...voorbehoudregel(c.voorbehoud), ...voorbehoudregel(veld === "kas" ? reeksen.kas.voorbehoud : [])],
-      uit: veld === "van_de_kas" ? [["uitkering", "som", "periode"], ["uitkering", "kas", "periode"]] : undefined }];
+      uitleg: [...voorbehoudregel(c.voorbehoud), ...voorbehoudregel(veld === "kas" ? reeksen.kas.voorbehoud : []), ...voorbehoudregel(buiten)], uit: uitInvoer(c, "periode") }];
   }) : [];
   return [...periode, ...jaren.toReversed().flatMap(j => jaarregels(u, j))].map(r => lijstcijfer("uitkering", r));
 }

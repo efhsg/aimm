@@ -20,7 +20,7 @@ const WAARDEN = ["laagste", "middelste", "hoogste"] as const;
 /** De drie waarden op één grondslag over de jaren die meetellen, of waarom zij ontbreken. */
 type Spreiding = { basis: string; jaren: number[]; reden?: string } & Record<typeof WAARDEN[number], Uitkomstcijfer>;
 /** De uitkomst van de kaart; `backend/aimm/analyse/historiekaart.py` vult haar. */
-export type Historie = { reden: string; spreiding: Record<Grondslag, Spreiding> } | { reden?: undefined; jaren: Boekjaar[]; spreiding: Record<Grondslag, Spreiding>; voorbehoud?: string[] };
+export type Historie = { reden: string; spreiding: Record<Grondslag, Spreiding> } | { reden?: undefined; jaren: Boekjaar[]; spreiding: Record<Grondslag, Spreiding>; /** Geldt voor elke berekende uitkomst. */ voorbehoud?: string[] };
 type Bekend = Extract<Historie, { jaren: unknown }>;
 type Laatste = { waarde: string; winst: string; valuta: string; leeftijd: number };
 /** De laatste koers / winst op de jaarwinst en op de laatste twaalf maanden, met de dag van haar slotkoers: die kan ouder zijn dan vandaag. */
@@ -195,20 +195,20 @@ export function winstvaluta(jaren: Boekjaar[]) {
 export type Historieregel = Cijferregel & { winst?: Uitkomstcijfer };
 
 /** Elk cijfer in de volgorde van de tabel: per boekjaar op beide winsten en daarna de spreiding. */
-export function historieregels({ jaren, spreiding }: Bekend): Historieregel[] {
+export function historieregels({ jaren, spreiding, voorbehoud }: Bekend): Historieregel[] {
   return [
     ...jaren.toReversed().flatMap(({ jaar, eind, invoer, ...v }) => (["zelf", "ervoor"] as const).flatMap((grondslag): Historieregel[] => {
       const c = v[grondslag], winst = invoer[`winst_${grondslag}`];
       return c ? [{ id: `prijshistorie|${grondslag}|${jaar}`, naam: c.begrip, cijfer: c, bij: eind && `boekjaar tot en met ${dag(eind)}`, winst,
         bedrag: c.waarde == null ? undefined : getal(c.waarde), regels: [...c.reden ? [c.reden] : [], ...c.herkomst?.stappen ?? []],
-        uitleg: [...bronregels(winst?.herkomst), ...voorbehoudregel(c.voorbehoud)] }] : [];
+        uitleg: [...bronregels(winst?.herkomst), ...c.waarde == null ? [] : voorbehoudregel(voorbehoud)] }] : [];
     })),
     ...([["zelf", spreiding.zelf], ["ervoor", spreiding.ervoor]] as const).flatMap(([grondslag, s]): Historieregel[] => {
       const delen = WAARDEN.map(w => s[w]).filter(c => c.waarde != null);
       const bedragen = delen.map(c => percentage(Number(c.waarde), 2));
       // De status van de drie staat bij elk cijfer in de uitkomst; de regel noemt haar niet.
       return delen.length ? [{ id: `prijshistorie|spreiding|${grondslag}`, naam: groot(opsomming.format(delen.map(c => klein(c.begrip)))), cijfer: {}, bij: s.basis,
-        bedrag: bedragen.join(" · "), bedragen, regels: [], uitleg: voorbehoudregel(delen[0]!.voorbehoud) }] : [];
+        bedrag: bedragen.join(" · "), bedragen, regels: [], uitleg: voorbehoudregel(voorbehoud) }] : [];
     })];
 }
 /** De cijfers van de kaart in woorden, voor het gesprek. */

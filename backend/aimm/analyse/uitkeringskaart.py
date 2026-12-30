@@ -62,7 +62,8 @@ def _van_de_kas(deel, kas, **bij):
 def _jaar(j):
     periode, valuta = {"jaar": j["jaar"], **({"eind": j["eind"]} if "eind" in j else {})}, j.get("valuta")
     kas, som, verschil = _kas(j["kas"], periode), j["som"], j["verschil"]
-    invoer = [(veld, [veld], -1) for veld in j["telt"]]
+    # Telt de som niet, dan noemt de invoer dividend en inkoop allebei. Bij een uitkomst heeft het bedrag dat er niet van afgaat teken 0.
+    invoer = [("som", ["som"], -1)] if "som" in j["telt"] else [(s, [s], -1 if s in j["telt"] or "reden" in verschil else 0) for s in _DELEN]
     # Ontbreekt een bedrag, dan staat de reden daar.
     volgt = "reden" in j["kas"] or "reden" in som
     reden = ({"reden": _ZIE_BOVEN} if volgt else {"reden": verschil["reden"], "stap": _ZIE_BOVEN} if "reden" in verschil else
@@ -88,22 +89,22 @@ def _apart(j):
     return {"kop": f"{j['jaar']} staat apart", "tekst": f"kas {_bedrag(kas, True)} en {_bedrag(som)} uitgekeerd{reden}. De som telt dit jaar niet mee."}
 
 
+def _buiten(uitgesloten):
+    return [{"kop": welke, "tekst": f"telt niet mee in de som: {klein(reden)}"} for welke, reden in per_tekst(uitgesloten)]
+
+
 def _periode(p, jaren, bekend):
-    """De uitkering tegenover de kas over de jaren die meetellen. `toelichting` zegt welke jaren niet; het voorbehoud van de som
-    en van het deel van de kas noemt daarbij ook de reden die de kaart al bij het jaar zelf geeft."""
+    """De uitkering tegenover de kas over de jaren die meetellen. `toelichting` zegt welke jaren niet en geldt voor elk van de drie cijfers.
+    Staat de reden op de kaart al bij het jaar zelf, dan noemen de `redenen` haar voor wie alleen het cijfer leest."""
     per_jaar = {j["jaar"]: j for j in jaren}
     apart = [_apart(per_jaar[jaar]) for jaar in p["apart"]]
-    bij_jaar = {jaar for jaar, reden in p["uitgesloten"].items() if reden in (per_jaar[int(jaar)][k].get("reden") for k in ("kas", "som"))}
-    buiten = [{"kop": welke, "tekst": f"telt niet mee in de som: {klein(reden)}"}
-              for welke, reden in per_tekst((j, r) for j, r in p["uitgesloten"].items() if j not in bij_jaar)]
-    stil = [{"kop": welke, "tekst": f"{'tellen' if len(bij_jaar) > 1 else 'telt'} niet mee in de som."}
+    bij_jaar = {jaar: reden for jaar, reden in p["uitgesloten"].items() if reden in (per_jaar[int(jaar)][k].get("reden") for k in ("kas", "som"))}
+    buiten = _buiten((j, r) for j, r in p["uitgesloten"].items() if j not in bij_jaar)
+    stil = [{"kop": welke, "tekst": f"{'tellen' if len(bij_jaar) > 1 else 'telt'} niet mee in de som.", "redenen": _buiten(bij_jaar.items())}
             for welke, _ in per_tekst((j, "") for j in bij_jaar)] if bekend and p["jaren"] else []
-    voorbehoud = [*(f"{z['kop']} · {z['tekst']}" for z in apart),
-                  *(f"{welke} · telt niet mee in de som: {klein(reden)}" for welke, reden in per_tekst(p["uitgesloten"].items()))] or None
     periode, uit = {"jaren": p["jaren"]}, {"toelichting": [*apart, *stil, *buiten]}
     if "kas" not in p:
-        return {**uit, "van_de_kas": cijfer(voluit=_OVER_PERIODE, periode=periode, reden=p["reden"], voorbehoud=voorbehoud)}
+        return {**uit, "van_de_kas": cijfer(voluit=_OVER_PERIODE, periode=periode, reden=p["reden"])}
     kas = _kas(p["kas"], periode, len(p["jaren"]))
-    return {**uit, "som": _uitkomst(p["som"], p["kas"]["valuta"], periode=periode, voorbehoud=voorbehoud),
-            "kas": kas,
-            "van_de_kas": _van_de_kas(p, kas, voluit=_OVER_PERIODE, periode=periode, voorbehoud=voorbehoud)}
+    return {**uit, "som": _uitkomst(p["som"], p["kas"]["valuta"], periode=periode), "kas": kas,
+            "van_de_kas": _van_de_kas(p, kas, voluit=_OVER_PERIODE, periode=periode)}

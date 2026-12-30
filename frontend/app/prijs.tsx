@@ -363,7 +363,7 @@ function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean
         {zonderPunt(h.jaren).map(([jaren, reden]) => <p key={reden}><strong>{jaren}</strong> · {reden}</p>)}
         {!actueel?.jaarwinst && <p><strong>{koers.datum ? dag(koers.datum) : "Laatste koers"}</strong> · {kw.reden}</p>}
         <AlleenTekst>{winstbasis(h.jaren).map(([jaren, basis]) => <p key={basis}><strong>{jaren}</strong> · winst per aandeel uit {basis}</p>)}</AlleenTekst>
-        {h.voorbehoud && <p><strong>Let op.</strong> {h.voorbehoud.join(" ")}</p>}
+        {h.voorbehoud && berekend(h.jaren.flatMap(j => [j.zelf, j.ervoor])) && <p><strong>Let op.</strong> {h.voorbehoud.join(" ")}</p>}
         <p className="muted">Een hoge waarde kan ook door een lage winst komen. De eigen historie bewijst niet dat een prijs terecht is.</p>
       </>}
       {kas.waarde != null && <p className="muted">Kasrendement: {klein(KASRENDEMENT_GRENS)}</p>}
