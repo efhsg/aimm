@@ -1,6 +1,6 @@
 # "Uitkomsten ongewijzigd" terwijl een kaart andere bedragen toont
 
-**Status:** klaar voor de bugfixlus · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** klaar voor de bugfixlus · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 gevonden op 30 december 2026 bij de architectuuraudit op `9b27ec2`
 
 ## Symptoom
@@ -27,7 +27,7 @@ Een echte verversing met dit gevolg is niet gezien.
 ## Oorzaak
 
 Het scherm houdt een eigen lijst bij van wat als uitkomst telt
-([index.tsx](../../../frontend/app/verdienkracht/index.tsx), `uitkomsten` en `vergelijk`). Wat niet op die lijst staat, telt niet als
+([index.tsx](../../../../frontend/app/verdienkracht/index.tsx), `uitkomsten` en `vergelijk`). Wat niet op die lijst staat, telt niet als
 wijziging. Elke kaart die er later bij kwam, moest daar apart worden ingevuld, en dat is niet steeds gebeurd. Het vangnet vergelijkt alleen
 `jaren`, terwijl meer onderdelen van de analyse daarbuiten staan.
 
@@ -67,12 +67,12 @@ Gebruik opgeslagen uitkomsten van echte aandelen en wijzig alleen een kopie. Ver
 
 **Herstel.**
 
-- [index.tsx](../../../frontend/app/verdienkracht/index.tsx): `vergelijk` geeft elke kaart weer met de cijfers van vóór en na en vergelijkt
+- [index.tsx](../../../../frontend/app/verdienkracht/index.tsx): `vergelijk` geeft elke kaart weer met de cijfers van vóór en na en vergelijkt
   het resultaat. De kaarten komen uit `verdienkrachtkaarten`, dezelfde functie die het scherm vult. Een nieuw onderdeel telt dus mee zodra
   een kaart het toont. Het voorbehoud onder de kaarten telt ook mee, zonder bron en bewijs.
-- [tekstvorm.tsx](../../../frontend/app/tekstvorm.tsx): `getoond` bepaalt wat zichtbaar is: tekst, beschrijving en vorm, ook uitgeklapt.
+- [tekstvorm.tsx](../../../../frontend/app/tekstvorm.tsx): `getoond` bepaalt wat zichtbaar is: tekst, beschrijving en vorm, ook uitgeklapt.
   Links en verborgen kenmerken vallen weg. Maten tellen in hele pixels, zodat een verschil onder de afronding geen wijziging is.
-- [winstbrug.tsx](../../../frontend/app/verdienkracht/winstbrug.tsx): deze kaart toont één boekjaar tegelijk. Voor de vergelijking geeft zij
+- [winstbrug.tsx](../../../../frontend/app/verdienkracht/winstbrug.tsx): deze kaart toont één boekjaar tegelijk. Voor de vergelijking geeft zij
   elk jaar van de periode weer. Het scherm is gelijk gebleven.
 - De zin over de onderliggende gegevens kijkt nu naar de hele uitkomst binnen de periode, behalve ophaalmoment, versienummers en de stand
   van het jaarverslag.
@@ -117,7 +117,7 @@ van periode na het ophalen lopen langs dezelfde vergelijking. Prijs en de vergel
 **Oorzaak.** De zin "Niet elke wijziging staat in deze lijst" verscheen zodra een kaart anders was. Een gewijzigde kaart bewijst niet dat
 de lijst iets mist: ook een volledig vermelde wijziging verandert haar kaart.
 
-**Herstel.** Die zin is vervallen in [index.tsx](../../../frontend/app/verdienkracht/index.tsx). Onder een gevulde lijst staat nu alleen
+**Herstel.** Die zin is vervallen in [index.tsx](../../../../frontend/app/verdienkracht/index.tsx). Onder een gevulde lijst staat nu alleen
 "Er is iets gewijzigd op: …", met elke gewijzigde kaart. Dat is altijd waar en zegt niets over de volledigheid van de lijst. De vergelijking
 van de kaarten, de kop en de lijst zijn gelijk gebleven. Dit vervangt de regel "Kaart anders, lijst gevuld" en de eerste grens hierboven.
 
@@ -146,13 +146,13 @@ Eerst beweerde zij altijd dat de lijst iets miste, daarna zei zij het nooit. Gee
 
 **Herstel.**
 
-- [genoemd.ts](../../../frontend/app/verdienkracht/genoemd.ts) maakt de eerdere stand met alleen de wijzigingen die de lijst noemt. Een
+- [genoemd.ts](../../../../frontend/app/verdienkracht/genoemd.ts) maakt de eerdere stand met alleen de wijzigingen die de lijst noemt. Een
   wijziging hoort daarbij als de lijst zelf erdoor verandert; er is geen tweede lijst om bij te houden. Een bedrag staat op meer plaatsen in de
   uitkomst: dezelfde overgang van getal naar getal geldt overal als dezelfde wijziging.
-- [index.tsx](../../../frontend/app/verdienkracht/index.tsx) vergelijkt de kaarten van die stand met de nieuwe. Wat nog verschilt, noemt de
+- [index.tsx](../../../../frontend/app/verdienkracht/index.tsx) vergelijkt de kaarten van die stand met de nieuwe. Wat nog verschilt, noemt de
   lijst niet: "Er is meer gewijzigd dan deze lijst noemt, op: …". Verschilt er niets meer, dan staat er geen zin. Bij een lege lijst blijft
   het "Er is iets gewijzigd op: …".
-- [notatie.ts](../../../frontend/app/verdienkracht/notatie.ts) maakt per aantal decimalen één opmaker in plaats van één per getal. Zonder dat
+- [notatie.ts](../../../../frontend/app/verdienkracht/notatie.ts) maakt per aantal decimalen één opmaker in plaats van één per getal. Zonder dat
   duurde een herziening van alle bedragen in de proef 6 tot 9 seconden.
 
 Dit vervangt de zin, de afweging en de grens onder R1-F1. Het wijkt af van stuurbericht #229; dat is tijdens deze stap ingetrokken (#231).
@@ -185,7 +185,7 @@ staat in dezelfde alinea en breekt af zoals de eerder getoetste.
 **Oorzaak.** R3-F1 en R2-F1 delen een aanname: verspringen twee getallen gelijk, dan is het dezelfde wijziging. Dat bewijst niets. Het
 ging mis bij een ander boekjaar, en kon ook misgaan bij een ander begrip, een andere eenheid en bij leeg naar nul.
 
-**Herstel.** In [genoemd.ts](../../../frontend/app/verdienkracht/genoemd.ts) geldt een wijziging alleen als genoemd wanneer de uitkomst zelf
+**Herstel.** In [genoemd.ts](../../../../frontend/app/verdienkracht/genoemd.ts) geldt een wijziging alleen als genoemd wanneer de uitkomst zelf
 zegt dat het om hetzelfde gegeven gaat: hetzelfde boekjaar, dezelfde plaats in de jaarrij (`herkomst.pad`) of anders hetzelfde begrip met
 dezelfde eenheid, én dezelfde overgang. Bronbedragen en grafiekpunten horen alleen bij het cijfer waar zij rechtstreeks onder staan. Blijft
 het onzeker, dan staat er dat er meer is gewijzigd. Dit vervangt de regel over gelijke overgangen en de eerste grens onder R2-F1.
@@ -213,3 +213,57 @@ staat de zin er. Zonder wijziging blijft het "ongewijzigd". TypeScript en de arc
 **Grens.** De zin kan eenmaal te veel verschijnen als alleen groepswinst, kas na leases en rente, of bruto investeringen wijzigt. De
 minigrafiek op Kerncijfers en de kaart Herinvestering tonen die bedragen zonder aan te geven welk gegeven het is. Bij een echte wijziging
 veranderen daar meestal ook de verhouding of het verschil. Een gemiste wijziging is erger dan een melding te veel.
+
+<!-- promptmanager-loop-run-trace run=927 -->
+### Runspoor AIMM #332
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #332 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #332
+- Keten: `Bugfix`
+- Branch: `delivery/run-927-uitkomsten-ten-onrechte-ongewijzigd` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `3ec49ce9cb4f`, spec `e7f7761b2a22`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-30 16:52:11 na een positieve acceptatieproef (item #16037).
+- Releasecommit: `7f5bb2ed7a25`
+- Mergecommit: `41e3f9aa071e`
+- Gedeployde commit: `41e3f9aa071e`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `3ec49ce9cb4f`, spec `e7f7761b2a22`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `3ec49ce9cb4f`, spec `e7f7761b2a22`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `3ec49ce9cb4f`, spec `e7f7761b2a22`
+- Eerdere controlerondes: 3
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `f152fa69613c`, spec `e7f7761b2a22`, bevindingen: 2
+  - hoog: Bij Bank of America (SEC-publicatie 0000070858-26-000157) gaf een kopie met uitsluitend de kostenratio van 2024 gewijzigd van 63,12% naar 64,07% bij beide perioden de juiste volledige lijst én de onjuiste waarschuwing ‘Niet elke wijziging staat in deze lijst’, doordat elke gewijzigde kaart als bewi…
+  - middel: Ook wanneer uitsluitend de ophaaldatum verandert, bouwt de vergelijking alle kaarten inclusief uitgeklapte bronverantwoording en alle winstbrugjaren tweemaal synchroon op naast de gewone schermweergave, terwijl een voorafgaande gelijkheidscontrole van de volledige invoer zonder uitgesloten metadata…
+  - Tegelijk met de controles (item #16011): controles green in 146 s, review in 245 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `8d415fcf5ac9`, spec `e7f7761b2a22`, bevindingen: 1
+  - hoog: Bij Bank of America (SEC 0000070858-26-000157) geeft een kopie met alleen de gewijzigde kostenratio van 2024 bij 5 en 10 jaar exact dezelfde melding als een kopie waarin ook de getoonde kosten van 2023 van 65.845 naar 66.845 miljoen USD veranderen, waardoor de belegger uit ‘1 uitkomst gewijzigd’ en…
+  - Tegelijk met de controles (item #16018): controles green in 230 s, review in 115 s
+- Reviewronde 3: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `4479c0cedeb2`, spec `e7f7761b2a22`, bevindingen: 2
+  - hoog: Bij Shell (ESEF 21380068P1DRHMJ8KU70-2025-12-31-ESEF-GB-0) verdwijnt bij beide perioden de afzonderlijk aantoonbare waarschuwing voor gewijzigd ontvangen dividend op Winst en kas in 2023 zodra de lijst dezelfde overgang van nul naar één miljoen USD voor 2024 noemt, doordat de vergelijking gelijke g…
+  - hoog: Bij Shell (ESEF 21380068P1DRHMJ8KU70-2025-12-31-ESEF-GB-0) geeft het verwijderen van uitsluitend de schattingsmarkering bij de leasebetalingen van 2025 de volledige lijstregel ‘5.261 USD (afgeleid uit toelichting · geschat)’ naar ‘5.261 USD (afgeleid uit toelichting)’ én de onjuiste waarschuwing da…
+  - Tegelijk met de controles (item #16025): controles green in 385 s, review in 420 s
+- Reviewronde 4: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `3ec49ce9cb4f`, spec `e7f7761b2a22`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16032): controles green in 421 s, review in 464 s
+
+#### Acceptatieproeven
+
+- Versie `7f5bb2ed7a25`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
