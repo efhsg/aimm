@@ -3,7 +3,8 @@
 from decimal import Decimal
 
 from .herkomst import formule
-from .kerncijfers import hiaat, samen
+from .kerncijfers import VRIJE_KAS, hiaat, samen
+from .ontbrekend import pakketredenen
 
 _REGELS = {
     "groepswinst": "Groepswinst",
@@ -261,7 +262,7 @@ def gemiddelde(jaren, minimum=3):
             totalen, maat = _som(passend)
             return {"jaren": sorted(periode["jaren"]), "bedrag": str(Decimal(totalen["vrij"]) / len(passend)),
                     "kasmaat": maat, "uitgesloten": periode["uitgesloten"]}
-    return {"reden": f"Er zijn geen {minimum} boekjaren met kas die vergelijkbaar is met {laatste}.",
+    return {"reden": f"Er zijn geen {minimum} boekjaren met kas die vergelijkbaar is met {laatste}.{pakketredenen(jaren, *VRIJE_KAS)}",
             "uitgesloten": periode["uitgesloten"]}
 
 

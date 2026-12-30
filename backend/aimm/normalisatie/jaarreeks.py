@@ -329,6 +329,11 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
         reden = next(filter(None, [*(s.get("zonder_pakket") for s in standen_),
                                    *(r for o in versies.values() for r in o.get("zonder_pakket", {}).values()),
                                    *((vorige or {}).get("zonder_pakket", {}).values())]), None)
+        for kant in ("begin", "eind"):
+            # Een bekend slot van het vorige jaar opent dit jaar alleen niet doordat het pakket de aansluiting niet kan bevestigen.
+            los = reden if kant == "begin" and volledig((vorige or {}).get("eind") or {}) else None
+            if not volledig(rij[kant]) and (eigen := next((s["zonder_pakket"] for s in rij[kant].get("opgaven", ()) if "zonder_pakket" in s), los)):
+                rij[kant] = {**rij[kant], "zonder_pakket": eigen}
         if reden and not (volledig(rij["begin"]) and volledig(rij["eind"]) and "balansbeperking" not in rij):
             rij["balansbeperking"] = f"De begin- of eindbalans van {rij['jaar']} staat niet vast. {reden}."
             rij["zonder_pakket"] = {**rij.get("zonder_pakket", {}), "balans": reden}

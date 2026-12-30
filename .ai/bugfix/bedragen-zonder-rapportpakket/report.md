@@ -164,3 +164,43 @@ De groepswinst, de operationele kasstroom en de winst per aandeel blijven overal
 - Ontbreken pakketten over meer jaren, dan herhaalt een reden de zin per boekjaar.
 - Niet gedraaid: de bitfout bij Airbus, ASML, Iberdrola, LVMH, Sligro, Air Liquide, ING, NN en Santander, het register zonder
   verwijzing buiten de drie genoemde ondernemingen, en de melding in de browser.
+
+### Aanvulling: R1-F1 en R1-F2
+
+**R1-F1, een pakket dat stil onvolledig wordt gelezen.** De lezers kiezen bestanden op naam en slaan de rest over. Klopt een naam niet,
+dan leek het rekenbestand niet te bestaan. Een pakket geldt nu alleen als gelezen wanneer vaststaat dat niets ontbreekt:
+
+- `open_pakket` in `normalisatie/lezers/esef.py` opent het pakket voor alle lezers. Het aantal bestanden moet kloppen, en elke naam in de
+  inhoudsopgave moet gelijk zijn aan de naam bij het bestand zelf.
+- `berekeningen` eist elk bestand waarnaar het schema in het pakket verwijst, en minstens één rekenbestand.
+
+Klopt dat niet, dan is het pakket onleesbaar en gelden de reden en de melding van hierboven.
+
+**R1-F2, uitkomsten zonder de oorzaak.** Kaarten schreven zelf dat iets "ontbreekt", ook als Normalisatie de oorzaak al wist.
+
+- Normalisatie legt de reden nu ook vast bij de begin- en eindstand, de kostprijs, de brutowinst en de rentelast.
+- Eén functie, `pakketredenen` in `analyse/ontbrekend.py`, zet die reden achter elke uitkomst die eigen woorden gebruikte: de omzetgroei
+  per jaar en over de periode, de groeikaart, kapitaalallocatie, kas tegenover winst, herinvestering en de bijdrage aan het rendement.
+- De aangewende kapitaalstanden en de rekensom bij de rentedekking lezen dezelfde vastgelegde reden.
+- Vermeldt een verslag geen kostprijs, dan blijft dat de reden. Dat volgt uit de feiten.
+
+**Bewijs**
+
+| Proef | Uitkomst |
+|---|---|
+| Heineken 2024, één bit in de naam van `_cal.xml` | Omzet 2023 open: "Het rapportpakket bij het jaarverslag over 2024 is onleesbaar". Met het hele pakket 30.362 miljoen |
+| Hetzelfde pakket zonder `_cal.xml` | Zelfde uitkomst |
+| Elke bit van de inhoudsopgave van dat pakket, 7.168 gevallen, alleen bij het openen | Nooit een andere bestandenlijst zonder leesfout |
+| Alle 105 pakketten in de vaste lijst en het register | Alle openen, en bevatten elk bestand waarnaar hun schema verwijst |
+| Alles aanwezig | 33 van 33 leveringen gelijk aan `main` van vóór de bouw (`1a6deff`), afgezien van versienummers |
+| Alle pakketten weg en afgekapt, 17 leveringen | Geen ander jaarbedrag. Weg en afgekapt geven dezelfde bedragen, en er valt niet meer open dan vóór deze aanvulling |
+| Elke reden die door het weglaten verandert | Noemt het pakket, op de gevallen hieronder na |
+
+Drie soorten redenen noemen het pakket niet, omdat daar ook met pakket geen bedrag stond: LVMH 2019, waarover geen verslag is, een kostprijs die het
+verslag niet meldt, en de afzonderlijke aankoop van materiële activa bij onder meer Airbus en Shell.
+
+De backendtests, de typecontrole en de architectuurcontrole slagen. De bestaande regressietest heeft een derde geval gekregen: een pakket waarin het
+rekenbestand een verkeerde naam heeft.
+
+Niet gedraaid: losse pakketten en bitfouten bij andere ondernemingen, één boekjaar zonder pakket, en de tekst in de browser. Een periode-uitkomst herhaalt
+de zin per ontbrekend pakket en kan daardoor lang worden.

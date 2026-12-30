@@ -245,7 +245,8 @@ def _stelzin(w, resultaatnaam):
         zin = f"er is maar één bekend {naam}; een daling is dan niet te zien"
     else:
         zin = f"geen berekening, want {f'{nu['jaar']} is zelf een verliesjaar' if soort == 'nu_verlies' else f'de rentedekking van {nu['jaar']} is open'}"
-    return f"{zin}.{buiten}"
+    pakket = f" {nu['dekking']['zonder_pakket']}." if soort == "nu_open" and "zonder_pakket" in nu["dekking"] else ""
+    return f"{zin}.{pakket}{buiten}"
 
 
 def _jaarzin(jaar, valuta):

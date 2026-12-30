@@ -12,10 +12,8 @@ from html import unescape
 from typing import NamedTuple
 from urllib.parse import quote
 from xml.etree import ElementTree
-from zipfile import BadZipFile, ZipFile
-from zlib import error as Zlibfout
 
-from .esef import _Pakket
+from .esef import ONLEESBAAR, open_pakket
 from .xbrl import dei_namespace
 
 _X = "{http://www.w3.org/1999/xhtml}"
@@ -323,7 +321,7 @@ def _onder_koppen(blad, plaats, gemarkeerd):
 def verslag(pakket, naam):
     """(taal, secties) van het leesbare verslag in dit rapportpakket. ValueError als het er niet of onleesbaar in zit."""
     try:
-        with ZipFile(_Pakket(pakket.buffer)) as zipbestand:
+        with open_pakket(pakket.buffer) as zipbestand:
             leesbaar = [i for i in zipbestand.infolist() if "/reports/" in f"/{i.filename.lower()}"
                         and i.filename.lower().endswith((".xhtml", ".html", ".htm")) and i.file_size <= _MAX]
             keuze = [i for i in leesbaar if naam and i.filename.rpartition("/")[2] == naam.rpartition("/")[2]] or leesbaar
@@ -332,7 +330,7 @@ def verslag(pakket, naam):
             wortel = ElementTree.fromstring(_BEELD.sub(b"", zipbestand.read(keuze[0])))
         taal = wortel.get("{http://www.w3.org/XML/1998/namespace}lang") or wortel.get("lang")
         return taal and taal[:2].lower(), list(_secties(wortel))
-    except (BadZipFile, Zlibfout, OSError, RuntimeError, ElementTree.ParseError, AttributeError) as fout:
+    except (*ONLEESBAAR, AttributeError) as fout:
         raise ValueError("De tekst van het verslag is niet te lezen") from fout
 
 

@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from ..aandelensoort import voor_soort
 from .kerncijfers import GELIJK, hiaat, omzetperiode, overgang_in_woorden
+from .ontbrekend import pakketredenen
 from .prijs import afrondingsmarge, andere_basis, omgerekend
 from .vaststelling import GERAPPORTEERD, OMGEREKEND, VOLGENS_AIMM, is_afgeleid, uit_herkomst
 from .vergelijking import lengteverschil
@@ -29,7 +30,7 @@ def groei(jaren, winsten, onbereikbaar, perioden=(5, 10)):
                             "per_aandeel": per_aandeel[rij["jaar"]]} for rij in jaren[-max(perioden):]}
     return {"winst_per_aandeel": {str(jaar): {k: v for k, v in punt.items() if k not in ("afronding", "breuken")}
                                   for jaar, punt in per_aandeel.items()},
-            "perioden": {str(n): _periode({jaar: punten[jaar] for jaar in list(punten)[-n:]}) for n in perioden}}
+            "perioden": {str(n): _periode({jaar: punten[jaar] for jaar in list(punten)[-n:]}, pakketredenen(jaren[-n:], "omzet")) for n in perioden}}
 
 
 def winstgroei(verdienkracht, reeks, aantal):
@@ -160,17 +161,17 @@ def _per_aandeel(jaren, winsten, gemist):
 # ---------------------------------------------------------------- de vergelijking
 
 
-def _periode(jaren):
+def _periode(jaren, zonder_pakket):
     bekend = [jaar for jaar, punten in jaren.items() if "bedrag" in punten["omzet"]]
     # Een jaar buiten de vergelijking verdwijnt niet stil.
     if not bekend:
-        return {"reden": "Van geen boekjaar in deze periode staat de netto-omzet vast."}
+        return {"reden": "Van geen boekjaar in deze periode staat de netto-omzet vast." + zonder_pakket}
     van, tot = bekend[0], bekend[-1]
     uit = {"van": van, "tot": tot}
     if buiten := [{"jaar": jaar, "reden": p["omzet"]["reden"]} for jaar, p in jaren.items() if not van <= jaar <= tot]:
         uit["buiten"] = buiten
     if van == tot:
-        return {**uit, "reden": f"Alleen van {van} staat de netto-omzet vast. Er is geen ander jaar om mee te vergelijken."}
+        return {**uit, "reden": f"Alleen van {van} staat de netto-omzet vast. Er is geen ander jaar om mee te vergelijken.{zonder_pakket}"}
     reeksen = {veld: _reeks({jaar: p[veld] for jaar, p in jaren.items() if van <= jaar <= tot}, veld) for veld in REEKSEN}
     omzet = reeksen["omzet"]["groei"]
     for veld in list(REEKSEN)[1:]:

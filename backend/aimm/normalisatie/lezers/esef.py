@@ -180,6 +180,18 @@ class _Pakket:
         return bytes(deel)
 
 
+def open_pakket(inhoud):
+    """Het rapportpakket als ZIP met een volledige inhoudsopgave. De lezers kiezen bestanden op naam en slaan de rest over. Een naam die
+    afwijkt van die bij het bestand zelf, of een inhoudsopgave die bestanden mist, maakt het pakket daarom onleesbaar."""
+    zipbestand = ZipFile(_Pakket(inhoud))
+    slot = bytes(inhoud[-65557:]).rpartition(b"PK\5\6")[2]
+    if int.from_bytes(slot[6:8], "little") not in (len(zipbestand.infolist()), 0xFFFF):  # 0xFFFF: het aantal staat elders (ZIP64)
+        raise BadZipFile("De inhoudsopgave van het pakket is niet volledig.")
+    for info in zipbestand.infolist():
+        zipbestand.open(info).close()  # vergelijkt de naam met de kop van het bestand
+    return zipbestand
+
+
 def _eigen_begrippen(zipbestand, namen):
     # De locator verwijst naar een XML-id. Alleen het schema bepaalt de
     # begripsnaam en namespace, het JSON-verslag kiest zijn eigen prefix.
@@ -190,6 +202,11 @@ def _eigen_begrippen(zipbestand, namen):
         if info.file_size > 32 * 1024 * 1024:
             raise ValueError("Te groot ESEF-schema.")
         schema = ElementTree.fromstring(zipbestand.read(info))
+        # Een linkbase waarnaar het schema verwijst en die het pakket mist, maakt de relaties onvolledig.
+        for verwijzing in schema.iter("{http://www.xbrl.org/2003/linkbase}linkbaseRef"):
+            plek = verwijzing.get("{http://www.w3.org/1999/xlink}href", "")
+            if "://" not in plek:
+                zipbestand.getinfo(posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), plek)))
         prefixes = [p for p, uri in namen.items() if uri == schema.get("targetNamespace")]
         if len(prefixes) != 1 or prefixes[0] in (IFRS, US_GAAP):
             continue
@@ -223,9 +240,9 @@ def berekeningen(pakket, namespaces, per_rol=False):
         soorten.add(presentatie)
     breder_smaller = "http://www.esma.europa.eu/xbrl/esef/arcrole/wider-narrower"
     staten = {} if per_rol else []
-    ankers = set()
+    ankers, gerekend = set(), False
     try:
-        with ZipFile(_Pakket(pakket.buffer)) as zipbestand:
+        with open_pakket(pakket.buffer) as zipbestand:
             begrippen = _eigen_begrippen(zipbestand, namespaces)
             for info in zipbestand.infolist():
                 if not info.filename.lower().endswith(".xml"):
@@ -239,6 +256,7 @@ def berekeningen(pakket, namespaces, per_rol=False):
                 for link in ElementTree.fromstring(xml).iter():
                     if link.tag not in soorten:
                         continue
+                    gerekend |= link.tag == linkbase + "calculationLink"
                     namen = {}
                     for loc in link.findall("{*}loc"):
                         schema, _, tag = loc.attrib[x + "href"].partition("#")
@@ -280,6 +298,8 @@ def berekeningen(pakket, namespaces, per_rol=False):
                         staten.append(dict(staat))
     except ONLEESBAAR as fout:
         raise ValueError("Onleesbare ESEF-rekenrelaties.") from fout
+    if not gerekend:
+        raise ValueError("ESEF-rapportpakket zonder rekenbestand.")
     return staten, ankers
 
 
@@ -288,7 +308,7 @@ def labels(pakket, namespaces):
     het pakket ontbreekt."""
     gevonden = defaultdict(list)
     try:
-        with ZipFile(_Pakket(pakket.buffer)) as zipbestand:
+        with open_pakket(pakket.buffer) as zipbestand:
             begrippen = _eigen_begrippen(zipbestand, namespaces)
             for info in zipbestand.infolist():
                 if not info.filename.lower().endswith(".xml") or info.file_size > 64 * 1024 * 1024:

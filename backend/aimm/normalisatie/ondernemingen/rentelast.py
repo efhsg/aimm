@@ -90,7 +90,7 @@ def rentelast(tabel, feiten, staten, ankers, leaserente=None, saldo=False):
     if pakketreden := zonder_pakket(staten):
         # Zonder rentefeiten kan ook de winststaat geen brutorente tonen; dan volstaat het gemelde totaal.
         elders = any(_bedrag(feiten, t) is not None for t in tabel["rentelasten"])
-        return not elders and _totaal(tabel, feiten) or {"reden": pakketreden + ".", "zonder_pakket": True}
+        return not elders and _totaal(tabel, feiten) or {"reden": pakketreden + ".", "zonder_pakket": pakketreden}
     if bruto := _bruto(tabel, feiten, staten):
         return bruto
     elders = {t: abs(w) for t in tabel["rentelasten"] if (w := _bedrag(feiten, t)) is not None}

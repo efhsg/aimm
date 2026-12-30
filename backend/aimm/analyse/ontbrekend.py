@@ -47,6 +47,12 @@ def waarom_open(rij, veld, naam):
     return rij.get("zonder_pakket", {}).get(veld) or verwijzing(naam)
 
 
+def pakketredenen(rijen, *velden):
+    """Achter de reden van een uitkomst die op de bedragen `velden` van deze jaren rust: welke rapportpakketten daarvoor ontbreken. Leeg als er geen mist."""
+    delen = [deel for rij in rijen for deel in (rij, rij.get("kas") or {})]
+    return "".join(dict.fromkeys(f" {deel['zonder_pakket'][veld]}." for deel in delen for veld in velden if veld in deel.get("zonder_pakket", {})))
+
+
 def ontbrekend_boekjaar(rij):
     """De reden waarom het hele boekjaar ontbreekt; None bij een jaar met jaarverslag."""
     return None if rij.get("verslag") else rij.get("reden")

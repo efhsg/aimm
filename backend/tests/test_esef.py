@@ -1,8 +1,10 @@
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
+from io import BytesIO
 from multiprocessing import get_context
 from time import sleep
+from zipfile import ZipFile
 
 import pytest
 
@@ -182,7 +184,16 @@ def test_alleen_een_nodig_onbereikbaar_bestand_telt(weg, gemist, monkeypatch, tm
     assert [(b["soort"], b["boekjaar"]) for b in onbereikbaar(bestanden, pakketten=True)] == gemist
 
 
-@pytest.mark.parametrize("pakket, oorzaak", [({}, "ontbreekt"), ({"/LEI/a.zip": b"PK half"}, "is onleesbaar")])
+def pakket_zonder_rekenbestand():
+    inhoud = BytesIO()
+    with ZipFile(inhoud, "w") as pakket:
+        pakket.writestr("a.xsd", '<schema xmlns:l="http://www.xbrl.org/2003/linkbase" xmlns:x="http://www.w3.org/1999/xlink"><l:linkbaseRef x:href="a_cal.xml"/></schema>')
+        pakket.writestr("a_cal.xmm", "<linkbase/>")
+    return inhoud.getvalue()
+
+
+@pytest.mark.parametrize("pakket, oorzaak", [({}, "ontbreekt"), ({"/LEI/a.zip": b"PK half"}, "is onleesbaar"),
+                                             ({"/LEI/a.zip": pakket_zonder_rekenbestand()}, "is onleesbaar")])
 def test_zonder_bruikbaar_rapportpakket_blijft_een_bedrag_open_met_reden(pakket, oorzaak):
     """De omzet kan accijns bevatten; alleen de rekenrelaties uit het pakket kunnen dat tonen."""
     nu = datetime(2026, 12, 22, tzinfo=UTC)

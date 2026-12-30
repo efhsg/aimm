@@ -130,13 +130,13 @@ def _rente(rij, opgaven, verslagen, leaserente, saldo, bron):
     if not uitkomsten:
         return {"reden": _GEEN_JAAR}
     if zonder := next((u for _, u in uitkomsten if "zonder_pakket" in u), None):
-        return {"reden": zonder["reden"]}
+        return zonder
     verslag, keuze = min(uitkomsten, key=lambda vu: (RANG.index(vu[1]["soort"]) if "soort" in vu[1] else len(RANG), "onbewezen" in vu[1]))
     if "reden" in keuze:
         return {"reden": keuze["reden"]}
     if keuze["soort"] == BETAALD and (pakketreden := next((r for v in verslagen.values() if (r := zonder_pakket(v.staten))), None)):
         # Of de betaalde rente een saldo is, moet uit de verankering van elk verslag blijken.
-        return {"reden": pakketreden + "."}
+        return {"reden": pakketreden + ".", "zonder_pakket": pakketreden}
     return {"waarde": str(som(keuze["posten"])), "soort": keuze["soort"], "verslag": verslagnaam(verslag.pub),
             "posten": [_post(bron, verslag, periode, b, w) for b, w in keuze["posten"]],
             **({"onbewezen": [_post(bron, verslag, periode, b, w) for b, w in keuze["onbewezen"]]} if "onbewezen" in keuze else {}),

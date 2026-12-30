@@ -5,6 +5,7 @@ from decimal import Decimal
 from .cijfer import cijfer, reeks
 from .herkomst import formule, saldo
 from .kasstroom import waarde
+from .ontbrekend import pakketredenen
 from .vaststelling import BEREKEND, UIT_AFSCHRIJVINGEN, als_schatting, opbouw_van, uit_herkomst, van_reeks
 
 _INVESTERINGEN, _VERVANGING = "Bruto kasinvesteringen", "Geschatte vervangingsbehoefte"
@@ -103,7 +104,8 @@ def _periode(jaren):
             "investeringen": reeks(begrip=_INVESTERINGEN, status=van_reeks(c.get("status") for c in punten["investeringen"] if "waarde" in c)),
             "vervanging": reeks(begrip=_VERVANGING, status=UIT_AFSCHRIJVINGEN, formule=_FORMULES["vervanging"], voorbehoud=voorbehoud),
             "verschil": reeks(begrip="Verschil", formule=_FORMULES["verschil"], voorbehoud=voorbehoud)},
-        "gemiddelden": _gemiddelden(dict(sorted(paren.items())), [immaterieel] if immaterieel else None),
+        "gemiddelden": _gemiddelden(dict(sorted(paren.items())), [immaterieel] if immaterieel else None,
+                                    pakketredenen(jaren, "investeringen", "afschrijvingen")),
         "uitgesloten": uitgesloten, "beantwoord": any(map(_beantwoordt, punten["verschil"])),
         # Wat de kaart als geheel bij deze cijfers uitlegt.
         **({"merk_uitleg": _MERK} if len(paren) > 1 else {}),
@@ -111,11 +113,11 @@ def _periode(jaren):
         **({"grens_uitleg": _GRENS} if any("grens" in c for c in punten["vervanging"]) else {})}
 
 
-def _gemiddelden(paren, voorbehoud):
+def _gemiddelden(paren, voorbehoud, zonder_pakket):
     def gemiddelde(veld, begrip, **bij):
         periode, cijfers = {"jaren": list(paren)}, [p[veld] for p in paren.values()]
         if len(paren) < 2:
-            return cijfer(begrip=begrip, periode=periode, reden="Geen gemiddelden: daarvoor zijn minstens twee volledige jaren nodig.", **bij)
+            return cijfer(begrip=begrip, periode=periode, reden="Geen gemiddelden: daarvoor zijn minstens twee volledige jaren nodig." + zonder_pakket, **bij)
         # Een schatting blijft vastgesteld zoals in de jaren zelf; het gemiddelde van gemelde bedragen berekent AIMM.
         geschat = cijfers[0].get("geschat")
         gemiddeld = sum(Decimal(c["waarde"]) for c in cijfers) / len(cijfers)

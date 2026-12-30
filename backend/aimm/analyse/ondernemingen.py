@@ -238,6 +238,8 @@ def _omzetbreuken(jaren):
 
 def _kapitaal(stand):
     """Aangewend kapitaal: totale activa min kortlopende verplichtingen."""
+    if "zonder_pakket" in stand:
+        return None, stand["zonder_pakket"]
     if "voortgezet" in stand:
         stand = stand["voortgezet"]
         if stand is None:
