@@ -24,17 +24,17 @@ De twaalf reeksen zijn samen 10,6 MB, de uitkomsten van Verdienkracht 9,4 MB en 
 
 ## Drie plekken waar de vorm niet vastligt
 
-**1. Normalisatie weet wat Prijs leest.** [`normalisatie.kern`](../../../backend/aimm/normalisatie/__init__.py) kiest
+**1. Normalisatie weet wat Prijs leest.** [`normalisatie.kern`](../../../../backend/aimm/normalisatie/__init__.py) kiest
 het korte deel van een reeks waarmee Mijn aandelen snel opent. De lijst `_KERN` noemt
 `per_aandeel.winst`, `verslagen`, `voor_esef`, `zonder_winst` en `tussentijds`, omdat
-[`analyse/prijs._herkomst`](../../../backend/aimm/analyse/prijs.py) en de prijsbronnen ze lezen. De docstring zegt het
+[`analyse/prijs._herkomst`](../../../../backend/aimm/analyse/prijs.py) en de prijsbronnen ze lezen. De docstring zegt het
 zelf: "Leest een van hen een ander veld, dan hoort dat hier ook." Leest Prijs later een ander veld en blijft de lijst
 gelijk, dan geeft de kern een andere herkomst dan de hele reeks. Mijn aandelen toont dan geen koers / winst of een
 oude. Dat faalt veilig en één regel in `test_prijs` bewaakt het. Voor de prijsgegevens noemt Analyse haar kern al
 zelf (`gegevenskern`, `prijskern`); alleen voor de reeks niet.
 
 **2. Analyse neemt de reeks over met een uitsluitlijst.**
-[`analyse.analyseer`](../../../backend/aimm/analyse/__init__.py) kopieert de hele reeks in de uitkomst, behalve zeven
+[`analyse.analyseer`](../../../../backend/aimm/analyse/__init__.py) kopieert de hele reeks in de uitkomst, behalve zeven
 velden die zij bij naam uitsluit. Een nieuw veld van Normalisatie komt dus vanzelf in de uitkomst, in het kenmerk van
 die uitkomst en in wat Opslag bij een gesprek bewaart. De lijst noemt nu ook `verslagtekst` en `verversing`, die
 nooit voor Analyse bedoeld waren. Elf velden komen mee.

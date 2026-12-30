@@ -9,7 +9,7 @@ dekten en welke fouten pas bij review of acceptatie aan het licht kwamen.
 De belegger houdt dezelfde bedragen en bronverwijzingen. Bij Ahold 2025 blijft het verschil van
 378 miljoen EUR tussen investeringen en vervangingsbehoefte herkenbaar als schatting.
 
-**Voorwaarde voor de proef** is een geslaagde [veiligheidsproef](../betrouwbare-cijfers-bij-verwerkingsfouten/spec.md#acceptatietest-eigenaar).
+**Voorwaarde voor de proef** is een geslaagde [veiligheidsproef](../.archive/betrouwbare-cijfers-bij-verwerkingsfouten/spec.md#acceptatietest-eigenaar).
 Op de startversie valt de kaart weg bij een opslagfout. Totdat de bescherming bij openen is aangetoond,
 blijft de huidige lus werken zoals nu. De reparatie zelf is dus geen proef met minder controles.
 
@@ -24,7 +24,7 @@ blijft de huidige lus werken zoals nu. De reparatie zelf is dus geen proef met m
 
 De vaste verwerking van alle geselecteerde leveringen vervalt in de proef, ook bij gewijzigd werk in
 Normalisatie of Analyse. Een nieuwe levering wordt bij verwerking beoordeeld en houdt een losstaande
-schermverbetering niet tegen. De [veiligheidsafspraak](../betrouwbare-cijfers-bij-verwerkingsfouten/spec.md)
+schermverbetering niet tegen. De [veiligheidsafspraak](../.archive/betrouwbare-cijfers-bij-verwerkingsfouten/spec.md)
 geldt ook dan. Een uitzonderlijke levering of tegenstrijdige koppeling kan daardoor pas na livegang
 opvallen. Bij onzekerheid over de onderneming blijft de bestaande weigering van kracht.
 

@@ -39,7 +39,7 @@ Ontbreekt een tijdstip, dan is de duur van de langste taak hoogstens een hulpmid
 - [Opslagcontrole](../../../scripts/opslagcontrole.py#L1) toetst lezen, verwerken, omzetting naar JSON
   en tegenstrijdige koppelingen. Zij schrijft niets in PostgreSQL en bewijst geen financiële juistheid.
   [AIMM #79](../.archive/06a-kas-na-leases/implementation/report.md#L68) toont het risico van later
-  ontdekken. De [nieuwe proef](../betrouwbare-cijfers-bij-verwerkingsfouten/bronproef.md) toont waarom
+  ontdekken. De [nieuwe proef](../.archive/betrouwbare-cijfers-bij-verwerkingsfouten/bronproef.md) toont waarom
   alleen het behouden van de opgeslagen uitkomst onvoldoende is.
 - [Bewijs](../../../scripts/bewijs.sh#L7) omvat backend, frontend, compose.yaml en twee scripts.
   De release ruimt bewijs ouder dan een dag op. De [eerdere databasefout](../../bugfix/.archive/release-zonder-gedragstest/report.md)
