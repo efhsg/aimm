@@ -9,6 +9,9 @@ from decimal import Decimal
 
 from .jaargrenzen import bij_bedrag
 from .kasstroom import _som
+from .kasvoorbehoud import kasbedrag
+from .nietzinvol import niet_zinvol
+from .notatie import jarenreeks
 
 _MINSTENS, _HOOGSTENS = "minstens", "hoogstens"
 _SOORTEN = ("dividend", "inkoop")
@@ -34,7 +37,7 @@ def _jaar(rij, uitkering_, grenzen):
     telt = _telt(delen, som, kas)
     # Zonder valuta van de uitkering is er ook geen bedrag.
     return {"jaar": rij["jaar"], **{k: uitkering_[k] for k in ("eind", "valuta") if k in uitkering_}, **delen, "som": som, "kas": kas,
-            "telt": telt, "verschil": _verschil(kas, som, [{**delen, "som": som}[veld] for veld in telt]), "van_de_kas": _aandeel(som, kas)}
+            "telt": telt, "verschil": _verschil(kas, som, [{**delen, "som": som}[veld] for veld in telt]), "van_de_kas": _aandeel(som, kas, [rij["jaar"]])}
 
 
 def _kas(rij):
@@ -90,13 +93,13 @@ def _met_bewijs(waarde, grens):
     return {**_met_grens(waarde, grens), **({"bewijst": bewijst} if bewijst else {})}
 
 
-def _aandeel(som, kas):
+def _aandeel(som, kas, jaren):
     """De uitkering als percentage van de kas, alleen als vaststaat dat de kas positief is."""
     if reden := kas.get("reden") or som.get("reden"):
         return {"reden": reden}
     noemer = Decimal(kas["waarde"])
     if noemer <= 0:
-        return {"reden": "De kas is nul of negatief. Een percentage is dan niet zinvol.", "niet_zinvol": True}
+        return niet_zinvol("Een percentage", f"De kas na leases en rente over {jarenreeks(jaren)}", kasbedrag(kas))
     if "grens" in kas:
         return {"reden": "Van de kas staat alleen een bovengrens vast. Dat zij positief is, is niet bewezen; een percentage blijft daarom open."}
     return _met_grens(Decimal(som["waarde"]) / noemer * 100, som.get("grens"))
@@ -130,7 +133,7 @@ def _periode(rijen):
     grenzen = {u["som"].get("grens") for _, u in mee} - {None}
     som = ({"reden": "In sommige jaren staat alleen een ondergrens van de uitkering vast en in andere alleen een bovengrens."} if len(grenzen) > 1
            else _met_grens(sum(Decimal(u["som"]["waarde"]) for _, u in mee), next(iter(grenzen), None)))
-    return {**uit, "kas": kas, "som": som, **_aandeel(som, kas)}
+    return {**uit, "kas": kas, "som": som, **_aandeel(som, kas, uit["jaren"])}
 
 
 def _rendement(jaar, noemer):

@@ -4,13 +4,12 @@ ervoor, met de bedragen eronder, en per grondslag de laagste, middelste en hoogs
 Rekent niets uit: de verhoudingen en redenen komen uit `prijs._historie`.
 """
 
-from decimal import Decimal
-
 from .cijfer import cijfer
 from .herkomst import bron, formule
 from .kerncijfers import dagtekst as dag
 from .koerskaart import splitsstappen
 from .koersverantwoording import ONBEVESTIGD, koersbron, verhouding
+from .nietzinvol import woorden
 from .notatie import getal, jarenreeks, per_aandeel
 from .vaststelling import BEREKEND, GERAPPORTEERD
 
@@ -78,6 +77,5 @@ def _verhouding(grondslag, jaar, v, winstjaar, slot, invoer):
         stappen.append(f"{'÷ ' if bekend else ''}{_WINST[0].lower()}{_WINST[1:]} {winstjaar} {per_aandeel(c['waarde'], c['eenheid'], 8)}"
                        + (f" uit {c['basis']}" if "basis" in c else ""))
     return cijfer(begrip=f"Koers / winst {jaar}, op de winst over {winstjaar}", peildatum=slot["datum"] if slot else None, periode={"jaar": winstjaar}, basis=_BASIS[grondslag],
-                  waarde=v.get("waarde"), eenheid="keer", woorden=("verlies" if Decimal(winst["waarde"]) < 0 else "geen winst") if v.get("niet_zinvol") else None,
-                  reden=v.get("reden"), status=BEREKEND if bekend else None, voorbehoud=v.get("voorbehoud"),
+                  waarde=v.get("waarde"), eenheid="keer", woorden=woorden(v), reden=v.get("reden"), status=BEREKEND if bekend else None, voorbehoud=v.get("voorbehoud"),
                   herkomst={**formule("slotkoers × wisselkoers ÷ winst per aandeel" if wissel else "slotkoers ÷ winst per aandeel", *delen), "stappen": stappen})

@@ -172,7 +172,8 @@ type Zindeel = { basis: string; reden?: string; jaren: string; tussen?: string }
 /** De jaren met een ontbrekend punt, per reden. Vervallen beide punten om dezelfde reden, dan staat die er één keer. */
 export function zonderPunt(jaren: Boekjaar[]) {
   const regel = (c: Uitkomstcijfer | undefined, winst?: Uitkomstcijfer) => c?.reden
-    ? [`${c.basis}${winst?.waarde != null ? ` (${perAandeel(winst.waarde, winst.eenheid!)})` : ""}: ${klein(c.reden)}`] : [];
+    // Een uitkomst in woorden noemt de winst al in haar reden.
+    ? [`${c.basis}${winst?.waarde != null && !c.woorden ? ` (${perAandeel(winst.waarde, winst.eenheid!)})` : ""}: ${klein(c.reden)}`] : [];
   return perTekst(jaren.flatMap(({ jaar, zelf, ervoor, invoer }) => (!ervoor || !zelf.woorden && ervoor.reden === zelf.reden ? zelf.reden ? [zelf.reden] : []
     : [...regel(ervoor, invoer.winst_ervoor), ...regel(zelf, invoer.winst_zelf)]).map((tekst): [string, string] => [String(jaar), tekst])));
 }
@@ -200,7 +201,7 @@ export function historieregels({ jaren, spreiding, voorbehoud }: Bekend): Histor
     ...jaren.toReversed().flatMap(({ jaar, eind, invoer, ...v }) => (["zelf", "ervoor"] as const).flatMap((grondslag): Historieregel[] => {
       const c = v[grondslag], winst = invoer[`winst_${grondslag}`];
       return c ? [{ id: `prijshistorie|${grondslag}|${jaar}`, naam: c.begrip, cijfer: c, bij: eind && `boekjaar tot en met ${dag(eind)}`, winst,
-        bedrag: c.waarde == null ? undefined : getal(c.waarde), regels: [...c.reden ? [c.reden] : [], ...c.herkomst?.stappen ?? []],
+        bedrag: c.waarde == null ? c.woorden : getal(c.waarde), regels: [...c.reden ? [c.reden] : [], ...c.herkomst?.stappen ?? []],
         uitleg: [...bronregels(winst?.herkomst), ...voorbehoudregel(c.voorbehoud), ...c.waarde == null ? [] : voorbehoudregel(voorbehoud)] }] : [];
     })),
     ...([["zelf", spreiding.zelf], ["ervoor", spreiding.ervoor]] as const).flatMap(([grondslag, s]): Historieregel[] => {

@@ -47,8 +47,9 @@ export function twaalfregels(t?: Twaalfmaanden | null, bekend?: string) {
   const { koers_winst: kw } = t;
   return [
     kw?.waarde ? `${ongeveer(kw)}${percentage(Number(kw.waarde))}: ${kw.geschat ? "geschat, " : ""}som van drie gemelde perioden`
+      : kw?.niet_zinvol ? `${twaalfTot(t.eind!)} niet zinvol: ${klein(kw.reden!).replace(/\.$/, "")}`
       : t.waarde != null ? `${twaalfTot(t.eind!)}: ${ongeveer(t)}${perAandeel(t.waarde, t.valuta!)} per aandeel${
-        kw?.niet_zinvol ? ", koers / winst is dan niet zinvol" : kw?.reden && kw.reden !== bekend ? `; ${klein(kw.reden).replace(/\.$/, "")}` : ""}`
+        kw?.reden && kw.reden !== bekend ? `; ${klein(kw.reden).replace(/\.$/, "")}` : ""}`
         : `${t.eind ? `${twaalfTot(t.eind)} open: ` : ""}${t.reden!.replace(/\.$/, "")}`,
     t.gezocht_op && zoekdatum(t.gezocht_op),
   ];

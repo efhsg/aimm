@@ -12,7 +12,8 @@ type Van<P> = Reeks & { punten: P[] };
 export type Winstvak = { vanaf: string; bekend: string; leeftijd: number; telt: Uitkomstcijfer; gemeld?: Uitkomstcijfer; herziening?: string };
 export type Zin = { kop?: string; tekst: string; /** Raakt geen bedrag. */ terzijde?: true };
 /** Van begin tot einde van een periode. De verandering met dividend ontbreekt bij minder dan twee koersen, de winst in koersvaluta en de wisselkoers als
-    koers en winst dezelfde valuta hebben en de koersfactor als koers / winst niet aan beide kanten vaststaat. */
+    koers en winst dezelfde valuta hebben en de koersfactor als koers / winst aan een kant open is; is zij daar niet zinvol, dan
+    staat de koersfactor er open met dezelfde reden. */
 type Los = "dividend" | "wisselkoers_begin" | "wisselkoers_eind" | "met_dividend" | "winst_begin_koersvaluta" | "winst_eind_koersvaluta" | "winst_in_koersvaluta" | "koersfactor";
 type Bijwinst = "winst_begin" | "winst_eind" | "koers_winst_begin" | "koers_winst_eind" | "winst" | "koers_winst" | "leeszin";
 export type Veld = "slotkoers_begin" | "slotkoers_eind" | "koersverandering" | Los | Bijwinst;
@@ -78,7 +79,10 @@ export const bijzin = {
     return verandering && `${verandering}, ${bijzin.bedragen(w)}${bijzin.omrekening(w)}`;
   },
   in_koersvaluta: ({ winst_in_koersvaluta: c, winst_eind_koersvaluta: eind }: Winstcijfers) => c && `${verschil(c.waarde!)} in ${eind!.eenheid}`,
-  verhouding: ({ koers_winst_begin: begin, koers_winst_eind: eind }: Winstcijfers) => [begin, eind].map(c => c.woorden ?? keer(c)).join(" → "),
+  verhouding: ({ koers_winst_begin: begin, koers_winst_eind: eind }: Winstcijfers) =>
+    [begin, eind].some(c => c.woorden ?? c.waarde) ? [begin, eind].map(c => c.woorden ?? keer(c)).join(" → ") : undefined,
+  /** Of een kant een uitkomst in woorden heeft; de verandering is dan open, maar beide kanten horen erbij. */
+  inWoorden: ({ koers_winst_begin: begin, koers_winst_eind: eind }: Winstcijfers) => [begin, eind].some(c => c.woorden),
 };
 
 // ---------------------------------------------------------------- de bedragen
@@ -113,9 +117,8 @@ export function bedragregels(verloop: Verloop, v: Venster): Bedragregel[] {
     return [regel(`winst_${naam}`, c, bedragVan(c, 4), [c.periode?.jaar != null && `winst ${c.periode.jaar} op ${dag(c.peildatum!)}`]),
       ...omgerekend ? [regel(`winst_${naam}_koersvaluta`, omgerekend, bedragVan(omgerekend, 4), [])] : []];
   };
-  // Een verhouding zonder getal staat hier als streepje met haar reden; "niet zinvol" staat bij de grafiek.
   const verhouding = (naam: "koers_winst_begin" | "koers_winst_eind", c = w![naam]) =>
-    regel(naam, c, c.waarde == null ? undefined : percentage(Number(c.waarde), 2), [dag(c.peildatum!)]);
+    regel(naam, c, c.waarde == null ? c.woorden : percentage(Number(c.waarde), 2), [dag(c.peildatum!)]);
   const { dividend, winst, jaareinden } = verloop;
   return [
     koers("slotkoers_begin"),
@@ -132,13 +135,13 @@ export function bedragregels(verloop: Verloop, v: Venster): Bedragregel[] {
       }),
       ...kant("begin"), ...kant("eind"), ...verandering("winst"), ...verandering("winst_in_koersvaluta", { bij: [] }),
       verhouding("koers_winst_begin"), verhouding("koers_winst_eind"), ...verandering("koers_winst"),
-      ...w.koersfactor ? [regel("koersfactor", w.koersfactor, aantal(w.koersfactor.waarde!), [w.koersfactor.herkomst?.formule])] : [],
+      ...w.koersfactor ? [regel("koersfactor", w.koersfactor, w.koersfactor.waarde == null ? w.koersfactor.woorden : aantal(w.koersfactor.waarde), [w.koersfactor.herkomst?.formule])] : [],
       ...jaareinden.punten.toReversed().map(({ jaar, eind, winsten }) => {
         const naam = `${jaareinden.voluit} ${jaar}`;
-        const bedragen = winsten.map(c => `${percentage(Number(c.waarde), 2)} ${c.begrip}`);
+        const bedragen = winsten.map(c => `${c.waarde == null ? c.woorden ?? "open" : percentage(Number(c.waarde), 2)} ${c.begrip}`);
         // De regel noemt beide uitkomsten; de berekening van elk staat bij haar cijfer in de uitkomst.
-        return regel(`jaareinde ${jaar}`, { ...winsten[0]!, herkomst: undefined, voorbehoud: [...new Set(winsten.flatMap(c => c.voorbehoud ?? []))] },
-          bedragen.join(" · "), [dag(eind)], { naam, voluit: naam, bedragen });
+        return regel(`jaareinde ${jaar}`, { ...winsten.find(c => c.waarde != null) ?? winsten[0]!, reden: undefined, herkomst: undefined, voorbehoud: [...new Set(winsten.flatMap(c => c.voorbehoud ?? []))] },
+          bedragen.join(" · "), [dag(eind)], { naam, voluit: naam, bedragen, regels: winsten.flatMap(c => c.reden ?? []) });
       }),
     ] : [],
   ];

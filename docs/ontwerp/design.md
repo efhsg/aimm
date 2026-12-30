@@ -216,7 +216,7 @@ het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst op d
 met een gestreepte pijl ertussen. Eronder staan de datum van haar slotkoers, beide winsten met hun leeftijd en het einde van de twaalf maanden.
 Eronder staat één zin met laagste, middelste en hoogste van beide reeksen, zonder een reeks te kiezen, en per ontbrekend punt de reden.
 Onderaan staat **Bekijk bedragen** van de tegels, één tabel in de volgorde van de berekening met **Herkomst** per bedrag. AIMM geeft geen oordeel; alleen de belegger legt er zelf een vast.
-Alleen als opnieuw ophalen een ontbrekende twaalfmaandswinst kan aanvullen, heeft de tegel koers / winst een link naar Verdienkracht. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”.
+Alleen als opnieuw ophalen een ontbrekende twaalfmaandswinst kan aanvullen, heeft de tegel koers / winst een link naar Verdienkracht. Een uitkomst zonder betekenis, zoals koers / winst bij verlies, heet “Niet zinvol” in dezelfde vorm als “Ontbreekt”. In een grafiek, tabel en tekst staat “niet zinvol” op de plaats van het getal, met in de reden het bedrag waardoor gedeeld zou zijn; “open” is alleen voor wat onbekend is.
 Na **Opnieuw ophalen** staat bij het resultaat op Verdienkracht of de bron een nieuw of gewijzigd jaarverslag heeft, of waarom dat niet vaststaat.
 Dat is een andere vraag dan of uitkomsten wijzigden; beide zinnen staan onder elkaar.
 De waarschuwing dat jaarcijfers achterlopen is op beide tabbladen dezelfde ([verslagmelding.tsx](../../frontend/app/verslagmelding.tsx)).
