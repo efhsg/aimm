@@ -182,8 +182,12 @@ function plat(element: Element): string[] {
 /** Elke waarde zelf, met teken, schaal en eenheid; wat er in de tekst na volgt, is hun status. */
 export const waardenVan = ({ tekst, waarden }: Pick<Cijfer, "tekst" | "waarden">) => waarden ?? [tekst.split(" · ")[0]!];
 export const waardetekst = (cijfer: Pick<Cijfer, "tekst" | "waarden">) => waardenVan(cijfer).join(" · ");
-/** Of een bewaard cijfer deze waarde in haar geheel noemt. Een bericht bewaart alleen de tekst; die begint met de hele waarde. */
-export const noemtWaarde = ({ tekst }: Pick<Cijfer, "tekst">, waarde: string) => tekst === waarde || tekst.startsWith(`${waarde} · `);
+/** Of een bewaard cijfer deze waarde in haar geheel noemt. Een bericht bewaart alleen de tekst; die begint met de hele waarde. Een uitkomst in
+    woorden, zoals “niet zinvol”, heette in een eerder bericht “open”. */
+export const noemtWaarde = ({ tekst }: Pick<Cijfer, "tekst">, waarde: string) =>
+  [waarde, ...ZONDER_GETAL.has(waarde) ? ["open"] : []].some(w => tekst === w || tekst.startsWith(`${w} · `));
+/** Ook de woorden die Prijs door de jaren bij verlies eerder vastlegde. */
+const ZONDER_GETAL = new Set(["niet zinvol", "verlies", "geen winst"]);
 export const isGeschat = ({ geschat, tekst }: Pick<Cijfer, "geschat" | "tekst">) => geschat ?? /≈|geschat/.test(tekst);
 
 export const cijfernaam = ({ begrip, jaar }: Pick<Cijfer, "begrip" | "jaar">) => [begrip, jaar].filter(Boolean).join(" ");

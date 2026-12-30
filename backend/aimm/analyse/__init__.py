@@ -35,12 +35,12 @@ from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 from .weerbaarheidscijfers import met_weerbaarheidscijfers
 
 
-ANALYSEVERSIE = 51
+ANALYSEVERSIE = 54
 # Vanaf welke versie Rapportage elke uitkomst nog kan tonen zoals zij toen was. Een nieuwere versie verhoogt alleen de grens van de uitkomst waarvan de
 # vorm wijzigt: Prijs rekent bij een onleesbaar bronbestand met de jaarcijfers van de bewaarde Verdienkracht, en die blijft dan geldig.
 # Verdienkracht: `jaargrenzen` bij elk jaarbedrag, los van de schermperiode, en de gedeelde jaarbedragen in de vorm van `cijfer.py`. Prijs: ook elk cijfer van Uitkering en kas, Vereiste groei en Prijs door
 # de jaren in de vorm van `cijfer.py`.
-_LEESBAAR_VANAF = {"verdienkracht": 51, "prijs": 50}
+_LEESBAAR_VANAF = {"verdienkracht": 54, "prijs": 50}
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 

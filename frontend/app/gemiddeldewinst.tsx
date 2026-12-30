@@ -102,7 +102,7 @@ export function gemiddeldregel(g: Gemiddeldewinst, bekend?: string) {
     const uitleg = g.basisjaar ? onderbouwing(g, kw.ruim) : g.geschat ? "afronding van de gemelde jaarwinsten kan dit meer dan 1% veranderen" : "";
     return uitleg && `${metStatus(kwstatus(g), gemiddeldgetal(g))}: ${uitleg}`;
   }
-  if (kw?.niet_zinvol) return `Niet zinvol op de gemiddelde winst over ${jarenreeks(mee)}: ${metStatus(g, perAandeel(g.waarde!, g.valuta!))} per aandeel${g.basisjaar ? ` van ${g.basisjaar}` : ""}`;
+  if (kw?.niet_zinvol) return `gemiddelde winst niet zinvol: ${zin(kw.reden!)}`;
   const reden = kw?.reden ?? g.reden!;
   if (reden === bekend) return undefined;
   return `gemiddelde winst open: ${kw || !g.valuta || g.aantal?.reden ? "" : `${mee.length ? `alleen ${jarenreeks(mee)} ${mee.length > 1 ? "tellen" : "telt"} mee` : "geen enkel jaar telt mee"}; `}${zin(reden)}`;

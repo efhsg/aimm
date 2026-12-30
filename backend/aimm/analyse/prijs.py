@@ -26,6 +26,8 @@ from .kerncijfers import dagtekst as _dag
 from .jaargrenzen import bij_bedrag
 from .koerskaart import koerskaart
 from .koerswinst import koers_en_winst
+from .nietzinvol import niet_zinvol
+from .notatie import jarenreeks, winst_per_aandeel
 from .uitkering import uitkering
 from .uitkeringskaart import uitkeringskaart
 from .vaststelling import beurs_geschat, bij_prijs
@@ -298,9 +300,7 @@ def _koers_winst(koers, eenheid, winst, gegevens, punten):
     if reden:
         return {"reden": reden}
     if Decimal(bedrag["waarde"]) <= 0:
-        soort = "verlies" if Decimal(bedrag["waarde"]) < 0 else "geen winst"
-        return {"reden": f"Over {bedrag['jaar']} is er {soort} per aandeel. Koers / winst is dan niet zinvol.",
-                "niet_zinvol": True}
+        return niet_zinvol("Koers / winst", f"De winst per aandeel over {bedrag['jaar']}", winst_per_aandeel(bedrag["waarde"], winst["valuta"]))
     wat = "de publicatie van de winst" if winst["controle_soort"] == "publicatie" else "het boekjaareinde"
     periode, reden = _basis(gegevens["splitsingen"], winst["controle_vanaf"], winst["bekend_op"], wat, koers["datum"])
     if reden:
@@ -360,8 +360,7 @@ def _periodenaam(term):
 def _koers_twaalf(som, eind, bericht, valuta, basis, koers, eenheid, gegevens, punten):
     """De koers van dezelfde rekendag als bij de jaarwinst, op de aandelenbasis van het bericht, gedeeld door de som."""
     if som <= 0:
-        return {"reden": f"Over de twaalf maanden tot en met {_dag(eind)} is er {'verlies' if som < 0 else 'geen winst'} per aandeel. "
-                         "Koers / winst is dan niet zinvol.", "niet_zinvol": True}
+        return niet_zinvol("Koers / winst", f"De winst per aandeel over de twaalf maanden tot en met {_dag(eind)}", f"≈ {winst_per_aandeel(som, valuta)}")
     if reden := koers.get("reden") or _eenheid(eenheid):
         return {"reden": reden}
     if koers["datum"] < bericht["bekend_op"]:
@@ -418,7 +417,7 @@ def _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, punten, aandee
     if len(mee) < MINIMUM:
         return {**uit, "reden": te_kort, "voorbehoud": gemiddeldewinst.voorbehoud(bekend, {"grens": None})}
     gemiddeld = gemiddeldewinst.per_aandeel(bekend, mee, laatste, noemer)
-    verhouding = _koers_gemiddeld(Decimal(gemiddeld["waarde"]), maat, koers, eenheid, gegevens, punten)
+    verhouding = _koers_gemiddeld(gemiddeld, mee, maat, koers, eenheid, gegevens, punten)
     return {**uit, **gemiddeld, "voorbehoud": gemiddeldewinst.voorbehoud(bekend, gemiddeld), "verschil": gemiddeldewinst.verschil(bekend, mee, laatste),
             "koers_winst": {**verhouding, **gemiddeldewinst.omgekeerd(gemiddeld)} if "waarde" in verhouding else verhouding}
 
@@ -488,19 +487,19 @@ def _op_koersbasis(bedrag, eenheid):
     return {"waarde": str(omgerekend(bedrag["waarde"], splitsingen)), "splitsingen": splitsingen}
 
 
-def _koers_gemiddeld(gemiddeld, maat, koers, eenheid, gegevens, punten):
-    """De koers van dezelfde rekendag als bij de jaarwinst, gedeeld door de gemiddelde winst."""
+def _koers_gemiddeld(gemiddeld, mee, maat, koers, eenheid, gegevens, punten):
+    """De koers van dezelfde rekendag als bij de jaarwinst, gedeeld door de gemiddelde winst over de jaren `mee`."""
     if reden := koers.get("reden") or _eenheid(eenheid):
         return {"reden": reden}
     bekend = maat.get("controle_vanaf", maat["bekend_op"])
     if koers["datum"] < bekend:
         return {"reden": f"De koers van {_dag(koers['datum'])} is ouder dan de winst van {_dag(bekend)}."}
-    if gemiddeld <= 0:
-        return {"reden": f"Gemiddeld is er {'verlies' if gemiddeld < 0 else 'geen winst'} per aandeel. Koers / winst is dan niet zinvol.",
-                "niet_zinvol": True}
+    if (winst := Decimal(gemiddeld["waarde"])) <= 0:
+        delen = [gemiddeld.get("grens"), "≈" if gemiddeld.get("geschat") else None, winst_per_aandeel(winst, maat["valuta"])]
+        return niet_zinvol("Koers / winst", f"De gemiddelde winst per aandeel over {jarenreeks(mee)}", " ".join(d for d in delen if d))
     dag = _rekendag(koers, maat["valuta"], maat["bekend_op"], gegevens["wisselkoers"], punten)
     return dag if "reden" in dag else {
-        "waarde": str(Decimal(dag["koers"]) * Decimal(dag["wisselkoers"] or 1) / gemiddeld), **dag}
+        "waarde": str(Decimal(dag["koers"]) * Decimal(dag["wisselkoers"] or 1) / winst), **dag}
 
 
 def _term(periode, soort):
@@ -666,8 +665,8 @@ def _boekjaar(jaar, soort, koers):
     slot, voor = jaar["koers"], jaar["voor"]
     zelf, eerder = _jaarwinst(jaar, soort), _jaarwinst(voor, soort)
     rij = {"jaar": jaar["jaar"], "eind": jaar["eind"], "basis": zelf.get("basis"),
-           **_verhouding(zelf, slot, jaar["eind"], koers.get("valuta")),
-           "voor": {"jaar": voor["jaar"], **_verhouding(eerder, slot, jaar["eind"], koers.get("valuta"))}}
+           **_verhouding(zelf, jaar["jaar"], slot, jaar["eind"], koers.get("valuta")),
+           "voor": {"jaar": voor["jaar"], **_verhouding(eerder, voor["jaar"], slot, jaar["eind"], koers.get("valuta"))}}
     if "datum" in slot:
         return {**rij, "koers": {**slot, "valuta": koers["valuta"]}}
     # Zonder koers vervallen beide punten om dezelfde reden, ook als het jaar ervoor een verliesjaar was.
@@ -679,14 +678,13 @@ def _jaarwinst(jaar, soort):
     return {"waarde": None, "reden": jaar["reden"]} if "reden" in jaar else _bedrag(jaar["bedragen"], soort)
 
 
-def _verhouding(winst, slot, eind, valuta):
+def _verhouding(winst, jaar, slot, eind, valuta):
     """De winst per aandeel en, als koers en winst op dezelfde basis staan, de verhouding; anders de reden."""
     uit = {"winst": {k: winst[k] for k in ("waarde", "valuta", "voortgezet", "verslag", "feit", "reden") if k in winst}}
     if winst["waarde"] is None:
         return {**uit, "reden": winst["reden"]}
     if Decimal(winst["waarde"]) <= 0:
-        soort = "Verlies" if Decimal(winst["waarde"]) < 0 else "Geen winst"
-        return {**uit, "reden": f"{soort} per aandeel. Koers / winst is dan niet zinvol.", "niet_zinvol": True}
+        return {**uit, **niet_zinvol("Koers / winst", f"De winst per aandeel over {jaar}", winst_per_aandeel(winst["waarde"], winst["valuta"]))}
     if "grens" in slot:
         return {**uit, "reden": _zonder_koers(slot["grens"], eind)}
     if "onzeker" in winst:
