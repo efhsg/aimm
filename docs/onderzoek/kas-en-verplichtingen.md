@@ -2,7 +2,7 @@
 
 Onderzoek van 30 december 2026, met de code op `main` en de leveringen in de gedeelde broncache. De vraag is in het
 laatste jaar open bij 10 van 22 reguliere ondernemingen ([telling](../../.ai/features/.archive/dekking-per-onderneming/bronproef.md)).
-Er is niets gebouwd.
+De [spec](../../.ai/features/kas-tegenover-verplichtingen/spec.md) werkt de twee regels uit. Er is niets gebouwd.
 
 ## Oorzaak
 
@@ -28,13 +28,13 @@ De rentelast als marge is een voorzichtige aanname, geen bewezen grens.
 
 | Onderneming | Nu | Met de regels |
 |---|---|---|
-| Shell | open in 2021–2025 | overschot in alle vijf jaren; 2025: 30.216 kas tegenover hoogstens 13.799 miljoen USD |
-| Heineken | open in 2021 en 2025 | 2025 overschot: 4.773 tegenover hoogstens 3.708 miljoen EUR; 2021 blijft open |
+| Shell | open in 2020–2025 | overschot in alle zes jaren; 2025: 30.216 kas tegenover hoogstens 13.799 miljoen USD |
+| Heineken | open in 2020, 2021 en 2025 | 2025 overschot: 4.773 tegenover hoogstens 3.708 miljoen EUR; 2020 en 2021 blijven open |
 | Genuine Parts | open in 2021–2025 | 2024 en 2025 tekort: in 2025 hoogstens 477 kas tegenover minstens 1.692 miljoen USD |
-| Ahold Delhaize | open in 2021–2025 | 2024 overschot; de andere jaren blijven open |
+| Ahold Delhaize | open in 2020–2025 | 2020 en 2024 overschot; de andere jaren blijven open |
 
-Open in het laatste jaar gaat van 10 naar 7. Bij de andere zeven nagerekende IFRS-ondernemingen verandert geen oordeel met de
-rentemarge; bij Air Liquide, LVMH en Sligro wordt de bovengrens wel lager. Regel 2 is alleen bij Genuine Parts nagerekend.
+Open in het laatste jaar gaat van 10 naar 7. Bij de andere zeven nagerekende IFRS-ondernemingen verandert met de
+rentemarge geen oordeel en geen grens. Bij Air Liquide en LVMH is de volledige rentelast niet bekend. Regel 2 is alleen bij Genuine Parts nagerekend.
 
 **Waarom Ahold open blijft.** Zonder rentemarge zou 2025 een overschot tonen: 3.605 kas tegenover 3.582 miljoen EUR, een
 verschil van 0,6%. In de handelsschulden zit volgens het verslag bovendien 1.396 miljoen EUR onder
