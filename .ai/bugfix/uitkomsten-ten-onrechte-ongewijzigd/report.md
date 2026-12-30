@@ -179,3 +179,37 @@ staat in dezelfde alinea en breekt af zoals de eerder getoetste.
 
 - Verandert een ander bedrag toevallig van precies hetzelfde getal naar precies hetzelfde getal, dan geldt het als genoemd.
 - Een tekst telt alleen als genoemd waar de lijst haar zelf leest. Valt een bedrag open, dan is de nieuwe reden op een kaart dus "meer gewijzigd".
+
+### Herstel van R3-F1
+
+**Oorzaak.** R3-F1 en R2-F1 delen een aanname: verspringen twee getallen gelijk, dan is het dezelfde wijziging. Dat bewijst niets. Het
+ging mis bij een ander boekjaar, en kon ook misgaan bij een ander begrip, een andere eenheid en bij leeg naar nul.
+
+**Herstel.** In [genoemd.ts](../../../frontend/app/verdienkracht/genoemd.ts) geldt een wijziging alleen als genoemd wanneer de uitkomst zelf
+zegt dat het om hetzelfde gegeven gaat: hetzelfde boekjaar, dezelfde plaats in de jaarrij (`herkomst.pad`) of anders hetzelfde begrip met
+dezelfde eenheid, én dezelfde overgang. Bronbedragen en grafiekpunten horen alleen bij het cijfer waar zij rechtstreeks onder staan. Blijft
+het onzeker, dan staat er dat er meer is gewijzigd. Dit vervangt de regel over gelijke overgangen en de eerste grens onder R2-F1.
+
+**Bewijs.** Kopieën van opgeslagen uitkomsten. De lijst is overal gelijk aan de startversie.
+
+| Wijziging | Meer gewijzigd, op |
+|---|---|
+| Shell, dividend 2024 van 0 naar 1 miljoen, op alle plaatsen, 5 en 10 jaar | Geen zin |
+| Daarnaast dividend 2023 op de kaart van 0 naar 1 miljoen, 5 en 10 jaar (R3-F1) | Winst en kas |
+| Shell, ander begrip in hetzelfde jaar: ontvangen rente op de kaart, 5 en 10 jaar | Winst en kas |
+| Shell, betaalde rente en de rente in Weerbaarheid, zelfde jaar en overgang | Weerbaarheid |
+| Shell, dividend en ontvangen rente op de kaart, beide van leeg naar een bedrag | Winst en kas |
+| Shell, alleen dividend 2024 van leeg naar nul | Geen zin |
+| Nike, kostprijs per 100 en de kostprijs in de kostensplitsing, beide van 50 naar 60 | Jaarcijfers en marge |
+| Bank of America, alleen kostenratio 2024, 5 en 10 jaar (R1-F1) | Geen zin |
+| Bank of America, ook kosten 2023, 5 en 10 jaar (R2-F1) | Jaarcijfers en marge |
+| Shell, marge 2024, 5 en 10 jaar | Geen zin |
+| Shell, marge 2024 en verplichtingen in Weerbaarheid, 5 en 10 jaar | Weerbaarheid |
+
+Ook is bij Shell, Nike en TotalEnergies 28 keer één maat uit de lijst gewijzigd, samen met elk gelijk getal in de uitkomst. In zestien gevallen
+blijft de zin weg. In de andere twaalf wijzigt ook een plek met een andere of geen naam, zoals "Winst voor aandeelhouders" naast "Groepswinst", en
+staat de zin er. Zonder wijziging blijft het "ongewijzigd". TypeScript en de architectuurcontrole zijn groen.
+
+**Grens.** De zin kan eenmaal te veel verschijnen als alleen groepswinst, kas na leases en rente, of bruto investeringen wijzigt. De
+minigrafiek op Kerncijfers en de kaart Herinvestering tonen die bedragen zonder aan te geven welk gegeven het is. Bij een echte wijziging
+veranderen daar meestal ook de verhouding of het verschil. Een gemiste wijziging is erger dan een melding te veel.
