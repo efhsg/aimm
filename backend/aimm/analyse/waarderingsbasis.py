@@ -8,6 +8,7 @@ bedragen in de eenheid van de invoer: miljoenen, en percentages in procenten.
 from decimal import Decimal
 
 from ..boekjaren import PRIJSJAREN
+from .prijs import kenmerk_van, past_bij
 
 _POSTEN = ("omzet", "resultaat", "marge")
 _KASPOSTEN = ("investeringen", "afschrijvingen", "leases", "groepswinst")
@@ -15,7 +16,7 @@ _KASPOSTEN = ("investeringen", "afschrijvingen", "leases", "groepswinst")
 
 def waarderingsbasis(prijs, verdienkracht):
     """De grondslag, of de reden waarom deze notering geen waardering krijgt."""
-    if not prijs or not verdienkracht:
+    if not past_bij(prijs) or not verdienkracht:
         return {"reden": "Er is nog geen opgeslagen prijs met jaarcijfers om van uit te gaan."}
     if prijs["model"] != "onderneming":
         return {"reden": "Deze berekening past alleen bij gewone ondernemingen, niet bij een bank of verzekeraar."}
@@ -32,7 +33,7 @@ def waarderingsbasis(prijs, verdienkracht):
             "aandelen": {"waarde": aandelen, "bron": aantal.get("bron"), "peildatum": aantal.get("peildatum"),
                          "controle": aantal.get("controle"), "opgehaald_op": aantal.get("opgehaald_op"), "feit": aantal.get("feit")} if aandelen
             else {"reden": beurswaarde.get("reden") or aantal.get("reden")},
-            "jaren": jaren, "jaarcijfers": verdienkracht["opgehaald_op"],
+            "jaren": jaren, "jaarcijfers": verdienkracht["opgehaald_op"], "publicatiekeuze": verdienkracht.get("publicatiekeuze"),
             "start": {"koers": dag.get("waarde"), "koersdatum": dag.get("datum"), "wisselkoers": dag.get("wisselkoers"),
                       "wisseldatum": dag["datum"] if dag.get("wisselkoers") else None, "aandelen": _miljoen(aandelen),
                       "omzet": _miljoen(laatste.get("omzet")), "kas": _miljoen(laatste["weerbaarheid"].get("kas", {}).get("waarde"))}}
@@ -40,7 +41,7 @@ def waarderingsbasis(prijs, verdienkracht):
 
 def grondslagkenmerk(basis):
     """Het `jaarcijferkenmerk` van de jaarcijfers waarop deze grondslag rust."""
-    return basis["jaarcijfers"]
+    return kenmerk_van(basis["jaarcijfers"], basis.get("publicatiekeuze"))
 
 
 def _koersdag(prijs, valuta):

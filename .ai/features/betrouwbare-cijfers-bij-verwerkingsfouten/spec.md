@@ -11,7 +11,7 @@ een **schatting**. Ik zie ook dat de volgende verwerking mislukte. Ik kan uit de
 conclusie trekken over een nieuwere publicatie.
 
 In de [veiligheidsproef](bronproef.md) bleef die analyse bewaard, maar de kaart verdween.
-Het [bugfixrapport](../../bugfix/bewaarde-cijfers-bij-opslagfout/report.md) is de herstelopdracht.
+Het [bugfixrapport](../../bugfix/.archive/bewaarde-cijfers-bij-opslagfout/report.md) is de herstelopdracht.
 Deze spec legt vast wanneer de bescherming bij verwerking volstaat voor de
 [proef met een snellere lus](../sneller-live-met-een-controle-per-taak/spec.md). Eén herstel en één
 proefverslag volstaan voor beide dossiers.
@@ -45,7 +45,7 @@ leesbaar is. Of de hele route haar met de juiste beperking toont, moet het herst
 
 ## Acceptatietest eigenaar
 
-Gebruik het [proefverslag van het herstel](../../bugfix/bewaarde-cijfers-bij-opslagfout/report.md#acceptatie)
+Gebruik het [proefverslag van het herstel](../../bugfix/.archive/bewaarde-cijfers-bij-opslagfout/report.md#acceptatie)
 zodra het beschikbaar is. Vul op dezelfde versie alleen ontbrekend bewijs aan.
 
 1. Open Ahold tijdens elk van de twee opslagfouten in een nieuw venster. Ik zie de drie bedragen,

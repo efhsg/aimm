@@ -1,8 +1,8 @@
 # Een aantal aandelen van elf jaar oud staat als het aantal van nu
 
 **Status:** concept · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
-gevonden op 30 december 2026 bij de meting voor de kaart Prijsmaatstaven · de start van de bugfixlus wacht op Erwin,
-omdat een getoond getal wijzigt
+gevonden op 30 december 2026 bij de meting voor de kaart Prijsmaatstaven · akkoord Erwin op 30 december · lus #324
+is gestopt omdat dit rapport de oudere koers onnauwkeurig beschreef; die zin is hieronder verbeterd
 
 ## Symptoom
 
@@ -33,6 +33,9 @@ Analyse kiest daarna de nieuwste opgave tot en met de koersdatum
 De soort: een gegeven uit een eerdere publicatie blijft gelden nadat de onderneming het is gaan uitsplitsen of niet
 meer meldt. Niemand beslist dat het is vervallen.
 
+De gestopte lus #324 vond een route die past: Normalisatie geeft bij de opgaven mee vanaf welke dag zij niet meer
+tellen en waarom, en Analyse volgt dat. De bouwer mag een andere route kiezen.
+
 ## Gewenst gedrag
 
 - **Een totaal van het voorblad telt alleen zolang de onderneming het nog meldt.** Meldt het voorblad van het laatste
@@ -40,8 +43,10 @@ meer meldt. Niemand beslist dat het is vervallen.
   reden. Normalisatie beslist dat: zij leest het voorblad.
 - **Bij Nike is het aantal aandelen open**, zoals bij Alphabet, met de reden dat het voorblad het aantal per soort
   meldt. De controlecijfers blijven zichtbaar zoals nu. De beurswaarde blijft open met dezelfde reden als nu.
-- **Een oudere koers houdt het totaal van toen.** Ligt de koersdatum vóór het nieuwste voorblad, dan telt het laatste
-  totaal tot en met die dag, zoals nu.
+- **De reeks eindigt met het eerste verslag waarvan het voorblad geen totaal meer meldt.** Ligt de koersdatum vóór
+  dat verslag, dan telt het laatste totaal tot en met die dag, zoals nu. Ligt zij erna, dan is het aantal open, ook
+  als zij vóór het nieuwste voorblad ligt. Bij Nike eindigde de reeks in 2015: een koers van 30 september 2026 geeft
+  dus ook een open aantal. Dit gaat voor op "zoals nu".
 - **Er komt geen leeftijdsgrens.** Een grens in dagen of jaren beslist niet of de reeks is gestopt.
 - **Bij de andere elf aandelen wijzigt geen cijfer.**
 - Buiten dit herstel: het aantal aandelen per soort optellen tot een totaal. Dat is een nieuwe afleiding en hoort bij
@@ -61,6 +66,9 @@ Beproef op een proefdatabase met de leveringen uit de gedeelde broncache.
 4. Nagebootst in de proefdatabase, op een aandeel met één totaal op het voorblad: haal het totaal uit het nieuwste
    verslag terwijl het verslag ervoor het nog heeft. Het aantal is open met de reden dat het nieuwste voorblad geen
    totaal meldt, ook al is het vorige totaal maar één kwartaal oud. Een bouw met een leeftijdsgrens zakt hierop.
-5. De tegenproef: zet bij datzelfde aandeel de koersdatum vóór het nieuwste voorblad. Het aantal is het laatste
-   totaal tot en met die dag, zoals op de startversie.
-6. Het bouwverslag noemt per stap het aandeel, de getoonde tekst vóór en na en de reden.
+5. De tegenproef: zet bij datzelfde aandeel de koersdatum vóór het eerste verslag zonder totaal. Het aantal is het
+   laatste totaal tot en met die dag, zoals op de startversie.
+6. Een oudere koers na het einde van de reeks: zet bij Nike de koersdatum op 30 september 2026, vóór het nieuwste
+   voorblad van 2 oktober 2026. Het aantal blijft open en 855.351.589 keert niet terug. Hetzelfde geldt voor elk
+   ander aandeel in de gedeelde broncache waarvan de reeks eerder eindigde, zoals Ford.
+7. Het bouwverslag noemt per stap het aandeel, de getoonde tekst vóór en na en de reden.
