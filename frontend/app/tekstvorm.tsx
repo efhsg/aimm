@@ -11,6 +11,17 @@ export const AlleenScherm = ({ children }: { children: ReactNode }) => useTekstv
 /** Wat het scherm in een beeld toont. */
 export const AlleenTekst = ({ children }: { children: ReactNode }) => useTekstvorm() ? children : null;
 
+/** Of ook staat wat de belegger pas na een keuze op de kaart ziet, zoals een ander boekjaar. */
+const Voluit = createContext(false);
+export const useVoluit = () => useContext(Voluit);
+
+/** Alles wat de inhoud op het scherm kan tonen, om twee standen te vergelijken: elke tekst, beschrijving en vorm, ook uitgeklapt.
+    Kenmerken en links die niemand ziet, vallen weg. Maten tellen in hele pixels: zo is een verschil onder de afronding geen wijziging.
+    React zet aanhalingstekens in tekst om, dus alleen een kenmerk past op dit patroon. */
+export const getoond = (inhoud: ReactNode) => renderToStaticMarkup(<Voluit value={true}>{inhoud}</Voluit>)
+  .replace(/ ([\w:-]+)="([^"]*)"/g, (kenmerk, naam: string, waarde: string) => naam.startsWith("data-") || naam === "href" ? ""
+    : naam === "aria-label" || naam === "title" ? kenmerk : ` ${naam}="${waarde.replace(/\d+\.\d+/g, maat => String(Math.round(Number(maat))))}"`);
+
 /** Eén regel per reeks, met de afwijking bij het jaar zelf. */
 export const reeksregel = (delen: (readonly [jaar: number, tekst: string])[]) => delen.map(([jaar, tekst]) => `${jaar}: ${tekst}`).join("; ");
 

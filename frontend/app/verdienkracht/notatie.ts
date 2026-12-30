@@ -2,6 +2,14 @@ import type { Jaar } from "./model";
 
 export const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
 export const opsomming = new Intl.ListFormat("nl");
+const opmakers = new Map<string, Intl.NumberFormat>();
+/** Eén opmaker per aantal decimalen: een nieuwe maken kost veel meer dan een getal opmaken. Engels is om mee te rekenen en heeft geen punten. */
+export function opmaker(minimum: number, maximum: number, taal: "nl-NL" | "en-US" = "nl-NL") {
+  const sleutel = `${taal} ${minimum} ${maximum}`;
+  let gevonden = opmakers.get(sleutel);
+  if (!gevonden) opmakers.set(sleutel, gevonden = new Intl.NumberFormat(taal, { minimumFractionDigits: minimum, maximumFractionDigits: maximum, useGrouping: taal === "nl-NL" }));
+  return gevonden;
+}
 
 /** Een ophaalmoment in Nederlandse tijd, ongeacht de browser: de datumregel (TIJDZONE in app.py) rekent daar ook mee. */
 export function ophaaldatum(moment: string, tijd?: "short") {
@@ -37,7 +45,7 @@ export function gemeld(waarde: string, valuta: string) {
 
 /** Een bedrag per aandeel: twee decimalen en de valutacode, in de tabel met alle decimalen uit de bron. */
 export function perAandeel(waarde: string | number, valuta: string, decimalen = 2) {
-  const getal = Number(waarde).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: decimalen });
+  const getal = opmaker(2, decimalen).format(Number(waarde));
   return `${getal.replace(/^-/, MIN)} ${valuta}`;
 }
 
@@ -45,12 +53,12 @@ export function perAandeel(waarde: string | number, valuta: string, decimalen = 
 export function bedragNotatie(waarden: (string | null | undefined)[]) {
   const decimalen = Math.max(0, ...waarden.map(w =>
     w == null ? 0 : miljoenen.format(Number(w) / 1e6).split(",")[1]?.length ?? 0));
-  const notatie = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  const notatie = opmaker(decimalen, decimalen);
   return (waarde?: string | null) => waarde == null ? "—" : notatie.format(Number(waarde) / 1e6);
 }
 
 export function percentage(waarde: number, decimalen = 1) {
-  return waarde.toLocaleString("nl-NL", { minimumFractionDigits: decimalen, maximumFractionDigits: decimalen });
+  return opmaker(decimalen, decimalen).format(waarde);
 }
 
 /** Kop en grafiek tonen één decimaal, de tabel twee. */
@@ -95,11 +103,11 @@ export const groot = (tekst: string) => tekst.charAt(0).toUpperCase() + tekst.sl
 /** In miljoenen, zo kort als de grafiek het toont. */
 export function kort(waarde?: string | null) {
   const miljoen = Number(waarde ?? 0) / 1e6;
-  return Number(miljoen.toLocaleString("en-US", { maximumFractionDigits: Math.abs(miljoen) < 100 ? 1 : 0, useGrouping: false }));
+  return Number(opmaker(0, Math.abs(miljoen) < 100 ? 1 : 0, "en-US").format(miljoen));
 }
 
 /** Kort voor in de grafiek; de tabel houdt het volledige bedrag. */
-export const afgerond = (waarde?: string | null) => kort(waarde).toLocaleString("nl-NL");
+export const afgerond = (waarde?: string | null) => opmaker(0, 3).format(kort(waarde));
 
 export const MIN = "\u2212";
 

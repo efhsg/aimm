@@ -60,3 +60,156 @@ Gebruik opgeslagen uitkomsten van echte aandelen en wijzig alleen een kopie. Ver
    "ongewijzigd", bij 10 jaar niet.
 6. **Bestaande lijst.** Wijzig de marge van één jaar. Aantal, volgorde en tekst van de lijst zijn gelijk aan de startversie.
 7. De melding past op 375 px breed zonder horizontaal schuiven.
+
+## Reparatie
+
+**Oorzaak.** De kop volgde uit de lijst met verschillen. Die lijst is een keuze uit de uitkomsten, geen volledig beeld.
+
+**Herstel.**
+
+- [index.tsx](../../../frontend/app/verdienkracht/index.tsx): `vergelijk` geeft elke kaart weer met de cijfers van vóór en na en vergelijkt
+  het resultaat. De kaarten komen uit `verdienkrachtkaarten`, dezelfde functie die het scherm vult. Een nieuw onderdeel telt dus mee zodra
+  een kaart het toont. Het voorbehoud onder de kaarten telt ook mee, zonder bron en bewijs.
+- [tekstvorm.tsx](../../../frontend/app/tekstvorm.tsx): `getoond` bepaalt wat zichtbaar is: tekst, beschrijving en vorm, ook uitgeklapt.
+  Links en verborgen kenmerken vallen weg. Maten tellen in hele pixels, zodat een verschil onder de afronding geen wijziging is.
+- [winstbrug.tsx](../../../frontend/app/verdienkracht/winstbrug.tsx): deze kaart toont één boekjaar tegelijk. Voor de vergelijking geeft zij
+  elk jaar van de periode weer. Het scherm is gelijk gebleven.
+- De zin over de onderliggende gegevens kijkt nu naar de hele uitkomst binnen de periode, behalve ophaalmoment, versienummers en de stand
+  van het jaarverslag.
+
+| Situatie | Melding |
+|---|---|
+| Kaart anders, lijst leeg | "Bijgewerkt: uitkomsten gewijzigd" en "Er is iets gewijzigd op: Weerbaarheid." |
+| Kaart anders, lijst gevuld | Kop en lijst als voorheen, met "Niet elke wijziging staat in deze lijst. Er is iets gewijzigd op: …" |
+| Kaarten gelijk, gegevens anders | "ongewijzigd", met de bestaande zin |
+| Alleen ophaaldatum of versienummer | "ongewijzigd", zonder zin |
+
+**Bewijs.** Opgeslagen uitkomsten van twaalf aandelen, gewijzigd in een kopie. Start- en nieuwe versie kregen dezelfde invoer.
+
+| Acceptatie | Uitkomst |
+|---|---|
+| 1 en 4, niets gewijzigd | Alle twaalf, bij 5 en 10 jaar: ongewijzigd, zonder zin |
+| 2, TotalEnergies | Startversie "ongewijzigd", nu "Er is iets gewijzigd op: Weerbaarheid." |
+| 3, Shell | Zie hieronder. Ook een zin bij een ouder jaar in de winstbrug, een vervallen marge en een waarschuwing geven nu een melding |
+| 4, Bank of America | Kostenratio en alleen een voorbehoud: beide gemeld bij Jaarcijfers en marge |
+| 5, Shell 2019 | Bij 5 jaar ongewijzigd, bij 10 jaar Winst en kas |
+| 6, marge 2024 | Lijst gelijk aan de startversie. Ook gelijk bij vier wijzigingen met een vervallen bedrag |
+| 7, 375 px | Echte ophaalroute van het scherm in Chromium met nagebootste API: de melding past, ook met alle elf kaarten |
+
+Voor stap 3 is bij Shell per soort veld de waarde gewijzigd, bij 10 jaar en op twee breedtes. Alle 583 soorten zijn geprobeerd;
+enkele nepwaarden waren niet weer te geven en tellen niet mee.
+Eerst bleven twee gevallen in de minigrafiek van Kerncijfers ongemeld, omdat alleen de vorm wijzigde. Daarom tellen maten nu mee; de
+herhaling met dat veld geeft Kerncijfers. De hele reeks is daarna niet herhaald. TypeScript en de architectuurcontrole zijn groen.
+
+**Routes.** De melding wordt op één plek gemaakt, na **Opnieuw ophalen**. Beide perioden, beide modellen (onderneming en bank) en een wissel
+van periode na het ophalen lopen langs dezelfde vergelijking. Prijs en de vergelijking van twee aandelen gebruiken haar niet.
+
+**Grenzen.**
+
+- Bij een gevulde lijst staat er niet welke wijziging op een kaart buiten de lijst valt. Staat alles al in de lijst, dan verschijnt de zin ook.
+- Een gewijzigde verwijzing die een kaart onder Bekijk bedragen toont, telt als wijziging van die kaart.
+- Technische herkomstvelden van Shell zijn niet per veld getoetst.
+- De vergelijking duurde in de proef 0,3 tot 0,6 seconde, eenmaal na het ophalen en opnieuw bij een andere periode.
+- Een blijvende test is niet toegevoegd: de frontend heeft geen testopzet en de vaste lijst die de fout gaf, beslist niet meer.
+
+### Herstel van R1-F1
+
+**Oorzaak.** De zin "Niet elke wijziging staat in deze lijst" verscheen zodra een kaart anders was. Een gewijzigde kaart bewijst niet dat
+de lijst iets mist: ook een volledig vermelde wijziging verandert haar kaart.
+
+**Herstel.** Die zin is vervallen in [index.tsx](../../../frontend/app/verdienkracht/index.tsx). Onder een gevulde lijst staat nu alleen
+"Er is iets gewijzigd op: …", met elke gewijzigde kaart. Dat is altijd waar en zegt niets over de volledigheid van de lijst. De vergelijking
+van de kaarten, de kop en de lijst zijn gelijk gebleven. Dit vervangt de regel "Kaart anders, lijst gevuld" en de eerste grens hierboven.
+
+**Afweging.** Eerst is geprobeerd te berekenen welke wijzigingen de lijst al noemt. Dat vroeg een tweede vergelijking naast die van de
+kaarten. Na bijsturing van de loopmonitor is dat verwijderd: de naam van de kaart geeft de belegger genoeg om te zien waar meer speelt.
+
+**Bewijs.** Opgeslagen uitkomsten, gewijzigd in een kopie, steeds bij 5 en 10 jaar. De lijst is overal gelijk aan de startversie.
+
+| Wijziging | Zin na de kop en de lijst |
+|---|---|
+| Bank of America, niets | Geen |
+| Bank of America, alleen kostenratio 2024 van 63,12% naar 64,07% (R1-F1) | Er is iets gewijzigd op: Jaarcijfers en marge. |
+| Shell, marge 2024 | Er is iets gewijzigd op: Kerncijfers, Jaarcijfers en marge, Rendement op kapitaal. |
+| Shell, marge 2024 en verplichtingen in Weerbaarheid | Dezelfde kaarten, met Weerbaarheid |
+| TotalEnergies, alleen verplichtingen, lege lijst | Er is iets gewijzigd op: Weerbaarheid. |
+
+TypeScript is groen. De zin is korter dan in de eerdere proef op 375 px, dus die is niet herhaald.
+
+**Grens.** Bij een gevulde lijst zegt AIMM niet letterlijk dat er meer is gewijzigd dan de lijst noemt. De belegger ziet dat aan een genoemde
+kaart die niet bij de lijst past. Staat zo'n extra wijziging op een kaart die ook door de lijst verandert, dan valt zij niet apart op.
+
+### Herstel van R2-F1
+
+**Oorzaak.** R1-F1 en R2-F1 hebben dezelfde oorzaak: de melding wist wel dát een kaart anders was, maar niet of de lijst dat al verklaarde.
+Eerst beweerde zij altijd dat de lijst iets miste, daarna zei zij het nooit. Geen vaste zin is in beide gevallen juist.
+
+**Herstel.**
+
+- [genoemd.ts](../../../frontend/app/verdienkracht/genoemd.ts) maakt de eerdere stand met alleen de wijzigingen die de lijst noemt. Een
+  wijziging hoort daarbij als de lijst zelf erdoor verandert; er is geen tweede lijst om bij te houden. Een bedrag staat op meer plaatsen in de
+  uitkomst: dezelfde overgang van getal naar getal geldt overal als dezelfde wijziging.
+- [index.tsx](../../../frontend/app/verdienkracht/index.tsx) vergelijkt de kaarten van die stand met de nieuwe. Wat nog verschilt, noemt de
+  lijst niet: "Er is meer gewijzigd dan deze lijst noemt, op: …". Verschilt er niets meer, dan staat er geen zin. Bij een lege lijst blijft
+  het "Er is iets gewijzigd op: …".
+- [notatie.ts](../../../frontend/app/verdienkracht/notatie.ts) maakt per aantal decimalen één opmaker in plaats van één per getal. Zonder dat
+  duurde een herziening van alle bedragen in de proef 6 tot 9 seconden.
+
+Dit vervangt de zin, de afweging en de grens onder R1-F1. Het wijkt af van stuurbericht #229; dat is tijdens deze stap ingetrokken (#231).
+
+**Bewijs.** Opgeslagen uitkomsten, gewijzigd in een kopie. De lijst is overal gelijk aan de startversie.
+
+| Wijziging | Zin na de lijst |
+|---|---|
+| Bank of America, kostenratio 2024 van 63,12% naar 64,07%, 5 en 10 jaar (R1-F1) | Geen |
+| Daarnaast kosten 2023 van 65.845 naar 66.845 miljoen USD, 5 en 10 jaar (R2-F1) | Meer gewijzigd, op: Jaarcijfers en marge |
+| Bank of America, kostenratio en een voorbehoud | Meer gewijzigd, op: Jaarcijfers en marge |
+| Shell, marge 2024, 5 en 10 jaar | Geen |
+| Shell, marge 2024 en verplichtingen in Weerbaarheid, 5 en 10 jaar | Meer gewijzigd, op: Weerbaarheid |
+| Shell, operationele kasstroom en de verhouding op dezelfde kaart | Meer gewijzigd, op: Winst en kas |
+| Shell, Nike en TotalEnergies, 28 keer één maat uit de lijst met al haar kopieën | Geen |
+| Shell zonder het oudste boekjaar; Shell met alle bedragen 3% hoger | Meer gewijzigd, met de geraakte kaarten |
+
+Zonder wijziging blijft het "ongewijzigd" en TotalEnergies met alleen andere verplichtingen noemt Weerbaarheid. De kaarten van vier aandelen zijn bij 5 en 10 jaar
+gelijk aan de startversie, op een intern volgnummer na. TypeScript en de architectuurcontrole zijn groen. Een hele weergave met vergelijking duurt in
+de proef 0,9 seconde bij één wijziging en 1 tot 1,5 seconde als alles wijzigt, tegen ruim 0,5 seconde zonder wijziging. De proef op 375 px is niet herhaald: de zin
+staat in dezelfde alinea en breekt af zoals de eerder getoetste.
+
+**Grenzen.**
+
+- Verandert een ander bedrag toevallig van precies hetzelfde getal naar precies hetzelfde getal, dan geldt het als genoemd.
+- Een tekst telt alleen als genoemd waar de lijst haar zelf leest. Valt een bedrag open, dan is de nieuwe reden op een kaart dus "meer gewijzigd".
+
+### Herstel van R3-F1
+
+**Oorzaak.** R3-F1 en R2-F1 delen een aanname: verspringen twee getallen gelijk, dan is het dezelfde wijziging. Dat bewijst niets. Het
+ging mis bij een ander boekjaar, en kon ook misgaan bij een ander begrip, een andere eenheid en bij leeg naar nul.
+
+**Herstel.** In [genoemd.ts](../../../frontend/app/verdienkracht/genoemd.ts) geldt een wijziging alleen als genoemd wanneer de uitkomst zelf
+zegt dat het om hetzelfde gegeven gaat: hetzelfde boekjaar, dezelfde plaats in de jaarrij (`herkomst.pad`) of anders hetzelfde begrip met
+dezelfde eenheid, én dezelfde overgang. Bronbedragen en grafiekpunten horen alleen bij het cijfer waar zij rechtstreeks onder staan. Blijft
+het onzeker, dan staat er dat er meer is gewijzigd. Dit vervangt de regel over gelijke overgangen en de eerste grens onder R2-F1.
+
+**Bewijs.** Kopieën van opgeslagen uitkomsten. De lijst is overal gelijk aan de startversie.
+
+| Wijziging | Meer gewijzigd, op |
+|---|---|
+| Shell, dividend 2024 van 0 naar 1 miljoen, op alle plaatsen, 5 en 10 jaar | Geen zin |
+| Daarnaast dividend 2023 op de kaart van 0 naar 1 miljoen, 5 en 10 jaar (R3-F1) | Winst en kas |
+| Shell, ander begrip in hetzelfde jaar: ontvangen rente op de kaart, 5 en 10 jaar | Winst en kas |
+| Shell, betaalde rente en de rente in Weerbaarheid, zelfde jaar en overgang | Weerbaarheid |
+| Shell, dividend en ontvangen rente op de kaart, beide van leeg naar een bedrag | Winst en kas |
+| Shell, alleen dividend 2024 van leeg naar nul | Geen zin |
+| Nike, kostprijs per 100 en de kostprijs in de kostensplitsing, beide van 50 naar 60 | Jaarcijfers en marge |
+| Bank of America, alleen kostenratio 2024, 5 en 10 jaar (R1-F1) | Geen zin |
+| Bank of America, ook kosten 2023, 5 en 10 jaar (R2-F1) | Jaarcijfers en marge |
+| Shell, marge 2024, 5 en 10 jaar | Geen zin |
+| Shell, marge 2024 en verplichtingen in Weerbaarheid, 5 en 10 jaar | Weerbaarheid |
+
+Ook is bij Shell, Nike en TotalEnergies 28 keer één maat uit de lijst gewijzigd, samen met elk gelijk getal in de uitkomst. In zestien gevallen
+blijft de zin weg. In de andere twaalf wijzigt ook een plek met een andere of geen naam, zoals "Winst voor aandeelhouders" naast "Groepswinst", en
+staat de zin er. Zonder wijziging blijft het "ongewijzigd". TypeScript en de architectuurcontrole zijn groen.
+
+**Grens.** De zin kan eenmaal te veel verschijnen als alleen groepswinst, kas na leases en rente, of bruto investeringen wijzigt. De
+minigrafiek op Kerncijfers en de kaart Herinvestering tonen die bedragen zonder aan te geven welk gegeven het is. Bij een echte wijziging
+veranderen daar meestal ook de verhouding of het verschil. Een gemiste wijziging is erger dan een melding te veel.
