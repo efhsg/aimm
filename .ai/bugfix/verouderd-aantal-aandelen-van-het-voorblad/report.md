@@ -72,3 +72,65 @@ Beproef op een proefdatabase met de leveringen uit de gedeelde broncache.
    voorblad van 2 oktober 2026. Het aantal blijft open en 855.351.589 keert niet terug. Hetzelfde geldt voor elk
    ander aandeel in de gedeelde broncache waarvan de reeks eerder eindigde, zoals Ford.
 7. Het bouwverslag noemt per stap het aandeel, de getoonde tekst vóór en na en de reden.
+
+## Reparatie
+
+**Oorzaak.** Normalisatie wist dat Nike per soort is gaan melden, maar gaf dat niet mee bij de oude totalen. Analyse koos
+daardoor het nieuwste totaal tot en met de koersdatum, hoe lang de reeks ook was gestopt.
+
+**Herstel.**
+
+- Normalisatie ([per_aandeel.py](../../../backend/aimm/normalisatie/per_aandeel.py), `_voorblad`) geeft een gestopt totaal
+  `vervalt` mee: de indieningsdag van het eerste latere verslag zonder totaal, met de reden. Meldt het laatste 10-K per soort,
+  dan geldt het totaal uiterlijk tot dat 10-K, ook als een later verslag weer een totaal noemt. De redenen zijn dezelfde
+  zinnen als bij het bewijs voor één soort aandelen.
+- Analyse ([prijs.py](../../../backend/aimm/analyse/prijs.py), `_aantal`) laat het aantal open zodra de koersdatum op of na die
+  dag ligt.
+- Er is geen leeftijdsgrens. `PUBLICATIEKEUZE` (165) en `PRIJSVERSIE` (42) zijn verhoogd, zodat opgeslagen uitkomsten
+  opnieuw worden berekend.
+- Eén regressietest met vier gevallen in `test_prijs.py`: vóór en op de dag van het eerste verslag zonder totaal, en vóór en na
+  een 10-K per soort.
+
+Een onderbreking, waarna een later verslag weer een totaal meldt, volgt dezelfde regel. Een koers in dat gat geeft een open aantal met "Het
+SEC-voorblad meldde op de koersdatum geen totaal aantal aandelen meer."
+
+**Bewijs.** Proefdatabase met dertien aandelen uit de gedeelde broncache: de twaalf uit de app en Ford. Startversie `a552f66`
+en de nieuwe versie rekenden op dezelfde leveringen en dezelfde opgeslagen prijsbestanden, met een koers van 29 december 2026.
+
+| Stap | Aandeel en koersdatum | Aantal vóór | Aantal na en reden |
+|---|---|---|---|
+| 1 | Nike, 29 dec 2026 | 855.351.589, per 17 juli 2015, gerapporteerd | open: "Het voorblad van het laatste 10-K meldt het aantal per soort aandelen." |
+| 2 | Alphabet, 29 dec 2026 | open: "Het SEC-voorblad meldt geen totaal aantal aandelen tot en met de koersdatum." | gelijk |
+| 3 | Netflix | 4.106.325.903, per 30 sep 2026 | gelijk |
+| 3 | Disney | 1.708.029.668, per 11 nov 2026 | gelijk |
+| 3 | Bank of America | 6.900.209.006, per 29 okt 2026 | gelijk |
+| 3 | Micron | 1.130.655.076, per 10 dec 2026 | gelijk |
+| 3 | Genuine Parts | 137.864.682, per 16 okt 2026 | gelijk |
+| 3 | ASML | 385.400.000, per 31 dec 2025 | gelijk |
+| 3 | TotalEnergies | 2.142.883.014, per 31 dec 2025 | gelijk |
+| 3 | Ahold Delhaize | 873.011.999, EODHD zonder peildatum | gelijk |
+| 3 | Shell | 5.598.377.696, EODHD zonder peildatum | gelijk |
+| 3 | Sligro | 44.016.815, EODHD zonder peildatum | gelijk |
+| 4 | Genuine Parts zonder totaal in het 10-Q van 20 okt 2026; 29 dec 2026 | 137.859.758, per 17 juli 2026 | open: "Het voorblad van het nieuwste SEC-verslag meldt geen totaal aantal aandelen." |
+| 5 | Hetzelfde, 19 okt 2026 | 137.859.758, per 17 juli 2026 | gelijk |
+| 6 | Nike, 30 sep 2026 | 855.351.589, per 17 juli 2015 | open, reden als stap 1 |
+| 6 | Ford, 30 sep en 29 dec 2026 | 3.727.332.952, per 28 apr 2011 | open, reden als stap 1 |
+
+- Stap 1 tot en met 3: veld voor veld vergeleken over de hele opgeslagen uitkomst van Prijs en Verdienkracht. Bij Nike en Ford
+  wijzigt alleen het aantal met zijn peildatum, status en bronfeit. Bij de andere elf verschillen alleen de versienummers.
+- Stap 1 in de browser: 855.351.589 staat niet meer op Prijs, in de pakkettekst of in het cijferscherm van het gesprek. De reden bij de
+  beurswaarde is gelijk.
+- Stap 4 tot en met 6 zijn doorgerekend met de code van de app op de levering en prijsbestanden uit de proefdatabase, met een
+  ingekorte koersreeks en bij stap 4 en 5 een aangepast SEC-bestand. Deze uitkomsten zijn niet opgeslagen of in het scherm bekeken.
+- Tegenproeven: Nike op 14 augustus 2015 en Ford op 1 juli 2011 houden hun laatste totaal. Micron zonder het totaal van
+  9 oktober 2026 is op 2 november open en heeft op 29 december weer het totaal van 10 december.
+- `check.sh` (504 tests), `architectuur.sh` en `opslagcontrole.sh` (37 leveringen) zijn groen.
+
+**Routes.** Het aantal wordt alleen in `_aantal` gekozen; kaart, pakkettekst, gesprek en waardering volgen die uitkomst.
+Alle zestien SEC-leveringen van vijftien ondernemingen in de broncache zijn met de nieuwe regel gelezen. Alleen bij Nike en Ford is de reeks gestopt.
+Alphabet meldde nooit een totaal. ESEF en EODHD kennen geen reeks van het voorblad en wijzigen niet.
+
+**Afwijking van de beschrijving.** De controlecijfers 1.487.100.000 en 1.482.900.000 staan in de opgeslagen uitkomst van Nike, vóór en na
+gelijk. Het scherm toonde ze op de startversie al niet. Dat is niet gewijzigd.
+
+**Grens.** De regel ziet alleen verslagen die in het SEC-bestand Companyfacts staan. Een nieuwer verslag dat daar nog ontbreekt, beëindigt de reeks niet.
