@@ -78,7 +78,8 @@ export const bijzin = {
     return verandering && `${verandering}, ${bijzin.bedragen(w)}${bijzin.omrekening(w)}`;
   },
   in_koersvaluta: ({ winst_in_koersvaluta: c, winst_eind_koersvaluta: eind }: Winstcijfers) => c && `${verschil(c.waarde!)} in ${eind!.eenheid}`,
-  verhouding: ({ koers_winst_begin: begin, koers_winst_eind: eind }: Winstcijfers) => [begin, eind].map(c => c.woorden ?? keer(c)).join(" → "),
+  verhouding: ({ koers_winst_begin: begin, koers_winst_eind: eind }: Winstcijfers) =>
+    [begin, eind].some(c => c.woorden ?? c.waarde) ? [begin, eind].map(c => c.woorden ?? keer(c)).join(" → ") : undefined,
 };
 
 // ---------------------------------------------------------------- de bedragen
@@ -113,9 +114,8 @@ export function bedragregels(verloop: Verloop, v: Venster): Bedragregel[] {
     return [regel(`winst_${naam}`, c, bedragVan(c, 4), [c.periode?.jaar != null && `winst ${c.periode.jaar} op ${dag(c.peildatum!)}`]),
       ...omgerekend ? [regel(`winst_${naam}_koersvaluta`, omgerekend, bedragVan(omgerekend, 4), [])] : []];
   };
-  // Een verhouding zonder getal staat hier als streepje met haar reden; "niet zinvol" staat bij de grafiek.
   const verhouding = (naam: "koers_winst_begin" | "koers_winst_eind", c = w![naam]) =>
-    regel(naam, c, c.waarde == null ? undefined : percentage(Number(c.waarde), 2), [dag(c.peildatum!)]);
+    regel(naam, c, c.waarde == null ? c.woorden : percentage(Number(c.waarde), 2), [dag(c.peildatum!)]);
   const { dividend, winst, jaareinden } = verloop;
   return [
     koers("slotkoers_begin"),

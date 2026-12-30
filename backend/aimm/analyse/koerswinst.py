@@ -11,13 +11,14 @@ Zonder oordeel: dat koers / winst hoger is dan aan eerdere jaareinden, zegt niet
 from decimal import ROUND_HALF_UP, Decimal
 
 from .kerncijfers import dagtekst, overgang_in_woorden
+from .nietzinvol import niet_zinvol
+from .notatie import winst_per_aandeel
 
 # Vanaf zoveel jaareinden zegt hun laagste en hoogste koers / winst iets.
 MINIMUM = 3
 _WERKWOORD = {1: "steeg", 0: "bleef gelijk", -1: "daalde"}
 # `bekend`: jaarcijfers van een eerdere versie noemen de dag, maar niet of het de publicatie of de registratie was.
 _BEKEND = {"publicatie": "gepubliceerd op", "register": "in het register sinds", "indiening": "ingediend bij de SEC op", "bekend": "bekend op"}
-_NIET_ZINVOL = "Koers / winst is dan niet zinvol."
 
 
 def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, historie, eerder=None):
@@ -94,7 +95,9 @@ def _punt(vak, dag, koers, valuta, wisselkoersen):
     winst, wissel = Decimal(vak["waarde"]), Decimal(1)
     uit["berekend"] = bool(vak.get("splitsingen"))
     if winst <= 0:
-        uit |= {"niet_zinvol": True, "zonder": f"Over {vak['jaar']} is er {'verlies' if winst < 0 else 'geen winst'} per aandeel. {_NIET_ZINVOL}"}
+        bedrag = winst_per_aandeel(winst, vak["valuta"]) + (" op de aandelenbasis van de koers" if uit["berekend"] else "")
+        zinloos = niet_zinvol("Koers / winst", f"De winst per aandeel over {vak['jaar']}", bedrag)
+        uit |= {"niet_zinvol": True, "zonder": zinloos["reden"]}
     if vak["valuta"] != valuta:
         if (dagkoers := wisselkoersen.get(vak["valuta"], {}).get(dag)) is None:
             fout = f"De wisselkoers van {valuta} naar {vak['valuta']} op {dagtekst(dag)} ontbreekt."

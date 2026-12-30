@@ -72,7 +72,7 @@ def test_een_grens_wijst_de_goede_kant_op(boek, winst, verwacht):
     def bedrag(paar):
         return {"waarde": str(paar[0]), **({"grens": "hoogstens", "grens_reden": "Reden."} if paar[1] else {})}
 
-    uit = verhoudingen({**bedrag(boek), "winst": bedrag(winst), "immaterieel": {"waarde": "50"}}, {"waarde": "200"})
+    uit = verhoudingen({**bedrag(boek), "eind": "2025-12-31", "valuta": "EUR", "winst": bedrag(winst), "immaterieel": {"waarde": "50"}}, {"waarde": "200"})
     assert [(v.get("waarde") and str(Decimal(v["waarde"]).normalize().__format__("f")), v.get("grens")) for v in uit.values()] == verwacht
     assert all("waarde" in v or v["reden"] for v in uit.values())
 

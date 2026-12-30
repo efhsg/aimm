@@ -81,3 +81,91 @@ de startversie (`main` bij de start van de bouw).
    op elke plek. Een bouw die het woord uit het teken van de winst afleidt, zakt hierop.
 8. Op 375 pixels breed is de kaart Koers en jaarwinst van Shell leesbaar: "niet zinvol" staat in de tabel, of het
    streepje staat er met het woord en de reden er direct bij.
+
+## Reparatie
+
+### Oorzaak
+
+Analyse wist per verhouding dat zij niet zinvol was, maar gaf dat niet overal als uitkomst door. De drie kaarten op
+het cijfercontract kregen alleen een reden, of een eigen woord ("verlies", "geen winst"). Lezers zonder woord vielen
+terug op "open" of een streepje. De reden noemde het verlies zonder bedrag. De tegels hadden een aparte vlag, en het
+scherm schreef daar een deel van de reden zelf.
+
+### Herstel
+
+- `backend/aimm/analyse/nietzinvol.py` is de enige plek voor het woord en de vorm van de reden: "‹noemer› is ‹bedrag›.
+  ‹Verhouding› is dan niet zinvol." Koers / winst, uitgekeerd deel van de kas, koers / boekwaarde en rendement op
+  boekwaarde gebruiken haar, bij een verlies en bij precies nul. Een grens ("hoogstens") en een schatting (≈) staan
+  bij het bedrag.
+- De kaarten Koers en jaarwinst, Uitkering en kas en Prijs door de jaren krijgen "niet zinvol" als uitkomst in woorden.
+- Kaart, tabel, pakkettekst, cijferlijst en openingsvraag tonen dat woord en die reden zoals Analyse ze levert.
+- De verandering van koers / winst, de koersfactor en het deel van de koers zonder groei blijven open met dezelfde reden.
+- De analyseversie gaat van 50 naar 51, zodat de app bewaarde uitkomsten opnieuw berekent.
+- `docs/ontwerp/design.md` noemt de regel. De invoer van één bestaande test kreeg een datum en valuta. Er kwam geen test bij.
+
+### De 18 cijfers
+
+De reden luidt steeds "De winst per aandeel over ‹jaar› is ‹bedrag›. Koers / winst is dan niet zinvol." Bij het
+uitgekeerde deel is dat "De kas na leases en rente over ‹jaar› is ‹bedrag›. Een percentage is dan niet zinvol."
+
+| # | Aandeel | Cijfer | Bedrag in de reden | Cijferlijst toont |
+|---|---|---|---|---|
+| 1 | Sligro | Koers / winst 2021, op de winst over 2020 | winst 2020: −1,58 EUR | niet zinvol |
+| 2 | Sligro | Koers / winst 2020, op de winst over 2020 | winst 2020: −1,58 EUR | niet zinvol |
+| 3 | Netflix | Uitgekeerd deel van de kas 2021 | kas 2021: hoogstens −132 miljoen USD | niet zinvol |
+| 4 | Shell | Koers / winst aan het begin, 29 december 2021 | winst 2020: −2,78 USD | niet zinvol |
+| 5 | Shell | Verandering koers / winst 2021–2026 | winst 2020: −2,78 USD | open |
+| 6 | Shell | Koers / winst 2021, op de winst over 2020 | winst 2020: −2,78 USD | niet zinvol |
+| 7 | Micron | Koers / winst aan het begin, 29 december 2023 | winst 2023: −5,34 USD | niet zinvol |
+| 8 | Micron | Verandering koers / winst 2023–2026 | winst 2023: −5,34 USD | open |
+| 9 | Micron | Koers / winst aan het begin, 29 december 2016 | winst 2016: −0,27 USD | niet zinvol |
+| 10 | Micron | Verandering koers / winst 2016–2026 | winst 2016: −0,27 USD | open |
+| 11 | Micron | Uitgekeerd deel van de kas 2023 | kas 2023: hoogstens −6.226 miljoen USD | niet zinvol |
+| 12 | Micron | Koers / winst 2024, op de winst over 2023 | winst 2023: −5,34 USD | niet zinvol |
+| 13 | Micron | Koers / winst 2023, op de winst over 2023 | winst 2023: −5,34 USD | niet zinvol |
+| 14 | Genuine Parts | Koers / winst aan het begin, 29 december 2021 | winst 2020: −0,20 USD | niet zinvol |
+| 15 | Genuine Parts | Verandering koers / winst 2021–2026 | winst 2020: −0,20 USD | open |
+| 16 | Genuine Parts | Koers / winst 2021, op de winst over 2020 | winst 2020: −0,20 USD | niet zinvol |
+| 17 | TotalEnergies | Koers / winst aan het begin, 29 december 2021 | winst 2020: −2,90 USD | niet zinvol |
+| 18 | TotalEnergies | Verandering koers / winst 2021–2026 | winst 2020: −2,90 USD | open |
+
+Het rapport spreekt zichzelf hier tegen. Acceptatiepunt 4 vraagt "niet zinvol" bij alle 18. Het gewenste gedrag en
+acceptatiepunt 1 laten de verandering van koers / winst open met dezelfde reden. De bouw volgt die laatste twee: 13
+cijfers tonen "niet zinvol", 5 blijven open.
+
+### Bewijs
+
+- **Invoer.** Een proefdatabase met een kopie van de jaarcijfers en prijsgegevens van de twaalf aandelen in de app. De
+  app haalde tijdens de schermproef nieuwe koersen op. Daarna rekenden startversie en herstel opnieuw, beide op die
+  gegevens.
+- **Reproductie en uitkomst.** De startversie toonde precies deze 18 cijfers als "open". In de cijferlijst over 5 en
+  10 jaar wijzigen alleen deze 18. Alle andere cijfers zijn gelijk in tekst, status, merk en toelichting, ook laagste,
+  middelste en hoogste. In de pakkettekst wijzigen alleen de regels die erbij horen.
+- **Mijn aandelen.** De koers / winst, de gemiddelde winst en de winst over twaalf maanden die Analyse levert, zijn
+  voor alle twaalf aandelen gelijk, met woorden en redenen. De code van die pagina is niet gewijzigd. Het scherm zelf is
+  niet naast dat van de startversie gelegd.
+- **Scherm.** Op 1280 en 375 pixels bekeken: Shell over 5 jaar, Sligro en Netflix. "Niet zinvol" past overal in de
+  tabel, met de reden eronder. Geen van deze pagina's schuift op 375 pixels zijwaarts.
+- **Wisselproef.** Zonder het woord toonden Shell (begin), Sligro (2020 en 2021) en Netflix (2021) "open", of een
+  streepje in de tabel. Met het woord toonden de verandering bij Shell en het einde bij TotalEnergies "niet zinvol".
+  Shell en Netflix zijn getoetst op het scherm, in de cijferlijst en in de pakkettekst, Sligro alleen op het scherm en
+  TotalEnergies alleen in de cijferlijst en de pakkettekst. De openingsvraag is alleen in de code nagelopen.
+- **Controles.** Alle 505 backendtests, de typecontrole en de architectuurcontrole slagen.
+
+### Alle routes
+
+| Route | Invoer | Uitkomst |
+|---|---|---|
+| Begin van een periode, dag in de koersgrafiek, jaareinde, uitgekeerd deel per jaar | de twaalf aandelen | de 18 cijfers hierboven |
+| Zelfde routes, andere publicaties | de 13 ondernemingen uit lijst `loop-65` van de broncache zonder plek in de app, gerekend met de koersen van Sligro of Genuine Parts | verlies bij vier: Heineken −0,36 EUR, Santander −0,538 EUR, Airbus −1,45 EUR en Shell in Londen −2,78 USD, alle over 2020; elk met woord en bedrag |
+| Laatste jaarwinst en winst over twaalf maanden | Nike, nagebootst verlies | "niet zinvol" met −1,50 en ≈ −1,51 USD in cijferlijst en pakkettekst |
+| Gemiddelde winst | Nike, nagebootst: negatief en nul | "niet zinvol" met ≈ −3,1253 en ≈ 0,00 USD in de cijferlijst; de pakkettekst noemt ≈ −3,13 en ≈ 0,00 USD |
+| Koers / boekwaarde, zonder immaterieel, rendement op boekwaarde | Bank of America, nagebootst: negatief, nul en een bovengrens | "niet zinvol" met datum en bedrag; bij een positieve bovengrens blijft het getal "minstens" |
+
+De nagebootste gevallen zijn getoetst in cijferlijst en pakkettekst, niet op het scherm.
+
+### Blijft open
+
+- Gesprekken van vóór analyseversie 51 blijven leesbaar en tonen de woorden van toen. Een reden kan daar zonder bedrag
+  staan. Een gesprek legt vast wat de belegger toen zag.
+- Buiten de lijst `loop-65` zijn geen andere leveringen uit de broncache nagerekend.

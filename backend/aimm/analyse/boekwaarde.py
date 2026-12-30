@@ -7,6 +7,10 @@ beide alleen een bovengrens bekend, dan zegt hun verhouding niets. Rekent met on
 
 from decimal import Decimal
 
+from .kerncijfers import dagtekst
+from .nietzinvol import niet_zinvol
+from .notatie import miljoen
+
 _MINSTENS, _HOOGSTENS = "minstens", "hoogstens"
 
 
@@ -20,28 +24,27 @@ def verhoudingen(cijfers, beurswaarde):
         return {**{naam: {"reden": cijfers["reden"]} for naam in ("koers_boekwaarde", "zonder_immaterieel", "rendement")},
                 "op_de_koers": _op_de_koers(winst, beurswaarde)}
     boek, immaterieel = Decimal(cijfers["waarde"]), cijfers["immaterieel"]
-    onzeker = "grens" in cijfers
     tastbaar = ({"reden": immaterieel["reden"]} if "reden" in immaterieel else
-                _koers_boek(beurswaarde, boek - Decimal(immaterieel["waarde"]), onzeker, "De tastbare boekwaarde"))
-    return {"koers_boekwaarde": _koers_boek(beurswaarde, boek, onzeker, "De boekwaarde"),
-            "zonder_immaterieel": tastbaar, "rendement": _rendement(winst, boek, onzeker),
+                _koers_boek(beurswaarde, boek - Decimal(immaterieel["waarde"]), cijfers, "De tastbare boekwaarde"))
+    return {"koers_boekwaarde": _koers_boek(beurswaarde, boek, cijfers, "De boekwaarde"),
+            "zonder_immaterieel": tastbaar, "rendement": _rendement(winst, boek, cijfers),
             "op_de_koers": _op_de_koers(winst, beurswaarde)}
 
 
-def _koers_boek(beurswaarde, boek, onzeker, naam):
+def _koers_boek(beurswaarde, boek, cijfers, naam):
     if boek <= 0:
-        return _niet_zinvol(naam, boek)
+        return {**_zinloos("Koers / boekwaarde", naam, boek, cijfers), "noemer": str(boek)}
     if "reden" in beurswaarde:
         return {"reden": beurswaarde["reden"], "noemer": str(boek)}
-    return {**_met_grens(Decimal(beurswaarde["waarde"]) / boek, onzeker and _MINSTENS), "noemer": str(boek)}
+    return {**_met_grens(Decimal(beurswaarde["waarde"]) / boek, "grens" in cijfers and _MINSTENS), "noemer": str(boek)}
 
 
-def _rendement(winst, boek, onzeker):
+def _rendement(winst, boek, cijfers):
     if "waarde" not in winst:
         return {"reden": winst["reden"]}
     if boek <= 0:
-        return _niet_zinvol("De boekwaarde", boek)
-    bedrag = Decimal(winst["waarde"])
+        return _zinloos("Rendement op boekwaarde", "De boekwaarde", boek, cijfers)
+    bedrag, onzeker = Decimal(winst["waarde"]), "grens" in cijfers
     if onzeker and "grens" in winst:
         return {"reden": "Van zowel de winst voor gewone aandeelhouders als de boekwaarde staat alleen een bovengrens vast. "
                          "Hun verhouding kan dan hoger of lager zijn."}
@@ -55,8 +58,9 @@ def _op_de_koers(winst, beurswaarde):
     return _met_grens(Decimal(winst["waarde"]) / Decimal(beurswaarde["waarde"]) * 100, winst.get("grens"))
 
 
-def _niet_zinvol(naam, bedrag):
-    return {"niet_zinvol": True, "noemer": str(bedrag), "reden": f"{naam} is {'negatief' if bedrag < 0 else 'nul'}."}
+def _zinloos(verhouding, naam, boek, cijfers):
+    grens = f"{cijfers['grens']} " if "grens" in cijfers else ""
+    return niet_zinvol(verhouding, f"{naam} op {dagtekst(cijfers['eind'])}", f"{grens}{miljoen(boek)} miljoen {cijfers['valuta']}")
 
 
 def _met_grens(waarde, grens):

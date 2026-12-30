@@ -165,8 +165,8 @@ export function Drieluik({ verloop, venster, punten, twaalf }: { verloop: Verloo
       </div> : <p className={styles.leeg}>{verloop.winst.reden}</p>}
       <div className={styles.getallen}>
         <h3>{verloop.koers_winst.begrip}</h3>
-        {cel(<><Getal w={w.koers_winst.waarde}/>
-          {(w.koers_winst_begin.waarde ?? w.koers_winst_eind.waarde) != null && <p>{bijzin.verhouding(w)}</p>}
+        {cel(<>{w.koers_winst.woorden ? <p className={styles.deelgetal}>{w.koers_winst.woorden}</p> : <Getal w={w.koers_winst.waarde}/>}
+          {bijzin.verhouding(w) && <p>{bijzin.verhouding(w)}</p>}
           {w.koers_winst_eind.betekenis && <p>{w.koers_winst_eind.betekenis}</p>}</>, w.koers_winst.reden)}
         {band ? <p><span className={styles.strookkleur}/>{strook.begrip}: {keer(strook.laagste)} tot {keer(strook.hoogste)}</p>
           : <p>{zonderStrook(verloop)}</p>}
@@ -274,9 +274,10 @@ export function Koerswinsttekst({ verloop, venster }: { verloop: Verloop; venste
   const { jaareinden: strook, winst, koers_winst } = verloop;
   const dezelfde = (reden?: string) => !reden || reden === w.leeszin.reden ? "" : ` (${reden.replace(/\.$/, "")})`;
   const { betekenis } = w.koers_winst_eind;
+  const zinloos = [w.koers_winst_begin, w.koers_winst_eind].some(c => c.woorden) ? `${bijzin.verhouding(w)}, verandering ` : "";
   return <>
     <div>{winst.begrip}: {bijzin.winst(w) ?? `open${dezelfde(w.winst.reden)}`}{w.winst_in_koersvaluta && `, ${bijzin.in_koersvaluta(w)}`}</div>
-    <div>{koers_winst.begrip}: {w.koers_winst.waarde == null ? `open${dezelfde(w.koers_winst.reden)}` : `${verschil(w.koers_winst.waarde)}, ${bijzin.verhouding(w)}`}
+    <div>{koers_winst.begrip}: {w.koers_winst.waarde == null ? `${zinloos}${w.koers_winst.woorden ?? "open"}${dezelfde(w.koers_winst.reden)}` : `${verschil(w.koers_winst.waarde)}, ${bijzin.verhouding(w)}`}
       {betekenis && `; nu ${keer(w.koers_winst_eind)}, ${betekenis} (${keer(strook.laagste)} tot ${keer(strook.hoogste)})`}</div>
     <div>{w.leeszin.woorden ?? `${w.leeszin.begrip}, is open. ${w.leeszin.reden}`}</div>
   </>;
