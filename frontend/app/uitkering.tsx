@@ -1,14 +1,15 @@
 import { Fragment } from "react";
+import { maatstaf } from "./boekwaarde";
 import { bronregels, Bronnen } from "./bronnen";
 import { grenswoord, type Punt, type Reeks } from "./cijfer";
 import { lijstcijfer, plek, voorbehoudregel, type Cijferregel } from "./cijferregel";
 import type { Uit } from "./cijferkenmerk";
 import type { Zin } from "./koerscijfers";
-import { Rij, Winstbron, feitregel, miljoenbedrag, type Feit } from "./prijstabel";
+import { Rij, Winstbron, feitregel, miljoenbedrag, type Feit, type Maatstaf } from "./prijstabel";
 import { useBreedte } from "./verdienkracht/grafieken";
 import { Tegel } from "./verdienkracht/kerncijfers";
 import type { Kasmaat } from "./verdienkracht/model";
-import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, ongeveer, opsomming, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
+import { dag, groot, jarenreeks, klein, metTeken, miljoen, miljoenen, ongeveer, opsomming, perAandeel, percentage, punt } from "./verdienkracht/notatie";
 import { Sluiting, bedragsom, procentsom, sluitzin } from "./verdienkracht/optelsom";
 import { Bespreek } from "./dialoog/kaarten";
 import { AlleenScherm, AlleenTekst } from "./tekstvorm";
@@ -31,6 +32,8 @@ export type Uitkering = { reden: string; periode: { kas?: undefined; van_de_kas:
   periode: { som?: Punt; kas?: Punt; van_de_kas: Punt; toelichting: (Zin & { redenen?: Zin[] })[] };
   /** De jaren waarin vaststaat dat de uitkering groter was dan de kas. */
   groter: number[];
+  /** Wat de bedragen begrenst. `bij_bedragen` staat op het scherm al bij het bedrag zelf. `open_jaren`: alleen als geen enkel verschil vaststaat. */
+  zinnen: Record<"redenen" | "bij_bedragen", [jaren: string, tekst: string][]> & { slot: string; open_jaren?: [jaar: number, tekst: string][] };
 };
 type Bekend = Extract<Uitkering, { reeksen: unknown }>;
 type Kasrendement = { waarde?: string; geschat?: true; jaar?: number; grens?: string; kasmaat?: Kasmaat; gemiddeld?: { waarde?: string; geschat?: true; kasmaat?: Kasmaat } };
@@ -49,48 +52,14 @@ const verschilgetal = (c: Punt) => `${ongeveer(c)}${metTeken(Number(c.waarde), m
 export const vanDeKas = (c: Punt) => `${grenswoord(c)}${ongeveer(c)}${percentage(Number(c.waarde), 0)}%`;
 /** Hoe een reeks midden in een zin heet. */
 const naamIn = (u: Bekend, veld: Veld) => klein(u.reeksen[veld].begrip);
-const zonderEindpunt = (tekst: string) => tekst.replace(/\.$/, "");
-/** Dividend en inkoop met hun grens, of dat zij open zijn; de eenheid staat één keer als beide bekend zijn. */
-function delen(u: Bekend, j: Jaar) {
-  const beide = SOORTEN.every(s => !open(j[s]));
-  return opsomming.format(SOORTEN.map(s => open(j[s]) ? `${naamIn(u, s)} open`
-    : `${naamIn(u, s)} ${grenswoord(j[s])}${miljoen(j[s].waarde)}${beide && s === "dividend" ? "" : ` miljoen ${j[s].eenheid}`}`));
-}
-/** Waarom dividend of inkoop open of begrensd is; geldt voor beide dezelfde reden, dan één keer. */
-const deelredenen = (u: Bekend, j: Jaar) => open(j.dividend) && open(j.inkoop) && j.dividend.reden === j.inkoop.reden
-  ? [deelreden(opsomming.format(SOORTEN.map(s => naamIn(u, s))), j.dividend)] : SOORTEN.map(s => deelreden(naamIn(u, s), j[s]));
-const deelreden = (naam: string, d: Punt) => d.reden && `${naam} ${d.grens ?? "open"}: ${klein(zonderEindpunt(d.reden))}`;
 
 /** Wat het laatste boekjaar uitkeerde tegenover de beurswaarde, met het kasrendement op dezelfde schaal. */
-export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas: Kasrendement; koersdag?: string }) {
-  if (u.reden !== undefined) return <Tegel naam="Uitkeringsrendement" getal={<Ontbreekt/>} vergelijking={u.reden} status={[]}/>;
-  const { rendement: r, reeksen } = u;
-  const j = u.jaren.at(-1)!;
-  const { kas, van_de_kas: aandeel } = j;
-  const kasnaam = klein(reeksen.kas.voluit ?? reeksen.kas.begrip);
-  const bedragen = SOORTEN.some(s => !open(j[s])) && delen(u, j);
-  const tegenKas = !open(aandeel) ? `${vanDeKas(aandeel)} van de ${kasnaam}`
-    : aandeel.woorden && `deel van de ${kasnaam} ${aandeel.woorden}: ${klein(zonderEindpunt(aandeel.reden ?? ""))}`;
-  const percentages = opsomming.format(SOORTEN.map(s => r[s]?.waarde == null ? `${s} open` : `${met(r[s].grens, punt(r[s].waarde))}% ${s}`));
-  return <Tegel naam="Uitkeringsrendement" periode={`uitkering ${j.jaar}`}
-    getal={r.waarde == null ? <Ontbreekt/>
-      : <strong>{r.grens && <small>{r.grens} </small>}{ongeveer(r)}{punt(r.waarde)}%</strong>}
-    beeld={r.waarde != null && <Balk r={r} kas={k}/>}
-    vergelijking={<>
-      {r.waarde == null && r.reden && <>{r.reden}<br/></>}
-      {[r.waarde == null ? bedragen : percentages, tegenKas].filter(Boolean).join(" · ")}</>}
-    status={[
-      r.waarde != null && r.terugval && terugvalzin(r.datum!, koersdag!),
-      r.waarde != null && r.beurs_geschat && `≈: ${r.beurs_geschat}`,
-      r.waarde != null && sluitzin([procentsom(r.waarde, SOORTEN.flatMap(s => r[s]?.waarde ?? []))]),
-      ...deelredenen(u, j),
-      ...tegenKas ? [kas.geschat && `≈ van de ${naamIn(u, "kas")}: ${kas.geschat}`, typeof kas.opbouw === "string" && kas.opbouw, ...kas.voorbehoud ?? [],
-        kas.reden && klein(kas.reden), ...reeksen.kas.voorbehoud?.map(klein) ?? []]
-        // Is alleen een deel van de uitkering open, dan staat die reden er al.
-        : [aandeel.reden && (open(kas) || !open(j.som)) && `verhouding tot de ${naamIn(u, "kas")} open: ${klein(zonderEindpunt(aandeel.reden))}`]]}/>;
+export function Uitkeringsrendement({ tegel: t, u, kas }: { tegel: Maatstaf; u: Uitkering; kas: Kasrendement }) {
+  const r = u.reden === undefined ? u.rendement : undefined, bekend = r?.waarde != null, inhoud = maatstaf(t);
+  return <Tegel naam={t.naam} {...inhoud} beeld={bekend && <Balk r={r} kas={kas}/>}
+    vergelijking={<>{!bekend && t.cijfer?.reden && <>{t.cijfer.reden}{t.vergelijking && <br/>}</>}{t.vergelijking}</>}
+    status={[bekend && sluitzin([procentsom(r.waarde!, SOORTEN.flatMap(s => r[s]?.waarde ?? []))]), ...t.regels]}/>;
 }
-
-const Ontbreekt = () => <span className={styles.ontbreekt}>Ontbreekt</span>;
 
 const [BALK, HOOG] = [32, 22];
 /** De breedte van een tekst in de balk, ruim geschat. */
@@ -143,23 +112,9 @@ const laatsteVerschil = (jaren: Jaar[]) => jaren.findLast(j => !open(j.verschil)
 const valutaVan = (jaren: Jaar[]) => laatsteVerschil(jaren)?.verschil.eenheid;
 
 function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
-  const { jaren, periode: p, groter, reeksen } = u;
+  const { jaren, periode: p, groter, reeksen, zinnen } = u;
   const valuta = valutaVan(jaren);
-  const [kasnaam, over] = [naamIn(u, "kas"), jarenreeks(p.van_de_kas.periode.jaren ?? [])];
-  const kas = p.kas ?? laatsteVerschil(jaren)?.kas;
-  const kasregels = kas ? [kas.geschat && `≈: de ${kasnaam} is ${kas.geschat}`, typeof kas.opbouw === "string" && kas.opbouw, ...kas.voorbehoud ?? []].filter(t => !!t) as string[] : [];
-  const perJaar = (regels: (j: Jaar) => (string | false | undefined)[]) =>
-    perTekst(jaren.flatMap(j => regels(j).flatMap(tekst => tekst ? [[String(j.jaar), tekst] as [string, string]] : [])));
-  const regels = perJaar(j => [open(j.kas) && j.kas.reden && `${kasnaam} open: ${klein(zonderEindpunt(j.kas.reden))}`, ...deelredenen(u, j),
-    // De kas en de uitkering zijn er wel, maar hun grenzen werken elkaar tegen.
-    open(j.verschil) && !open(j.kas) && !open(j.som) && j.verschil.reden && `${naamIn(u, "verschil")} open: ${klein(zonderEindpunt(j.verschil.reden))}`,
-    ...new Set(SOORTEN.flatMap(s => j[s].voorbehoud ?? []))]);
-  // Op het scherm staan deze zinnen bij de bedragen; wat hierboven al staat, komt niet nog eens.
-  const bijBedragen = perJaar(({ kas: k, som, verschil, van_de_kas: deel }) => [
-    !open(k) && k.reden && !p.toelichting.some(z => z.tekst.includes(klein(zonderEindpunt(k.reden!)))) && `${kasnaam} ${k.grens}: ${klein(zonderEindpunt(k.reden))}`,
-    ...(k.voorbehoud ?? []).filter(zin => !kasregels.includes(zin)).map(zin => `${kasnaam}: ${zin}`),
-    !open(verschil) && verschil.reden && `${naamIn(u, "verschil")} ${verschil.grens}: ${klein(zonderEindpunt(verschil.reden))}`,
-    open(deel) && !open(k) && !open(som) && deel.reden && `${naamIn(u, "van_de_kas")} ${deel.woorden ?? "open"}: ${klein(zonderEindpunt(deel.reden))}`]);
+  const over = jarenreeks(p.van_de_kas.periode.jaren ?? []);
   const [deel, som, totaal] = PERIODE.map(veld => periodetekst(u, veld));
   const zin = (veld: Veld, tekst?: string) => <span {...plek({ id: sleutel(veld, "periode"), bedrag: tekst })}>{tekst}</span>;
   return <>
@@ -182,14 +137,13 @@ function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
           {groter.length > 0 && ` In ${jarenreeks(groter)} was de uitkering groter dan de kas.`}</p>
       </> : <>
         <p><strong>Open.</strong> {reeksen.verschil.reden}</p>
-        {jaren.map(j => <p key={j.jaar}><strong>{j.jaar}</strong> · {[open(j.kas) ? `${kasnaam} open` : `${kasnaam} ${grenswoord(j.kas)}${getal(j.kas)} miljoen ${j.kas.eenheid}`,
-          delen(u, j)].join(" · ")}</p>)}
+        {zinnen.open_jaren?.map(([jaar, tekst]) => <p key={jaar}><strong>{jaar}</strong> · {tekst}</p>)}
       </>}
       {p.toelichting.map(({ kop, tekst }) => <p key={kop}><strong>{kop}</strong> · {tekst}</p>)}
-      {regels.map(([welke, reden]) => <p key={reden} className="muted"><strong>{welke}</strong> · {reden}</p>)}
-      <AlleenTekst>{bijBedragen.map(([welke, reden]) => <p key={reden}><strong>{welke}</strong> · {reden}</p>)}</AlleenTekst>
+      {zinnen.redenen.map(([welke, reden]) => <p key={reden} className="muted"><strong>{welke}</strong> · {reden}</p>)}
+      <AlleenTekst>{zinnen.bij_bedragen.map(([welke, reden]) => <p key={reden}><strong>{welke}</strong> · {reden}</p>)}</AlleenTekst>
       <Opbouwzinnen reeks={jaren} posten={SOORTEN.map(s => [s, naamIn(u, s)])} opbouw={(j, s) => { const { opbouw } = j[s as Veld]; return typeof opbouw === "string" ? opbouw : undefined; }}/>
-      <p className="muted">{[...kasregels.map(groot), ...reeksen.kas.voorbehoud ?? [], "AIMM meldt het verschil, niet waar het vandaan kwam"].join(". ")}.</p>
+      <p className="muted">{zinnen.slot}</p>
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van kas en uitkering per jaar</span></summary>
       <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>

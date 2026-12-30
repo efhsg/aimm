@@ -1,7 +1,8 @@
-import type { Jaar, Jaarveld, Periodecijfers, Uitkomst } from "./model";
+import { Fragment } from "react";
+import type { Jaar, Jaarveld, Margekaart, Periodecijfers, Uitkomst } from "./model";
 import { metVelden, plaatsVan, type Jaarkaart } from "./jaarkaart";
 import { Herkomst, herkomstVan } from "./herkomst";
-import { afgerond, bedragNotatie, jarenreeks, klein, lengtetekst, metTeken, miljoen, perTekst, percentage, punt } from "./notatie";
+import { afgerond, bedragNotatie, jarenreeks, klein, metTeken, miljoen, percentage, punt } from "./notatie";
 import { Bedragen, Grenzen, kolompaden, postkolom, type Kolom } from "./bronverantwoording";
 import { isOpen, type Uitkomstcijfer } from "../cijfer";
 import { Staven, rondeStap } from "./grafieken";
@@ -45,42 +46,23 @@ export function Rapport({ analyse, cijfers }: Uitkomst & { cijfers?: Periodecijf
   if (analyse.model === "bank") return <Bankrapport analyse={analyse}/>;
   const reeks = metVelden(analyse.jaren, VELDEN);
   const namen = reeks.at(-1)?.cijfers;
-  if (!namen) return null;
-  // Omzet in een andere valuta past niet op dezelfde schaal.
-  const valuta = reeks.filter(r => !isOpen(r.cijfers.omzet)).map(r => r.cijfers.omzet.eenheid).filter(Boolean).at(-1);
-  const zelfdeValuta = (r: Cijferjaar) => !!valuta && r.cijfers.omzet.eenheid === valuta;
-  const groei = cijfers?.omzet;
+  if (!namen || !cijfers) return null;
+  const kaart = cijfers.margekaart, { valuta } = kaart;
   const { omzet: { begrip: omzetnaam }, resultaat: { begrip: resultaatnaam }, marge: { begrip: margenaam } } = namen;
-  const opmerkingen = perTekst(reeks.flatMap(r => [
-    ...(r.cijfers.marge.reden ? [[String(r.jaar), r.cijfers.marge.reden] as [string, string]] : []),
-    ...(!isOpen(r.cijfers.omzet) && !zelfdeValuta(r)
-      ? [[String(r.jaar), `${omzetnaam} in ${r.cijfers.omzet.eenheid}, niet op deze schaal`] as [string, string]] : []),
-    ...Object.entries(cijfers?.omzet.redenen ?? {}).filter(([jaar]) => Number(jaar) === r.jaar)
-      .map(([, reden]) => [String(r.jaar), `Groei van de ${klein(omzetnaam)} niet vast te stellen: ${reden}`] as [string, string]),
-  ]));
-  // Bij jaargroei gaat het om het boekjaar en zijn voorganger, bij periodegroei om begin- en eindjaar.
-  const lengtes = [...new Set([...Object.entries(groei?.lengtes ?? {}).map(([jaar, l]) => lengtetekst(Number(jaar) - 1, jaar, l)),
-    ...(groei?.periode?.lengte ? [lengtetekst(groei.periode.van, groei.periode.tot, groei.periode.lengte)] : [])])];
-  const status = perTekst(reeks.flatMap(r => {
-    const { status } = r.cijfers.resultaat;
-    return status ? [[String(r.jaar), `${klein(resultaatnaam)} ${status}`] as [string, string]] : [];
-  }));
   const { kolommen, maat } = kolommenVan(analyse, reeks, "marge");
   return <>
     <div className="card-b">
-      <Marge namen={{ omzet: omzetnaam, marge: margenaam }} reeks={reeks} cijfers={cijfers} valuta={valuta} zelfdeValuta={zelfdeValuta}/>
+      <Marge omzetnaam={omzetnaam} reeks={reeks} kaart={kaart}/>
       {/* Van elke 100 omzet: de kosten en wat overblijft. */}
       <Sluiting sommen={reeks.flatMap(r => {
         const delen = kostendelen(r);
         return delen ? [procentsom(100, [...delen.map(([, c]) => c.waarde!), r.cijfers.marge.waarde!])] : [];
       })}/>
       <Grenzen regels={voorbehoudregels(analyse, reeks.map(r => r.jaar), kolompaden([...kolommen, maat]))} genoemd={reeks.map(r => r.voorbehoud)}/>
-      {lengtes.length > 0 && <p><strong>Groei van de {klein(omzetnaam)} beperkt vergelijkbaar:</strong> {lengtes.join("; ")}. De groei is niet omgerekend.</p>}
-      {opmerkingen.length > 0 && <ul>{opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
-      {perTekst(reeks.flatMap(r => r.voorbehoud ? [[String(r.jaar), r.voorbehoud] as [string, string]] : [])).map(([jaren, tekst]) =>
-        <p key={tekst}><strong>Voorbehoud</strong> bij de {klein(omzetnaam)} en de {klein(margenaam)} van {jaren}{groei?.voorbehoud && ` en bij de groei van de ${klein(omzetnaam)} in ${jarenreeks(groei.voorbehoud.jaren)}`}
-          {groei?.periode?.voorbehoud && ` en over ${groei.periode.van}–${groei.periode.tot}`} · {tekst}.</p>)}
-      <p className="muted">{status.map(([jaren, tekst]) => `${jaren}: ${tekst}`).join(" · ")}{status.length > 0 && ". "}
+      {kaart.beperkt && <p><strong>{kaart.beperkt.kop}</strong> {kaart.beperkt.tekst}</p>}
+      {kaart.opmerkingen.length > 0 && <ul>{kaart.opmerkingen.map(([jaren, tekst]) => <li key={tekst}>{jaren}: {tekst}</li>)}</ul>}
+      {kaart.voorbehoud.map(({ kop, tekst }) => <p key={tekst}><strong>{kop}</strong> {tekst}</p>)}
+      <p className="muted">{kaart.status && `${kaart.status}. `}
         {analyse.uitleg}.<AlleenScherm> In de staaf: {klein(margenaam)} en {klein(resultaatnaam)} in miljoenen {valuta}; een bedrag in een andere valuta noemt die valuta.</AlleenScherm></p>
     </div>
     <Bedragen reeks={reeks} kolommen={kolommen} maat={maat} analyse={analyse}/>
@@ -117,16 +99,19 @@ function kostendelen({ cijfers }: Jaar) {
   return kostprijs && overig && verschil && ([["kostprijs", kostprijs], ["overig", overig], ["verschil", verschil]] as const);
 }
 
+/** Van welk naar welk boekjaar een groei loopt. */
+const overgang = ({ periode: { van, tot } }: Uitkomstcijfer) => `${van!.jaar} → ${tot!.jaar}`;
+
 const PLOT = 200;
 /** Ruimte voor marge en bedrijfsresultaat, in of naast een staaf. */
 const LABEL = 44;
 
 /** Per jaar de marge als staaf vanaf nul met het gemiddelde als streeplijn, daaronder de kostensplitsing en de omzet. */
-function Marge({ namen, reeks, cijfers, valuta, zelfdeValuta }: {
-  namen: Record<"omzet" | "marge", string>; reeks: Cijferjaar[]; cijfers?: Periodecijfers; valuta?: string; zelfdeValuta: (r: Cijferjaar) => boolean;
-}) {
+function Marge({ omzetnaam, reeks, kaart: { valuta, groei, periodegroei, gemiddelde } }: { omzetnaam: string; reeks: Cijferjaar[]; kaart: Margekaart }) {
+  // Omzet in een andere valuta past niet op dezelfde schaal.
+  const zelfdeValuta = (r: Cijferjaar) => !!valuta && r.cijfers.omzet.eenheid === valuta;
   const marges = reeks.flatMap(({ cijfers: { marge } }) => marge.waarde == null ? [] : [Number(marge.waarde)]);
-  const gemiddeld = cijfers?.marge.gemiddeld == null ? undefined : Number(cijfers.marge.gemiddeld);
+  const gemiddeld = gemiddelde && Number(gemiddelde.waarde);
   const hoog = Math.max(0, ...marges, gemiddeld ?? 0);
   const laag = Math.min(0, ...marges, gemiddeld ?? 0);
   // Rasterlijnen op een ronde stap; ze delen de schaal met de staven.
@@ -161,8 +146,9 @@ function Marge({ namen, reeks, cijfers, valuta, zelfdeValuta }: {
   const maxOmzet = Math.max(1, ...omzetten);
   const verdeeld = reeks.flatMap(r => kostendelen(r) ?? []), splitsing = verdeeld.length > 0;
   const deelnaam = (deel: "kostprijs" | "overig" | "verschil") => verdeeld.find(([soort]) => soort === deel)?.[1].begrip ?? "";
-  const groei = cijfers?.omzet;
-  const groeitekst = (jaar: number) => { const g = groei?.jaren[jaar]; return g == null ? undefined : `${metTeken(Number(g), punt(Math.abs(Number(g))))}%`; };
+  const groeitekst = (c?: Uitkomstcijfer) => c?.waarde == null ? undefined : `${metTeken(Number(c.waarde), punt(Math.abs(Number(c.waarde))))}${c.eenheid}`;
+  const metMerk = (c?: Uitkomstcijfer) => groeitekst(c) && [groeitekst(c), ...c?.kort ?? []].join(", ");
+  const groeijaren = Object.values(groei);
   const kostentekst = (delen: NonNullable<ReturnType<typeof kostendelen>>) => delen.filter(([soort, c]) => soort !== "verschil" || Number(c.waarde) > 0)
     .map(([, c]) => `${c.begrip} ${punt(c.waarde!)}`).join(", ");
   const nieuwste = reeks.at(-1)?.jaar;
@@ -177,19 +163,14 @@ function Marge({ namen, reeks, cijfers, valuta, zelfdeValuta }: {
 
   return <>
     <AlleenTekst><ul>
-      {groei && <li>Groei van de {klein(namen.omzet)} ten opzichte van het jaar ervoor · {reeksregel(reeks.flatMap(r => {
-        // Het eerste jaar heeft geen voorganger om mee te vergelijken; dat is geen open uitkomst.
-        const bij = groei.lengtes[r.jaar] ? ", beperkt vergelijkbaar" : "";
-        const tekst = groeitekst(r.jaar)?.concat(bij) ?? (groei.redenen[r.jaar] && "open");
-        return tekst ? [[r.jaar, tekst] as const] : [];
-      }))}</li>}
-      {splitsing && <li>Kosten per 100 {klein(namen.omzet)} · {reeksregel(reeks.map(r => { const delen = kostendelen(r); return [r.jaar, delen ? kostentekst(delen) : "geen splitsing"]; }))}</li>}
+      <li>Groei van de {klein(omzetnaam)} ten opzichte van het jaar ervoor · {reeksregel(groeijaren.map(c => [c.periode.jaar!, metMerk(c) ?? "open"] as const))}</li>
+      {splitsing && <li>Kosten per 100 {klein(omzetnaam)} · {reeksregel(reeks.map(r => { const delen = kostendelen(r); return [r.jaar, delen ? kostentekst(delen) : "geen splitsing"]; }))}</li>}
     </ul></AlleenTekst>
     <AlleenScherm>
     <p className={styles.legenda}>{legenda.map(([soort, naam, zichtbaar]) => zichtbaar &&
       <span key={naam}><i className={soort}/>{naam}</span>)}
-      {gemiddeld != null && <span><i className={styles.gemiddeld}/>Gemiddelde {klein(namen.marge)} <strong>{punt(gemiddeld)}%</strong>
-        {" "}({jarenreeks(cijfers?.marge.gemiddeld_jaren ?? [])})</span>}</p>
+      {gemiddeld != null && <span><i className={styles.gemiddeld}/>{gemiddelde!.begrip} <strong>{punt(gemiddeld)}%</strong>
+        {" "}({jarenreeks(gemiddelde!.periode.jaren ?? [])})</span>}</p>
     <div className={styles.margegrafiek}>
     {/* De as heeft een eigen strook, zodat staaflabels en de gemiddelde lijn haar niet raken. */}
     <div className={styles.as} style={{ height: vak }}>
@@ -216,7 +197,7 @@ function Marge({ namen, reeks, cijfers, valuta, zelfdeValuta }: {
         </div>
         {splitsing && <div className={styles.splitsing}>
           {delen ? <>
-            <span className={styles.strook} role="img" aria-label={`Per 100 ${klein(namen.omzet)}: ${kostentekst(delen)}`}>
+            <span className={styles.strook} role="img" aria-label={`Per 100 ${klein(omzetnaam)}: ${kostentekst(delen)}`}>
               {delen.map(([soort, c]) => Number(c.waarde) > 0 &&
                 <i key={soort} className={styles[soort]} title={c.begrip} style={{ width: `${Number(c.waarde) / totaal * 100}%` }}/>)}
               {marge != null && marge > 0 && <i className={nieuw ? styles.margeNieuw : styles.margeEerder}
@@ -230,17 +211,17 @@ function Marge({ namen, reeks, cijfers, valuta, zelfdeValuta }: {
           <small>{omzetcijfer.waarde == null ? "—" : `${afgerond(omzetcijfer.waarde)}${eenheid(omzetcijfer)}`}</small>
         </div>
         <span className={styles.jaarlabel}>{r.jaar}</span>
-        <small className={styles.groei}>{groeitekst(r.jaar) ?? "\u00a0"}
-          {groei?.lengtes[r.jaar] && <><br/>beperkt vergelijk&shy;baar</>}</small>
+        <small className={styles.groei}>{groeitekst(groei[r.jaar]) ?? "\u00a0"}
+          {groei[r.jaar]?.kort?.map(merk => <Fragment key={merk}><br/>{merk.replace("vergelijkbaar", "vergelijk\u00adbaar")}</Fragment>)}</small>
       </li>;
     })}</ol>
     </div>
     </AlleenScherm>
     <p className={styles.omzetkop}>
-      <AlleenScherm><span>{namen.omzet} in miljoenen {valuta} · onder het jaar de groei ten opzichte van het jaar ervoor</span></AlleenScherm>
-      {groei?.periode && <span><AlleenTekst>Groei van de {klein(namen.omzet)} over de periode: </AlleenTekst>{groei.periode.groei != null
-        ? <><strong>{metTeken(Number(groei.periode.groei), punt(Math.abs(Number(groei.periode.groei))))}%</strong> {groei.periode.van} → {groei.periode.tot}{groei.periode.lengte && ", beperkt vergelijkbaar"}</>
-        : <>Groei {groei.periode.van} → {groei.periode.tot} niet vast te stellen: {groei.periode.reden}</>}</span>}
+      <AlleenScherm><span>{omzetnaam} in miljoenen {valuta} · onder het jaar de groei ten opzichte van het jaar ervoor</span></AlleenScherm>
+      {periodegroei && <span><AlleenTekst>{periodegroei.begrip} over de periode: </AlleenTekst>{periodegroei.waarde != null
+        ? <><strong>{groeitekst(periodegroei)}</strong> {[overgang(periodegroei), ...periodegroei.kort ?? []].join(", ")}</>
+        : <>Groei {overgang(periodegroei)} niet vast te stellen: {periodegroei.reden}</>}</span>}
     </p>
   </>;
 }
