@@ -34,7 +34,7 @@ echo "Broncache $cache"
 image=$(docker build -q backend)
 status=0
 tar -C "$map" -cf - . |
-    docker run -i --rm --network none --mount "$koppeling" -e AIMM_REKENUITVOER "$image" sh -ec \
+    docker run -i --rm --memory 5g --network none --mount "$koppeling" -e AIMM_REKENUITVOER "$image" sh -ec \
     'mkdir -p /tmp/v && tar -C /tmp/v -xf - && exec .venv/bin/python /tmp/v/vergelijk.py /tmp/v "$0" "$1" "$2"' \
     "$koppelpunt" "$selectie" "$sha256" || status=$?
 echo "Exitstatus $status"
