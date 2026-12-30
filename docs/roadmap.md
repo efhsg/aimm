@@ -25,8 +25,10 @@ De [audit](#architectuur-bekende-afwijkingen) bevat de proeven en de resterende 
 
 ## Wat staat nog open?
 
-De aantallen hieronder komen uit afzonderlijke bronproeven. De actuele dekking over de
-hele broncache moet nog worden vastgesteld.
+De aantallen hieronder komen uit afzonderlijke bronproeven. De
+[dekking over de hele broncache](../.ai/features/dekking-per-onderneming/bronproef.md) is op 30 december
+eenmaal geteld. Van 22 reguliere ondernemingen is in het laatste jaar bij 11 de vergelijking van kas met winst
+open en bij 10 die van kas met de verplichtingen. Marge en winst per aandeel staan bijna overal vast.
 
 | Open punt | Gevolg voor de belegger |
 |---|---|
@@ -43,12 +45,12 @@ De vaste opslagcontrole blijft actief.
 ## Wat komt hierna?
 
 **Eerst de dekking vaststellen, daarna de ontvangsten van Ahold Delhaize onderzoeken.**
-Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Op 30 december zijn er
-geen actieve specs of bugfixrapporten buiten het archief.
+Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Alleen de spec van
+stap 1 staat klaar; zij is nog niet beoordeeld of gebouwd.
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu | Welke conclusies kan ik vandaag trekken? | Per onderneming en periode in de gedeelde broncache is zichtbaar welke maatstaven bruikbaar, voorwaardelijk of open zijn en waarom. Controleer daarnaast de liveverversing van Ahold op Verdienkracht en Prijs. |
+| 1 · Nu · [spec](../.ai/features/dekking-per-onderneming/spec.md), concept | Welke conclusies kan ik vandaag trekken? | Per onderneming en periode in de gedeelde broncache is zichtbaar welke maatstaven bruikbaar, voorwaardelijk of open zijn en waarom. Controleer daarnaast de liveverversing van Ahold op Verdienkracht en Prijs. |
 | 2 · Daarna | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
 | 3 · Daarna | Dekt de kas de financiële verplichtingen? | Onderzoek bij de vijf onzekere gevallen uit stap 10 of aanvullend bewijs voor leases, rente of schuld bij minstens één onderneming een tekort of overschot aantoont. Benoem wat bij de overige gevallen ontbreekt. |
 | 4 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
