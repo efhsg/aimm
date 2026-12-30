@@ -18,6 +18,17 @@ def lengteverschil(eerder, later):
     return {"van": was, "tot": nu} if was and nu and was != nu else None
 
 
+def jaren_tekst(jaren):
+    """Opeenvolgende boekjaren als bereik: 2017–2019, 2021."""
+    delen = []
+    for jaar in sorted(jaren):
+        if delen and delen[-1][1] == jaar - 1:
+            delen[-1][1] = jaar
+        else:
+            delen.append([jaar, jaar])
+    return ", ".join(str(van) if van == tot else f"{van}–{tot}" for van, tot in delen)
+
+
 def sluit_niet_aan(eerder, later):
     """Waarom twee opeenvolgende boekjaren niet op elkaar aansluiten, of None. Een wijziging van het boekjaareinde laat een
     overgangsperiode weg of telt haar dubbel, ook als de jaartallen doorlopen. Ook een jaar van 52 of 53 weken begint op de dag

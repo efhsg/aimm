@@ -3,12 +3,13 @@ import type { Balanspost, Jaar, Rentedekking, Uitkomst, Verplichting, Weerbaarhe
 import { dag, groot, jarenreeks, klein, miljoen, ongeveer, percentage, perTekst, punt } from "./notatie";
 import { Herkomst } from "./herkomst";
 import { useBreedte } from "./grafieken";
+import { Grenzen } from "./bronverantwoording";
 import { ontbreekt, Tegel } from "./kerncijfers";
 import { Dekkingstaven } from "./minigrafiek";
 import { Winstbron, miljoenbedrag } from "../prijstabel";
 import { Bespreek } from "../dialoog/kaarten";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
-import { beeld, cijfer } from "../cijferkenmerk";
+import { beeld, cijfer, voorbehoudregels, jaargrens, type Jaargrenzen } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 import eigen from "../weerbaarheid.module.css";
 
@@ -49,7 +50,7 @@ const MERK = { vast: "krapste jaar", ondergrens: "laagste ondergrens", bovengren
 const opdragen = (jaren: number[]) => `${jarenreeks(jaren)} ${jaren.length > 1 ? "zijn" : "is"} open`;
 
 /** Hoeveel keer het resultaat de rente dekt en de kas wat binnen een jaar vervalt, over alle beschikbare jaren. */
-export function Weerbaarheidskaart({ w, grondslag, resultaatnaam }: { resultaatnaam: string; w: Weerbaarheid; grondslag?: string | null }) {
+export function Weerbaarheidskaart({ w, grenzen, grondslag, resultaatnaam }: { grenzen?: Jaargrenzen[]; resultaatnaam: string; w: Weerbaarheid; grondslag?: string | null }) {
   const { jaren } = w;
   const nu = jaren.at(-1)!;
   const alsTekst = useTekstvorm();
@@ -63,10 +64,11 @@ export function Weerbaarheidskaart({ w, grondslag, resultaatnaam }: { resultaatn
         <Legenda w={w}/>
         <Beeld w={w} resultaatnaam={resultaatnaam}/>
       </>}
+      <Grenzen regels={voorbehoudregels({ grenzen }, jaren.map(j => j.jaar), ["resultaat", ...Object.keys(NAAM)])}/>
       <p><strong>Stel.</strong> {groot(steltekst(w, resultaatnaam))}</p>
       <Toelichting w={w} grondslag={grondslag} resultaatnaam={resultaatnaam}/>
     </div>
-    <Bedragen w={w} resultaatnaam={resultaatnaam}/>
+    <Bedragen w={w} grenzen={grenzen} resultaatnaam={resultaatnaam}/>
   </div>;
 }
 
@@ -412,19 +414,19 @@ const NAAM = { rente: "Rente", dekking: "Resultaat gedeeld door rente", kas: "Ka
 const BEELD = { rente: NAAM.dekking, kas: NAAM.kasdekking } as const;
 
 /** Per boekjaar elk bedrag met zijn posten. */
-function Bedragen({ w, resultaatnaam }: { w: Weerbaarheid; resultaatnaam: string }) {
+function Bedragen({ w, grenzen, resultaatnaam }: { w: Weerbaarheid; grenzen?: Jaargrenzen[]; resultaatnaam: string }) {
   return <AlleenScherm><details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van rente, kas en verplichtingen per jaar</span></summary>
-    <div className="card-b">{w.jaren.toReversed().map(j => <Boekjaar key={j.jaar} j={j} resultaatnaam={resultaatnaam}/>)}</div>
+    <div className="card-b">{w.jaren.toReversed().map(j => <Boekjaar key={j.jaar} j={j} grenzen={grenzen} resultaatnaam={resultaatnaam}/>)}</div>
   </details></AlleenScherm>;
 }
 
-function Boekjaar({ j, resultaatnaam }: { j: Weerbaarjaar; resultaatnaam: string }) {
+function Boekjaar({ j, grenzen, resultaatnaam }: { j: Weerbaarjaar; grenzen?: Jaargrenzen[]; resultaatnaam: string }) {
   const namen = { ...NAAM, resultaat: resultaatnaam };
   const bedrag = (v: string) => `${miljoenbedrag(v)} ${j.valuta ?? ""}`.trim();
   const { resultaat, rente, kas, dekking, kasdekking } = j;
   const balans = <>Volgens {j.verslag}{j.vergelijkend && `, als vergelijkend cijfer per ${dag(j.eind!)}. Een ander verslag kan voor deze datum een ander bedrag melden`}.</>;
   const Regel = ({ veld, tekst, reden, status, geschat, uit, children }: { veld: keyof typeof namen; tekst?: string; reden?: string; status?: string; geschat?: boolean; uit?: (keyof typeof namen)[]; children?: ReactNode }) =>
-    <li {...cijfer(namen[veld], j.jaar, { status: tekst ? status : "open", geschat, uit: uit?.map(v => ["weerbaarheid", namen[v], j.jaar] as const) })}>
+    <li {...cijfer(namen[veld], j.jaar, { status: tekst ? status : "open", geschat, voorbehoud: jaargrens({ grenzen }, veld, j.jaar), uit: uit?.map(v => ["weerbaarheid", namen[v], j.jaar] as const) })}>
       <span data-naam="">{namen[veld]} · </span>{tekst ?? `open${reden ? ` · ${reden}` : ""}`}{children}</li>;
   const verplichting = (veld: "kort" | "totaal") => {
     const v = j[veld];

@@ -19,7 +19,7 @@ De lijst noemt ook de periodecijfers en de open groeiregels die eerst alleen op 
 - [cijferregel.ts](../../../frontend/app/cijferregel.ts) beschrijft een regel met een bedrag eenmaal, voor de kaart en de cijferlijst.
 - **De vorm heeft twee nieuwe velden.** `eis` is de rendementseis waarbij een groei geldt. `toets` zegt wat vaststaat als de groei naast de
   rente ligt, met de uitleg erbij.
-- Analyseversie 48 en prijsversie 42: uitkomsten worden opnieuw berekend en eerdere gesprekken krijgen de bestaande melding.
+- Analyseversie 50 en prijsversie 42: uitkomsten worden opnieuw berekend en eerdere gesprekken krijgen de bestaande melding.
 
 ## Aannames die niet klopten
 
@@ -139,6 +139,22 @@ Bij Sligro 2020–2024 is dit verschil open. Daar noemt de toelichting dividend 
 
 De reden bij de open eigen groei van de groepswinst van Disney en Micron (2022–2026) stond er als voorbehoud en staat nu vooraan als reden.
 Laagste, middelste en hoogste hebben in de cijferlijst dezelfde tekst; het gesprek kan nu elk van de drie bedragen apart herkennen.
+
+## Samenvoeging met main (`086e7d0`)
+
+`main` legt nu per jaarbedrag vast waarom een boekjaar beperkt vergelijkbaar is, zoals een jaar van 53 weken, en toont dat op alle kaarten. Dat voorbehoud
+staat voor dividend, inkoop en koers / winst aan een jaareinde in het cijfer zelf. De drie kaarten lezen het daar, net als hun andere kenmerken.
+
+- De cijferlijst geeft elke voorbehoudzin een eigen regel, zoals `main` dat doet. Eerder stonden zij met puntkomma's in één regel.
+- Beide kanten hadden de analyseversie verhoogd (48 en 49). De samengevoegde uitkomst heeft versie 50.
+- Vergeleken met `086e7d0`, op dezelfde opgeslagen jaarcijfers en koersgegevens van 30 december 2026, voor twaalf aandelen over 5 en 10 jaar:
+  - de tekst van elke kaart is gelijk, in schermvorm op één breedte; van de pakkettekst is geen regel weg;
+  - geen cijfer weg, elk bestaand cijfer heeft dezelfde tekst en hetzelfde schattingsmerk, en geen grens op de vergelijkbaarheid ontbreekt;
+  - verdwenen toelichting staat alleen bij "Kas min uitkering" en bij de open eigen groei van Disney en Micron. Beide staan onder [Toevoegingen](#toevoegingen).
+- Disney over 2026: betaald dividend 2.634 miljoen USD draagt in de cijferlijst "Beperkt vergelijkbaar: 2026 telt 53 weken, een gangbaar boekjaar 52."
+- Typecontrole en architectuurcontrole slagen. Van vijf backendtestbestanden slagen 233 tests; één vraagt een testdatabase en draaide hier niet.
+
+De openingsvraag, de opnamen op 375 pixels en de proef in twee richtingen zijn na de samenvoeging niet opnieuw gedaan. Het bewijs hieronder is van daarvoor.
 
 ## Bewijs
 

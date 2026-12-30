@@ -152,7 +152,8 @@ function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
     perTekst(jaren.flatMap(j => regels(j).flatMap(tekst => tekst ? [[String(j.jaar), tekst] as [string, string]] : [])));
   const regels = perJaar(j => [open(j.kas) && j.kas.reden && `${kasnaam} open: ${klein(zonderEindpunt(j.kas.reden))}`, ...deelredenen(u, j),
     // De kas en de uitkering zijn er wel, maar hun grenzen werken elkaar tegen.
-    open(j.verschil) && !open(j.kas) && !open(j.som) && j.verschil.reden && `${naamIn(u, "verschil")} open: ${klein(zonderEindpunt(j.verschil.reden))}`]);
+    open(j.verschil) && !open(j.kas) && !open(j.som) && j.verschil.reden && `${naamIn(u, "verschil")} open: ${klein(zonderEindpunt(j.verschil.reden))}`,
+    ...new Set(SOORTEN.flatMap(s => j[s].voorbehoud ?? []))]);
   // Op het scherm staan deze zinnen bij de bedragen; wat hierboven al staat, komt niet nog eens.
   const bijBedragen = perJaar(({ kas: k, som, verschil, van_de_kas: deel }) => [
     !open(k) && k.reden && !p.toelichting.some(z => z.tekst.includes(klein(zonderEindpunt(k.reden!)))) && `${kasnaam} ${k.grens}: ${klein(zonderEindpunt(k.reden))}`,
@@ -275,7 +276,7 @@ function jaarregels({ reeksen }: Bekend, j: Jaar): Jaarregel[] {
   const regel = (veld: Veld, deel: Partial<Cijferregel> = {}, c = j[veld]): Jaarregel =>
     ({ id: sleutel(veld, j.jaar), naam: naam(veld), cijfer: c, bron: c, bedrag: bedrag(c), regels: [c.reden, ...c.herkomst?.stappen ?? []].filter(r => !!r) as string[], ...deel });
   const { kas, van_de_kas: deel, verschil } = j;
-  const betaald = SOORTEN.map(s => regel(s, { bij: j[s].basis, regels: [j[s].reden, j[s].herkomst?.uitleg].filter(r => !!r) as string[], uitleg: herkomstregels(j[s]) }));
+  const betaald = SOORTEN.map(s => regel(s, { bij: j[s].basis, regels: [j[s].reden, j[s].herkomst?.uitleg].filter(r => !!r) as string[], uitleg: [...herkomstregels(j[s]), ...voorbehoudregel(j[s].voorbehoud)] }));
   const buiten = betaald.filter((_, i) => invoer(verschil).some(({ veld, teken }) => veld === SOORTEN[i] && teken === 0));
   return [
     ...betaald,
@@ -299,7 +300,7 @@ function Jaarrij({ r, opKaart }: { r: Jaarregel; opKaart?: boolean }) {
   // Volgt de reden uit de regels erboven, dan verwijst de tabel daarnaar.
   const regels = r.bedrag ? r.regels : r.regels.slice(-1 * (r.bron.herkomst?.stappen?.length || r.regels.length));
   const groepen = feitgroepen(r.bron);
-  return <Rij plek={opKaart ? plek(r) : undefined} status={r.cijfer.status} naam={r.naam} uit={r.uit} bij={r.bij} bedrag={r.bedrag} geschat={!!r.cijfer.geschat} stappen={regels}>
+  return <Rij plek={opKaart ? plek(r) : undefined} status={r.cijfer.status} voorbehoud={r.bron.voorbehoud} naam={r.naam} uit={r.uit} bij={r.bij} bedrag={r.bedrag} geschat={!!r.cijfer.geschat} stappen={regels}>
     {(r.bron.herkomst?.bronnen || groepen.some(([, feiten]) => feiten?.length)) && <>
       <Bronnen bronnen={r.bron.herkomst?.bronnen}/>
       {groepen.flatMap(([kop, feiten = []]) => feiten.map((f, i) => <div key={kop + f.begrip + f.referentie + i}>

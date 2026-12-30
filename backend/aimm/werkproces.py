@@ -2,7 +2,7 @@
 
 Opslag levert de beurt en bewaart de voortgang; Duiding voert haar uit. Eén tegelijk, want alle beurten bij een dienst delen dezelfde
 aanmelding. Valt dit proces weg, dan markeert de volgende start of de webserver de beurt als onderbroken.
-Tussen de beurten haalt het per dienst de modellenlijst op, want alleen dit proces kent de aanmeldingen.
+Tussen de beurten haalt het per dienst de modellenlijst op, met het verbruik als de dienst dat zonder beurt meldt, want alleen dit proces kent de aanmeldingen.
 """
 
 import os
@@ -19,13 +19,14 @@ _VERS, _HERKANSING = 3600, 60  # seconden tot de modellenlijst opnieuw wordt gev
 
 
 def werk_modellen_bij(gesprekken, dienst):
-    """Bewaar de modellenlijst van de dienst, of waarom die er niet is. Geeft het aantal seconden tot de volgende keer."""
+    """Bewaar de modellenlijst van de dienst, of waarom die er niet is, en het verbruik dat zij meldt. Geeft het aantal seconden tot de volgende keer."""
     try:
-        modellen, fout = duiding.modellen(dienst)
+        modellen, fout, limieten = duiding.modellen(dienst)
     except Exception as oorzaak:  # noqa: BLE001 - de belegger ziet de fout bij de keuze
         print(f"Modellenlijst van {dienst} mislukt: {oorzaak!r}", flush=True)
-        modellen, fout = None, "Interne fout bij het ophalen."
+        modellen, fout, limieten = None, "Interne fout bij het ophalen.", {}
     gesprekken.bewaar_modellen(dienst, modellen, fout)
+    gesprekken.bewaar_verbruik(dienst, limieten)
     return _HERKANSING if fout else _VERS
 
 
@@ -42,7 +43,9 @@ def voer_uit(gesprekken, beurt):
     except Exception as fout:  # noqa: BLE001 - de belegger ziet de fout bij de beurt
         print(f"Beurt {id_} mislukt: {fout!r}", flush=True)
         antwoord = duiding.Antwoord("mislukt", "Interne fout bij het uitvoeren van deze beurt.")
-    gesprekken.rond_af(id_, antwoord.status, fout=antwoord.fout, tegenvraag=antwoord.tegenvraag, sessie_verloren=antwoord.sessie_verloren)
+    gesprekken.bewaar_verbruik(beurt["dienst"], antwoord.limieten)
+    gesprekken.rond_af(id_, antwoord.status, fout=antwoord.fout, tegenvraag=antwoord.tegenvraag, sessie_verloren=antwoord.sessie_verloren,
+                       vervolg=antwoord.vervolg, context=antwoord.context)
     print(f"Beurt {id_}: {antwoord.status}", flush=True)
 
 

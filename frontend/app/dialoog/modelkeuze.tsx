@@ -5,7 +5,9 @@ import { reden, vraag, type Beurt } from "./gegevens";
 import styles from "./dialoog.module.css";
 
 /** Wat een dienst aanbiedt, of waarom dat er niet is. */
-type Aanbod = { dienst: string; modellen: { model: string; standaard: boolean; denktijden: string[] }[] | null; fout: string | null };
+/** Een limiet van het abonnement zoals de dienst haar meldde. Zonder `gebruikt` is zij sindsdien opnieuw begonnen. Tijden in seconden. */
+export type Limiet = { /** In minuten. */ duur: number; gebruikt: number | null; opnieuw: number | null; gemeten: number };
+type Aanbod = { dienst: string; /** Welke limieten vanaf welk moment gelden, oplopend en de verst gebruikte limiet eerst; zonder limieten is er geen meting. */ verbruik: { vanaf: number; limieten: Limiet[] }[]; modellen: { model: string; standaard: boolean; denktijden: string[] }[] | null; fout: string | null };
 
 export const modelnaam = (model: string | null, dienst = "de dienst") => model ?? `standaardmodel van ${dienst}`;
 
@@ -20,8 +22,9 @@ type Keuze = { model?: string; denktijd?: string };
 type Voorkeur = { /** De dienst van mijn volgende nieuwe gesprek. */ dienst?: string; /** Mijn laatste keuze per dienst. */ keuzes: Record<string, Keuze> };
 
 /** Mijn laatste keuze, getoetst aan wat de dienst nu aanbiedt. Wat ik nog niet koos, volgt de standaard, ook zonder antwoord van de server.
-    `eigen` is de dienst die bij dit gesprek hoort; zonder geldt de dienst die ik het laatst koos. */
-export function useModelkeuze(eigen?: string) {
+    `eigen` is de dienst die bij dit gesprek hoort; zonder geldt de dienst die ik het laatst koos. Verandert `stand`, dan leest AIMM de
+    gemelde limieten opnieuw; dat kost geen beurt. */
+export function useModelkeuze(stand: string, eigen?: string) {
   const { denktijd: standaard } = useDuiding();
   const [aanbod, zet] = useState<Aanbod[]>();
   const [leesfout, meld] = useState("");
@@ -35,7 +38,8 @@ export function useModelkeuze(eigen?: string) {
       if (gelukt) zet(nieuw);
       meld(gelukt ? "" : nieuw);
       clearTimeout(timer);
-      if (!gelukt || nieuw.some(a => !a.modellen)) timer = setTimeout(laad, 15_000);
+      // Ook zonder nieuwe beurt begint een limiet op enig moment opnieuw.
+      timer = setTimeout(laad, !gelukt || nieuw.some(a => !a.modellen) ? 15_000 : 60_000);
     };
     laad();
     window.addEventListener("focus", laad);
@@ -44,7 +48,7 @@ export function useModelkeuze(eigen?: string) {
       clearTimeout(timer);
       window.removeEventListener("focus", laad);
     };
-  }, []);
+  }, [stand]);
   const dienst = eigen ?? voorkeur.dienst ?? aanbod?.[0]?.dienst;
   const eerder = voorkeur.keuzes[dienst ?? ""] ?? {};
   const onthoud = (keuze: Keuze) => { if (dienst) bewaar({ keuzes: { ...voorkeur.keuzes, [dienst]: { ...eerder, ...keuze } } }); };
@@ -56,7 +60,7 @@ export function useModelkeuze(eigen?: string) {
   const denktijd = !denktijden || denktijden.includes(gewenst) ? gewenst
     : denktijden.includes(standaard) ? standaard : denktijden.at(-1)!;
   return {
-    dienst, diensten: aanbod?.map(a => a.dienst) ?? [], model, denktijd, modellen, onthoud,
+    dienst, diensten: aanbod?.map(({ dienst, verbruik }) => ({ dienst, verbruik })) ?? [], model, denktijd, modellen, onthoud,
     /** De dienst waarmee ik een volgend nieuw gesprek begin. */ onthoudDienst: (gekozen: string) => bewaar({ dienst: gekozen }),
     /** Zonder lijst blijft naast mijn laatste keuze de standaard over. */ denktijden: denktijden ?? [...new Set([denktijd, standaard])],
     fout: leesfout || (bron?.fout ?? ""),
@@ -66,28 +70,7 @@ export function useModelkeuze(eigen?: string) {
   };
 }
 
-type Modelkeuze = ReturnType<typeof useModelkeuze>;
-
-export function Modelkeuze({ keuze: { dienst, diensten, model, denktijd, modellen, denktijden, onthoud, weg }, kiesDienst }: { keuze: Modelkeuze; kiesDienst: (dienst: string) => void }) {
-  return <>
-    <label className={styles.rolkeuze}><span>Dienst</span>
-      <select value={dienst ?? ""} onChange={event => kiesDienst(event.target.value)}>
-        {(!dienst || !diensten.includes(dienst)) && <option value={dienst ?? ""} disabled>{dienst ?? "Laden…"}</option>}
-        {diensten.map(d => <option key={d}>{d}</option>)}
-      </select></label>
-    <div className={styles.modelkeuze}>
-      <label className={styles.rolkeuze}><span>Model</span>
-        <select value={model ?? ""} onChange={event => onthoud({ model: event.target.value })}>
-          {(!modellen || weg || model === null) && <option value={model ?? ""} disabled={!!modellen}>{modelnaam(model, dienst)}{weg && " (niet beschikbaar)"}</option>}
-          {modellen?.map(m => <option key={m.model} value={m.model}>{m.model}{m.standaard && " (standaard)"}</option>)}
-        </select></label>
-      <label className={styles.rolkeuze}><span>Denktijd</span>
-        <select value={denktijd} onChange={event => onthoud({ denktijd: event.target.value })}>
-          {denktijden.map(d => <option key={d}>{d}</option>)}
-        </select></label>
-    </div>
-  </>;
-}
+export type Modelkeuze = ReturnType<typeof useModelkeuze>;
 
 /** Wat ik vóór het versturen over mijn keuze moet weten. */
 export function Modelmelding({ keuze: { dienst, model, denktijd, weg, vervangen, fout } }: { keuze: Modelkeuze }) {

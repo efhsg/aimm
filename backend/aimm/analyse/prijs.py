@@ -23,6 +23,7 @@ from .groeikaart import groeikaart
 from .historiekaart import historiekaart
 from .kasstroom import gemiddelde
 from .kerncijfers import dagtekst as _dag
+from .jaargrenzen import bij_bedrag
 from .koerskaart import koerskaart
 from .koerswinst import koers_en_winst
 from .uitkering import uitkering
@@ -117,7 +118,11 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     if (vak := next(iter(verloop["winst"]["vakken"][-1:]), None)) and vak["jaar"] > winst.get("boekjaar", vak["jaar"]) and "reden" in vak:
         # De tegel houdt de laatst gelezen jaarwinst; dat er al een nieuwer verslag is, staat erbij.
         koers_winst["nieuwer_verslag"] = vak["reden"]
-    getoond = koerskaart(verloop, gegevens)
+    # Een jaarbedrag houdt hier het voorbehoud dat het bij Verdienkracht heeft.
+    grenzen = verdienkracht.get("jaargrenzen", {}).get("bedragen", {})
+    getoond = koerskaart(verloop, gegevens, grenzen)
+    for verhouding in (v for rij in historie.get("jaren", ()) for v in (rij, rij.get("voor", {})) if "winst" in v):
+        verhouding |= bij_bedrag(grenzen, "per_aandeel", verhouding["jaar"])
     del gegevens["wisselbronnen"]
     wissel = gegevens["wisselkoers"] and {k: v for k, v in gegevens["wisselkoers"].items() if k != "eerder"}
     if op_boekwaarde:
@@ -130,9 +135,13 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     beurswaarde = _beurswaarde(koers, eenheid, aantal, gegevens["splitsingen"])
     kas = _kasrendement(verdienkracht, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"])
     uitgekeerd = uitkering(verdienkracht, (reeks or {}).get("uitkering") or (), PRIJSJAREN, lambda valuta: _op_rekendag(
-        valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"]))
+        valuta, beurswaarde, koers, eenheid, aantal, winst, gegevens, verloop["punten"]), grenzen)
     twaalf = _twaalf_maanden(aandeel.get("tussentijds"), gegevens.pop("tussentijds"), winst, koers, eenheid, gegevens, verloop["punten"])
     gemiddeld = _gemiddelde_winst(boekjaren, winst, koers, eenheid, gegevens, verloop["punten"], aandeelhouders)
+    for j in gemiddeld["jaren"]:
+        j |= bij_bedrag(grenzen, "per_aandeel", j["jaar"])
+        if "waarde" in j.get("winst", {}):
+            j["winst"] = {**j["winst"], **bij_bedrag(grenzen, "teller", j["jaar"])}
     gegevens["wisselkoers"] = wissel
     vereist = vereiste_groei(kas, gegevens.pop("rente", None), koers_winst, winst.get("boekjaar"), winstgroei or zonder)
     return {"model": model, **gegevens, "verloop": getoond, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,

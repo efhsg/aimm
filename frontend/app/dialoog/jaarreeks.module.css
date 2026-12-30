@@ -1,0 +1,181 @@
+/* Een begrip over de jaren: elk bedrag voluit, met staven vanaf dezelfde nullijn. Een verlies staat er altijd onder. */
+.reeks {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.reeks figcaption {
+  margin-bottom: var(--s2);
+}
+
+.reeks .jaren {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--breedte)), 1fr));
+  row-gap: var(--s2);
+  margin: 0 0 var(--s2);
+  padding: 0;
+  list-style: none;
+}
+
+.jaren li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.jaar {
+  order: 3;
+  color: var(--text-2);
+}
+
+.bedrag {
+  order: 1;
+  white-space: nowrap;
+}
+
+.spoor {
+  position: relative;
+  order: 2;
+  align-self: stretch;
+  height: 72px;
+  margin-block: 2px;
+}
+
+/* De nullijn loopt door tot het volgende jaar. */
+.spoor::before {
+  position: absolute;
+  right: 0;
+  bottom: var(--nul);
+  left: 0;
+  height: 1px;
+  background: var(--border-strong);
+  content: "";
+}
+
+.spoor i {
+  position: absolute;
+  bottom: var(--van);
+  left: 50%;
+  width: min(80%, 40px);
+  height: max(1px, var(--lengte));
+  background: var(--border-strong);
+  transform: translateX(-50%);
+}
+
+.spoor i[data-verlies] {
+  border: 1px solid var(--border-strong);
+  background: none;
+}
+
+.spoor i[data-geschat] {
+  outline: 1px dashed var(--text);
+  outline-offset: 1px;
+}
+
+.jaren li[data-gekozen] {
+  font-weight: 700;
+}
+
+.jaren li[data-gekozen] .jaar {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.jaren li[data-gekozen] i {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.jaren li[data-gekozen] i[data-verlies] {
+  background: none;
+  border-width: 3px;
+}
+
+.jaren li[data-open] .bedrag {
+  color: var(--text-2);
+  font-style: italic;
+  white-space: normal;
+}
+
+.reeks .status,
+.reeks .grens {
+  margin: 0 0 var(--s1);
+}
+
+.status {
+  color: var(--text-2);
+}
+
+.grens {
+  padding-left: var(--s2);
+  border-left: 3px solid var(--warn-line);
+}
+
+/* Zonder gedeelde schaal is er niets te tekenen: jaar en waarde onder elkaar. */
+.jaren[data-vorm="rijen"] {
+  grid-template-columns: 1fr;
+  row-gap: 2px;
+}
+
+.jaren[data-vorm="rijen"] li {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--s2);
+}
+
+.jaren[data-vorm="rijen"] :is(.jaar, .bedrag) {
+  order: 0;
+}
+
+.jaren[data-vorm="rijen"] .bedrag {
+  white-space: normal;
+}
+
+/* In een tabelrij: alleen de vorm, naast de naam van de rij. */
+.mini {
+  display: inline-flex;
+  gap: 2px;
+  height: 18px;
+  margin-left: var(--s2);
+  vertical-align: middle;
+}
+
+.mini > span {
+  position: relative;
+  width: 5px;
+}
+
+.mini > span::before {
+  position: absolute;
+  right: -2px;
+  bottom: var(--nul);
+  left: 0;
+  height: 1px;
+  background: var(--border-strong);
+  content: "";
+}
+
+.mini i {
+  position: absolute;
+  bottom: var(--van);
+  left: 0;
+  width: 5px;
+  height: max(1px, var(--lengte));
+  background: var(--border-strong);
+}
+
+.mini i[data-gekozen] {
+  background: var(--brand);
+}
+
+.mini i[data-verlies] {
+  border: 1px solid var(--border-strong);
+  background: none;
+}
+
+.mini i[data-verlies][data-gekozen] {
+  border-color: var(--brand);
+}

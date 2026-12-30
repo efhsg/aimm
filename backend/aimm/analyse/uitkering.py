@@ -7,6 +7,7 @@ uitkering. Een uitkomst waarvan de grenzen elkaar tegenwerken blijft open. Reken
 
 from decimal import Decimal
 
+from .jaargrenzen import bij_bedrag
 from .kasstroom import _som
 
 _MINSTENS, _HOOGSTENS = "minstens", "hoogstens"
@@ -14,20 +15,21 @@ _SOORTEN = ("dividend", "inkoop")
 _GEEN = {"reden": "Er is geen jaarverslag met kasstromen over dit boekjaar verwerkt."}
 
 
-def uitkering(verdienkracht, uitkeringen, jaren, noemer):
+def uitkering(verdienkracht, uitkeringen, jaren, noemer, grenzen):
     """`uitkeringen`: dividend en inkoop per boekjaar. `jaren`: hoeveel boekjaren tellen. `noemer`: valuta -> de beurswaarde op de
-    rekendag van het kasrendement, met de dag, de koersen en zo nodig waarom zij een schatting is, of de reden waarom zij open is."""
+    rekendag van het kasrendement, met de dag, de koersen en zo nodig waarom zij een schatting is, of de reden waarom zij open is.
+    `grenzen`: de jaargrenzen bij de bedragen van Verdienkracht."""
     if not verdienkracht.get("kerncijfers"):
         return {"reden": verdienkracht.get("reden") or "Er zijn nog geen jaarcijfers met dividend en inkoop."}
     per_jaar = {u["jaar"]: u for u in uitkeringen}
-    rijen = [(r, _jaar(r, per_jaar.get(r["jaar"], {}))) for r in verdienkracht["jaren"][-jaren:]]
+    rijen = [(r, _jaar(r, per_jaar.get(r["jaar"], {}), grenzen)) for r in verdienkracht["jaren"][-jaren:]]
     uit = [u for _, u in rijen]
     return {"jaren": uit, "rendement": _rendement(uit[-1], noemer), "periode": _periode(rijen),
             "groter": [u["jaar"] for u in uit if u["verschil"].get("bewijst") == "tekort"]}
 
 
-def _jaar(rij, uitkering_):
-    delen = {soort: uitkering_.get(soort, _GEEN) for soort in _SOORTEN}
+def _jaar(rij, uitkering_, grenzen):
+    delen = {soort: {**uitkering_.get(soort, _GEEN), **bij_bedrag(grenzen, soort, rij["jaar"])} for soort in _SOORTEN}
     kas, som = _kas(rij), _uitgekeerd(delen)
     telt = _telt(delen, som, kas)
     # Zonder valuta van de uitkering is er ook geen bedrag.

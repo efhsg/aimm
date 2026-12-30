@@ -1,4 +1,2 @@
-/** De rol en de opdracht achter Vraag de tegenstem. De build keurt of de map duiding ze bevat. */
-export const TEGENSTEM = { rol: "Tegenstem", opdracht: "toets" };
-/** De rol die bij een kwaliteitsoordeel klaarstaat; de belegger kan een andere kiezen. */
+/** De rol die bij een kwaliteitsoordeel klaarstaat; de belegger kan een andere kiezen. De build keurt of de map duiding haar bevat. */
 export const OORDEELROL = "Fundamentele belegger";

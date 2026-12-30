@@ -201,7 +201,7 @@ export function historieregels({ jaren, spreiding, voorbehoud }: Bekend): Histor
       const c = v[grondslag], winst = invoer[`winst_${grondslag}`];
       return c ? [{ id: `prijshistorie|${grondslag}|${jaar}`, naam: c.begrip, cijfer: c, bij: eind && `boekjaar tot en met ${dag(eind)}`, winst,
         bedrag: c.waarde == null ? undefined : getal(c.waarde), regels: [...c.reden ? [c.reden] : [], ...c.herkomst?.stappen ?? []],
-        uitleg: [...bronregels(winst?.herkomst), ...c.waarde == null ? [] : voorbehoudregel(voorbehoud)] }] : [];
+        uitleg: [...bronregels(winst?.herkomst), ...voorbehoudregel(c.voorbehoud), ...c.waarde == null ? [] : voorbehoudregel(voorbehoud)] }] : [];
     })),
     ...([["zelf", spreiding.zelf], ["ervoor", spreiding.ervoor]] as const).flatMap(([grondslag, s]): Historieregel[] => {
       const delen = WAARDEN.map(w => s[w]).filter(c => c.waarde != null);

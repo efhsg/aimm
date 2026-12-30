@@ -21,7 +21,7 @@ export function lijstcijfer(kaart: Kaart, { id, naam, jaar = "", bij, bedrag, be
   return { id, kaart: KAARTEN[kaart][1], begrip: naam, jaar, geschat: !!geschat, ...bedragen && { waarden: bedragen }, uit, vooraan: bedrag ? [] : regels,
     tekst: geschat && !delen.includes(geschat) ? `${delen} · ${geschat}` : delen, toelichting: [...new Set(uitleg)] };
 }
-/** De voorbehouden van een cijfer als regel in zijn toelichting. */
-export const voorbehoudregel = (zinnen: string[] = []) => zinnen.length ? [`Voorbehoud · ${zinnen.join("; ")}`] : [];
+/** De voorbehouden van een cijfer in zijn toelichting, elk op een eigen regel. */
+export const voorbehoudregel = (zinnen: string[] = []) => zinnen.map(zin => `Voorbehoud · ${zin}`);
 /** Waar de regel op de kaart staat. */
 export const plek = ({ id, bedrag, bedragen }: Pick<Cijferregel, "id" | "bedrag" | "bedragen">) => plaats(id, bedragen?.join(" · ") ?? bedrag?.split(" · ")[0] ?? "open");

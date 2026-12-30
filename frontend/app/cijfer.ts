@@ -15,9 +15,11 @@ export type Reeks = { begrip: string; voluit?: string; eenheid?: string; per?: s
 /** Een punt van een reeks: het cijfer zonder wat de reeks deelt. */
 export type Punt = Omit<Uitkomstcijfer, "begrip">;
 
-/** Het hele cijfer: het punt met wat zijn reeks deelt. De status van de reeks is niet die van een punt. */
-export const uitReeks = ({ begrip, eenheid, voorbehoud }: Reeks, punt: Punt): Uitkomstcijfer =>
-  ({ begrip, ...eenheid && { eenheid }, ...voorbehoud && { voorbehoud }, ...punt });
+/** Het hele cijfer: het punt met wat zijn reeks deelt. De status van de reeks is niet die van een punt; haar voorbehoud geldt wel voor elk punt. */
+export const uitReeks = ({ begrip, eenheid, voorbehoud = [] }: Reeks, punt: Punt): Uitkomstcijfer => {
+  const samen = [...voorbehoud, ...punt.voorbehoud ?? []];
+  return { begrip, ...eenheid && { eenheid }, ...punt, ...samen.length > 0 && { voorbehoud: samen } };
+};
 
 /** Het woord vóór een bedrag dat een grens is. */
 export const grenswoord = ({ grens }: Pick<Uitkomstcijfer, "grens">) => grens ? `${grens} ` : "";

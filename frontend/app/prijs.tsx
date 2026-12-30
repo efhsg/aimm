@@ -14,6 +14,7 @@ import { Aantalrij, Koersbron, Prijsbedragen, Rij, Slotkoersbron, WINST, Winstbr
 import { BEURSWAARDE, Rekendagrij, Uitkeringskaart, Uitkeringsrendement, Uitkeringsrijen, type Rekendag, type Uitkering } from "./uitkering";
 import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
+import { Grenzen } from "./verdienkracht/bronverantwoording";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import { afleiding, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
@@ -360,6 +361,7 @@ function Perspectief({ a, achterstand }: { a: Prijsanalyse; achterstand: boolean
         </p></AlleenScherm>
         <Historiegrafiek historie={h} actueel={actueel}/>
         <p>{historiezin(h)}</p>
+        <Grenzen regels={perJaar(h.jaren.flatMap(j => [j.zelf, j.ervoor]).flatMap(c => c?.periode?.jaar == null ? [] : [{ jaar: c.periode.jaar, voorbehoud: c.voorbehoud }]))}/>
         {zonderPunt(h.jaren).map(([jaren, reden]) => <p key={reden}><strong>{jaren}</strong> · {reden}</p>)}
         {!actueel?.jaarwinst && <p><strong>{koers.datum ? dag(koers.datum) : "Laatste koers"}</strong> · {kw.reden}</p>}
         <AlleenTekst>{winstbasis(h.jaren).map(([jaren, basis]) => <p key={basis}><strong>{jaren}</strong> · winst per aandeel uit {basis}</p>)}</AlleenTekst>
@@ -389,6 +391,10 @@ function Teken({ soort }: { soort: "open" | "dicht" | "geschat" | "pijl" }) {
     {soort === "pijl" ? <path d="M0 6h9V2l8 5-8 5V8H0z"/> : PUNT}</svg>;
 }
 
+/** Het voorbehoud van elke jaarwinst of uitkering, per jaar elke zin één keer. */
+const perJaar = (bedragen: { jaar: number; voorbehoud?: string[] }[]) => [...new Map(bedragen.flatMap(({ jaar, voorbehoud = [] }) =>
+  voorbehoud.map((zin): [string, [number, string]] => [`${jaar} ${zin}`, [jaar, zin]]))).values()].toSorted(([a], [b]) => a - b);
+
 /** De berekening van boven naar beneden, met per bedrag zijn herkomst. */
 function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string }) {
   const { koers, winst, wisselkoers: wissel, koers_winst: kw, gemiddelde_winst: gem, beurswaarde: bw, kasrendement: kas, uitkering } = a;
@@ -396,17 +402,19 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
   // Koers / winst rekent met de jaarwinst uit het laatste verslag zelf. Wijkt de keuze voor de historie af, dan staat zij apart.
   const gelijk = laatste?.gemeld != null && Number(laatste.gemeld) === Number(winst.jaar?.waarde ?? NaN);
   const apart = winst.jaar?.waarde != null && !gelijk ? winst.jaar : undefined;
-  return <Prijsbedragen titel="Van koers naar koers / winst, beurswaarde, kasrendement en uitkeringsrendement">
+  const uitgekeerd = uitkering.reden === undefined ? uitkering.jaren.slice(-1) : [];
+  return <Prijsbedragen titel="Van koers naar koers / winst, beurswaarde, kasrendement en uitkeringsrendement"
+    voorbehoud={perJaar([...gem.jaren.flatMap(j => [j, { ...j.winst, jaar: j.jaar }]), ...uitgekeerd.flatMap(j => [j.dividend, j.inkoop].map(d => ({ ...d, jaar: j.jaar })))])}>
     <Rij naam="Koers" bij={koers.datum && `slotkoers ${dag(koers.datum)}`} reden={koers.reden}
       bedrag={koers.waarde && <>{perAandeel(koers.waarde, koers.valuta!, 8)}
         {koers.bronvaluta !== koers.valuta && <><br/>{miljoenen.format(Number(koers.bronwaarde))} {koers.bronvaluta}</>}</>}>
       <Koersbron a={a}/>
     </Rij>
     {gem.jaren.length === 0 && <Rij naam={WINST} reden={gem.reden}/>}
-    {apart && <Rij status={apart.status} naam={`${WINST} ${apart.jaar}`} bij={`${winst.voortgezet ? "voortgezette activiteiten, " : ""}gebruikt voor koers / winst`}
+    {apart && <Rij status={apart.status} voorbehoud={laatste?.voorbehoud} naam={`${WINST} ${apart.jaar}`} bij={`${winst.voortgezet ? "voortgezette activiteiten, " : ""}gebruikt voor koers / winst`}
       bedrag={perAandeel(apart.waarde!, winst.valuta!, 8)} reden={laatste?.gemeld == null ? laatste && aandeelreden(gem, laatste) : undefined}>
       {apart.feit && <Winstbron feit={apart.feit}/>}</Rij>}
-    {gem.jaren.toReversed().filter(j => !apart || j !== laatste || j.gemeld != null).map(j => <Rij key={j.jaar} status={j.status?.gemeld} naam={`${WINST} ${j.jaar}`}
+    {gem.jaren.toReversed().filter(j => !apart || j !== laatste || j.gemeld != null).map(j => <Rij key={j.jaar} status={j.status?.gemeld} voorbehoud={j.voorbehoud} naam={`${WINST} ${j.jaar}`}
       bij={[j.voortgezet && "voortgezette activiteiten", apart && j === laatste && "volgens de historie"].filter(Boolean).join(", ")}
       bedrag={j.gemeld != null && perAandeel(j.gemeld, j.valuta!, 8)} reden={aandeelreden(gem, j)}
       stappen={!gem.basisjaar && j.waarde != null && j.splitsingen?.length ? [...splitsstappen(j.splitsingen), `= ${perAandeel(j.waarde, gem.valuta!, 8)} op de aandelenbasis van de koers`] : []}>
@@ -514,7 +522,7 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
   const aantaltekst = aantal?.waarde && metStatus(aantalstatus, aandelen(String(Math.round(Number(aantal.waarde)))));
   const laatste = gem.jaren.at(-1);
   return <>
-    {jaren.map(({ jaar, winst }) => winst && <Rij key={jaar} naam={winstrij(jaar)} reden={winst.reden} geschat={winst.geschat}
+    {jaren.map(({ jaar, winst }) => winst && <Rij key={jaar} naam={winstrij(jaar)} voorbehoud={winst.voorbehoud} reden={winst.reden} geschat={winst.geschat}
       status={winst.status}
       bedrag={winst.waarde != null && `${winst.zekerheid === "hoogstens" ? "hoogstens " : ongeveer(winst)}${miljoenbedrag(winst.waarde)} ${winst.valuta}`}
       stappen={[winst.waarde != null && ZEKERHEID[winst.zekerheid!]]}>

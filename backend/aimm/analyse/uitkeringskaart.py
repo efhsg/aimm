@@ -44,7 +44,8 @@ def _betaald(soort, deel, **deelt):
     herkomst = {**{k: deel[k] for k in ("feiten", "bevestiging", "mogelijk", "uitleg") if deel.get(k)},
                 **({"bronnen": [bron("jaarverslag", f"Volgens {deel['verslag']}.")]} if deel.get("verslag") else {})}
     return cijfer(**deelt, basis=_DELEN[soort], waarde=deel.get("waarde"), grens=deel.get("grens"), reden=deel.get("grens_reden") or deel.get("reden"),
-                  status=status if "waarde" in deel else None, opbouw=status if status == UIT_POSTEN else None, herkomst=herkomst or None)
+                  status=status if "waarde" in deel else None, opbouw=status if status == UIT_POSTEN else None, herkomst=herkomst or None,
+                  voorbehoud=deel.get("voorbehoud"))
 
 
 def _kas(kas, periode, aantal=1):

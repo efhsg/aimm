@@ -79,5 +79,5 @@ def _verhouding(grondslag, jaar, v, winstjaar, slot, invoer):
                        + (f" uit {c['basis']}" if "basis" in c else ""))
     return cijfer(begrip=f"Koers / winst {jaar}, op de winst over {winstjaar}", peildatum=slot["datum"] if slot else None, periode={"jaar": winstjaar}, basis=_BASIS[grondslag],
                   waarde=v.get("waarde"), eenheid="keer", woorden=("verlies" if Decimal(winst["waarde"]) < 0 else "geen winst") if v.get("niet_zinvol") else None,
-                  reden=v.get("reden"), status=BEREKEND if bekend else None,
+                  reden=v.get("reden"), status=BEREKEND if bekend else None, voorbehoud=v.get("voorbehoud"),
                   herkomst={**formule("slotkoers × wisselkoers ÷ winst per aandeel" if wissel else "slotkoers ÷ winst per aandeel", *delen), "stappen": stappen})

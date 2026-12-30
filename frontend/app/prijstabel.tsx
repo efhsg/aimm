@@ -5,6 +5,7 @@ import { dag, dagen, gemeld, groot, metTeken, MIN, miljoenen, ophaaldatum, perce
 import { metStatus, type Status } from "./gemiddeldewinst";
 import { useTekstvorm } from "./tekstvorm";
 import { BEWIJS, cijfer, plaats, type Uit } from "./cijferkenmerk";
+import { Grenzen } from "./verdienkracht/bronverantwoording";
 import styles from "./verdienkracht.module.css";
 
 export type Feit = {
@@ -87,9 +88,9 @@ export const miljoenbedrag = (waarde: string) =>
   `${(Number(waarde) / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 3 }).replace(/^-/, MIN)} miljoen`;
 
 /** De tabel van koers naar uitkomst, dichtgeklapt onder de tegels. Als tekst blijven alleen de grondslagen over. */
-export function Prijsbedragen({ titel, children }: { titel: string; children: ReactNode }) {
-  if (useTekstvorm()) return <><h2>Grondslagen</h2><ul>{children}</ul></>;
-  return <div className="card" id="prijsbedragen"><details className={styles.bedragen}><summary>Bekijk bedragen</summary>
+export function Prijsbedragen({ titel, voorbehoud = [], children }: { titel: string; /** Wat per jaar bij de bedragen is voorbehouden. */ voorbehoud?: [jaar: number, tekst: string][]; children: ReactNode }) {
+  if (useTekstvorm()) return <><h2>Grondslagen</h2><ul>{children}</ul><Grenzen regels={voorbehoud}/></>;
+  return <div className="card" id="prijsbedragen">{voorbehoud.length > 0 && <div className="card-b"><Grenzen regels={voorbehoud}/></div>}<details className={styles.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box"><table className={`table ${styles.tabel} ${styles.prijstabel}`}>
       <caption>{titel}</caption>
       <tbody>{children}</tbody>
@@ -97,7 +98,7 @@ export function Prijsbedragen({ titel, children }: { titel: string; children: Re
   </details></div>;
 }
 
-export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, geschat, uit, tijdvak = "", plek, children }: {
+export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, geschat, uit, voorbehoud, tijdvak = "", plek, children }: {
   naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
   /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
   stappen?: (string | false | null | undefined)[];
@@ -108,6 +109,8 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
   /** Of het bedrag volgens de uitkomst is geschat. */
   geschat?: boolean;
   uit?: Uit;
+  /** Wat het bedrag volgens de uitkomst begrenst. */
+  voorbehoud?: string[];
   /** De periode waarvoor het bedrag geldt, als dezelfde naam in meer perioden voorkomt. */
   tijdvak?: string;
   /** De plek van een cijfer dat elke lezer uit de uitkomst haalt. */
@@ -115,7 +118,7 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
 }) {
   if (useTekstvorm()) return grondslag && <li>{naam}{bij && <> ({bij})</>}: {bedrag || "open"}
     {[reden, ...stappen].map(tekst => tekst && <div key={tekst}>{tekst}</div>)}</li>;
-  return <tr {...plek ?? cijfer(naam, tijdvak, { uit, status: bedrag ? status : "open", geschat: !!bedrag && geschat })}>
+  return <tr {...plek ?? cijfer(naam, tijdvak, { uit, status: bedrag ? status : "open", geschat: !!bedrag && geschat, voorbehoud: voorbehoud?.join("\n") })}>
     <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
     <td className={styles.waarde}><div>
       {bedrag ? <strong>{bedrag}</strong> : "—"}
