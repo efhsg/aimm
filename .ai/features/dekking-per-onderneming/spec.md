@@ -1,4 +1,4 @@
-# Dekking per onderneming
+# Open vragen per aandeel in de Lijst
 
 **Status:** concept · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [bronproef](bronproef.md) · schermen volgens [design.md](../../../docs/ontwerp/design.md#mijn-aandelen)
@@ -7,39 +7,41 @@
 
 **Welke conclusies kan ik vandaag trekken, en bij welk aandeel?**
 
-Nu moet ik per aandeel twee tabbladen openen om te zien wat vaststaat en wat openblijft. Straks heeft
-**Mijn aandelen** naast Per sector en Lijst een derde weergave: **Dekking**. Eén regel per aandeel, één
-kolom per vraag. Elke cel zegt of het antwoord vaststaat en voor hoeveel van de laatste vijf boekjaren
-er een antwoord is.
+Nu moet ik per aandeel twee tabbladen openen om te zien wat openblijft. Straks noemt de **Lijst** van
+**Mijn aandelen** naast het rendement en koers / winst welke vragen open zijn. De redenen staan achter ⋮.
 
-| Aandeel | Marge | Rendement | Winst per aandeel | Kas tegenover winst | Rentedekking | Kas tegenover verplichtingen | Koers / winst | Kasrendement |
-|---|---|---|---|---|---|---|---|---|
-| ASML | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 5 van 5 | **Open** · 1 van 5 | Voorbehoud · 5 van 5 | Vast · 5 van 5 | Vast | Vast |
-| Ahold Delhaize | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 5 van 5 | **Open** · 0 van 5 | Vast | Voorbehoud |
-| Nike | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 5 van 5 | Vast · 3 van 5 | **Open** · 0 van 5 | Vast · 5 van 5 | Vast | **Open** |
-| Bank of America | Vast · 5 van 5 | Vast · 3 van 5 | n.v.t. | n.v.t. | n.v.t. | n.v.t. | Vast | n.v.t. |
+| Aandeel | Open |
+|---|---|
+| Alphabet | kasrendement |
+| ASML, Micron | kas / winst |
+| Ahold Delhaize | kas / schulden |
+| Genuine Parts, Shell | kas / winst, kas / schulden |
+| Nike | rentedekking, kasrendement |
+| Sligro | kas / winst, kasrendement |
+| TotalEnergies | rentedekking, kas / schulden |
+| Bank of America, Netflix, Walt Disney | niets |
 
-De tabel zegt in woorden wat het scherm met blokjes toont. Dit zijn de uitkomsten van 30 december 2026. Ze staan nu al in de opgeslagen analyses, maar nergens bij
-elkaar. Geen bedrag, status of conclusie op de bestaande schermen verandert.
+Dit volgt uit de opgeslagen analyses van 30 december 2026. Geen bedrag, status of conclusie op de bestaande
+schermen verandert.
 
 ## Wat ik zie
 
-- **Per cel** vijf blokjes, één per boekjaar, met rechts het laatste. Gevuld is vast, half gevuld is met
-  voorbehoud, leeg is open. Is het laatste jaar niet vast, dan staat *voorbehoud* of *open* eronder. Koers /
-  winst en kasrendement gelden vandaag en hebben één blokje.
-- **Onder elke kolom** bij hoeveel aandelen het antwoord nu open is. Zo zie ik welk gat het vaakst voorkomt.
-- **Een klik op een aandeel** klapt de redenen uit: per vraag de jaren die open zijn of een voorbehoud
-  hebben, met de reden die de kaart ook geeft. Een link opent het tabblad met de kaart.
-- **Zonder kleur leesbaar.** Op 375 pixels breed staan de aandelen onder elkaar, met alleen wat open is of een
-  voorbehoud heeft. Uitgeklapt staat er ook wat vast is.
+- **De kolom Open** noemt de vragen zonder antwoord over het laatste boekjaar, en bij prijs voor vandaag.
+  Is er geen, dan staat er *Niets*. Sorteren zet eerst de aandelen met de minste open vragen.
+- **Achter ⋮** staan onder *Open* en *Voorbehoud* de vraag, de jaren en de reden die de kaart ook geeft, met
+  een link naar het tabblad. Ook een eerder jaar dat open is, staat daar. Wat het venster nu al onder Rendement
+  meldt, komt er niet dubbel in.
+- **De kolom Industrie vervalt** in de Lijst, met haar sortering. Beide kolommen passen niet op één regel. De
+  industrie blijft in de keuzelijst en achter ⋮.
+- **Op de telefoon** staat *Open* in de Lijst op de regel van de industrie. Per sector verandert niet.
 
 ## Schermontwerp
 
-Voorstel, nog te beoordelen door Erwin: [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-DekkingLijst).
-Dezelfde schermen staan in de repository: [weergave](../../../docs/ontwerp/mijn-aandelen-dekking/dekking.html),
-[redenen open](../../../docs/ontwerp/mijn-aandelen-dekking/redenen.html) en
-[telefoon](../../../docs/ontwerp/mijn-aandelen-dekking/telefoon.html). De standen zijn echt; alleen bij Shell zijn
-de redenen uitgewerkt. De kolomkoppen zijn korter dan de vragen in deze spec.
+Voorstel, nog te beoordelen door Erwin: [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-OpenLijst).
+Dezelfde schermen staan in de repository: [lijst](../../../docs/ontwerp/mijn-aandelen-dekking/lijst.html),
+[venster](../../../docs/ontwerp/mijn-aandelen-dekking/venster.html) en
+[telefoon](../../../docs/ontwerp/mijn-aandelen-dekking/telefoon.html). Een derde weergave met alle vragen en jaren
+is getekend en vervallen: zij toonde geen uitkomsten en vooral wat al vaststaat.
 
 ## Afspraken
 
@@ -50,16 +52,16 @@ de redenen uitgewerkt. De kolomkoppen zijn korter dan de vragen in deze spec.
     voorbehoud voor dat jaar. Ook een grens aan de vergelijkbaarheid van dat jaar telt, zoals bij het
     rendement van Shell.
   - *Open*: er is geen antwoord, of de toets zegt dat het onzeker is. De bekende grenzen staan bij de reden.
-- **Analyse beslist.** Zij leidt de dekking af uit de cijfers die zij al vastlegt, en bewaart haar bij de
-  uitkomst van Verdienkracht en die van Prijs. Rapportage toont haar en telt alleen de open cellen per kolom.
-- **Het model bepaalt welke vragen gelden.** Een vraag die niet bij het rekenmodel past heet *n.v.t.*, niet
-  open. Geen regel noemt een onderneming of bron.
-- **Open heeft altijd een reden.** Micron en Sligro hebben bij Kas tegenover winst nu geen conclusie per jaar.
-  De reden staat wel in de analyse en hoort in de cel. Een ontbrekende analyse of prijs heet *Nog niet
-  berekend* en een leesfout *Niet te lezen*; geen van beide telt als open.
-- **Alleen lezen.** De weergave haalt niets op en rekent niets opnieuw uit. Ze volgt vanzelf wat na verversen
-  is opgeslagen.
-- **Bij botsing** gaat gelijk blijven voor. Blijkt een bestaande status onjuist, dan toont Dekking dezelfde
+- **Analyse beslist.** Zij leidt per vraag en jaar de status met haar reden af uit de cijfers die zij al
+  vastlegt, en bewaart die bij de uitkomst van Verdienkracht en die van Prijs. Rapportage toont en sorteert.
+- **Het model bepaalt welke vragen gelden.** Een vraag die niet bij het rekenmodel past, is niet open en staat
+  er niet. Geen regel noemt een onderneming of bron.
+- **Open heeft altijd een reden.** Micron en Sligro hebben bij kas / winst nu geen conclusie per jaar. De reden
+  staat wel in de analyse en hoort achter ⋮.
+- **Ontbreken is geen *Niets*.** Een ontbrekende analyse of prijs heet *Nog niet berekend* en een leesfout *Niet
+  te lezen*. Is er één van beide wel, dan staan haar open vragen er gewoon bij.
+- **Alleen lezen.** De Lijst haalt hiervoor niets extra op en rekent niets opnieuw uit.
+- **Bij botsing** gaat gelijk blijven voor. Blijkt een bestaande status onjuist, dan toont de Lijst dezelfde
   status en meldt de bouwer de fout apart.
 
 ## Welke gegevens dragen welk antwoord?
@@ -71,9 +73,9 @@ De volledige lijst staat in [doel en gegevens](../../../docs/theorie/onderneming
 | Marge | omzet, bedrijfsresultaat | XBRL | 2 |
 | Rendement | bedrijfsresultaat, totale activa, kortlopende verplichtingen | XBRL | 3 |
 | Winst per aandeel | winst per gewoon aandeel | XBRL | 0 |
-| Kas tegenover winst | operationele kas, investeringen, leases, rente, groepswinst | XBRL | 11 |
+| Kas / winst | operationele kas, investeringen, leases, rente, groepswinst | XBRL | 11 |
 | Rentedekking | bedrijfsresultaat, rentelasten | XBRL | 5 |
-| Kas tegenover verplichtingen | kas, schuld en leases die binnen een jaar vervallen | XBRL | 10 |
+| Kas / schulden | kas, schuld en leases die binnen een jaar vervallen | XBRL | 10 |
 | Koers / winst | koers, winst per aandeel | EODHD, XBRL | 0 van 11 in de app |
 | Kasrendement | kas, aantal aandelen, koers | XBRL, anders EODHD voor het aantal; EODHD voor de koers | 3 van 11 in de app |
 
@@ -81,26 +83,26 @@ De volledige lijst staat in [doel en gegevens](../../../docs/theorie/onderneming
 
 Te bewijzen met de twaalf aandelen in de app en de leveringen in de gedeelde broncache.
 
-1. Open **Mijn aandelen** en kies **Dekking**. De vier aandelen uit de tabel bij Resultaat tonen die statussen;
-   *n van 5* telt de blokjes die niet leeg zijn.
-   Is een levering intussen ververst, dan geldt wat de kaart toont.
-2. Het geval dat het eerst misgaat: **Alphabet** heeft bij Kas tegenover verplichtingen *Vast · 5 van 5*, al is
-   elk bedrag een bereik. **Shell** heeft daar *Open · 0 van 5*, al zijn de grenzen bekend.
-3. **Micron** heeft bij Kas tegenover winst *Open · 0 van 5*. De uitklap noemt dat de nettowinst niet aantoonbaar
-   aansluit, zoals de tegel op Verdienkracht.
+1. Open **Mijn aandelen** en kies **Lijst**. De kolom Open toont wat in de tabel bij Resultaat staat. Is een
+   levering intussen ververst, dan geldt wat de kaart toont.
+2. Het geval dat het eerst misgaat: bij **Alphabet** staat kas / schulden niet bij Open, al is het bedrag een
+   bereik. Bij **Shell** staat het er wel, al zijn de grenzen bekend.
+3. Open ⋮ bij **Micron**. Onder Open staat dat de nettowinst niet aantoonbaar aansluit, zoals de tegel op
+   Verdienkracht.
 4. Verdienkracht en Prijs van Ahold Delhaize tonen dezelfde cijfers als vóór deze stap.
-5. Op 375 pixels breed is elke status van Ahold Delhaize leesbaar zonder zijwaarts schuiven.
+5. Op 1280 pixels blijft elke rij één regel, behalve bij een signaal onder de naam. Op 375 pixels is bij Shell te
+   lezen wat open is zonder zijwaarts schuiven.
 
 De telling over de hele broncache staat in de bronproef en hoeft niet opnieuw.
 
 ## Buiten deze stap
 
-- **De gaten zelf dichten.** Dat zijn de volgende stappen op de roadmap; deze weergave laat zien welke het meest
-  opleveren.
+- **De gaten zelf dichten.** Dat zijn de volgende stappen op de roadmap.
+- **Een overzicht per boekjaar en een telling per vraag.** De bronproef heeft de telling al; die is er voor de
+  keuze van de volgende stap, niet voor het oordeel over een aandeel.
 - **Liveverversing van Ahold Delhaize.** Dat is één keer Opnieuw ophalen in de app, geen bouw. Het punt blijft
   open op de roadmap.
-- **Ondernemingen die alleen in de broncache staan.** Zij hebben geen notering in de app en dus geen prijs.
-  Voeg ik er een toe, dan verschijnt zij vanzelf.
+- **Ondernemingen die alleen in de broncache staan.** Voeg ik er een toe, dan verschijnt zij vanzelf.
 - **Vereiste groei, uitkering, koers / boekwaarde, herinvestering en inkoop.** Vereiste groei rust op
   hetzelfde kasrendement en ontbreekt bij dezelfde drie aandelen. De andere maten blijven op hun kaart.
 - **Een totaalscore of rangorde.** Een open antwoord zegt niets over de kwaliteit van het bedrijf.

@@ -50,7 +50,7 @@ stap 1 staat klaar; zij is nog niet beoordeeld of gebouwd.
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu · [spec](../.ai/features/dekking-per-onderneming/spec.md), concept | Welke conclusies kan ik vandaag trekken? | Per onderneming en periode in de gedeelde broncache is zichtbaar welke maatstaven bruikbaar, voorwaardelijk of open zijn en waarom. Controleer daarnaast de liveverversing van Ahold op Verdienkracht en Prijs. |
+| 1 · Nu · [spec](../.ai/features/dekking-per-onderneming/spec.md), concept | Welke conclusies kan ik vandaag trekken? | In de Lijst van Mijn aandelen staat per aandeel welke vragen open zijn, met de redenen achter ⋮. De telling over de gedeelde broncache is al gedaan. Controleer daarnaast de liveverversing van Ahold op Verdienkracht en Prijs. |
 | 2 · Daarna | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
 | 3 · Daarna | Dekt de kas de financiële verplichtingen? | Onderzoek bij de vijf onzekere gevallen uit stap 10 of aanvullend bewijs voor leases, rente of schuld bij minstens één onderneming een tekort of overschot aantoont. Benoem wat bij de overige gevallen ontbreekt. |
 | 4 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
