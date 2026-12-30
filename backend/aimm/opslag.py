@@ -986,6 +986,8 @@ class Aandelen:
         """)
         # `indeling`: de GICS-indeling uit het EODHD-bestand van de levering, NULL zolang dat niet is beoordeeld.
         self.db.execute("ALTER TABLE leveringen ADD COLUMN IF NOT EXISTS indeling jsonb")
+        # `bijwerken_mislukt`: het laatste bijwerken van de jaarcijfers en analyses uit de opgeslagen leveringen is mislukt.
+        self.db.execute("ALTER TABLE ondernemingen ADD COLUMN IF NOT EXISTS bijwerken_mislukt boolean NOT NULL DEFAULT false")
         # De tabellen van vóór de leveringen verdwijnen alleen als zij leeg zijn.
         self.db.execute("""
             DO $$
@@ -1294,6 +1296,14 @@ class Jaarcijfers:
     def actuele_levering(self, sleutel):
         rij = self.db.execute("SELECT actueel FROM ondernemingen WHERE sleutel = %s", (sleutel,)).fetchone()
         return rij["actueel"] if rij else None
+
+    def meld_bijwerken(self, sleutel, *, mislukt):
+        """Leg vast of het laatste bijwerken van deze onderneming is mislukt."""
+        self.db.execute("UPDATE ondernemingen SET bijwerken_mislukt = %s WHERE sleutel = %s AND bijwerken_mislukt <> %s", (mislukt, sleutel, mislukt))
+
+    def bijwerken_mislukt(self, sleutel):
+        rij = self.db.execute("SELECT bijwerken_mislukt FROM ondernemingen WHERE sleutel = %s", (sleutel,)).fetchone()
+        return bool(rij and rij["bijwerken_mislukt"])
 
     def opgehaald_op(self, id):
         """De ophaaltijd van de levering volgens haar bestanden, ook als zij nog geen reeks heeft, of None als die onbekend is."""

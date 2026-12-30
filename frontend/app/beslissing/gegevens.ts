@@ -45,7 +45,7 @@ export type Beslissingsstand = ReturnType<typeof useBeslissing>;
 
 /** De besluiten bij één notering en het besluit dat de belegger voorbereidt. Hoort bij de pagina van het aandeel, zodat een ander tabblad
     het concept niet wist. Leest opnieuw als de jaarcijfers zijn bijgewerkt en bij het openen van het tabblad. */
-export function useBeslissing({ id, code }: { id: number; code: string }, { versie, status }: Jaarcijfers, actief: boolean) {
+export function useBeslissing({ id, code }: { id: number; code: string }, { versie, gelezen }: Jaarcijfers, actief: boolean) {
   const [gegevens, toon] = useState<Gegevens>();
   const [concept, zet] = useState<Concept>(LEEG);
   const [vooraf, zetVooraf] = useState<{ sleutel: string; uitkomst: Getoetst }>();
@@ -58,7 +58,6 @@ export function useBeslissing({ id, code }: { id: number; code: string }, { vers
   const [laadfout, meldLaden] = useState("");
   const [bezig, zetBezig] = useState(false);
   const [poging, probeer] = useState(0);
-  const gelezen = status !== "controleren";
 
   async function vraag(pad: string, init?: RequestInit) {
     const reactie = await haal(`/api/v1/aandelen/${id}/beslissing${pad}?${new URLSearchParams({ code })}`, { signal: AbortSignal.timeout(30000), ...init });

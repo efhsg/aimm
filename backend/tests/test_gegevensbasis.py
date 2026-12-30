@@ -1,14 +1,19 @@
 import json
+import os
 import re
 from collections import Counter
 from datetime import UTC, datetime
 from types import SimpleNamespace
+from uuid import uuid4
 
-from aimm import normalisatie
+import psycopg
+
+from aimm import analyse, app, normalisatie
 from aimm.app import melding, opmerking
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie import PUBLICATIEKEUZE, gegevensbasis, voorbehoud
-from aimm.opslag import Bronfout
+from aimm.noteringen import Notering
+from aimm.opslag import Aandelen, Beslissingen, Bronfout, Jaarcijfers, Ophaalacties, Waarderingen
 
 
 def reeks(uur, model="onderneming", jaren=True, reden=None, bevestigd=True, versie=PUBLICATIEKEUZE):
@@ -106,6 +111,8 @@ def test_een_melding_verdringt_geen_andere():
     brits, nederlands = ({"soort": "jaarverslag", "boekjaar": 2021, "landen": [land]} for land in ("GB", "NL"))
     reeksen = {1: {**reeks(1), "onbereikbaar": [brits]}, 2: {**reeks(2), "onbereikbaar": [brits, nederlands]}}
     assert {"gb", "nl"} <= woorden(voorbehoud(reeksen, 1)).keys()
+    # Een keuze die door een opslagfout nog openstaat, is geen afkeuring van de nieuwste levering, ook niet bij gelijke ophaaltijd.
+    assert voorbehoud({1: reeks(1), 2: reeks(2), 3: reeks(2)}, 1) is None
 
 
 def test_een_leesfout_heet_alleen_zonder_gevolg_als_prijs_geen_bewijs_mist():
@@ -189,3 +196,51 @@ def test_een_aanvulling_die_alleen_bij_de_sec_staat_telt_ook_bij_jaarcijfers_uit
     # Een bewezen SEC-bron die door een andere naam verdwijnt, blijft gemist, ook bij elke volgende verversing.
     kwijt = verwerk(aanvulling, bewezen=False, naam="Anders")
     assert "niet terug" in bericht(verwerk(), kwijt) and "niet terug" in bericht(verwerk(), kwijt, kwijt)
+
+
+def test_een_opslagfout_houdt_de_vorige_analyse_met_waarschuwing_en_mengt_geen_versies(monkeypatch):
+    """Anders toont Prijs zonder enig teken cijfers uit een andere verwerking dan Verdienkracht, of lijkt een oude stand actueel."""
+    url, schema = os.environ["AIMM_TEST_DATABASE_URL"], "proef_" + uuid4().hex
+
+    def normaliseer(*_):
+        return json.loads(json.dumps(reeks(1, reden="Proef", versie=normalisatie.PUBLICATIEKEUZE), default=str))
+
+    def stand():
+        with app.verbinding() as db:
+            gelezen, basis = app._opgeslagen_verdienkracht(db, id, "A.US"), app._prijsbasis(db, id)[0]
+        return gelezen["analyse"] and gelezen["analyse"]["publicatiekeuze"], bool(gelezen["fout"]), basis and basis["publicatiekeuze"]
+
+    def open_met(fout=None):
+        with monkeypatch.context() as m:
+            if fout:
+                m.setattr(Jaarcijfers, fout, lambda self, *a: self.db.execute("SELECT 1 / 0"))
+            geopend = app.open_verdienkracht(id, "A.US")
+        assert (geopend["status"], bool(geopend["fout"])) == (("mislukt", True) if fout else ("gereed", False))
+        return stand()
+
+    monkeypatch.setattr(app, "verbinding", lambda: psycopg.connect(url, options=f"-c search_path={schema}"))
+    monkeypatch.setattr(normalisatie, "normaliseer", normaliseer)
+    monkeypatch.setattr(Jaarcijfers, "levering", lambda *_: None)
+    monkeypatch.setattr(Jaarcijfers, "gebreken", lambda *_: [])
+    with psycopg.connect(url, autocommit=True) as beheer:
+        beheer.execute(f"CREATE SCHEMA {schema}")
+        try:
+            with app.verbinding() as db:
+                for tabel in (Aandelen(db), Waarderingen(db), Beslissingen(db), Ophaalacties(db)):
+                    tabel.initialiseer()
+                id = Aandelen(db).voeg_toe(Notering("US0000000001", "Proef", "A", "US", "USD"))[0]["id"]
+                opslag = Jaarcijfers(db)
+                opslag.vergrendel("CIK:1")
+                opslag.koppel(id, "CIK:1", opslag.nieuwe_levering("CIK:1", "US0000000001", "A.US"))
+            nu = PUBLICATIEKEUZE
+            assert open_met("bewaar_reeks") == (None, True, None)        # de eerste verwerking: geen bronvraag, wel de reden
+            assert open_met() == (nu, False, nu)
+            monkeypatch.setattr(normalisatie, "PUBLICATIEKEUZE", nu + 1)
+            assert open_met("bewaar_reeks") == (nu, True, nu)
+            assert open_met("bewaar_uitkomst") == (nu, True, None)       # de jaarcijfers lopen voor op de analyse
+            assert open_met() == (nu + 1, False, nu + 1)
+            monkeypatch.setattr(analyse, "ANALYSEVERSIE", analyse.ANALYSEVERSIE + 1)
+            monkeypatch.setattr(analyse, "_LEESBAAR_VANAF", analyse.ANALYSEVERSIE)
+            assert open_met("bewaar_uitkomst") == (None, True, None)     # een analyse van vóór de leesbaarheidsgrens
+        finally:
+            beheer.execute(f"DROP SCHEMA {schema} CASCADE")

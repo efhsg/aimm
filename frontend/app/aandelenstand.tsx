@@ -150,7 +150,7 @@ function velden({ aandeel: { indeling }, stand, mislukt }: Vlak) {
   const koers = bruikbareKoers(stand);
   const signalen = [
     stand?.koersfout && (koers ? `Koers van ${dag(koers.datum!).split(" ").slice(0, 2).join(" ")} niet bijgewerkt.` : "Koers ophalen mislukt."),
-    !bezig && fout && `${kwaliteit?.cijfer ? "Jaarcijfers vernieuwen" : "Ophalen"} mislukt, zie details.`,
+    !bezig && fout && `${kwaliteit?.cijfer ? "Jaarcijfers vernieuwen" : kwaliteit ? "Jaarcijfers laden" : "Ophalen"} mislukt, zie details.`,
     achterstand(kwaliteit?.jaarverslag),
     kwaliteit?.cijfer?.gemiddeld && !kwaliteit.cijfer.waarde && `Rendement ${kwaliteit.cijfer.jaar} staat niet vast, zie details.`,
     indeling.opmerking && `${NIEUWER} Zie Herkomst per aandeel.`,

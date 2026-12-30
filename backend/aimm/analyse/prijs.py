@@ -46,14 +46,19 @@ def verouderd(uitkomst, reeks, gegevens, analyseversie):
     return not uitkomst or uitkomst["basis"] != _herkomst(reeks, gegevens, analyseversie)
 
 
-def jaarcijferkenmerk(verdienkracht):
-    """Waaraan een prijs de jaarcijfers van deze uitkomst van Verdienkracht herkent, of None zonder jaarcijfers."""
-    return (verdienkracht or {}).get("opgehaald_op")
+def jaarcijferkenmerk(cijfers):
+    """Waaraan een prijs de jaarcijfers van deze reeks of uitkomst van Verdienkracht herkent, of None zonder jaarcijfers. Een nieuwe
+    publicatiekeuze verwerkt dezelfde levering opnieuw: de ophaaltijd alleen wijst dus geen versie aan."""
+    return cijfers and kenmerk_van(cijfers.get("opgehaald_op"), cijfers.get("publicatiekeuze"))
+
+
+def kenmerk_van(opgehaald_op, publicatiekeuze):
+    return opgehaald_op and f"{opgehaald_op} · {publicatiekeuze}"
 
 
 def past_bij(uitkomst):
     """Het `jaarcijferkenmerk` van de jaarcijfers waar deze prijs bij past, of None als zij er geen gebruikt."""
-    return uitkomst["basis"]["jaarcijfers"] if uitkomst else None
+    return kenmerk_van(uitkomst["basis"]["jaarcijfers"], uitkomst["basis"].get("publicatiekeuze")) if uitkomst else None
 
 
 def past(uitkomst, verdienkracht):

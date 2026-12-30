@@ -14,7 +14,7 @@ import { BEURSWAARDE, Rekendagrij, Uitkeringskaart, Uitkeringsrendement, Uitkeri
 import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Tegel, type Tegelinhoud } from "./verdienkracht/kerncijfers";
-import type { Jaarcijfers } from "./verdienkracht/jaarcijfers";
+import { VERWERKEN, type Jaarcijfers } from "./verdienkracht/jaarcijfers";
 import { afleiding, geschat, markering, ontbrekendeBetalingen, voorbehoud } from "./verdienkracht/kasmaat";
 import type { Kasmaat } from "./verdienkracht/model";
 import { dag, dagen, groot, jarenreeks, klein, metTeken, MIN, miljoen, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, perTekst, punt, terugvalzin } from "./verdienkracht/notatie";
@@ -59,13 +59,13 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
   const [werkt, zetBezig] = useState(false);
   const [poging, opnieuw] = useState(0);
   const [gelezen, zetGelezen] = useState<string | null>();
-  // Verdienkracht werkt bij het openen de opgeslagen jaarcijfers bij; daarna volgt één berekening.
-  const gereed = cijfers.status !== "controleren";
-  const stand = cijfers.volledig?.opgehaald_op ?? null;
+  // Werkt Verdienkracht de jaarcijfers bij het openen bij, dan volgt met hun nieuwe kenmerk een nieuwe berekening.
+  const gereed = cijfers.gelezen, opent = cijfers.status === "controleren";
+  const stand = cijfers.kenmerk;
   const passend: Omit<Antwoord, "fouten"> | undefined = antwoord?.analyse && antwoord.past_bij === cijfers.kenmerk ? antwoord : undefined;
 
   // Een net gelezen prijs die niet past, rust op nieuwere jaarcijfers dan het scherm toont, bijvoorbeeld na verversen in een ander venster.
-  useEffect(() => { if (antwoord?.analyse && !passend && !cijfers.bezig) cijfers.herlees(); }, [antwoord]);
+  useEffect(() => { if (antwoord?.analyse && !passend && !cijfers.bezig && !opent) cijfers.herlees(); }, [antwoord, opent]);
 
   useEffect(() => {
     if (!gereed || !modus) return;
@@ -73,7 +73,7 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
     let gelezenVersie: string | null | undefined;
     async function vraag(method: "GET" | "POST") {
       const reactie = await haal(`/api/v1/aandelen/${id}/prijs?${new URLSearchParams({ code })}`,
-        { method, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]) });
+        { method, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(method === "POST" ? VERWERKEN : 60000)]) });
       const data = await reactie.json();
       if (controller.signal.aborted) return;
       // Ook een leeg antwoord geldt: dan past de eerdere prijs niet meer bij de opgeslagen gegevens.

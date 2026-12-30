@@ -45,7 +45,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   De bronbestanden en het register van leveringen staan in één [gedeelde broncache](docs/broncache.md), de aandelenlijst,
   de keuze, de jaarcijfers en de analyses in de database. [Opruimen](backend/aimm/opruimen.py) bepaalt welke leveringen blijven.
   [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`. Na een start werkt ze
-  op de achtergrond bij wat een nieuwe versie anders berekent.
+  op de achtergrond bij wat een nieuwe versie anders berekent. Mislukt een stap, dan legt Opslag dat bij de onderneming vast en blijft de
+  laatste leesbare analyse staan met een waarschuwing, ook bij alleen lezen. Prijs rekent dan alleen met jaarcijfers van dezelfde verwerking
+  als die analyse. Alleen opnieuw openen, ophalen of een herstart probeert het bijwerken nog eens.
 - [Analyse](backend/aimm/analyse/__init__.py) berekent Verdienkracht uit de opgeslagen reeks. Per jaar bevat
   `perioden` de context per post, `batenbasis` zo nodig de afzonderlijke balans bij de baten,
   `balansconflicten` de reden per onbevestigde post en `zelfde_indeling` het bewijs voor een gedeelde
