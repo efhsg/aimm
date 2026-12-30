@@ -1,10 +1,12 @@
-import { Fragment, type ReactNode } from "react";
-import { Bronnen } from "./bronnen";
+import type { ReactNode } from "react";
+import { bronregels, Bronnen } from "./bronnen";
+import { grenswoord, type Uitkomstcijfer } from "./cijfer";
+import { plek, voorbehoudregel, type Cijferregel } from "./cijferregel";
+import { BEWIJS, type plaats, type Uit } from "./cijferkenmerk";
 import type { Verloop } from "./koerscijfers";
-import { dag, dagen, gemeld, groot, metTeken, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
-import { metStatus, type Status } from "./gemiddeldewinst";
+import type { Bron } from "./verdienkracht/model";
+import { dag, dagen, gemeld, metTeken, MIN, miljoenen, ongeveer, perAandeel, percentage, punt } from "./verdienkracht/notatie";
 import { useTekstvorm } from "./tekstvorm";
-import { BEWIJS, cijfer, plaats, type Uit } from "./cijferkenmerk";
 import { Grenzen } from "./verdienkracht/bronverantwoording";
 import styles from "./verdienkracht.module.css";
 
@@ -22,12 +24,15 @@ type Uitkomst = {
 };
 /** Waaruit het begin van de notering blijkt; de koerskaart zegt het in woorden. */
 type Begin = { soort: string; opgehaald_op?: string };
-type Bewijs = {
-  naam: string; begrip: string; onder?: string | null; referentie: string; datum?: string; eind?: string; link?: string | null; citaat?: string;
-  waarde?: string; eenheid?: string;
-};
-/** Een aantal tegenover het cijfer van EODHD, met het verschil in procenten of waarom de controle niet slaagt. */
-type Nagerekend = { waarde?: string; eodhd: { datum: string; waarde: string } | null; verschil?: string; reden?: string };
+/** Een alinea bij de herkomst, met de bronposten waar zij over gaat. */
+type Blok = Bron & { feiten?: Feit[] };
+/** Een rij van de tabel. `veld` zegt welk bedrag het is; `ook` is hetzelfde bedrag in de eenheid van de bron. `grondslag`: een bedrag waarop een
+    maatstaf rust en dat nergens anders open in beeld staat. */
+type Prijsrij = { veld: string; cijfer: Omit<Uitkomstcijfer, "periode">; bij?: string; uit?: Uit; ook?: { waarde: string; eenheid: string }; grondslag?: true };
+/** Een maatstaf met de zinnen van haar tegel. */
+export type Maatstaf = { naam: string; cijfer?: Omit<Uitkomstcijfer, "periode">; periode?: string; vergelijking?: string; regels: string[] };
+/** De kaart Prijsmaatstaven; `backend/aimm/analyse/prijskaart.py` vult haar. */
+export type Prijskaart<Tegels> = { rijen: Prijsrij[]; tegels: Tegels; /** Wat per jaar bij de bedragen is voorbehouden. */ voorbehoud: [jaar: number, tekst: string][] };
 /** Wat elke notering krijgt, ook zonder jaarcijfers. */
 export type Koersdeel = {
   model: string | null; begin: Begin; verloop: Verloop;
@@ -54,36 +59,12 @@ export type Aandeeldeel = Koersdeel & {
     /** Er is al een jaarverslag over een later boekjaar, met waarom die winst nog niet telt. */
     nieuwer_verslag?: string;
   };
-  aantal: {
-    bron?: "SEC" | "ESEF" | "EODHD"; waarde?: string | null; reden?: string; peildatum?: string; feit?: Feit; opgehaald_op?: string;
-    /** Hoe het aantal is vastgesteld. `uitleg` vult het merk of de status aan tot een zin bij de herkomst. `posten`: de bijdragen aan een som. */
-    status?: string; merk?: string; uitleg?: string; posten?: { rol: string; bijdrage: string; feit: Feit }[];
-    /** Wat het jaarverslag per soort aandelen meldt. */
-    per_soort?: Feit[];
-    /** Bij EODHD: het toegewezen begrip en waarom het jaarverslag het aantal niet levert. */
-    begrip?: string; eenheid?: string; ontbreekt?: string;
-    /** `controlerol`: of het kwartaalcijfer van EODHD in `controle` het aantal toetst of alleen informatie is. */
-    verschil?: string; controle?: { datum: string; waarde: string } | null; controlerol?: "toets" | "informatief";
-    /** Of het aantal compleet is, als niet bewezen is dat er één soort aandelen uitstaat. */
-    nagerekend?: { boekjaar: Nagerekend & Status & { jaar: number | null }; nu: Nagerekend & {
-      /** Ontbreken in een gesprek dat vóór stap 07m is vastgelegd; toen toetste altijd het kwartaalcijfer van nu. */
-      naam?: string; maat?: "jaarcijfer" | "kwartaalcijfer"; jaar?: number } };
-    /** `alleen_preferent`: naast de gewone aandelen staan alleen preferente aandelen uit. */
-    enige_soort?: { stand: "bewezen" | "meer" | "open"; alleen_preferent?: boolean; reden?: string; bronnen: Bewijs[] };
-  };
+  aantal: { waarde?: string | null; peildatum?: string; reden?: string };
   beurswaarde: Uitkomst & { geschat?: true };
 };
 
 export const WINST = "Verwaterde winst per aandeel";
 export const aandelen = (waarde: string) => Number(waarde).toLocaleString("nl-NL");
-/** Hoe het aantal zich verhoudt tot zijn controlecijfer; een klein verschil wordt geen nul. */
-const afwijking = (verschil: string) => Number(verschil) === 0 ? "gelijk aan"
-  : `wijkt ${Number(verschil) < 0.05 ? "minder dan 0,1" : percentage(Number(verschil))}% af van`;
-
-/** Hoe ver het aantal van het nieuwste gedateerde cijfer van EODHD ligt, achter de zin over zijn peildatum. */
-export const aantalverschil = ({ verschil, controle }: Aandeeldeel["aantal"]) =>
-  verschil && controle ? `; ${afwijking(verschil)} het kwartaalcijfer per ${dag(controle.datum)}` : "";
-
 export const miljoenbedrag = (waarde: string) =>
   `${(Number(waarde) / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 3 }).replace(/^-/, MIN)} miljoen`;
 
@@ -98,27 +79,18 @@ export function Prijsbedragen({ titel, voorbehoud = [], children }: { titel: str
   </details></div>;
 }
 
-export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, geschat, uit, voorbehoud, tijdvak = "", plek, children }: {
+export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, plek, children }: {
   naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
   /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
   stappen?: (string | false | null | undefined)[];
   /** Een bedrag waarop een maatstaf rust en dat nergens anders open in beeld staat: ook in de tekstvorm. */
   grondslag?: boolean;
-  /** Hoe het bedrag volgens de uitkomst is vastgesteld. */
-  status?: string;
-  /** Of het bedrag volgens de uitkomst is geschat. */
-  geschat?: boolean;
-  uit?: Uit;
-  /** Wat het bedrag volgens de uitkomst begrenst. */
-  voorbehoud?: string[];
-  /** De periode waarvoor het bedrag geldt, als dezelfde naam in meer perioden voorkomt. */
-  tijdvak?: string;
-  /** De plek van een cijfer dat elke lezer uit de uitkomst haalt. */
-  plek?: ReturnType<typeof plaats>;
+  /** De plek van het cijfer, dat elke lezer uit de uitkomst haalt. */
+  plek: ReturnType<typeof plaats>;
 }) {
   if (useTekstvorm()) return grondslag && <li>{naam}{bij && <> ({bij})</>}: {bedrag || "open"}
     {[reden, ...stappen].map(tekst => tekst && <div key={tekst}>{tekst}</div>)}</li>;
-  return <tr {...plek ?? cijfer(naam, tijdvak, { uit, status: bedrag ? status : "open", geschat: !!bedrag && geschat, voorbehoud: voorbehoud?.join("\n") })}>
+  return <tr {...plek}>
     <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
     <td className={styles.waarde}><div>
       {bedrag ? <strong>{bedrag}</strong> : "—"}
@@ -132,34 +104,59 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
   </tr>;
 }
 
-function Narekening({ naam, c, children }: { naam: string; c: Nagerekend; children: ReactNode }) {
-  return <p><strong>{naam}: {c.verschil == null ? "open" : `${metTeken(Number(c.verschil), percentage(Number(c.verschil)))}%`}</strong>
-    {c.reden && <><br/>{c.reden}</>}
-    <br/>{children}{c.eodhd && <><br/>EODHD <code>commonStockSharesOutstanding</code> per {dag(c.eodhd.datum)} · {aandelen(c.eodhd.waarde)}</>}</p>;
+/** Hoeveel decimalen een berekend bedrag per aandeel krijgt; een gemeld bedrag houdt die van de bron. */
+const BEREKEND: Record<string, number> = { winst_in_koersvaluta: 4, winst_per_basisaandeel: 4, winst_gemiddeld: 4 };
+/** Vanaf 100 zegt een decimaal van een verschil niets meer; een verschil dat op nul afrondt, heeft geen teken. */
+function verschiltekst(waarde: string) {
+  const w = Number(waarde), getal = percentage(Math.abs(w), Math.abs(w) >= 100 ? 0 : 1);
+  return `${metTeken(/[1-9]/.test(getal) ? w : 0, getal)}%`;
+}
+/** Het bedrag van een rij met zijn eenheid. `verhouding` schrijft een getal zonder eenheid, zoals koers / winst. */
+function bedragtekst({ veld, cijfer: c, ook }: Prijsrij, verhouding: (waarde: string, veld: string) => string) {
+  if (c.waarde == null) return c.woorden;
+  const w = c.waarde, e = c.eenheid;
+  const bedrag = c.per === "aandeel" ? perAandeel(w, e!, BEREKEND[veld] ?? 8)
+    : veld === "wisselkoers" ? `${miljoenen.format(Number(w))} ${e}`
+    : veld === "winstverschil" ? verschiltekst(w)
+    : veld === "aftrek" ? `${miljoenbedrag(w).replace(MIN, `${MIN} `)} ${e}`
+    : e === "aandelen" ? Math.round(Number(w)).toLocaleString("nl-NL")
+    : e === "%" ? `${punt(w, 2)}%` : e ? `${miljoenbedrag(w)} ${e}` : verhouding(w, veld);
+  // Bij de kas zeggen de woorden onder de naam al dat zij een schatting is.
+  return `${grenswoord(c)}${veld.startsWith("kas") && veld !== "kasrendement" ? "" : ongeveer(c)}${bedrag}${ook ? ` · ${miljoenen.format(Number(ook.waarde))} ${ook.eenheid}` : ""}`;
 }
 
-const onderBoven = (verschil: string) => Number(verschil) === 0 ? "gelijk aan"
-  : `${percentage(Math.abs(Number(verschil)))}% ${Number(verschil) < 0 ? "onder" : "boven"}`;
+/** Een regel van de tabel met wat alleen de kaart nodig heeft. */
+export type Tabelregel = Cijferregel & { veld: string; grondslag?: true; opbouw?: string; blokken: Blok[] };
+/** Elke rij in de volgorde van de tabel, voor de kaart en de cijferlijst. Een naam die meer keer voorkomt, krijgt een volgnummer. */
+export function tabelregels(rijen: Prijsrij[], verhouding: (waarde: string, veld: string) => string): Tabelregel[] {
+  const gezien = new Map<string, number>();
+  return rijen.map(rij => {
+    const { veld, cijfer: c, bij, uit, grondslag } = rij, naam = c.begrip;
+    const keer = (gezien.get(naam) ?? 0) + 1, blokken = (c.herkomst?.bronnen ?? []) as Blok[];
+    gezien.set(naam, keer);
+    return { id: `prijsmaatstaven|${naam}|${keer > 1 ? `|${keer}` : ""}`, veld, naam, bij, uit, grondslag, cijfer: c, blokken, opbouw: typeof c.opbouw === "string" ? c.opbouw : undefined,
+      bedrag: bedragtekst(rij, verhouding), regels: [...c.reden ? [c.reden] : [], ...c.herkomst?.stappen ?? []], uitleg: [...blokken.flatMap(bloktekst), ...voorbehoudregel(c.voorbehoud)] };
+  });
+}
+/** Een alinea in woorden; eindigt zij op een dubbele punt, dan hoort de post erbij. */
+function bloktekst(blok: Blok) {
+  const tekst = bronregels({ bronnen: [blok] })[0] ?? blok.kop;
+  return tekst ? [tekst.endsWith(":") && blok.feiten ? `${tekst} ${blok.feiten.map(feitregel).join("; ")}` : tekst] : [];
+}
 
-const effect: Record<string, string> = { gewoon: "gewoon aandeel", preferent: "preferent aandeel", certificaat: "certificaat" };
+/** Een regel van de tabel. `children`: wat bij de herkomst hoort en alleen op het scherm iets doet, zoals een link. */
+export function Tabelrij({ r, children }: { r: Tabelregel; children?: ReactNode }) {
+  const alsTekst = useTekstvorm();
+  return <Rij plek={plek(r)} naam={r.naam} bij={r.bij} grondslag={r.grondslag} bedrag={r.bedrag?.split(" · ").map((deel, i) => <span key={deel}>{i > 0 && <br/>}{deel}</span>)}
+    stappen={[...r.regels, alsTekst && r.opbouw && `${r.opbouw} van het verslag`]}>
+    {(r.blokken.length > 0 || children) && <>{r.blokken.map((blok, i) => <div key={i}>
+      {blok.regels.length > 0 ? <Bronnen bronnen={[blok]}/> : blok.kop && <p><strong>{blok.kop}</strong></p>}
+      {blok.feiten?.map((f, n) => <Winstbron key={n} feit={f}/>)}</div>)}{children}</>}
+  </Rij>;
+}
 
 export function Slotkoersbron({ a: { verloop } }: { a: Koersdeel }) {
   return <Bronnen bronnen={verloop.koers?.herkomst?.bronnen?.slice(0, 1)}/>;
-}
-
-export function Koersbron({ a }: { a: Aandeeldeel }) {
-  const { eenheid } = a;
-  return <>
-    <Slotkoersbron a={a}/>
-    <p><strong>Verhandelde eenheid</strong><br/>
-      {eenheid.cfi?.length ? <>CFI-code <code>{eenheid.cfi.join(", ")}</code>{eenheid.soort && ` · ${effect[eenheid.soort]}`}</> : "Geen CFI-code"}
-      {eenheid.reden && <> · {eenheid.reden}</>}
-      <br/>Veld <code>gnr_cfi_code</code> bij ISIN <code>{eenheid.isin}</code> in ESMA FIRDS
-      {eenheid.opgehaald_op && <>, opgehaald op {ophaaldatum(eenheid.opgehaald_op, "short")}</>}.
-      <br/><a href={`https://registers.esma.europa.eu/solr/esma_registers_firds/select?${new URLSearchParams({
-        q: `isin:${eenheid.isin} AND latest_received_flag:1`, fl: "isin,mic,gnr_cfi_code", wt: "json" })}`}
-        target="_blank" rel="noopener noreferrer">Open de regels in FIRDS</a></p>
-  </>;
 }
 
 const feitbedrag = (f: Feit) => `${f.start ? dagen(f.start, f.eind) : `per ${dag(f.eind)}`} · ${
@@ -175,62 +172,4 @@ export function Winstbron({ feit: f }: { feit: Feit }) {
       : f.bekend_op && ` · bekend op ${dag(f.bekend_op.slice(0, 10))}`}
     {f.link && <><br/><a href={f.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}
     {f.link_reden && <><br/>{f.link_reden}</>}</p>;
-}
-
-/** De rij met het aantal, zijn peildatum en zijn herkomst. */
-export function Aantalrij({ a, grondslag }: { a: Aandeeldeel; grondslag?: boolean }) {
-  const { aantal } = a;
-  return <Rij grondslag={grondslag} status={aantal.status} naam="Aantal aandelen"
-    bij={aantal.waarde && (aantal.peildatum ? `per ${dag(aantal.peildatum)}${aantal.merk ? `, ${aantal.merk}` : ""}` : "peildatum onbekend")}
-    reden={aantal.reden} bedrag={aantal.waarde && aandelen(aantal.waarde)}
-    stappen={[aantal.posten?.map(({ rol, bijdrage }, i) => `${bijdrage.startsWith("-") ? `${MIN} ` : i ? "+ " : ""}${aandelen(bijdrage.replace("-", ""))} ${rol}`).join(" ")]}>
-    {aantal.bron && <Aantalbron a={a}/>}
-  </Rij>;
-}
-
-/** Het aantal met zijn controle, en de bron die wel of niet bewijst dat er één soort uitstaat. */
-function Aantalbron({ a: { aantal, notering, eenheid } }: { a: Aandeeldeel }) {
-  const { controle, enige_soort: soort, nagerekend } = aantal;
-  const informatief = aantal.controlerol === "informatief";
-  return <>
-    {aantal.uitleg && <p><strong>{groot(aantal.merk ?? aantal.status ?? "")}</strong> {aantal.uitleg}</p>}
-    {aantal.feit && <Winstbron feit={aantal.feit}/>}
-    {aantal.posten?.map(p => <Fragment key={p.rol}><p>{p.bijdrage.startsWith("-") ? "Daarvan afgetrokken, " : ""}{p.rol}:</p><Winstbron feit={p.feit}/></Fragment>)}
-    {aantal.per_soort && <p><strong>Per soort aandelen</strong> in het jaarverslag:</p>}
-    {aantal.per_soort?.map((f, i) => <Winstbron key={i} feit={f}/>)}
-    {informatief && controle && <p>Kwartaalcijfer van EODHD <code>commonStockSharesOutstanding</code> per {dag(controle.datum)} · {aandelen(controle.waarde)}
-      {aantal.verschil && <> · verschil {percentage(Number(aantal.verschil))}%</>}
-      <br/>Alleen ter informatie: het kan een gemiddelde of verwaterd aantal zijn. Opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.</p>}
-    {aantal.bron === "EODHD" && <p>
-      {aantal.ontbreekt && <>{aantal.ontbreekt} Daarom komt het van EODHD.<br/></>}
-      EODHD <code>SharesStats.SharesOutstanding</code> · {aantal.waarde ? `${aandelen(aantal.waarde)} aandelen` : "ontbreekt"}
-      {aantal.begrip && <><br/>Door AIMM toegewezen aan <code>{aantal.begrip}</code>; EODHD noemt zelf geen begrip.</>}
-      {controle && <><br/>Kwartaalcijfer <code>commonStockSharesOutstanding</code> per {dag(controle.datum)} · {aandelen(controle.waarde)}
-        {aantal.verschil && !nagerekend && <> · verschil {percentage(Number(aantal.verschil))}%</>}</>}
-      <br/>Opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.
-      <br/>Het kwartaalcijfer kan een gemiddelde of verwaterd aantal zijn en dient alleen ter controle. Beide cijfers
-      komen van EODHD, dus de controle is niet onafhankelijk.
-      {aantal.waarde && <><br/>Het aantal heeft geen peildatum. Latere inkoop, intrekking of uitgifte kan ontbreken.</>}</p>}
-    {nagerekend && <>
-      <p><strong>Telt dit aantal alle gewone aandelen?</strong><br/>De controles zetten het jaarcijfer van EODHD tegenover het aantal uit de winst,
-        en het gebruikte aantal tegenover {nagerekend.nu.maat === "jaarcijfer" ? "hetzelfde jaarcijfer" : "haar laatste kwartaalcijfer"}. Elk verschil mag hooguit 5% zijn.
-        Een extra soort gewone aandelen binnen die marge kan onopgemerkt blijven. Preferente aandelen ziet de controle niet.
-        {aantal.bron === "SEC" && <> EODHD opgehaald op {ophaaldatum(aantal.opgehaald_op!, "short")}.</>}</p>
-      <Narekening naam={`Over boekjaar ${nagerekend.boekjaar.jaar ?? "onbekend"}`} c={nagerekend.boekjaar}>
-        Winst voor aandeelhouders ÷ verwaterde winst per aandeel{nagerekend.boekjaar.waarde && ` · ${metStatus(nagerekend.boekjaar, aandelen(String(Math.round(Number(nagerekend.boekjaar.waarde)))))}`}</Narekening>
-      <Narekening naam={nagerekend.nu.naam ?? "Nu"} c={nagerekend.nu}>Het gebruikte aantal{aantal.waarde && ` · ${aandelen(aantal.waarde)}`}
-        {nagerekend.nu.jaar && nagerekend.nu.verschil && ` · ${onderBoven(nagerekend.nu.verschil)} het EODHD-${nagerekend.nu.maat} over ${nagerekend.nu.jaar}`}</Narekening>
-    </>}
-    {soort && <><p><strong>{soort.stand === "bewezen" ? `Eén soort ${soort.alleen_preferent ? "gewone " : ""}aandelen`
-      : soort.stand === "meer" ? "Meer dan één soort aandelen" : "Aantal soorten onzeker"}</strong>
-      {soort.reden && <><br/>{soort.reden}</>}</p>
-      {soort.bronnen.map(b => <p key={b.naam + b.begrip + b.referentie}>{b.naam} · <code>{b.begrip}</code>
-        {b.onder && <> · onder “{b.onder}”</>}
-        {b.waarde != null && <> · {b.eenheid === "aandelen" ? aandelen(b.waarde) : miljoenen.format(Number(b.waarde))} {b.eenheid} gemeld</>}
-        {b.citaat && <><br/>“{b.citaat}”</>}
-        <br/>Per {dag((b.datum ?? b.eind)!)} · uit {b.referentie}
-        {b.link && <><br/><a href={b.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}</p>)}
-      {soort.stand === "bewezen" && eenheid.soort === "gewoon" && <p>Koppeling: ISIN <code>{notering.isin}</code> is volgens ESMA FIRDS een gewoon
-        aandeel. Meer beurzen voor dit ISIN zijn meer noteringen, geen extra soort.</p>}</>}
-  </>;
 }

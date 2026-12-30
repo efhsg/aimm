@@ -334,7 +334,7 @@ def aantal(stand, bestand, verslagen):
     # Een onbereikbaar verslag heeft geen referentie en telt niet als laatste boekjaar.
     nu = _eodhd(bestand, max(v["eind"] for v in verslagen if any("referentie" in versie for versie in v["versies"])))
     if stand["bron"] != "EODHD":
-        nu = {k: nu[k] for k in ("opgehaald_op", "controle", "jaarcijfer")}
+        nu = {**{k: nu[k] for k in ("opgehaald_op", "controle", "jaarcijfer")}, "controlebron": nu["bron"]}
     return {**stand, **nu}
 
 

@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import type { Jaar, Post, Uitkomst } from "./model";
-import { bedragNotatie, klein, miljoen, opsomming, perTekst, procent } from "./notatie";
+import { bedragNotatie, miljoen, opsomming, perTekst } from "./notatie";
 import { postnamen } from "./namen";
 import { Herkomst, Status } from "./herkomst";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { BEWIJS, cijfer, jaargrens } from "../cijferkenmerk";
+import { BEWIJS } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 
 /** Wat bij de bedragen van een kaart is voorbehouden, bij de grafiek: elke zin één keer, met de jaren waarvoor zij geldt. `genoemd`: zinnen die de kaart
@@ -16,11 +17,16 @@ export const Grenzen = ({ regels, genoemd = [] }: { regels: [jaar: number, tekst
 export const kolompaden = (kolommen: Kolom[]) => kolommen.flatMap(([, , , pad]) => pad ?? []);
 
 /** `tekst` geeft de waarde zonder herkomst; een kolom zonder `tekst` is alleen bewijs. `pad` is de plaats van het cijfer in de jaarrij. */
-export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string, pad?: string];
+export type Kolom = [naam: string, cel: (r: Jaar) => React.ReactNode, tekst?: (r: Jaar, valuta?: string) => string, pad?: string,
+  /** Waar het cijfer staat, als elke lezer het rechtstreeks uit de uitkomst haalt. */ plek?: (r: Jaar) => object];
 
-/** Een bedrag uit het verslag met zijn herkomst. `omzetnaam` staat in de rekenwijze van het resultaat. */
-export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string, omzetnaam = ""): Kolom {
-  return [naam, r => <>{bedrag(r[veld])}<Bronpost rij={r} veld={veld} naam={naam} omzetnaam={omzetnaam}/></>, (r, valuta) => {
+/** Een bedrag uit het verslag met zijn herkomst. */
+export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | null) => string, plek?: Kolom[4]): Kolom {
+  return [naam, r => <>{bedrag(r.cijfers?.[veld]?.waarde)}<Bronpost rij={r} veld={veld} naam={naam}/></>, posttekst(veld), veld, plek];
+}
+/** Het bedrag van een jaar in de tekstvorm, met zijn valuta als die afwijkt en met zijn voorbehoud. */
+export function posttekst(veld: Bedragveld): NonNullable<Kolom[2]> {
+  return (r, valuta) => {
     const h = r.herkomst?.[veld];
     const { reden, voorbehoud } = h ?? {};
     // De reden bij het jaar staat al bij de maatstaf.
@@ -28,11 +34,11 @@ export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | 
     const munt = r.perioden?.[veld]?.valuta ?? r.valuta;
     return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${h?.merk ? ` (${h.merk})` : ""}${
       voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}`;
-  }, veld];
+  };
 }
-type Bedragveld = Post | "kostprijs" | "brutowinst" | "rente" | "overig" | "kosten";
+export type Bedragveld = Post | "kostprijs" | "brutowinst" | "rente" | "overig" | "kosten";
 
-export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: string; naam: string; omzetnaam: string }) {
+export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: string }) {
   const periode = rij.perioden?.[veld];
   const herkomst = <><Status tekst={rij.herkomst?.[veld]?.voorbehoud && "met voorbehoud"}/>
     <Herkomst rij={rij} pad={[veld]} naam={naam} eenheid={`miljoenen ${periode?.valuta ?? rij.valuta ?? ""}`}/></>;
@@ -42,40 +48,14 @@ export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: stri
   if (keuze && !keuze.status) return herkomst;
   if (keuze && keuze.opbouw) {
     const tags = rij.bronposten?.[veld] ?? [];
-    const bedragen = tags.map(tag => keuze.posten?.[tag]);
-    const bedrag = bedragNotatie(bedragen);
-    const formule = (termen: [string, number][] = []) => termen.map(([tag, teken], i) => {
-      const waarde = keuze.posten?.[tag];
-      const getal = Number(waarde) < 0 ? `(${bedrag(waarde)})` : bedrag(waarde);
-      return (teken < 0 ? " − " : i ? " + " : "") + getal;
-    }).join("");
-    // De namen uit de publicatie, zoals de herkomst ze vastlegt.
-    const h = rij.herkomst?.[veld];
-    const namen = new Map([...h?.feiten ?? [], ...h?.tegenproef?.feiten ?? []].map(f => [f.begrip, f.naam]));
-    const begripnaam = (tag: string) => namen.get(tag) ?? tag;
+    const bedrag = bedragNotatie(tags.map(tag => keuze.posten?.[tag]));
+    const { stappen, uitleg } = rij.cijfers?.resultaat?.herkomst ?? {};
     return <><small className={styles.herkomst}>
       {keuze.opbouw}
       {keuze.reden && <> · {keuze.reden}</>}
-      {keuze.controle ? <>
-        {keuze.methode === "uitsplitsing" ? <>
-          <br/>{naam} uit de operationele posten
-          <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
-          <br/>Controle vanuit de gerapporteerde winst
-          <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
-        </> : keuze.methode === "omzet_min_lasten_exclusief_rente" ? <>
-          <br/>Geen afzonderlijk {klein(naam)} gerapporteerd. AIMM laat in {rij.jaar} {opsomming.format(
-            (keuze.buiten ?? []).map(tag => `${begripnaam(tag)} van ${bedrag(keuze.posten?.[tag])} miljoen ${rij.valuta ?? ""}`))} buiten
-          de berekening.
-          <br/>{omzetnaam} − totale lasten + uitgesloten lasten
-          <br/>{formule(keuze.berekening)} = {bedrag(rij.resultaat)}
-          <br/>Vóór belasting + uitgesloten lasten − baten buiten de {klein(omzetnaam)}
-          <br/>{formule(keuze.tegenproef)} = {bedrag(keuze.controle)}
-        </> : <>
-          <br/>Brutowinst − operationele lasten
-          <br/>{bedrag(bedragen[0])} − ({bedrag(bedragen[1])})
-          <br/>Vóór belasting − netto niet-operationeel
-          <br/>{bedrag(bedragen[2])} − ({bedrag(bedragen[3])}) = {bedrag(keuze.controle)}
-        </>}
+      {stappen ? <>
+        {keuze.buiten && <><br/>{uitleg}</>}
+        {stappen.map(stap => <Fragment key={stap}><br/>{stap}</Fragment>)}
         <br/>{keuze.rol}
         {tags.map(tag => <span key={tag}><br/>{tag} · {bedrag(keuze.posten?.[tag])}</span>)}
       </> : tags.length > 0 && <> · {tags.join(", ")}</>}
@@ -100,11 +80,9 @@ export function Bronpost({ rij, veld, naam, omzetnaam }: { rij: Jaar; veld: stri
   </>;
 }
 
-const maatpad = (r: Jaar) => r.ratio != null ? "ratio" : "marge";
-
-/** Eén rij per boekjaar, het nieuwste bovenaan, zodat ook een lange reeks leesbaar blijft. */
-export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & {
-  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean; uitleg?: string;
+/** Eén rij per boekjaar, het nieuwste bovenaan, zodat ook een lange reeks leesbaar blijft. `maat`: de kolom die ook zonder één bedrag blijft staan. */
+export function Bedragen({ reeks, kolommen, analyse, open, uitleg, maat }: Uitkomst & {
+  reeks: Jaar[]; kolommen: Kolom[]; open?: boolean; uitleg?: string; maat?: Kolom;
 }) {
   const bron = analyse.verslag ?? "Publicatie";
   if (useTekstvorm()) {
@@ -114,16 +92,16 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
     return <>
       {posten.length > 0 && <p>Bedragen per boekjaar in miljoenen {valuta}</p>}
       <ul>{posten.map(([naam, tekst]) => <li key={naam}>{naam} · {reeksregel(reeks.map(r => [r.jaar, tekst(r, valuta)]))}</li>)}
-        {!uitleg && <li>{analyse.maat} · {reeksregel(reeks.map(r => [r.jaar, procent(r, analyse.eenheid) ?? openTekst(r.reden)]))}</li>}</ul>
+        {maat && <li>{maat[0]} · {reeksregel(reeks.map(r => [r.jaar, maat[2]!(r)]))}</li>}</ul>
     </>;
   }
+  const alle = [...kolommen, ...maat ? [maat] : []];
   return <details className={styles.bedragen} open={open}><summary>Bekijk bedragen</summary><div className="table-box">
       <table className={`table ${styles.tabel}`}>
         <caption>Bedragen in miljoenen · {uitleg ?? analyse.uitleg}</caption>
         <thead><tr>
           <th scope="col">Boekjaar</th>
-          {kolommen.map(([naam]) => <th scope="col" className={styles.waarde} key={naam}>{naam}</th>)}
-          {!uitleg && <th scope="col" className={styles.waarde}>{analyse.maat}</th>}
+          {alle.map(([naam]) => <th scope="col" className={styles.waarde} key={naam}>{naam}</th>)}
           <th scope="col">{bron}</th>
         </tr></thead>
         <tbody>{reeks.toReversed().map(r => <tr key={r.jaar}>
@@ -135,11 +113,7 @@ export function Bedragen({ reeks, kolommen, analyse, open, uitleg }: Uitkomst & 
               {" "}{r.afwijkende_perioden.ratio.start} t/m {r.afwijkende_perioden.ratio.datum}</small>}
             {r.afwijkende_perioden?.marge && <small className={styles.herkomst}>Marge · {r.afwijkende_perioden?.marge.valuta} ·
               {" "}{r.afwijkende_perioden?.marge.start} t/m {r.afwijkende_perioden?.marge.datum}</small>}</th>
-          {kolommen.map(([naam, cel, , pad]) => <td className={styles.waarde} data-label={naam} key={naam} {...cijfer(naam, r.jaar, { voorbehoud: pad && jaargrens(analyse, pad, r.jaar) })}><div>{cel(r)}</div></td>)}
-          {!uitleg && <td className={styles.waarde} data-label={analyse.maat} {...cijfer(analyse.maat ?? "", r.jaar, { voorbehoud: jaargrens(analyse, maatpad(r), r.jaar) })}><div className={styles.uitkomst}>
-            {r.reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>{r.reden}</small></>
-              : <strong>{procent(r, analyse.eenheid, 2) ?? "—"}</strong>}
-            <Herkomst rij={r} pad={[maatpad(r)]} naam={analyse.maat} eenheid={analyse.eenheid}/></div></td>}
+          {alle.map(([naam, cel, , , plek]) => <td className={styles.waarde} data-label={naam} key={naam} {...plek?.(r)}><div>{cel(r)}</div></td>)}
           <td data-label={bron}><div>{r.referentie
             ? <>{r.publicatie}<small className={`muted ${styles.herkomst}`}>{r.referentie}</small></> : "—"}</div></td>
         </tr>)}</tbody>

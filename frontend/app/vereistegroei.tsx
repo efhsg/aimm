@@ -59,7 +59,7 @@ const zonderregel = (c: Uitkomstcijfer): Cijferregel => ({ id: sleutel("zonder_g
   regels: c.reden ? [c.reden] : [], uitleg: voorbehoudregel(c.voorbehoud), uit: [["prijsmaatstaven", "Koers / winst"]] });
 const winstregel = (veld: Winst, c: Uitkomstcijfer, [van, tot]: [number, number], buiten?: string): Cijferregel => ({ id: sleutel(veld), naam: c.voluit!, jaar: `${van}–${tot}`, cijfer: c,
   bedrag: groeitekst(c), regels: !groeitekst(c) && c.reden ? [c.reden] : [], uitleg: [...voorbehoudregel(c.voorbehoud), ...buiten ? voorbehoudregel([buiten]) : []],
-  uit: c.herkomst?.invoer?.map(({ pad, naam, jaar }) => [pad[0], naam, jaar] as unknown as Uit[number]) });
+  uit: c.herkomst?.invoer?.map(({ pad, jaar }) => [pad[0], pad[1], jaar] as unknown as Uit[number]) });
 /** Geen van de regels is te berekenen: dan staat er één open cijfer. */
 const openregel = (id: string, { begrip, voluit, reden }: Reeks, kort?: boolean): Cijferregel =>
   ({ id: sleutel(id), naam: kort ? begrip : voluit ?? begrip, cijfer: {}, regels: reden ? [reden] : [] });

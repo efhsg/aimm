@@ -3,10 +3,10 @@ import type { Herkomst } from "./verdienkracht/model";
 /** De periode van een cijfer: een boekjaar, de jaren van een gemiddelde, of begin en eind van een verandering. */
 export type Periode = { jaar?: number; start?: string; eind?: string; jaren?: number[]; van?: Periode; tot?: Periode };
 /** Eén getoond cijfer met zijn betekenis, zoals Analyse het levert; `backend/aimm/analyse/cijfer.py` beschrijft elk veld. Elke lezer toont
-    wat erin staat en vult niets aan. Zonder `waarde` en `woorden` is het open en zegt `reden` waarom. */
+    wat erin staat en vult niets aan. Zonder `waarde`, `bereik` en `woorden` is het open en zegt `reden` waarom. */
 export type Uitkomstcijfer = {
   begrip: string; voluit?: string; periode: Periode; peildatum?: string; basis?: string;
-  waarde?: string; eenheid?: string; per?: string; woorden?: string; grens?: string; reden?: string;
+  waarde?: string; /** De laagste en hoogste waarde; een lezer noemt altijd beide. */ bereik?: [laag: string, hoog: string]; eenheid?: string; per?: string; woorden?: string; grens?: string; reden?: string;
   /** De rendementseis in procenten waarbij de waarde geldt. */ eis?: number; /** Wat vaststaat als de waarde naast een andere ligt. */ toets?: { woorden: string; uitleg?: string };
   status?: string; geschat?: string; opbouw?: string | true; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string[];
   /** De uitkomst of het voorbehoud in enkele woorden, voor een regel naast het getal of in een grafiek. */ kort?: string[];
@@ -23,6 +23,8 @@ export const uitReeks = ({ begrip, eenheid, voorbehoud = [] }: Reeks, punt: Punt
   const samen = [...voorbehoud, ...punt.voorbehoud ?? []];
   return { begrip, ...eenheid && { eenheid }, ...punt, ...samen.length > 0 && { voorbehoud: samen } };
 };
+
+export const isOpen = (c: Pick<Uitkomstcijfer, "waarde" | "bereik" | "woorden">) => c.waarde == null && !c.bereik && c.woorden == null;
 
 /** Het woord vóór een bedrag dat een grens is. */
 export const grenswoord = ({ grens }: Pick<Uitkomstcijfer, "grens">) => grens ? `${grens} ` : "";

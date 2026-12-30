@@ -10,7 +10,7 @@ import { overPeriode, rendementsvoorbehoud } from "./verdienkracht";
 import { groeimaatstaf, reeksnamen } from "./verdienkracht/groei";
 import { vind } from "./verdienkracht/herkomst";
 import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
-import { kasPerWinst, kengetalVoluit, ontbreekt, type Tegelinhoud } from "./verdienkracht/kerncijfers";
+import { ontbreekt, tegelVoluit, type Tegelinhoud } from "./verdienkracht/kerncijfers";
 import type { Uitkomst } from "./verdienkracht/model";
 import { kasPerWinstnaam, kasnamen, maatnaam } from "./verdienkracht/namen";
 import { dag, groot, klein, percentage, procent } from "./verdienkracht/notatie";
@@ -140,8 +140,8 @@ function maatstaven(analyses: Analyse[]): Groep[] {
       { naam: maatnaam(eerste, "marge"), bron: "verdienkracht", kaart: "marge", lees: a => kengetal(a, "marge") },
       { naam: maatnaam(eerste, "rendement"), bron: "verdienkracht", kaart: "rendement", uitleg: kaart.toelichting, lees: a => kengetal(a, "rendement") },
       { naam: kasPerWinstnaam(kasnamen(eerste)), bron: "verdienkracht", kaart: "kas", lees: a => {
-        const kas = a.kerncijfers?.perioden[PERIODE]?.kas_per_winst;
-        return kas ? kasPerWinst(kas, a.jaren, kasnamen(a), "voluit").inhoud : NIET_OPGESLAGEN;
+        const cijfers = a.kerncijfers?.perioden[PERIODE];
+        return cijfers ? tegelVoluit(cijfers, "kas_per_winst") : NIET_OPGESLAGEN;
       } }]],
     ["Groei", reeksnamen(eerste).map(([veld, naam]) => ({ naam, bron: "verdienkracht", kaart: "groei", lees: a => groeimaatstaf(a, PERIODE, veld) }))],
     ["Prijs", ([["jaarwinst", "Koers / winst op de jaarwinst"], ["gemiddelde", "Koers / winst op de gemiddelde winst"],
@@ -165,7 +165,7 @@ const NIET_OPGESLAGEN: Tegelinhoud = { getal: ontbreekt, vergelijking: "Niet in 
 
 function kengetal(a: Analyse, veld: "marge" | "rendement"): Inhoud {
   const cijfers = a.kerncijfers?.perioden[PERIODE];
-  return cijfers ? kengetalVoluit(cijfers, veld, a.jaren, veld === "rendement" ? rendementsvoorbehoud(a, PERIODE)?.tekst : undefined) : NIET_OPGESLAGEN;
+  return cijfers ? tegelVoluit(cijfers, veld, veld === "rendement" ? rendementsvoorbehoud(a, PERIODE)?.tekst : undefined) : NIET_OPGESLAGEN;
 }
 
 /** Welke bedragen achter een jaaruitkomst AIMM uit meer posten berekende, volgens haar eigen herkomst. */

@@ -1,5 +1,5 @@
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
-import { getalOfDeel, dag, groot, jarenreeks, klein, miljoenen, ongeveer, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { getalOfDeel, dag, groot, jarenreeks, klein, ongeveer, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
 import { bronregels } from "./bronnen";
 import type { Uitkomstcijfer } from "./cijfer";
 import { lijstcijfer, voorbehoudregel, type Cijferregel } from "./cijferregel";
@@ -31,9 +31,6 @@ export type Actueel = { datum: string;
   twaalf?: Laatste & { eind: string; geschat?: true; winst_geschat?: true } };
 
 export const verhouding = (s: Splitsing) => `${getalOfDeel(s.nieuw)} voor ${getalOfDeel(s.oud)}`;
-/** Hoe een splitsing een bedrag per aandeel omrekent. */
-export const splitsstappen = (splitsingen: Splitsing[] = []) => splitsingen.map(s =>
-  `${s.terug ? "×" : "÷"} ${miljoenen.format(Number(s.nieuw) / Number(s.oud))} voor de splitsing ${verhouding(s)} op ${dag(s.datum)}`);
 export const berekend = (reeks: (Uitkomstcijfer | undefined)[]) => reeks.some(c => c?.waarde != null);
 /** De tweede grondslag in een zin die de winst al noemt. */
 export const nogmaals = (basis: string) => basis.replace("op de winst", "op die");

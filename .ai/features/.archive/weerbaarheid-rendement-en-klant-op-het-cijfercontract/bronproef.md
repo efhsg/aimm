@@ -7,9 +7,9 @@ van `/api/gesprekspakket` voor de twaalf aandelen in de app, op een wegwerpkopie
 
 | Kaart | Schermcode | Cijfers over 5 jaar | Soorten | Open | Aandelen |
 |---|---|---|---|---|---|
-| Weerbaarheid ("Kan het bedrijf een klap aan?") | [weerbaarheid.tsx](../../../frontend/app/verdienkracht/weerbaarheid.tsx), 498 regels | 644 | 7 | 63 | 11 |
-| Rendement op kapitaal | [rendement.tsx](../../../frontend/app/verdienkracht/rendement.tsx), 373 regels | 480 | 14 | 17, en 3 met een streepje en "open" als status | 12, ook de bank |
-| Klant en concurrentie | [klant.tsx](../../../frontend/app/verdienkracht/klant.tsx), 71 regels | 165 | 3 | 33 | 11 |
+| Weerbaarheid ("Kan het bedrijf een klap aan?") | [weerbaarheid.tsx](../../../../frontend/app/verdienkracht/weerbaarheid.tsx), 498 regels | 644 | 7 | 63 | 11 |
+| Rendement op kapitaal | [rendement.tsx](../../../../frontend/app/verdienkracht/rendement.tsx), 373 regels | 480 | 14 | 17, en 3 met een streepje en "open" als status | 12, ook de bank |
+| Klant en concurrentie | [klant.tsx](../../../../frontend/app/verdienkracht/klant.tsx), 71 regels | 165 | 3 | 33 | 11 |
 
 Weerbaarheid toont altijd alle beschikbare jaren tot tien, wat ik ook als periode kies. De andere twee volgen de keuze:
 bij Ahold Delhaize 40 en 15 cijfers over 5 jaar, 48 en 18 over 10 jaar.

@@ -1,10 +1,10 @@
 # Weerbaarheid, Rendement op kapitaal en Klant en concurrentie op het cijfercontract
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** gebouwd op 30 december 2026 · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 tweede groep van Verdienkracht op het contract uit
-[Eén vorm voor een getoond cijfer](../.archive/een-vorm-voor-een-cijfer/spec.md),
-na [Winst en kas](../winst-en-kas-op-het-cijfercontract/spec.md) ·
-schermen volgens [design.md](../../../docs/ontwerp/design.md)
+[Eén vorm voor een getoond cijfer](../een-vorm-voor-een-cijfer/spec.md),
+na [Winst en kas](../../winst-en-kas-op-het-cijfercontract/spec.md) ·
+schermen volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -15,7 +15,7 @@ De kaarten **Weerbaarheid**, **Rendement op kapitaal** en **Klant en concurrenti
 zinnen nu zelf samen. Analyse kiest al het krapste jaar en geeft het oordeel over de kas. Weerbaarheid schrijft zelf
 de zinnen daarover, over de stel-berekening en over waarom iets een grens is. De cijferlijst van het gesprek leest de kaarten uit.
 
-Straks levert Analyse elk cijfer van deze kaarten in de vorm uit [cijfer.py](../../../backend/aimm/analyse/cijfer.py). Kaart,
+Straks levert Analyse elk cijfer van deze kaarten in de vorm uit [cijfer.py](../../../../backend/aimm/analyse/cijfer.py). Kaart,
 grafiek, cijferpakket, gesprek en openingsvraag lezen dat ene cijfer, ook bij een bank.
 
 De kaarten, alle bedragen en statussen blijven gelijk. In de tekst die ik kopieer en die de specialist krijgt, en in de
@@ -148,7 +148,7 @@ gedeelde broncache. Elke versie rekent Verdienkracht zelf opnieuw uit de opgesla
 
 - **Kerncijfers, Groei van omzet tot winst, Van bedrijfsresultaat naar groepswinst, Aandelen en winst per aandeel en
   Jaarcijfers en marge.** Dat is de derde en laatste groep.
-- **De sluitzin bij een som** uit `verdienkracht/optelsom.tsx`. Die blijft volgens [design.md](../../../docs/ontwerp/design.md)
+- **De sluitzin bij een som** uit `verdienkracht/optelsom.tsx`. Die blijft volgens [design.md](../../../../docs/ontwerp/design.md)
   bij dat gedeelde onderdeel en telt niet mee in de richting *weg*.
 - **Een kostprijs die de publicatie niet meldt** en **een splitsing van handelsschulden.** Zie de bronproef.
 - **De tekst uit het jaarverslag** die bij Klant en concurrentie met het gesprek meegaat. Die hoort bij Duiding.

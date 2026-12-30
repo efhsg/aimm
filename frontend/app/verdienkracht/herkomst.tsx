@@ -4,7 +4,7 @@ import { ONBENOEMD } from "./namen";
 import { MIN, groot, ongeveer, opsomming, perTekst } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
-import { samenstelling, type Punt } from "../cijfer";
+import { isOpen, samenstelling, type Punt } from "../cijfer";
 import styles from "../verdienkracht.module.css";
 
 const [OPEN, GRENS] = ["Open", "Alleen een grens bekend"];
@@ -15,8 +15,8 @@ export function herkomstVan(c: Punt, rij?: object): Blok | undefined {
   const opbouw = samenstelling(c);
   // Staat de herkomst al in de jaarrij, dan wijst het cijfer haar aan.
   const pad = c.herkomst?.pad, blok = pad ? rij && vind(rij, pad) : c.herkomst;
-  return blok && { ...blok, status: c.status, opbouw, uit_posten: opbouw && blok.uit_posten, kop: c.waarde == null ? OPEN : !!c.grens && GRENS,
-    reden: c.waarde == null || pad && blok.reden != null ? c.reden : pad ? undefined : blok.reden };
+  return blok && { ...blok, status: c.status, opbouw, uit_posten: opbouw && blok.uit_posten, kop: isOpen(c) ? OPEN : !!c.grens && GRENS,
+    reden: isOpen(c) || pad && blok.reden != null ? c.reden : pad ? undefined : blok.reden };
 }
 
 /** De herkomst waar een pad in de jaarrij naar wijst: het laatste deel is de sleutel binnen `herkomst`, of een cijfer met een eigen herkomst. */

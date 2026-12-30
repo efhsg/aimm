@@ -11,5 +11,5 @@ lijst=${1:-$standaardlijst}
 sha256=${2:-$standaardsha}
 echo "Werkmap $(git rev-parse HEAD)$(git status --porcelain -- backend/aimm scripts/opslagcontrole.py | grep -q . && echo ' met lokale wijzigingen'), broncache $cache"
 image=$(docker build -q backend)
-docker run -i --rm --network none --mount "$koppeling" "$image" \
+docker run -i --rm --memory 4g --network none --mount "$koppeling" "$image" \
     .venv/bin/python - "$koppelpunt" "$lijst" "$sha256" < scripts/opslagcontrole.py

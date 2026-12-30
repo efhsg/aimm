@@ -2,7 +2,7 @@
 kiezen er niets bij. De vorm kent geen kaart en geen rekenmodel."""
 
 
-def cijfer(*, begrip=None, voluit=None, periode=None, peildatum=None, basis=None, waarde=None, eenheid=None, per=None, woorden=None,
+def cijfer(*, begrip=None, voluit=None, periode=None, peildatum=None, basis=None, waarde=None, bereik=None, eenheid=None, per=None, woorden=None,
            grens=None, reden=None, status=None, geschat=None, opbouw=None, betekenis=None, herkomst=None, voorbehoud=None, eis=None, toets=None,
            kort=None, inbegrepen=None, buiten=None, vergelijking=None):
     """Alleen wat bekend is, staat erin.
@@ -11,7 +11,8 @@ def cijfer(*, begrip=None, voluit=None, periode=None, peildatum=None, basis=None
     `periode`: `jaar` met `start` en `eind`, alleen `start` en `eind` van dag tot dag, `jaren` bij een gemiddelde, of `van` en `tot` met elk
     een periode bij een verandering tussen boekjaren.
     `peildatum`: de dag waarop het cijfer geldt, zoals een koersdag. Daarnaast noemt `periode` dan het boekjaar van bijvoorbeeld de winst. `basis`: over welke activiteiten het gaat.
-    `waarde` met `eenheid` en zo nodig `per` (jaar of aandeel), onafgerond, of een uitkomst in `woorden`. Zonder beide is het cijfer open.
+    `waarde` met `eenheid` en zo nodig `per` (jaar of aandeel), onafgerond, of een uitkomst in `woorden`. Zonder een van deze is het cijfer open.
+    `bereik`: de laagste en hoogste waarde als het cijfer daartussen ligt; een lezer noemt altijd beide.
     `grens`: minstens of hoogstens. `reden`: waarom het een grens is, openblijft of geen getal heeft.
     `status`: hoe het is vastgesteld. `geschat`: het woord dat erbij hoort als het een schatting is. Zegt alleen dat iets, dan ontbreekt de status.
     `opbouw`: hoe AIMM het bedrag uit posten samenstelde; `True` als de status dat al zegt.
@@ -23,7 +24,7 @@ def cijfer(*, begrip=None, voluit=None, periode=None, peildatum=None, basis=None
     `inbegrepen`: in welk ander bedrag dit al zit; de waarde is dan nul, omdat zij niet nog eens telt.
     `buiten`: de velden van dezelfde kaart die niet in de waarde tellen, maar haar of de conclusie nog kunnen raken.
     `vergelijking`: de zinnen die de vergelijking met andere jaren of de som begrenzen, los van het bedrag zelf.
-    `herkomst`: het `pad` naar de herkomst in de jaarrij als die daar al staat, of zelf de bronposten, of de formule met in `invoer` de cijfers waaruit het volgt (zie `herkomst.py`), en de bronnen.
+    `herkomst`: het `pad` naar de herkomst in de jaarrij als die daar al staat, of zelf de bronposten, met in `groepen` hun rol, of de formule met in `invoer` de cijfers waaruit het volgt (zie `herkomst.py`), en de bronnen.
     Een status of opbouw in dat blok gaat over de bronposten; wat voor het cijfer zelf geldt, staat alleen hier."""
     return {naam: deel for naam, deel in locals().items() if deel is not None}
 

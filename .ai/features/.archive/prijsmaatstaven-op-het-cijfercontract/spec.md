@@ -1,8 +1,8 @@
 # Prijsmaatstaven op het cijfercontract
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
-vierde stap op het contract uit [Eén vorm voor een getoond cijfer](../.archive/een-vorm-voor-een-cijfer/spec.md) ·
-schermen volgens [design.md](../../../docs/ontwerp/design.md)
+**Status:** gebouwd op 30 december 2026 · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+vierde stap op het contract uit [Eén vorm voor een getoond cijfer](../een-vorm-voor-een-cijfer/spec.md) ·
+schermen volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -12,7 +12,7 @@ aantal aandelen vandaan komt en hoe zeker het is?**
 De kaart **Prijsmaatstaven** op Prijs stelt haar cijfers nu zelf samen: de tegels, de formules, de uitleg bij `≈` en
 de herkomst van het aantal aandelen. Analyse en de kaart kiezen daarbij op de bronnaam van het aantal.
 
-Straks levert Analyse elk cijfer van deze kaart in de vorm uit [cijfer.py](../../../backend/aimm/analyse/cijfer.py),
+Straks levert Analyse elk cijfer van deze kaart in de vorm uit [cijfer.py](../../../../backend/aimm/analyse/cijfer.py),
 ook de cijfers van een bank. Normalisatie levert het aantal aandelen in één vorm, wat de bron ook is. Analyse beslist
 op de eigenschappen van dat gegeven. De kaart toont de bronnamen uit de analyse-uitkomst.
 
@@ -106,7 +106,7 @@ gedeelde broncache en dezelfde vastgelegde prijsgegevens per notering. Elke vers
    gerapporteerd. Bij TotalEnergies (`TTE.PA`) staat per die datum 2.142.883.014, afgeleid uit 2.206.585.543
    uitgegeven min 63.702.529 ingekochte aandelen, met de bron bij elke post. Bij beide is het kwartaalcijfer
    alleen informatief. Ook bij een verschil boven 5% blijven beurswaarde, kasrendement en uitkeringsrendement
-   gelijk aan de startversie, zoals bij [TotalEnergies met 5,1% verschil](../.archive/07m-aantal-aandelen-xbrl-eerst/implementation/report.md).
+   gelijk aan de startversie, zoals bij [TotalEnergies met 5,1% verschil](../07m-aantal-aandelen-xbrl-eerst/implementation/report.md).
 3. Meer dan één soort aandelen: bij Alphabet (`GOOGL.US`) en Nike (`NKE.US`) zijn het aantal en de beurswaarde open
    met dezelfde redenen als op de startversie, en blijven kas- en uitkeringsrendement open.
 4. Twaalf maanden: bij Netflix (`NFLX.US`) staan de winst over de eerste negen maanden met haar 10-Q, de winst over
