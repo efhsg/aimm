@@ -53,15 +53,24 @@ herverwerking niet. Bovendien bewaart [`werk_bij`](../../../backend/aimm/app.py#
 Een geslaagde lezing bewijst dus niet dat beide bij elkaar horen. In de proef bleven de bedragen gelijk,
 waardoor het verschil in versie alleen in de opgeslagen gegevens te zien was.
 
+[Vergelijking](../../../frontend/app/vergelijking.tsx#L62) leest alleen.
+[Prijs](../../../backend/aimm/app.py#L641) werkt via dezelfde verwerking de jaarcijfers bij.
+De [koppeling op ophaaltijd](../../../backend/aimm/analyse/prijs.py#L49) onderscheidt de twee versies
+van dezelfde levering niet. Dit volgt uit de code. De proef hierboven toont het effect op deze schermen niet aan.
+
 ## Gewenst gedrag
 
 - Mislukt het bewaren van jaarcijfers of analyse bij het bijwerken, dan toont Verdienkracht bij openen de
   laatste betrouwbare analyse met haar eigen bedragen, eenheden, schattingsmerken en herkomst.
-  De belegger leest dat bijwerken is mislukt, tot welk boekjaar de getoonde cijfers lopen en wanneer ze zijn opgehaald.
-- De applicatie geeft aan welke bewaarde uitkomst nog bruikbaar is en dat bijwerken mislukte.
-  Rapportage toont die toestand zonder aanhoudende verbindingsmelding of eindeloze nieuwe pogingen.
-  Cijfers en bewijs uit verschillende versies mogen niet samen als één actuele uitkomst verschijnen.
-  Ontbreekt een bruikbare uitkomst, dan blijft dat zichtbaar en blijven de bedragen open.
+  Waar die analyse als actuele stand verschijnt, ook bij alleen lezen, ziet de belegger dat bijwerken
+  mislukte, tot welk boekjaar de cijfers lopen en wanneer ze zijn opgehaald.
+- De applicatie bepaalt welke bewaarde uitkomst nog bruikbaar is en volgt daarbij het
+  [oordeel van Analyse over leesbaarheid](../../../backend/aimm/analyse/__init__.py#L51).
+  Cijfers en bewijs blijven per versie bij elkaar. Ook op Prijs moet een uitkomst die op jaarcijfers
+  rust dezelfde versie daarvan gebruiken als de getoonde analyse van Verdienkracht.
+  Ontbreekt een leesbare uitkomst of staat de samenhang niet vast, dan blijven alleen de afhankelijke
+  bedragen open met de reden. Rapportage meldt de mislukte verwerking zonder verbindingsmelding of
+  eindeloze nieuwe pogingen.
 - Andere aandelen blijven bruikbaar. Zodra bijwerken bij opnieuw openen slaagt, verdwijnt de waarschuwing
   voor deze fout. Bestaande voorbehouden bij de cijfers blijven gelden.
 - De financiële berekeningen, de zelfstandige opslag per stap en de vaste controles van de lus blijven buiten dit herstel.
@@ -72,9 +81,16 @@ waardoor het verschil in versie alleen in de opgeslagen gegevens te zien was.
    De kaart toont de drie bedragen van 2025 met de juiste schattingsmerken. De melding noemt de mislukte
    verwerking, boekjaar 2025 en de oorspronkelijke ophaaldatum van 20 december 2026. Het scherm komt tot rust.
 2. Controleer bij de analysefout dat de eerdere analyse herkenbaar blijft als de reeks al is bijgewerkt.
-   Vergelijk daarvoor de versie en herkomst van de getoonde analyse met de bewaarde uitgangsstand.
+   Vergelijk versie en herkomst met de direct vóór die fout bewaarde analyse (publicatiekeuze 165).
+   Lees Ahold en Nike in Vergelijking zonder herverwerking. De waarschuwing blijft bij Ahold zichtbaar.
+   Open ook Prijs bij Ahold. Er is geen verbindingsmelding. Controleer dat uitkomsten op basis van
+   jaarcijfers bij publicatiekeuze 165 horen of met reden open blijven. De ophaaltijd alleen bewijst dit niet.
    Open bij beide fouten ook Nike. De cijfers over 2022–2026 blijven gelijk en Nike krijgt geen waarschuwing over Ahold.
 3. Neem na elke fout de verstoring weg. Open Ahold opnieuw zonder nieuwe bronopvraag. De waarschuwing verdwijnt,
    de analyse hoort bij de bijgewerkte reeks en bedragen, schattingsmerken en bronverwijzingen kloppen weer.
-4. Laat bij een eerste verwerking zonder eerdere analyse het bewaren mislukken. De belegger ziet dat er nog
-   geen bruikbare cijfers zijn en waarom. Er verschijnt geen bedrag uit een andere levering of onderneming.
+4. Laat het bewaren bij de eerste verwerking van dezelfde Ahold-levering in een lege proefomgeving mislukken.
+   De belegger ziet waarom de bedragen open blijven. Er verschijnt geen bedrag uit een andere levering
+   of onderneming. Neem de fout weg en open opnieuw. De cijfers verschijnen zonder nieuwe bronopvraag
+   en de waarschuwing verdwijnt.
+5. Controleer eenmalig dat bij een opslagfout ook een bewaarde analyse van vóór de leesbaarheidsgrens
+   van Analyse geen bedragen oplevert en dat de belegger ziet waarom.
