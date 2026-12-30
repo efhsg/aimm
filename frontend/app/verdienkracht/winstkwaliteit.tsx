@@ -127,7 +127,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
       <Begrenzing reeks={reeks} p={p} wijs={wijs}/>
       {/* Wat het kasbedrag zelf begrenst, gaat vóór wat de vergelijking van een jaar begrenst. Een bovengrens die apart staat, volgt hieronder. */}
       <Grenzen regels={[...reeks.flatMap(({ jaar, cijfers }) => volgorde.flatMap(veld => cijfers[veld]!.voorbehoud ?? [])
-          .filter(zin => !p.toelichting.some(t => t.jaren?.includes(jaar) && t.tekst.includes(zin))).map((zin): [number, string] => [jaar, zin])),
+          .filter(zin => !p.toelichting.some(t => t.jaren?.includes(jaar) && t.tekst?.includes(zin))).map((zin): [number, string] => [jaar, zin])),
         ...reeks.flatMap(({ jaar, cijfers }) => [...new Set(volgorde.flatMap(veld => cijfers[veld]!.vergelijking ?? []))].map((zin): [number, string] => [jaar, zin]))]}/>
       {p.toelichting.map(({ kop, tekst }) => <p key={tekst}>{[kop, tekst].filter(Boolean).join(" · ")}</p>)}
       <Opbouwzinnen reeks={reeks} posten={volgorde.map(veld => [veld, reeksen[veld]!.begrip] as const)} opbouw={({ cijfers, rij }, veld) => herkomstVan(cijfers[veld]!, rij)?.opbouw}/>
@@ -172,7 +172,7 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
             if (!posten && !uitleg) return null;
             // De bron staat hierboven, tenzij het bedrag uit een ander verslag of een andere periode komt.
             const eigen = bronregel(c.herkomst), periode = `${c.periode.start} t/m ${c.periode.eind}`;
-            return <li key={veld}>{c.begrip}{veld === "groepswinst" && ` (${c.basis})`} · {c.grens && `${grenswoord(c)}${bedrag(c.waarde)} miljoen ${c.eenheid}. `}{c.reden && `${c.reden}. `}
+            return <li key={veld}>{c.begrip}{veld === "groepswinst" && c.basis && ` (${c.basis})`} · {c.grens && `${grenswoord(c)}${bedrag(c.waarde)} miljoen ${c.eenheid}. `}{c.reden && `${c.reden}. `}
               {eigen && (eigen !== bron || periode !== `${start} t/m ${eind}`) && <span>{eigen} · {periode} · </span>}
               {posten?.map(({ begrip, waarde }) =>
                 <span key={begrip}>{begrip} · {bedrag(waarde)} miljoen {c.eenheid} </span>)}

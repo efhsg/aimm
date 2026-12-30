@@ -33,6 +33,23 @@ De tweede review vond twee plekken waar dezelfde aanname nog gold:
 | R2-F1 | `kerncijfers.py` gaf alleen bij een verdelingsbalk door welk saldo is opgeteld | De opbouw hoort bij de totalen, met of zonder balk. De kop noemt de bijtelling altijd |
 | R2-F2 | De kaarten rekenden erop dat herkomst er altijd is. Zonder herkomst brak de bronregel af; daarnaast vielen de staven van de brug weg en vergeleek de sluitingscontrole met een lege som | Zonder herkomst vervallen alleen de bronregel en de controle van die som. Een staaf van de brug staat dan aan haar eigen kant van nul. Een stap of vergelijking zonder uitleg toont geen "undefined" of "NaN" |
 
+### Ontbrekende conclusienaam
+
+De aanname was: *de naamstap vult elke ontbrekende naam aan.* `metNamen` in [namen.ts](../../../frontend/app/verdienkracht/namen.ts) deed dat voor reeksen,
+totalen en posten, maar sloeg de conclusies over. De wegproef verborg dit: zij maakte namen leeg in plaats van ze te verwijderen.
+
+| Waar de aanname besliste | Zonder naam, vorige versie | Nu |
+|---|---|---|
+| Winst en kas, conclusie over de periode | "undefined open" op de kaart en in de pakkettekst; de openingsvraag brak af | "Onbenoemde conclusie open", met de reden als die er is |
+| Winst en kas, conclusie per jaar | "undefined open" in de tabel, de grafiekbeschrijving en de pakkettekst | idem |
+| Brug, conclusie over de periode | geen naam in de cijferlijst | "Onbenoemde conclusie" |
+
+De naam komt nu voor alle drie uit die ene stap. Heeft Analyse de conclusie in woorden gegeven, dan blijven die staan. Rapportage leidt geen conclusie af:
+zonder woorden heet zij open. De brug toont dan "Operationele kasstroom − groepswinst" bij het bedrag, de naam die Analyse eraan geeft.
+
+Elk kenmerk apart weglaten legde nog twee plekken op Winst en kas bloot, die nu ook zijn hersteld: "Groepswinst (undefined)" zonder `basis`, en een kaart die bij
+ASML afbrak op een toelichting zonder tekst.
+
 De formules in de cijferlijst:
 
 | Cijfer | Formule | Bedragen, miljoen EUR |
@@ -66,7 +83,7 @@ Zonder vastgelegde naam noemt de reden de bronreferentie.
 blijven gelden. De vorm van Verdienkracht wijzigt door `main` niet, dus haar leesgrens blijft 54.
 
 Op de samengevoegde versie slagen de architectuurcontrole, TypeScript en 505 backendtests. De vergelijking van cijfers en de browserproef onder
-[Bewijs](#bewijs) zijn van vóór deze samenvoeging en niet herhaald.
+[Bewijs](#bewijs) zijn van vóór deze samenvoeging en niet herhaald. De proeven onder [Zonder conclusienaam](#zonder-conclusienaam) zijn van erna.
 
 ## De 36 open posten
 
@@ -199,9 +216,23 @@ verslagnaam bij de brug.
 
 | Controle op de herstelde versie | Uitkomst |
 |---|---|
-| Alle kaarten, pakkettekst, openingsvraag en cijferlijst tegenover de vorige versie | gelijk: 378 kaarten en 18.443 cijfers met volgorde, tekst en merk |
+| Alle kaarten, pakkettekst, openingsvraag en cijferlijst tegenover de vorige versie | gelijk: 378 kaarten en 18.443 cijfers met volgorde, tekst en merk (vóór het herstel van de conclusienaam) |
 | 36 open posten (ASML 14, Genuine Parts 12, Nike 10) | elke reden op de kaart, vooraan in de lijst en in het pakket |
 | Architectuurcontrole, TypeScript, backendtests | geen schendingen; geen fouten; 505 geslaagd |
+
+### Zonder conclusienaam
+
+Nagebootst op de opgeslagen uitkomsten van versie 55, telkens met de sleutel echt verwijderd. Gezocht is naar `undefined`, `NaN` en `[object` in kaart,
+grafiekbeschrijving, pakkettekst, cijferlijst en openingsvraag.
+
+| Proef | Vorige versie | Nu |
+|---|---|---|
+| Gewone uitkomst, vier aandelen, beide kaarten | goed | alle uitvoer gelijk aan de vorige versie |
+| ASML, alleen de conclusienamen weg | "undefined open"; openingsvraag breekt af | "112,2%, vóór leasebetalingen en betaalde rente, onbenoemde conclusie open: de leasebetalingen en betaalde rente …" |
+| Shell, alleen de conclusienamen weg | "undefined open" bij jaren met een open conclusie | openingsvraag "≈ 105,0%, afgeleid uit toelichting, meer kas dan winst" |
+| Shell, ook de woorden van de conclusie weg | openingsvraag breekt af | "≈ 105,0%, afgeleid uit toelichting, onbenoemde conclusie open: " |
+| ASML en Shell, elk van 17 kenmerken apart weg | 5 van 34 gevallen fout | 34 van 34 goed |
+| *Weg*, vier aandelen, beide kaarten | 3 van 8 kaarten fout | 8 van 8 goed |
 
 ### In de browser
 
@@ -235,8 +266,10 @@ getoetst.
 | Shell, Brug | 125 | 328 + 125 | 328 | 200 | 3 |
 | **Samen** | **777** | **2.881 + 775** | **2.881** | **1.909** | **32** |
 
-- *Weg:* alle 777 bedragen blijven leesbaar. Op de kaart zelf blijft geen verwijderde tekst staan, op het vaste woord "ontbreekt" na. In het pakket staan
+- *Weg* is herhaald op de herstelde versie, nu met verwijderde sleutels. Alleen de lijsten `uitleg` en `merk_uitleg`, die Analyse altijd levert, zijn leeg gemaakt.
+  Alle 777 bedragen blijven leesbaar in de cijferlijst. Op de kaart zelf blijft geen verwijderde tekst staan, op het vaste woord "ontbreekt" na. In het pakket staan
   dezelfde woorden en bronreferenties nog bij andere kaarten.
+- *Erbij* en *Keuze* zijn hergebruikt: het laatste herstel werkt alleen als een tekst ontbreekt.
 - *Erbij, de 972 merktekens zonder eigen plek*, vergeleken met de startversie:
 
   | Kenmerk | Aantal | Waar de tekst wel staat |
@@ -259,5 +292,7 @@ Kerncijfers, de 4.888 cijfers met een eigen plek op de kaart en de eerder nagebo
 ## Wat openblijft
 
 - De browserproef las alleen het cijferpakket; er is geen vraag naar een model verstuurd.
+- Ontbreken bij een conclusie zowel de woorden als de reden, dan eindigt de openingsvraag op "open: " zonder uitleg.
+- Het herstel van de conclusienaam is getoetst op de weergegeven uitvoer, niet opnieuw in de browser.
 - Er is geen test bijgekomen; de nagebootste gevallen zijn met tijdelijke scripts getoetst.
 - De cijferlijst in het gesprek is door de genoemde posten ongeveer 10% langer dan vóór het eerste herstel.

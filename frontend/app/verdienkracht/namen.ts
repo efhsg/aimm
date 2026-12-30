@@ -1,4 +1,5 @@
 import { vind } from "./herkomst";
+import type { Uitkomstcijfer } from "../cijfer";
 import type { Jaar, Kaart, Kasbrug, Maat, Uitkomst } from "./model";
 import { klein } from "./notatie";
 
@@ -7,10 +8,14 @@ type Analyse = Uitkomst["analyse"];
 /** Noemt de uitkomst een bedrag niet, dan blijft het staan en is zichtbaar dat de naam ontbreekt. */
 export const ONBENOEMD = "Onbenoemd bedrag";
 const ONBENOEMDE_MAAT = "Onbenoemde maat";
+const ONBENOEMDE_CONCLUSIE = "Onbenoemde conclusie";
 
 const mapWaarden = <K extends PropertyKey, V, W>(deel: Record<K, V>, maak: (waarde: V) => W) =>
   Object.fromEntries(Object.entries<V>(deel).map(([sleutel, waarde]) => [sleutel, maak(waarde)])) as Record<K, W>;
-const metNaam = <C extends { begrip: string }>(c: C): C => ({ ...c, begrip: c.begrip || ONBENOEMD });
+const metNaam = <C extends { begrip: string }>(c: C, anders = ONBENOEMD): C => ({ ...c, begrip: c.begrip || anders });
+/** De conclusie over de periode of een jaar, als de uitkomst haar heeft. */
+const metConclusie = <D extends { conclusie?: Uitkomstcijfer }>(deel: D): D =>
+  deel.conclusie ? { ...deel, conclusie: metNaam(deel.conclusie, ONBENOEMDE_CONCLUSIE) } : deel;
 
 /** De uitkomst met een tekst op elke plek waar zij een veld meldt zonder naam. Elke kaart leest de uitkomst na deze stap,
     ook als zij de regels zelf doorloopt. */
@@ -21,9 +26,9 @@ export function metNamen(analyse: Analyse): Analyse {
   const cijfers = <K extends string, C extends { begrip: string }>(deel?: Record<K, C>) => deel && mapWaarden(deel, metNaam);
   return { ...analyse, ..."maat" in analyse && { maat: analyse.maat || ONBENOEMDE_MAAT },
     ...kas && { winstkwaliteit: { ...kas, regels: benoem(kas.regels) } },
-    ...kaskaart && { kaskaart: { perioden: mapWaarden(kaskaart.perioden, p => ({ ...p, reeksen: mapWaarden(p.reeksen, metNaam), verhouding: metNaam(p.verhouding),
-      totalen: cijfers(p.totalen), buiten: cijfers(p.buiten), verdeling: cijfers(p.verdeling), waterval: { ...p.waterval, titel: p.waterval.titel || ONBENOEMD, stappen: p.waterval.stappen?.map(metNaam) } })) } },
-    ...kasbrug && { kasbrug: { perioden: mapWaarden(kasbrug.perioden, p => ({ ...p, totalen: mapWaarden(p.totalen, metNaam),
+    ...kaskaart && { kaskaart: { perioden: mapWaarden(kaskaart.perioden, p => ({ ...metConclusie(p), jaren: mapWaarden(p.jaren, metConclusie), reeksen: mapWaarden(p.reeksen, metNaam), verhouding: metNaam(p.verhouding),
+      totalen: cijfers(p.totalen), buiten: cijfers(p.buiten), verdeling: cijfers(p.verdeling), waterval: { ...p.waterval, titel: p.waterval.titel || ONBENOEMD, stappen: p.waterval.stappen?.map(stap => metNaam(stap)) } })) } },
+    ...kasbrug && { kasbrug: { perioden: mapWaarden(kasbrug.perioden, p => ({ ...metConclusie(p), totalen: mapWaarden(p.totalen, metNaam),
       ...p.posten && { posten: mapWaarden(p.posten, post => ({ ...post, reeks: metNaam(post.reeks) })) },
       ...p.per_jaar && { per_jaar: mapWaarden(p.per_jaar, j => mapWaarden(j, metNaam)) } }) as Kasbrug) } },
     ...herinvestering && { herinvestering: { perioden: mapWaarden(herinvestering.perioden, p => ({ ...p,
