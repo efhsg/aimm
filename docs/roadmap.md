@@ -192,6 +192,13 @@ Met 09a tot en met 09e kan ik controleren hoe AIMM van de publicatie tot een bed
 | 09m · [Nieuw jaarverslag](../.ai/features/.archive/09m-nieuw-jaarverslag/spec.md) | Reken ik met het nieuwste jaarverslag, of is er waarschijnlijk een nieuwer? | Bij elk aandeel zie ik wanneer het volgende jaarverslag er uiterlijk hoort te zijn, en een melding als die maand voorbij is. Bij Sligro staat dat 2025 ontbreekt in de jaarcijfers. Gebouwd. |
 | [Sneller verversen](../.ai/features/.archive/sneller-verversen/spec.md) | Is er een nieuw jaarverslag, en hoe snel weet ik dat? | Na **Opnieuw ophalen** zegt AIMM of er een nieuw of gewijzigd jaarverslag is. Bekende verslagen verwerkt AIMM niet opnieuw. Bij Shell scheelt dat ongeveer een halve minuut. De cijfers blijven exact gelijk. Gebouwd met AIMM #259. |
 
+**Sneller betrouwbaar live · twee concepten, 30 december.** Eerst
+[betrouwbare cijfers bij verwerkingsfouten](../.ai/features/betrouwbare-cijfers-bij-verwerkingsfouten/spec.md).
+De eerdere analyse bleef in de proef bewaard en verdween bij openen. Het
+[bugfixrapport](../.ai/bugfix/bewaarde-cijfers-bij-opslagfout/report.md) beschrijft het herstel.
+Pas als de proef slaagt volgt [één lus zonder vaste opslagcontrole](../.ai/features/sneller-live-met-een-controle-per-taak/spec.md).
+Tot dan blijven de controles uit 09i en 09l actief. De tijdwinst tot live is nog onbekend.
+
 **Architectuurcontrole in de Loop.** De Loop meet `scripts/architectuur.sh` als aparte
 controle en wijst haar in `.ai/loop.json` aan als structuurcontrole. Zijn alleen structuurcontroles rood,
 dan herstelt eerst de stap Refactor de structuur zonder uitkomsten, tabellen, strategieën of testverwachtingen
