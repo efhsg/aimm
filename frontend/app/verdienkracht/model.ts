@@ -318,8 +318,8 @@ export type Kaskaart = {
   /** Hoe de bedragen zijn berekend en wat niet meetelt. */ uitleg: string[];
   verhouding: Uitkomstcijfer; conclusie?: Uitkomstcijfer; /** De jaren die iets anders zeggen dan de periode. */ per_jaar?: string;
   totalen?: Record<string, Uitkomstcijfer>; /** Wat niet in de som telt. */ buiten?: Record<string, Uitkomstcijfer>;
-  /** De posten tussen de operationele kasstroom en wat overblijft. Met een verdeling ook welke delen samen 100 zijn en wat bij de operationele kasstroom is opgeteld. */
-  samenstelling?: { posten: string[]; delen?: string[]; bijtelling?: string[] };
+  /** De posten tussen de operationele kasstroom en wat overblijft, wat bij de operationele kasstroom is opgeteld en de delen waarin beide samen uiteenvallen. */
+  samenstelling?: { posten: string[]; delen: string[]; bijtelling: string[] };
   verdeling?: Record<string, Uitkomstcijfer>; geen_verdeling?: string;
   beantwoord: boolean; eenheid?: string; merk_uitleg: string[]; /** Welke jaren niet in de som tellen. */ toelichting: { kop?: string; jaren?: number[]; tekst: string }[];
 };
