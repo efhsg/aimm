@@ -2,7 +2,7 @@
 from aimm.normalisatie.ondernemingen.kasstroom import kasopgave
 from aimm.normalisatie.ondernemingen.herzieningen import _verplaatste_last
 from aimm.normalisatie.xbrl import Publicatie
-from aimm.analyse.kasstroom import winstkwaliteit
+from aimm.analyse.kasstroom import na_aankopen, winstkwaliteit
 
 _JAAR = ("2023-01-01", "2023-12-31", "USD")
 _OUD = Publicatie(None, "2024-02-01", "oud", "2024-02-01")
@@ -69,7 +69,7 @@ def test_ondergrens_is_geen_volledig_bedrag_en_vervalt_bij_correctie():
     kas = jaren[0]["kas"]
     assert {v: (g["soort"], g["bedrag"]) for v, g in kas["grenzen"].items()} == {
         "investeringen": ("minstens", "30"), "na_investeringen": ("hoogstens", "70"), "vrij": ("hoogstens", "70")}
-    assert kas["na_aankopen"]["status"] == "grens"
+    assert na_aankopen(kas)["status"] == "grens"
     assert not {"investeringen", "na_investeringen", "vrij"} & kas["bedragen"].keys()
     opties[_NIEUW, _JAAR] = ({aankoop: {60}}, {}, {})
     herzien = kasopgave(opties)

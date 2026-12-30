@@ -79,9 +79,7 @@ nog_zelf = [
     "verdienkracht/bronverantwoording.tsx",
     "verdienkracht/groei.tsx",
     "verdienkracht/kapitaalallocatie.tsx",
-    "verdienkracht/kasbrug.tsx",
     "verdienkracht/kerncijfers.tsx",
     "verdienkracht/weerbaarheid.tsx",
     "verdienkracht/winstbrug.tsx",
-    "verdienkracht/winstkwaliteit.tsx",
 ]

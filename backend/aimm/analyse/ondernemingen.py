@@ -7,7 +7,9 @@ from .herinvestering import herinvestering
 from .herkomst import formule, met
 from .jaargrenzen import met_jaargrenzen
 from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapitaalallocatie
+from .brugkaart import brugkaart
 from .kasbrug import kasbrug
+from .kaskaart import kaskaart
 from .kasstroom import winstkwaliteit
 from .kerncijfers import kerncijfers, omzetgroei, omzetperiode
 from .ondernemingsgrenzen import met_voorbehoud, ondernemingsgrenzen, periodegrenzen
@@ -222,9 +224,10 @@ def analyseer(reeks: dict, winsten=(), aandeelhouders=(), uitkering=(), gegevens
     if analyse["kerncijfers"] is None:
         return analyse
     omzetbreuken = list(_omzetbreuken(analyse["jaren"]).values())
-    return met_voorbehoud(met_jaargrenzen(
+    analyse = met_voorbehoud(met_jaargrenzen(
         analyse, ("omzet", "kostprijs", "brutowinst", "resultaat"),
         lambda *grenzen: ondernemingsgrenzen(*grenzen, omzetbreuken, winsten, aandeelhouders, uitkering), periodegrenzen))
+    return {**analyse, "kaskaart": kaskaart(analyse), "kasbrug": brugkaart(analyse)}
 
 
 def _omzetbreuken(jaren):

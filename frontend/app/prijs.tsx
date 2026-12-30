@@ -445,12 +445,12 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
       {bw.controle && <p>Koers × aantal gewone aandelen, met onafgeronde bedragen.
         <br/>Geen splitsing bij EODHD na {dag(bw.controle.vanaf)} tot en met {dag(bw.controle.tot)}.</p>}
     </Rij>
-    {kas.bedrag && <Rij grondslag status={kas.status} naam={`Kas na leases en rente ${kas.jaar}`} uit={[["kas", "Kas na leases en rente", kas.jaar!]]} bij={markering(kas.kasmaat?.markeringen)} geschat={geschat(kas.kasmaat?.markeringen)}
+    {kas.bedrag && <Rij grondslag status={kas.status} naam={`Kas na leases en rente ${kas.jaar}`} uit={[["kas", "vrij", kas.jaar!]]} bij={markering(kas.kasmaat?.markeringen)} geschat={geschat(kas.kasmaat?.markeringen)}
       bedrag={`${kas.grens ? `${kas.grens} ` : ""}${miljoenbedrag(kas.bedrag)} ${kas.valuta}`}
       stappen={[...voorbehoud(kas.kasmaat, kas.valuta), kas.grens_reden]}>
       <p>Hetzelfde bedrag als op Verdienkracht. <a href={`${verdienkracht}#kasjaren`}>Bekijk de kas per jaar</a></p>
     </Rij>}
-    {kas.gemiddeld?.bedrag && <Rij grondslag status={kas.gemiddeld.status} naam={`Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`} uit={kas.gemiddeld.jaren!.map(j => ["kas", "Kas na leases en rente", j])} bij={markering(kas.gemiddeld.kasmaat?.markeringen)} geschat={geschat(kas.gemiddeld.kasmaat?.markeringen)}
+    {kas.gemiddeld?.bedrag && <Rij grondslag status={kas.gemiddeld.status} naam={`Gemiddelde kas ${jarenreeks(kas.gemiddeld.jaren!)}`} uit={kas.gemiddeld.jaren!.map(j => ["kas", "vrij", j])} bij={markering(kas.gemiddeld.kasmaat?.markeringen)} geschat={geschat(kas.gemiddeld.kasmaat?.markeringen)}
       bedrag={`${kas.gemiddeld.kasmaat?.grens ? `${kas.gemiddeld.kasmaat.grens} ` : ""}${miljoenbedrag(kas.gemiddeld.bedrag)} ${kas.valuta}`}
       stappen={[ontbrekendeBetalingen(kas.gemiddeld.kasmaat, kas.gemiddeld.jaren!.length),
         ...buitenKas(kas)]}/>}

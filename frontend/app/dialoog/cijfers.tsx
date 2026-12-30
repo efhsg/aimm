@@ -9,7 +9,9 @@ import { uitkeringscijfers } from "../uitkering";
 import { vereistegroeicijfers } from "../vereistegroei";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
 import { herinvesteringscijfers } from "../verdienkracht/herinvestering";
+import { brugcijfers } from "../verdienkracht/kasbrug";
 import type { Uitkomst } from "../verdienkracht/model";
+import { kascijfers } from "../verdienkracht/winstkwaliteit";
 import { leesHtml } from "../tekstvorm";
 import { achterstand } from "../verslagmelding";
 import type { Uit } from "../cijferkenmerk";
@@ -57,6 +59,8 @@ export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit:
 /** De kaarten waarvan elke lezer de cijfers uit de uitkomst haalt. De andere worden nog uit hun weergave gelezen. */
 const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number }) => Lijstcijfer[]>> = {
   herinvestering: ({ analyse, periode }) => analyse ? herinvesteringscijfers(analyse, periode) : [],
+  kas: ({ analyse, periode }) => analyse ? kascijfers(analyse, periode) : [],
+  kasbrug: ({ analyse, periode }) => analyse ? brugcijfers(analyse, periode) : [],
   koers: ({ a }) => a ? koerscijfers(a.verloop) : [],
   uitkering: ({ a }) => a && "uitkering" in a ? uitkeringscijfers(a.uitkering) : [],
   vereistegroei: ({ a }) => a && "vereiste_groei" in a && a.vereiste_groei ? vereistegroeicijfers(a.vereiste_groei) : [],

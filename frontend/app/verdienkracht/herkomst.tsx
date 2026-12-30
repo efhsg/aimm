@@ -11,18 +11,21 @@ const [OPEN, GRENS] = ["Open", "Alleen een grens bekend"];
 /** `kop`: wat vóór de reden staat, als het cijfer dat zelf zegt. */
 type Blok = Bron & { kop?: string | false };
 /** De herkomst van een cijfer. Wat het cijfer over zichzelf zegt, geldt; de bronposten zeggen daar niets over. */
-export function herkomstVan(c: Punt): Blok | undefined {
+export function herkomstVan(c: Punt, rij?: object): Blok | undefined {
   const opbouw = samenstelling(c);
-  return c.herkomst && { ...c.herkomst, status: c.status, opbouw, uit_posten: opbouw && c.herkomst.uit_posten, kop: c.waarde == null ? OPEN : !!c.grens && GRENS };
+  // Staat de herkomst al in de jaarrij, dan wijst het cijfer haar aan.
+  const pad = c.herkomst?.pad, blok = pad ? rij && vind(rij, pad) : c.herkomst;
+  return blok && { ...blok, status: c.status, opbouw, uit_posten: opbouw && blok.uit_posten, kop: c.waarde == null ? OPEN : !!c.grens && GRENS,
+    reden: c.waarde == null || pad && blok.reden != null ? c.reden : pad ? undefined : blok.reden };
 }
 
 /** De herkomst waar een pad in de jaarrij naar wijst: het laatste deel is de sleutel binnen `herkomst`, of een cijfer met een eigen herkomst. */
-export function vind(rij: Jaar, pad: string[]): Blok | undefined {
+export function vind(rij: object, pad: string[]): Blok | undefined {
   let deel: unknown = rij;
   for (const stap of pad.slice(0, -1)) deel = (deel as Record<string, unknown> | undefined)?.[stap];
   const houder = deel as Record<string, Punt | undefined> & { herkomst?: Record<string, Bron> } | undefined;
   const cijfer = houder?.[pad.at(-1)!];
-  return houder?.herkomst?.[pad.at(-1)!] ?? (cijfer && herkomstVan(cijfer));
+  return houder?.herkomst?.[pad.at(-1)!] ?? (cijfer && herkomstVan(cijfer, rij));
 }
 
 /** Welke bedragen AIMM zelf samenstelde en in welke jaren: per opbouw uit de uitkomst één zin. */
@@ -36,8 +39,14 @@ export function Opbouwzinnen<R extends { jaar: number }>({ reeks, posten, opbouw
   }))) zinnen.set(tekst, [...zinnen.get(tekst) ?? [], `${naam} (${jaren})`]);
   return zinnen.size > 0 && <AlleenTekst>{[...zinnen].map(([tekst, delen]) => <p key={tekst}>{groot(tekst)} van het verslag: {delen.join("; ")}.</p>)}</AlleenTekst>;
 }
-/** Hetzelfde voor de kasposten van Verdienkracht. */
-export const kasopbouw = (rij: Jaar, veld: string) => rij.kas?.herkomst?.[veld]?.opbouw;
+
+/** Waarom een bedrag in een jaar openblijft: elke reden eenmaal, met de bedragen en jaren waarvoor zij geldt. In beeld staat zij bij het bedrag. */
+export function Openredenen({ kop, posten }: { kop: string; posten: { naam: string; jaren: Record<string, Punt> }[] }) {
+  const redenen = new Map<string, string[]>();
+  for (const { naam, jaren } of posten) for (const [periode, reden] of perTekst(Object.entries(jaren).flatMap(([jaar, c]) =>
+    c.waarde == null && c.reden ? [[jaar, c.reden] as [string, string]] : []))) redenen.set(reden, [...redenen.get(reden) ?? [], `${naam} (${periode})`]);
+  return redenen.size > 0 && <AlleenTekst><h3>{kop}</h3><ul>{[...redenen].map(([reden, delen]) => <li key={reden}>{reden}<br/>{delen.join("; ")}</li>)}</ul></AlleenTekst>;
+}
 
 /** Hoe het bedrag erboven is vastgesteld, als dat niet rechtstreeks uit een XBRL-post komt. */
 export function Status({ tekst }: { tekst?: string }) {
@@ -48,7 +57,7 @@ const gerapporteerd = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 
 const inMiljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 3 });
 
 /** De eenheid van een invoer: miljoenen in de valuta van zijn feiten, ook via een tussenliggende formule. */
-function eenheidVan(rij: Jaar, h?: Bron, diepte = 0): string | undefined {
+function eenheidVan(rij: object, h?: Bron, diepte = 0): string | undefined {
   if (!h || diepte > 5) return undefined;
   const valuta = h.feiten?.[0]?.valuta;
   if (valuta) return `miljoenen ${valuta}`;
@@ -92,7 +101,7 @@ const samen = ({ feiten = [] }: Bron) => feiten.length > 1 && feiten.every(f => 
 
 /** Hetzelfde blok als regels tekst, zonder technisch bewijs: hoe het bedrag volgens de vastgelegde herkomst tot stand kwam. Van een
     gebruikt bedrag telt hoe AIMM het vaststelde; een rechtstreeks gemeld bedrag spreekt voor zich. */
-export function toelichting(rij: Jaar, h: Blok, naam: string, eenheid?: string): string[] {
+export function toelichting(rij: object, h: Blok, naam: string, eenheid?: string): string[] {
   const uit = koppeling(naam, h, VERSLAG);
   const posten = (kop: string, feiten: Feit[] = []) => feiten.length ? [`${kop}: ${feiten.map(f => [`${postnaam(f)} · ${postbedrag(f)}`, f.reden && `${f.reden}.`]
     .filter(Boolean).join(" · ")).join("; ")}`] : [];
@@ -102,7 +111,7 @@ export function toelichting(rij: Jaar, h: Blok, naam: string, eenheid?: string):
     ...h.voorbehoud ? [`Voorbehoud${voorbehoudregel(h.voorbehoud)}`] : [],
     ...h.formule ? [`Berekening · ${h.formule}`, ...h.invoer?.flatMap(i => {
       const [post, invoer] = [i.naam || ONBENOEMD, vind(rij, i.pad)];
-      return !invoer || invoer.rechtstreeks || !(telt(invoer) || invoer.reden != null || invoer.formule) ? [] : toelichting(rij, invoer, post, eenheidVan(rij, invoer)).map(regel => `${post} · ${regel}`);
+      return !invoer || invoer.rechtstreeks || !(telt(invoer) || invoer.reden != null || invoer.formule || invoer.uitleg) ? [] : toelichting(rij, invoer, post, eenheidVan(rij, invoer)).map(regel => `${post} · ${regel}`);
     }) ?? []] : [],
     ...h.strategie ? [[`Strategie · ${h.strategie}`, ...berekening(h.feiten ?? [])].join("; ")] : [],
     ...h.uitleg ? [`Toelichting · ${h.uitleg}`] : [],

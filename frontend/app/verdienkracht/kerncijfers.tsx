@@ -129,7 +129,7 @@ function KasPerWinst({ kas, reeks, namen }: { kas: Periodecijfers["kas_per_winst
   // Als tekst staan de jaren bij ‘Kas en groepswinst per jaar’ en is er geen punt om te duiden.
   const { mee, jaren, verloop, perJaarTekst, inhoud } = kasPerWinst(kas, reeks, namen, useTekstvorm() ? "tekst" : "tegel");
   return <Tegel naam={naam} {...inhoud}
-    kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", namen.vrij, j]), status: kas.status ?? "open",
+    kenmerk={cijfer(naam, bereik(mee), { uit: mee.map(j => ["kas", "vrij", j]), status: kas.status ?? "open",
       geschat: geschat(kas.kasmaat?.markeringen),
       uitleg: [`Som van de kas gedeeld door de som van de ${klein(namen.groepswinst)} over de jaren die meetellen${
         kas.totalen ? `: ${circa(kas.bedragmarkeringen?.vrij)}${miljoen(kas.totalen.vrij)} tegenover ${miljoen(kas.totalen.groepswinst)} miljoen ${kas.valuta}` : ""}.`,
