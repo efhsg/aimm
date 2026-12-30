@@ -4,7 +4,7 @@ import hmac
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
@@ -243,7 +243,7 @@ def wijzigen(id: int, keuze: Keuze):
         opslag = Jaarcijfers(db)
         if sleutel := opslag.onderneming(id):
             opslag.vergrendel(sleutel)
-            volg_besluiten(db, sleutel, opslag.uitkomst(opslag.actuele_levering(sleutel), "verdienkracht"))
+            volg_besluiten(db, sleutel, _bewaarde_analyse(opslag, opslag.actuele_levering(sleutel))[0])
         return {"aandeel": met_indeling(db, aandeel)[0]}
 
 
@@ -280,6 +280,10 @@ def _is_bij(opslag, sleutel):
     return levering is None and not analyses and not wisselt
 
 
+class Bijwerkfout(Exception):
+    """Het bijwerken van de opgeslagen jaarcijfers of analyses van één onderneming is mislukt. Wat eerder is bewaard, staat er nog."""
+
+
 def werk_bij(db, sleutel):
     """Maak ontbrekend of verouderd werk van één onderneming af, zonder bronvraag.
 
@@ -287,15 +291,31 @@ def werk_bij(db, sleutel):
     vast onder de vergrendeling van de onderneming en is herhaalbaar met dezelfde uitkomst.
     Is een bronbestand onleesbaar, dan blijven de opgeslagen cijfers van die levering staan. Geeft de reeksen, de
     gekozen levering en per onleesbare levering de Bronfout.
+
+    Mislukt een stap, dan vervalt alleen zij. Dat ligt vast tot het bijwerken weer slaagt zonder iets over te slaan dat ertoe doet, zodat ook wie alleen leest het
+    ziet, en de aanroeper krijgt een `Bijwerkfout`.
     """
     db.commit()
-    opslag = Jaarcijfers(db)
-    onleesbaar = {}
-    while True:
+    opslag, onleesbaar, klaar = Jaarcijfers(db), {}, None
+    while klaar is None:
         opslag.vergrendel(sleutel)
-        reeksen, actueel, levering, analyses, wisselt = _openstaand(opslag, sleutel, onleesbaar)
-        if levering is None:
-            break
+        try:
+            with db.transaction():
+                klaar = _werk_stap_bij(db, opslag, sleutel, onleesbaar)
+        except Exception as fout:
+            # Onder dezelfde vergrendeling, zodat dit nooit een latere geslaagde poging overschrijft.
+            opslag.meld_bijwerken(sleutel, mislukt=True)
+            db.commit()
+            print(f"{sleutel}: bijwerken mislukt: {fout!r}", flush=True)
+            raise Bijwerkfout(f"Bijwerken mislukt: {fout!r}") from fout
+        db.commit()
+    return *klaar, onleesbaar
+
+
+def _werk_stap_bij(db, opslag, sleutel, onleesbaar):
+    """Eén stap van `werk_bij`: normaliseer één levering (None), of bereken en kies als dat niet meer nodig is (de reeksen en de gekozen levering)."""
+    reeksen, actueel, levering, analyses, wisselt = _openstaand(opslag, sleutel, onleesbaar)
+    if levering is not None:
         try:
             bron = opslag.levering(levering)
         except Bronfout as fout:
@@ -303,7 +323,7 @@ def werk_bij(db, sleutel):
         else:
             reeks = normalisatie.normaliseer(bron, reeksen.values())
             opslag.bewaar_reeks(levering, reeks, normalisatie.kern(reeks))
-        db.commit()
+        return None
     # De gegevensbasis wisselt pas samen met haar uitkomsten.
     for naam in analyses:
         uitkomst = ANALYSES[naam].analyseer(reeksen[actueel])
@@ -311,8 +331,17 @@ def werk_bij(db, sleutel):
     if wisselt:
         opslag.kies(sleutel, actueel)
     volg_besluiten(db, sleutel, opslag.uitkomst(actueel, "verdienkracht") if actueel else None)
-    db.commit()
-    return reeksen, actueel, onleesbaar
+    # Een leesfout kan juist het mislukte werk overslaan. Zolang zij de cijfers of Prijs raakt, blijft een eerdere mislukking staan.
+    if not (_raakt_jaarcijfers(opslag, reeksen, actueel, onleesbaar) or normalisatie.raakt_prijs(reeksen, actueel, onleesbaar)):
+        opslag.meld_bijwerken(sleutel, mislukt=False)
+    return reeksen, actueel
+
+
+def _bewaarde_analyse(opslag, actueel, kern=False):
+    """(de bewaarde uitkomst van Verdienkracht, of er een is die Analyse niet meer leesbaar noemt). Zo'n uitkomst is None: haar cijfers
+    kunnen nu iets anders betekenen. Elke route die toont wat is opgeslagen, leest haar hier."""
+    uitkomst = opslag.uitkomst(actueel, "verdienkracht", kern=kern) if actueel else None
+    return (uitkomst, False) if analyse.leesbaar(uitkomst, None) else (None, True)
 
 
 def volg_besluiten(db, sleutel, uitkomst):
@@ -345,7 +374,7 @@ def werk_alles_bij():
             print(f"{aandeel['naam']}: bijwerken na de start mislukt: {fout!r}", flush=True)
 
 
-PRIJSVOORBEHOUD = "Bij Prijs kunnen door de leesfout cijfers ontbreken of op een ouder jaarverslag berusten."
+PRIJSVOORBEHOUD = "Bij Prijs kunnen hierdoor cijfers ontbreken of op een ouder jaarverslag berusten."
 
 
 def bronmeldingen(opslag, actueel, onleesbaar=None):
@@ -384,8 +413,21 @@ def opmerking(opslag, reeksen, actueel, onleesbaar=None):
     return "\n".join([gevolg, *bronnen])
 
 
-def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=None):
-    """Wat er mis is met de getoonde jaarcijfers of hun verversing, of None: eerst het voorbehoud bij de getoonde cijfers,
+def _verwerkingsmelding(opslag, id, uitkomst, verouderd):
+    """Dat de getoonde stand van `_bewaarde_analyse` achterloopt op de opgeslagen leveringen, of None."""
+    mislukt = opslag.bijwerken_mislukt(opslag.onderneming(id))
+    if not mislukt and not verouderd:
+        return None
+    return " ".join(filter(None, [
+        mislukt and "AIMM kon de opgeslagen jaarcijfers niet verwerken en bewaren.",
+        "De laatst bewaarde analyse blijft gelden." if uitkomst
+        else "De bewaarde analyse komt uit een oudere versie van AIMM en is niet meer betrouwbaar te lezen. De bedragen blijven daarom open." if verouderd
+        else "Er is nog geen bewaarde analyse. De bedragen blijven daarom open.",
+        "Bij opnieuw openen probeert AIMM het nog eens, zonder nieuwe bronopvraag."]))
+
+
+def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=None, verwerking=None):
+    """Wat er mis is met de getoonde jaarcijfers of hun verversing, of None: eerst de mislukte `verwerking`, het voorbehoud bij de getoonde cijfers,
     dan de mislukte opvraag en wat er nu aan de bronbestanden mankeert. Mankeert alleen dat laatste en raakt het de
     jaarcijfers niet, dan is er niets mislukt en volgt het als `opmerking`. Beide noemen het gevolg voor Prijs.
 
@@ -396,7 +438,10 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
     """
     if fout and begonnen_op and any(_opgehaald_na(opslag, levering, begonnen_op) for levering in reeksen):
         fout = None
-    delen = [normalisatie.voorbehoud(reeksen, actueel)]
+    # Wat niet is bijgewerkt, draagt net zomin bij aan Prijs als wat niet te lezen is.
+    niet_bijgewerkt = {k for k, reeks in reeksen.items() if normalisatie.verouderd(reeks)} if verwerking else onleesbaar
+    voor_prijs = normalisatie.raakt_prijs(reeksen, actueel, niet_bijgewerkt) and PRIJSVOORBEHOUD
+    delen = [verwerking, verwerking and voor_prijs, normalisatie.voorbehoud(reeksen, actueel)]
     if fout:
         moment = f"De opvraag van {begonnen_op.astimezone(TIJDZONE):%d-%m-%Y om %H.%M} uur" if begonnen_op else "De laatste opvraag"
         delen.append(f"{moment} is mislukt: {fout}")
@@ -405,8 +450,8 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
     if bronnen := bronmeldingen(opslag, actueel, onleesbaar):
         if normalisatie.heeft_jaarcijfers(reeksen.get(actueel)):
             delen.append("De opgeslagen cijfers blijven staan.")
-        if normalisatie.raakt_prijs(reeksen, actueel, onleesbaar):
-            delen.append(PRIJSVOORBEHOUD)
+        if not verwerking:
+            delen.append(voor_prijs)
         delen += ["Op dit moment:", *bronnen] if fout else bronnen
     return "\n".join(filter(None, delen)) or None
 
@@ -451,13 +496,18 @@ def lees_verdienkracht(id: int, code: str):
 
 def _opgeslagen_verdienkracht(db, id, code):
     opslag, *rest = _opgeslagen_opvraag(db, id, code)
-    return _verdienkracht(opslag, code, *rest)
+    return _verdienkracht(opslag, id, code, *rest)
 
 
 def _opgeslagen_opvraag(db, id, code, kern=False):
     """Opslag, de reeksen (met `kern` alleen hun kern), de gekozen levering, wat nu niet te lezen is en de stand van de opvraag."""
     opslag = Jaarcijfers(db)
     sleutel = opslag.onderneming(id)
+    return opslag, *_opgeslagen_reeksen(opslag, sleutel, kern), Ophaalacties(db).lees(id, code) or Ophaalstand()
+
+
+def _opgeslagen_reeksen(opslag, sleutel, kern=False):
+    """Als `werk_bij`, met wat nu is opgeslagen."""
     reeksen, actueel = (opslag.reeksen(sleutel, kern=kern), opslag.actuele_levering(sleutel)) if sleutel else ({}, None)
     onleesbaar = {}
     for levering, reeks in reeksen.items():
@@ -466,18 +516,20 @@ def _opgeslagen_opvraag(db, id, code, kern=False):
                 opslag.levering(levering)
             except Bronfout as fout:
                 onleesbaar[levering] = fout
-    return opslag, reeksen, actueel, onleesbaar, Ophaalacties(db).lees(id, code) or Ophaalstand()
+    return reeksen, actueel, onleesbaar
 
 
-def _met_melding(opslag, reeksen, actueel, onleesbaar, stand):
-    """De stand met als fout wat er nu mis is met de getoonde jaarcijfers of hun verversing (`melding`)."""
-    return stand if stand.bezig else stand._replace(fout=melding(opslag, reeksen, actueel, stand.fout, stand.begonnen_op, onleesbaar))
+def _met_melding(opslag, reeksen, actueel, onleesbaar, stand, verwerking):
+    """De stand met als fout wat er nu mis is met de getoonde jaarcijfers of hun verversing (`melding`).
+    Een lopende opvraag vervangt de vorige, maar niet de mislukte `verwerking` van wat er nog staat."""
+    return stand._replace(fout=verwerking) if stand.bezig else stand._replace(fout=melding(opslag, reeksen, actueel, stand.fout, stand.begonnen_op, onleesbaar, verwerking))
 
 
-def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, stand):
+def _verdienkracht(opslag, id, code, reeksen, actueel, onleesbaar, stand):
     """De opgeslagen uitkomst voor het scherm, met de stand van de opvraag en wat er aan de cijfers mankeert."""
-    uitkomst, naast = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht") if actueel else None), None
-    stand = _met_melding(opslag, reeksen, actueel, onleesbaar, stand)
+    bewaard, naast = _bewaarde_analyse(opslag, actueel), None
+    uitkomst = _met_verwachting(bewaard[0])
+    stand = _met_melding(opslag, reeksen, actueel, onleesbaar, stand, _verwerkingsmelding(opslag, id, *bewaard))
     if not (stand.bezig or stand.fout):
         naast = opmerking(opslag, reeksen, actueel, onleesbaar)
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "kenmerk": analyse.jaarcijferkenmerk(uitkomst), "fout": stand.fout, "opmerking": naast,
@@ -489,19 +541,22 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
     """`bron=false`: een scherm dat alleen met opgeslagen jaarcijfers werkt, start ook zonder cijfers geen opvraag."""
     with verbinding() as db:
         opslag = Jaarcijfers(db)
-        analyse, reeksen, actueel, onleesbaar = None, {}, None, {}
+        reeksen, actueel, onleesbaar, mislukt = {}, None, {}, False
         if not ververs and (sleutel := opslag.onderneming(id)):
             # Bij openen wordt onderbroken of verouderd werk ingehaald.
-            reeksen, actueel, onleesbaar = werk_bij(db, sleutel)
-            analyse = opslag.uitkomst(actueel, "verdienkracht")
+            try:
+                reeksen, actueel, onleesbaar = werk_bij(db, sleutel)
+            except Bijwerkfout:
+                mislukt = True
+                reeksen, actueel, onleesbaar = _opgeslagen_reeksen(opslag, sleutel)
         # Dezelfde rijvergrendeling serialiseert openen, klikken en afronden.
         isin = controleer_notering(db, id, code)
         ophaalacties = Ophaalacties(db)
         opvraag = ophaalacties.lees(id, code)
         stand = opvraag or Ophaalstand()
         nieuw = ververs and klik not in stand.klikken
-        # Een levering die nu niet te lezen is, is er wel: openen vraagt haar niet opnieuw op.
-        starten = not stand.bezig and (nieuw or (bron and opvraag is None and analyse is None and not onleesbaar))
+        # Een levering die nu niet te lezen of te verwerken is, is er wel: openen vraagt haar niet opnieuw op.
+        starten = not stand.bezig and (nieuw or (bron and opvraag is None and actueel is None and not onleesbaar and not mislukt))
         if starten:
             eerdere = ververs and opslag.actuele_levering(opslag.onderneming(id)) is not None
             ophaalacties.begin(id, code)
@@ -509,7 +564,11 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         # Ook een klik die aansluit bij een lopende taak kan opnieuw binnenkomen.
         if nieuw and klik is not None:
             ophaalacties.voeg_klik_toe(id, code, klik)
-        antwoord = opvraagstatus(stand) if ververs else _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, stand)
+        if ververs:
+            bewaard = _bewaarde_analyse(opslag, opslag.actuele_levering(opslag.onderneming(id)), kern=True)
+            antwoord = {"fout": _verwerkingsmelding(opslag, id, *bewaard), **opvraagstatus(stand)}
+        else:
+            antwoord = _verdienkracht(opslag, id, code, reeksen, actueel, onleesbaar, stand)
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
@@ -524,9 +583,15 @@ def _met_verwachting(uitkomst):
 
 def _opgeslagen_prijs(db, id, code, kern=False):
     """De uitkomst van Prijs, met `kern` alleen haar kern, of None als zij ontbreekt of niet meer bij de opgeslagen gegevens past."""
-    prijzen = Prijzen(db)
+    prijzen, (reeks, verdienkracht) = Prijzen(db), _prijsbasis(db, id, kern)
     uitkomst, gegevens = prijzen.uitkomst(id, code, kern=kern), prijzen.gegevens(id, code, kern=kern)
-    return uitkomst if gegevens and not analyse.prijs_verouderd(uitkomst, _actuele_reeks(db, id, kern), gegevens) else None
+    past = gegevens and not analyse.prijs_verouderd(uitkomst, reeks, gegevens) or _hoort_bij_analyse(uitkomst, reeks, verdienkracht)
+    return uitkomst if past else None
+
+
+def _hoort_bij_analyse(uitkomst, reeks, verdienkracht):
+    """Of deze prijs blijft gelden omdat hij rust op de jaarcijfers van de getoonde analyse, terwijl die er zelf niet meer zijn."""
+    return reeks is None and bool(verdienkracht) and bool(analyse.prijs_past_bij(uitkomst)) and analyse.prijs_past(uitkomst, verdienkracht) and analyse.leesbaar(verdienkracht, uitkomst)
 
 
 @app.get("/api/v1/aandelen/{id}/prijs")
@@ -550,11 +615,15 @@ def lees_gespreksbasis(db, id, code):
     opslag = Jaarcijfers(db)
     sleutel = opslag.onderneming(id)
     actueel = opslag.actuele_levering(sleutel) if sleutel else None
-    verdienkracht, prijs = opslag.uitkomst(actueel, "verdienkracht") if actueel else None, _opgeslagen_prijs(db, id, code)
+    verdienkracht, prijs = _bewaarde_analyse(opslag, actueel)[0], _opgeslagen_prijs(db, id, code)
+    reeks = opslag.reeks(actueel) if actueel else None
+    # Verslagtekst hoort bij dezelfde verwerking van de levering als de analyse.
+    verslagtekst = (reeks or {}).get("verslagtekst") if _zelfde_jaarcijfers(verdienkracht, reeks) else {
+        "passages": [], "reden": "De tekst uit het jaarverslag hoort bij een andere verwerking dan de getoonde analyse."}
     # Rapportage toont een prijs alleen bij de jaarcijfers waarop zij rust.
-    bruikbaar = verdienkracht and normalisatie.heeft_jaarcijfers(opslag.reeks(actueel)) or analyse.prijs_past(prijs, verdienkracht) and prijs["koers"].get("waarde")
+    bruikbaar = verdienkracht and normalisatie.heeft_jaarcijfers(verdienkracht) or analyse.prijs_past(prijs, verdienkracht) and prijs["koers"].get("waarde")
     return {"aandeel": met_beursnaam(lees_notering(db, id, code)), "verdienkracht": _met_verwachting(verdienkracht),
-            "prijs": prijs, "verslagtekst": (opslag.reeks(actueel) or {}).get("verslagtekst") if actueel else None}, bool(bruikbaar)
+            "prijs": prijs, "verslagtekst": verslagtekst}, bool(bruikbaar)
 
 
 dialoog.verbind(app, verbinding, lees_notering, lees_gespreksbasis)
@@ -623,7 +692,7 @@ def _bijgewerkte_prijskern(db, aandeel, kies):
     try:
         if (sleutel := opslag.onderneming(id)) and not _is_bij(opslag, sleutel):
             return None
-        reeks, bestanden = _actuele_reeks(db, id, kern=True), Prijzen(db).bronstanden(id, code) | Renten(db).bronnen()
+        reeks, bestanden = _prijsbasis(db, id, kern=True)[0], Prijzen(db).bronstanden(id, code) | Renten(db).bronnen()
         bronnen = normalisatie.prijsbronnen(reeks, isin, code, aandeel["valuta"]) | normalisatie.rentebron(reeks, nu.date())
         if any(kies(bron) and _aan_de_beurt(bron, bestanden, nu) for bron in bronnen):
             return None
@@ -637,9 +706,13 @@ def _werk_prijs_bij(id, code, kies=None):
     """(uitkomst van Prijs, reden per mislukte bron). Met `kies` alleen de bronnen die daaraan voldoen; is daarvan niets nieuw, dan blijft een uitkomst staan die bij de opgeslagen gegevens past. Elke stap rekent met wat de vorige heeft opgeslagen."""
     with verbinding() as db:
         aandeel = lees_notering(db, id, code)
-        if sleutel := Jaarcijfers(db).onderneming(id):
-            werk_bij(db, sleutel)
-        reeks, bestanden = _actuele_reeks(db, id), Prijzen(db).bronnen(id, code) | Renten(db).bronnen()
+        opslag = Jaarcijfers(db)
+        # Mislukt dit, of mislukte het al, dan rekent Prijs met wat bij de getoonde analyse hoort. Alleen openen probeert het opnieuw:
+        # verwerken kan minuten duren.
+        if (sleutel := opslag.onderneming(id)) and not opslag.bijwerken_mislukt(sleutel):
+            with suppress(Bijwerkfout):
+                werk_bij(db, sleutel)
+        reeks, bestanden = _prijsbasis(db, id)[0], Prijzen(db).bronnen(id, code) | Renten(db).bronnen()
     notering = aandeel["isin"], code, aandeel["valuta"]
     # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
     rente = normalisatie.rentebron(reeks, datetime.now(TIJDZONE).date())
@@ -967,7 +1040,7 @@ def _opgeslagen_uitkomst(db, id):
     opslag = Jaarcijfers(db)
     sleutel = opslag.onderneming(id)
     actueel = opslag.actuele_levering(sleutel) if sleutel else None
-    return opslag.uitkomst(actueel, "verdienkracht") if actueel else None
+    return _bewaarde_analyse(opslag, actueel)[0]
 
 
 def _toon_besluit(db, rij, bewaard, cijfers=None):
@@ -1023,10 +1096,11 @@ def _stand(db, aandeel):
 
     def kwaliteit():
         opslag, reeksen, actueel, onleesbaar, opvraag = _opgeslagen_opvraag(db, id, code, kern=True)
-        nu = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht", kern=True) if actueel else None)
+        bewaard = _bewaarde_analyse(opslag, actueel, kern=True)
+        nu = _met_verwachting(bewaard[0])
         if nu and "kwaliteitsfout" in nu:
             raise Leesfout(nu["kwaliteitsfout"])
-        opvraag = _met_melding(opslag, reeksen, actueel, onleesbaar, opvraag)
+        opvraag = _met_melding(opslag, reeksen, actueel, onleesbaar, opvraag, _verwerkingsmelding(opslag, id, *bewaard))
         return {"status": opvraagstatus(opvraag)["status"], "fout": opvraag.fout, "jaarverslag": (nu or {}).get("jaarverslag"),
                 "cijfer": nu and nu["kwaliteit"]}, nu
 
@@ -1082,20 +1156,33 @@ def bewaar_beslissing(id: int, code: str, besluit: Besluit):
 
 
 def _bereken_prijs(db, id, isin, code, valuta):
-    """Bereken en bewaar Prijs uit de opgeslagen bestanden en jaarcijfers, zonder bronvraag."""
-    prijzen, reeks = Prijzen(db), _actuele_reeks(db, id)
-    gegevens = normalisatie.normaliseer_prijs(prijzen.bronnen(id, code) | Renten(db).bronnen(), reeks, isin, code, valuta)
+    """Bereken en bewaar Prijs uit de opgeslagen bestanden en jaarcijfers, zonder bronvraag. Zijn de jaarcijfers van de getoonde analyse er niet
+    meer, dan blijft de prijs die daarop rust staan tot er een nieuwer koersbestand is. Daarna geldt de koers, zonder wat op jaarcijfers rust."""
+    prijzen, (reeks, verdienkracht) = Prijzen(db), _prijsbasis(db, id)
+    bestanden, bewaard = prijzen.bronnen(id, code), prijzen.uitkomst(id, code)
+    koers = bestanden.get(normalisatie.KOERS)
+    if _hoort_bij_analyse(bewaard, reeks, verdienkracht) and analyse.prijs_op_koersbestand(bewaard, koers and koers.opgehaald_op):
+        return bewaard
+    gegevens = normalisatie.normaliseer_prijs(bestanden | Renten(db).bronnen(), reeks, isin, code, valuta)
     prijzen.bewaar_gegevens(id, code, gegevens, analyse.gegevenskern(gegevens))
     uitkomst = analyse.prijs(reeks, prijzen.gegevens(id, code))
     prijzen.bewaar_uitkomst(id, code, uitkomst, analyse.prijskern(uitkomst))
     return prijzen.uitkomst(id, code)
 
 
-def _actuele_reeks(db, id, kern=False):
+def _zelfde_jaarcijfers(verdienkracht, reeks):
+    return analyse.jaarcijferkenmerk(verdienkracht) == analyse.jaarcijferkenmerk(reeks)
+
+
+def _prijsbasis(db, id, kern=False):
+    """(de jaarcijfers voor Prijs, de getoonde analyse). De jaarcijfers zijn None zolang de analyse op een andere versie ervan rust: `werk_bij`
+    bewaart hen vóór haar, en Prijs mag niet op andere jaarcijfers rekenen dan de belegger bij Verdienkracht ziet."""
     opslag = Jaarcijfers(db)
     sleutel = opslag.onderneming(id)
     actueel = opslag.actuele_levering(sleutel)
-    return normalisatie.prijsreeks(opslag.reeksen(sleutel, kern=kern), actueel) if actueel is not None else None
+    reeks = normalisatie.prijsreeks(opslag.reeksen(sleutel, kern=kern), actueel) if actueel is not None else None
+    verdienkracht, _ = _bewaarde_analyse(opslag, actueel, kern)
+    return reeks if _zelfde_jaarcijfers(verdienkracht, reeks) else None, verdienkracht
 
 
 def _haal_rente(identificaties, vorige):
@@ -1335,6 +1422,11 @@ def verzamel(id, code, isin, ververs):
                 controleer_notering(db, id, code)
                 nieuw = uitkomst.levering
                 Ophaalacties(db).rond_af(id, code, verslagbericht=normalisatie.verslagbericht(reeksen, vorige, nieuw, actueel == nieuw) if ververs else None)
+    except Bijwerkfout:
+        # Het ophalen zelf is gelukt en de levering staat vast. Dat verwerken mislukte, meldt de stand van de onderneming tot dat weer slaagt.
+        with verbinding() as db:
+            Ophaalacties(db).rond_af(id, code)
+        return
     except (ValueError, Ontbreekt) as fout:
         reden = str(fout) or "De jaarcijfers konden niet worden verwerkt."
     except HTTPException as fout:

@@ -94,3 +94,95 @@ van dezelfde levering niet. Dit volgt uit de code. De proef hierboven toont het 
    en de waarschuwing verdwijnt.
 5. Controleer eenmalig dat bij een opslagfout ook een bewaarde analyse van vóór de leesbaarheidsgrens
    van Analyse geen bedragen oplevert en dat de belegger ziet waarom.
+
+## Reparatie
+
+**Oorzaak.** Drie keuzes samen maakten de fout mogelijk:
+
+1. Tonen hing af van het slagen van de volgende verwerking, en niets legde een mislukking vast.
+2. Prijs herkende jaarcijfers alleen aan hun ophaaltijd. Twee verwerkingen van dezelfde levering leken daardoor gelijk.
+3. Het scherm brak openen na 10 seconden af en noemde dat een verbindingsfout. Ahold opnieuw verwerken duurde in de proef
+   35 tot ruim 100 seconden. Alleen de HTTP 500 herstellen liet “Geen verbinding” bij een jaarcijferfout dus terugkomen.
+
+**Herstel, per eigenaar.**
+
+- **Applicatie.** Mislukt een stap van `werk_bij`, dan vervalt alleen die stap en legt Opslag dat onder dezelfde vergrendeling vast.
+  De volgende geslaagde doorloop wist het. `_bewaarde_analyse` is de enige leesplek voor schermen en volgt `analyse.leesbaar`.
+  `_prijsbasis` geeft Prijs alleen jaarcijfers van dezelfde verwerking als de getoonde analyse.
+- **Opslag.** Een nieuwe kolom `ondernemingen.bijwerken_mislukt`, die bij de start vanzelf wordt toegevoegd.
+- **Analyse.** Het kenmerk van jaarcijfers bestaat uit ophaaltijd en publicatiekeuze, ook in de grondslag van een nieuwe berekening.
+- **Normalisatie.** Een levering waarvan de keuze door de opslagfout nog openstaat, heet niet langer afgekeurd.
+- **Rapportage.** Het scherm toont eerst wat is opgeslagen en wacht daarna tot vijf minuten op het bijwerken, net als de server.
+  Zonder cijfers heet de melding “Jaarcijfers laden mislukt”, want ophalen hoeft niet de oorzaak te zijn.
+
+**Bewijs.** Beide fouten zijn nagebootst zoals onder Symptoom, met de echte leveringen van Ahold en Nike uit `loop-65`
+en echte koersen. De haak zat alleen in de testcontainer. Na de eerste keer hergebruikte zij de normalisatie.
+
+| Proef | Uitkomst bij Ahold |
+|---|---|
+| Jaarcijferfout (164 → 165), browser | ≈ 338, 2.564, ≈ 2.186 en ≈ 378 miljoen EUR blijven staan. De melding noemt de mislukte verwerking, 2025 en 20 december 2026. Reeks, analyse en prijs op 164. |
+| Dezelfde verwerking zonder hergebruik, browser | Na 3, 14 en 30 seconden staan de cijfers er, zonder verbindingsmelding. |
+| Analysefout (165 → 164), browser | Reeks 164; analyse en prijs 165. Dezelfde bedragen en melding, koers / winst 14,5. |
+| Analysefout met een nieuwer koersbestand (ophaaltijd verschoven), browser | De koers van 36,24 EUR staat er. Wat op jaarcijfers rust, is open met de reden, ook in Vergelijking. |
+| Fout weg, opnieuw geopend, API | Waarschuwing weg en reeks en analyse gelijk. De hele analyse is op de publicatiekeuze na identiek aan de uitgangsstand. |
+| Eerste verwerking in een lege omgeving, browser | Geen bedragen, wel de reden. Log: “hergebruikt, opgevraagd: geen”. Na herstel dezelfde analyse. |
+| Analyse van vóór de leesbaarheidsgrens, browser | Geen bedragen, wel de reden, ook bij alleen lezen. |
+| Keuze wisselt naar een andere levering, analyse mislukt, API | De analyse van de vorige levering blijft gelden, met waarschuwing. |
+
+Bij beide fouten kwam het scherm tot rust: na het openen volgden geen nieuwe verzoeken. Nike hield 2022–2026 en kreeg geen waarschuwing.
+
+**Nagelopen routes.** In de browser: Verdienkracht, Prijs, Vergelijking, Beslissing (analysefout) en Mijn aandelen, en het openen van een
+nieuw aandeel met een levering uit de cache. Alleen in de code: bijwerken na de start, het wisselen van notering, de economische waarde, het
+cijferpakket, de dialoog en Opnieuw ophalen met een verwerkingsfout. Past verslagtekst niet bij de analyse, dan gaat zij niet mee in een gesprek.
+Andere ondernemingen dan Ahold kregen de fout niet; de regel kent geen uitzondering per onderneming of model.
+
+**Controles.** Alle 501 backendtests, de typecontrole en de architectuurcontrole slagen op de eindversie. Eén nieuwe test bewaakt dat een
+opslagfout de vorige analyse met waarschuwing laat staan en Prijs geen verwerkingen mengt.
+
+**Keuzes en grenzen.**
+
+- Alleen openen, ophalen of een herstart probeert het bijwerken opnieuw. Prijs en de koersen in Mijn aandelen doen dat na een mislukking
+  niet, want elke poging kan minuten kosten.
+- Duurt verwerken lang, dan ziet de belegger tot de uitslag “Cijfers controleren…” bij de bewaarde cijfers. De waarschuwing staat er
+  dan al als een eerdere poging mislukte.
+- Bij een analysefout bestaan de oude jaarcijfers niet meer. De prijs die erop rust, blijft daarom staan tot er een nieuwer koersbestand is.
+- Open: kan de database helemaal niet schrijven of is zij onbereikbaar, dan mislukt ook het lezen, omdat dat het aandeel vergrendelt.
+  Mislukt het bewaren van Prijs zelf, dan meldt dat tabblad nog “Geen verbinding met AIMM.” Beide vallen buiten deze opdracht.
+- Een berekening die vóór dit herstel is bewaard, kent haar publicatiekeuze niet. Alleen als de grondslag van nu niet te laden is, kan er
+  staan dat zij op eerdere jaarcijfers rust. Haar bedragen veranderen niet.
+
+### Herstel van R1-F1 en R1-F2
+
+**Oorzaak.** Beide keer gold een plaatsvervangend teken als bewijs. Een doorloop zonder fout gold als “alles verwerkt”, ook als een leesfout
+het mislukte werk oversloeg. Een lopende opvraag gold als “niets mis”. En een prijs zonder jaarcijfers gold als een prijs met verkeerde
+jaarcijfers, waardoor ook de koers verdween die er niet van afhangt.
+
+**Herstel, per eigenaar.**
+
+- **Applicatie.** Een doorloop wist de mislukking alleen als geen leesfout de getoonde jaarcijfers of Prijs raakt. Daarvoor gebruikt zij de
+  bestaande regels van Normalisatie. Tijdens een opvraag blijft de verwerkingsmelding staan, ook in het antwoord op Opnieuw ophalen.
+- **Analyse.** Een prijs die geen jaarcijfers gebruikt, past naast elke analyse. Een prijs op andere jaarcijfers past nog steeds niet.
+  Zonder jaarcijfers onder de prijs volgt geen economische waarde. De reden luidt nu “Er zijn geen bruikbare jaarcijfers met …”,
+  want “nog geen” klopte hier niet.
+- **Rapportage.** De klik op Opnieuw ophalen en de statuscontrole wissen de melding niet meer. Mijn aandelen toont haar ook tijdens het ophalen.
+  De aparte tekst in Vergelijking uit het eerste herstel is vervallen: de reden komt nu uit Analyse.
+
+**Bewijs.** Dezelfde nabootsing met de levering van Ahold. De publicatiekeuze liep daarbij op van 165 tot en met 169. De leesfout en de
+ophaalactie zijn nagebootst; die laatste wachtte tien seconden en leverde dezelfde levering, zonder echte bronvraag.
+
+| Proef | Uitkomst bij Ahold |
+|---|---|
+| Jaarcijferfout, daarna openen met een onleesbare bron, daarna alleen de leesbaarheid hersteld, API | Lezen geeft nog steeds `mislukt` met de waarschuwing bij de oude analyse. |
+| Opnieuw ophalen na een jaarcijferfout, browser | De waarschuwing staat er vóór en tijdens het ophalen, naast “Nieuwe cijfers ophalen…”, ook in Mijn aandelen. |
+| Hetzelfde, het verwerken slaagt, browser | De waarschuwing verdwijnt pas na afloop, samen met de nieuwe verwerking. |
+| Analysefout met een nieuwer koersbestand, browser | Prijs toont de koersgrafiek met +4,4% over een jaar en +8,0% met dividend. Koers / winst en de rest die jaarcijfers vraagt, zijn open met de reden. |
+| Dezelfde toestand, andere routes | Het cijferpakket bevat het koersverloop. Een gesprek legt de cijfers van het scherm vast (200). De economische waarde meldt dat een prijs met jaarcijfers ontbreekt. |
+| Fout weg, opnieuw geopend, API | Analyse en prijs rusten weer op dezelfde verwerking, zonder waarschuwing. |
+
+**Controles.** Alle 501 backendtests en de architectuurcontrole slagen op de eindversie, de typecontrole op de laatste schermcode. De bestaande
+test bewaakt nu ook dat een leesfout en een lopende opvraag de waarschuwing niet wissen. De redenteksten bij kas, winstgroei en uitkering
+zijn na de browserproef aangepast; die zijn daarna niet opnieuw in de browser bekeken.
+
+**Grenzen.** Blijft een bron die ertoe doet onleesbaar, dan blijft ook de waarschuwing over de eerdere mislukking staan, met de leesfout erbij.
+Een bronleesfout zonder eerdere opslagfout zet de waarschuwing niet. Een al bewaarde prijs zonder jaarcijfers houdt de oude redentekst tot hij
+opnieuw wordt berekend. In de vergelijking is de prijskolom in deze toestand niet apart nagelezen.
