@@ -57,8 +57,8 @@ class Mislukt(Exception):
 class Programma:
     naam: str
 
-    def __init__(self, deel=lambda _: True, geraadpleegd=lambda _: None):
-        self._deel, self._geraadpleegd, self.raadpleging = deel, geraadpleegd, Raadpleging()
+    def __init__(self, deel=lambda _: True, geraadpleegd=lambda _: None, gemeld=lambda _: None):
+        self._deel, self._geraadpleegd, self._gemeld, self.raadpleging = deel, geraadpleegd, gemeld, Raadpleging()
         self._proces, self._berichten, self._verstuurd, self._tik = None, queue.Queue(), 0, 0.0
         self.context, self.limieten = None, {}  # wat de dienst zelf over haar verbruik meldt; blijft leeg als zij dat niet doet
         self.ruw = ""  # het antwoord tot nu toe, met de blokken voor AIMM; groeit alleen aan
@@ -133,6 +133,11 @@ class Programma:
 
     def meld_raadpleging(self):
         self._geraadpleegd(self.raadpleging.stand())
+
+    def deel_mee(self, tekst):
+        """Een mededeling van de specialist over haar onderzoek, als gewone tekst. Zij hoort niet bij het antwoord."""
+        if tekst := " ".join(re.sub(r"[*`]", "", zonder_links(tekst.replace("\0", ""))).split()):
+            self._gemeld(tekst)
 
     def rond_uit(self, bericht, klaar):
         """Stuur na het antwoord of na stoppen nog één bericht en geef het bericht terug dat `klaar(bericht)` herkent, of None als dat uitblijft."""

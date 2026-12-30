@@ -31,14 +31,15 @@ def modellen(dienst):
         return None, str(fout), programma.limieten
 
 
-def voer_uit(dienst, tekst, sessie, model, denktijd, begonnen, omgeleid, deel, geraadpleegd):
+def voer_uit(dienst, tekst, sessie, model, denktijd, begonnen, omgeleid, deel, geraadpleegd, gemeld):
     """Stuur `tekst` in de sessie, of in een nieuwe als `sessie` None is, naar `model`, of naar het standaardmodel van de dienst als dat None is.
 
     `begonnen(sessie, model, denktijd)` meldt zodra de dienst de beurt aanneemt de sessie en wat AIMM vroeg. `omgeleid(model)` meldt het
     model dat volgens de dienst in plaats daarvan antwoordt. `deel(tekst)` krijgt elke fractie van een
     seconde de nieuwe tekst, ook als die leeg is, en geeft False als de beurt moet stoppen. `geraadpleegd(stand)` krijgt bij het begin en na
-    elke stap op het web alles wat tot dan is gezocht en geopend. Het antwoord noemt ook bij een afgebroken beurt wat de dienst over haar verbruik meldde."""
-    programma = _DIENSTEN[dienst](deel, geraadpleegd)
+    elke stap op het web alles wat tot dan is gezocht en geopend. `gemeld(tekst)` krijgt elke mededeling die de dienst herkenbaar apart van
+    het antwoord geeft. Het antwoord noemt ook bij een afgebroken beurt wat de dienst over haar verbruik meldde."""
+    programma = _DIENSTEN[dienst](deel, geraadpleegd, gemeld)
     try:
         with programma:
             antwoord = programma.beurt(tekst, sessie, model, denktijd or standaarddenktijd(), begonnen, omgeleid)

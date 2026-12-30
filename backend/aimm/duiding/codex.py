@@ -19,6 +19,9 @@ from .programma import MAXIMUM, WACHT, Gestopt, Mislukt, Programma
 from .verbruik import context, limiet
 
 LOGIN = Path("/data/codex")  # login en sessies van AIMM, op een eigen volume
+# Alleen Codex geeft een mededeling herkenbaar apart; bij een andere dienst zou deze vraag tekst in het antwoord zetten.
+_MEDEDELING = ("Meld tijdens je onderzoek af en toe in een aparte mededeling (commentary) in één Nederlandse zin wat je inhoudelijk nagaat voor de vraag van de "
+               "belegger. Noem geen stappenplan, zoektermen, aantallen of verwachte duur, en geen uitkomst die je nog niet hebt gelezen.")
 _UIT = ("shell_tool", "unified_exec", "view_image", "multi_agent", "goals", "sleep_tool", "apps", "plugins", "image_generation",
         "browser_use", "computer_use", "in_app_browser", "hooks", "tool_suggest", "shell_snapshot",
         "skill_mcp_dependency_install")
@@ -93,7 +96,7 @@ class Codex(Programma):
             raise Mislukt(f"AIMM voert denktijd {denktijd} niet uit: Codex kan dan hulpagenten inzetten of na de beurt doorwerken. "
                           "Er is niets verstuurd. Neem je vraag over en kies zelf een andere denktijd.")
         self._meld_aan()
-        kader = {"approvalPolicy": "never", "sandbox": "read-only", "cwd": str(LOGIN / "werkmap")}
+        kader = {"approvalPolicy": "never", "sandbox": "read-only", "cwd": str(LOGIN / "werkmap"), "developerInstructions": _MEDEDELING}
         if sessie is None:
             gestart = self._vraag("thread/start", kader)
         else:
@@ -128,12 +131,14 @@ class Codex(Programma):
                 if not _toegestaan(item):
                     raise Mislukt("Codex wilde ander gereedschap gebruiken dan het web. AIMM staat dat niet toe en heeft de beurt gestopt.")
                 if item["type"] == "agentMessage":
-                    if item.get("phase") == "commentary":  # een aankondiging, geen antwoord
+                    if item.get("phase") == "commentary":  # een mededeling, geen antwoord
                         tussendoor.add(item["id"])
                     elif self.ruw:
                         self.ruw += "\n\n"
             elif methode == "item/completed" and gegevens["item"]["type"] == "webSearch":
                 self._neem_op(gegevens["item"])
+            elif methode == "item/completed" and gegevens["item"]["id"] in tussendoor:
+                self.deel_mee(gegevens["item"]["text"])
             elif methode == "item/agentMessage/delta" and gegevens["itemId"] not in tussendoor:
                 self.ruw += gegevens["delta"].replace("\0", "")
             elif methode == "model/rerouted" and gegevens["turnId"] == id_:

@@ -444,7 +444,16 @@ over een periode of dag krijgt geen reeks. Analyse beslist in [jaargrenzen.py](b
 5 en 10 jaar gelijk; alleen wat van het gekozen beginjaar afhangt, geldt per periode. Een kaart geeft haar mee met `jaargrens(…)` uit `cijferkenmerk.ts`, of leest haar uit `voorbehoud` als het cijfer dat zelf
 draagt; zonder een van beide toont de reeks het niet. De kaart toont elke zin die zij zo meegeeft ook zelf als tekst bij de grafiek, met `Grenzen` uit `bronverantwoording.tsx`.
 
-De nieuwste ronde staat bovenaan, onder het schrijfvlak. Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
+Wie aan zet is, staat bovenaan: de specialist met haar voortgang en daarna haar antwoord, of de editor zodra de belegger na dat antwoord schrijft. Daaronder staat per
+beurt één rij, de nieuwste eerst. Het antwoord van de laatste beurt staat in het actieve vlak of, als haar rij openstaat, in die rij, nooit op beide plekken.
+[index.tsx](frontend/app/dialoog/index.tsx) beslist de volgorde en toont een verzending meteen. Zij heet voorlopig tot haar kenmerk in het gesprek staat; valt de bevestiging weg,
+dan leest het scherm eerst het gesprek en verstuurt het nooit zelf opnieuw. De klok telt vanaf de klik; in een ander venster vanaf `gemaakt_op`, omgerekend met `nu` van de server.
+Van een onderbroken beurt is het einde niet bekend en blijft de duur weg.
+
+Codex geeft mededelingen (`commentary`) herkenbaar apart van het antwoord. Opslag bewaart alleen de nieuwste, naast de beurt; zij komt niet in antwoord, citaat of kopie.
+Claude geeft ze niet herkenbaar apart; dan toont het scherm alleen naam, stippen en klok.
+
+Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
 wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
 
 **Kopiëren** geeft de opgeslagen Markdown van het antwoord met de vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
@@ -475,7 +484,7 @@ kaart `kwaliteit` mee. Daaraan ziet de API dat Duiding een eindoordeel geeft, me
 De belegger kiest per gesprek de dienst en per vraag model en denktijd. Een andere dienst kent het lopende gesprek niet; daarmee begint een nieuw gesprek met dezelfde
 vraag, rol, kaarten en cijfers. Het werkproces vraagt de lijst elk uur aan elke dienst, na een mislukte keer elke minuut, en bewaart haar via Opslag; de API leest haar daar.
 [codex.py](backend/aimm/duiding/codex.py) laat denktijden weg die hulpagenten inzetten of na de beurt doorwerken, en voert ze ook niet uit. Codex bevestigt model en denktijd niet.
-Bij een antwoord staan zij daarom als aangevraagd, tenzij de dienst een ander model meldt. Ook Claude mag van AIMM niet zelf op een ander model overstappen. [statusbalk.tsx](frontend/app/dialoog/statusbalk.tsx) toont de keuze met het verbruik en [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx)
+Bij een antwoord staan zij daarom als aangevraagd, tenzij de dienst een ander model meldt. Ook Claude mag van AIMM niet zelf op een ander model overstappen. [statusbalk.tsx](frontend/app/dialoog/statusbalk.tsx) toont de dienst, met daarachter de keuze en het verbruik en [modelkeuze.tsx](frontend/app/dialoog/modelkeuze.tsx)
 de vermelding, ook in de kopie. De laatste keuze staat per dienst in de browser en geldt dus per apparaat.
 
 ### Aanmelden bij Codex
@@ -519,6 +528,7 @@ Een vraag met “ondanks” wacht na het eerste deel van het antwoord, een vraag
 Elk ander antwoord verwijst naar drie cijfers, en met verslagtekst naar twee passages en een plaats die niet bestaat. Met “zonder links” staat er geen verwijzing in, met “foute links” twee goede naast vijf onjuiste. Met “tabel” staat de groepswinst per jaar in een tabel en met “koers” noemt het antwoord een koersverandering.
 Onder elk antwoord staan drie vervolgvragen. “Onbekende rol”, “zonder reden”, “vijf vragen”, “onleesbaar”, “open blok” en “geen vragen” geven een afwijkend blok.
 Codex meldt 6% van de week en 27% context, Claude 53% van de week naast 74% van een onbekende limiet. Met “verlopen” ligt het herstartmoment in het verleden (Claude Code geeft zo'n venster niet door, dan blijft de vorige meting staan) en met “zonder meting” meldt de dienst geen limiet.
+Alleen bij Codex geeft “onderzoek” twee mededelingen en vijf zoekopdrachten zonder geopende pagina.
 Alleen bij Claude opent “bronnen” echte webpagina's en pdf's, waaronder een die niet bestaat, mislukt bij “bladzijde 7” of “bladzijde 1-20” daarna in hetzelfde gesprek eerst 1-30 en lukt alleen dat deel, stopt “middenin” met een weigering na de eerste regels, is bij “limiet” de limiet bereikt en is bij “aanmelding” het token ongeldig.
 De versies van Codex en Claude staan vast in `backend/Dockerfile`. Draai bij een nieuwe versie deze proef en controleer met `invoer`
 dat het proefmodel bij Codex alleen `message_user` en `web_search` krijgt en bij Claude alleen `Read`, `WebFetch` en `WebSearch`. Het echte model van Codex zoekt vanuit een klein programma (`codex-code-mode-host`) en

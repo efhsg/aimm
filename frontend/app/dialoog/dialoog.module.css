@@ -50,7 +50,8 @@
   max-height: none;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  /* Niet `hidden`: dan schuift een sprong in het gesprek ook het paneel zelf, met de kop uit beeld. */
+  overflow: clip;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-card);
   background: var(--surface);
@@ -144,7 +145,7 @@
   transform: rotate(180deg);
 }
 
-/* Eén regel met dienst en verbruik; geopend de keuze. */
+/* Eén regel met de dienst en de weg naar de cijfers; geopend de keuze. */
 .balk {
   display: flex;
   flex: 0 1 auto;
@@ -154,47 +155,28 @@
   background: var(--elevated);
 }
 
-.statusbalk,
-.statusbalk:hover {
+.statusbalk {
   display: flex;
   flex: none;
   align-items: center;
+  justify-content: space-between;
   gap: var(--s3);
-  width: 100%;
-  min-height: 34px;
   padding: 0 var(--s4);
-  border: none;
-  border-radius: 0;
-  background: none;
-  color: var(--text);
-  font-size: var(--fs-1);
-  font-weight: 400;
-  text-align: left;
 }
 
-.statusbalk:focus-visible {
-  outline-offset: -3px;
-}
-
-.gekozenDienst {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  white-space: pre;
-}
-
-/* Is er te weinig plaats, dan wijkt alleen het eind van de modelnaam. */
-.gekozenDienst > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.verbruik {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
+/* Een knop die eruitziet als een link, met een pijl als er iets openklapt. */
+.statusbalk > button,
+.statusbalk > button:hover,
+.uitklap,
+.uitklap:hover {
   gap: var(--s1);
-  white-space: nowrap;
+  min-height: 34px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: var(--fs-2);
+  font-weight: 500;
 }
 
 .meter {
@@ -213,16 +195,6 @@
   width: var(--deel);
   height: 100%;
   background: var(--brand);
-}
-
-@container (max-width: 34rem) {
-  .statusbalk .meter {
-    display: none;
-  }
-
-  .statusbalk {
-    gap: var(--s2);
-  }
 }
 
 .balkdeel {
@@ -325,10 +297,139 @@
   overflow-y: auto;
 }
 
-/* Het verloop houdt ook bij een lang bericht een deel van het paneel. */
+/* Actief vlak, editor en lijst schuiven samen. AIMM houdt zelf in beeld wat ik lees als het vlak erboven groeit. */
 .verloop {
+  --vast: 0px;
+  --kop: 0px;
   min-height: 25%;
   padding: 0 var(--s4) var(--s4);
+  overflow-anchor: none;
+}
+
+/* Zolang de specialist werkt, blijft de regel met Stop in beeld. */
+.verloop[data-loopt] {
+  --kop: 40px;
+}
+
+.boven {
+  display: contents;
+}
+
+.actiefkop {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 40px;
+  margin-top: var(--s2);
+  padding: 0 var(--s3);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--elevated);
+  font-size: var(--fs-2);
+}
+
+.actiefkop:last-child {
+  border-color: var(--border);
+}
+
+.actiefkop:is(:last-child, :has(+ [data-leeg])) {
+  border-radius: var(--radius);
+}
+
+.actiefkop[data-loopt] {
+  position: sticky;
+  top: var(--vast);
+  z-index: 2;
+}
+
+.actiefkop > :last-child {
+  margin-left: auto;
+}
+
+.actiefkop > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.klok {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.stop {
+  min-height: 30px;
+  padding: 0 var(--s3);
+  font-size: var(--fs-2);
+}
+
+.actiefvlak {
+  padding: 0 var(--s3);
+  border: 1px solid var(--brand);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.actiefvlak[data-leeg] {
+  border: none;
+}
+
+.actiefvlak[data-leeg] > .inhoud {
+  padding: 0;
+}
+
+.mededeling {
+  font-style: italic;
+}
+
+.mededeling:empty {
+  margin: 0;
+}
+
+.onderzoek {
+  margin-bottom: var(--s2);
+}
+
+/* De bewegende stippen zeggen alleen dat er wordt gewerkt; de naam, de klok en Stop zeggen dat ook zonder beweging. */
+.stippen {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.stippen i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stippen i {
+    animation: stip 1.15s ease-in-out infinite both;
+  }
+
+  .stippen i:nth-child(2) {
+    animation-delay: 0.17s;
+  }
+
+  .stippen i:nth-child(3) {
+    animation-delay: 0.34s;
+  }
+}
+
+@keyframes stip {
+  0%,
+  75%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+
+  35% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
 
 /* Kies ik een dienst of model, dan gaat die keuze even voor. */
@@ -355,17 +456,13 @@
     background: var(--surface);
   }
 
-  .paneel > :is(.verloop, .schrijfdeel, .balk) {
+  .paneel > :is(.verloop, .balk) {
     min-height: 0;
     overflow-y: visible;
   }
 
-  .rij[aria-expanded="true"] {
-    top: 48px;
-  }
-
-  .beurt {
-    scroll-margin-top: 48px;
+  .verloop {
+    --vast: 48px;
   }
 }
 
@@ -423,20 +520,31 @@
 
 .verloopkop {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: var(--s2);
   min-height: 32px;
   color: var(--text-2);
   font-size: var(--fs-1);
 }
 
+.verloopkop h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-3);
+}
+
 .verloopkop button {
+  margin-left: auto;
   font-size: var(--fs-2);
+}
+
+.paar {
+  padding-top: var(--s2);
 }
 
 .beurt {
   border-top: 1px solid var(--border);
+  scroll-margin-top: calc(var(--vast) + var(--kop));
 }
 
 /* De rij boven elke ronde. Staat de ronde open, dan blijft zij in beeld zolang ik in het antwoord lees. */
@@ -469,13 +577,9 @@
 
 .rij[aria-expanded="true"] {
   position: sticky;
-  top: 0;
+  top: calc(var(--vast) + var(--kop));
   z-index: 1;
   background: var(--muted);
-}
-
-.rij[aria-disabled="true"] {
-  cursor: default;
 }
 
 .rijnummer {
@@ -506,7 +610,7 @@
   font-weight: 600;
 }
 
-/* Staat de vraag nergens anders in de geopende ronde, dan staat zij hier voluit. */
+/* In een geopende ronde staat de vraag hier voluit. */
 .rijvraag[data-heel] {
   display: block;
 }
@@ -610,18 +714,6 @@
   box-shadow: 0 0 0 1px var(--brand);
 }
 
-.lopend {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-  margin-bottom: var(--s2);
-}
-
-.lopend p {
-  margin: 0;
-}
-
 /* Wat onder elk antwoord geldt, zonder klikken en zonder nadruk. */
 .uitleg {
   margin-bottom: var(--s1);
@@ -668,11 +760,6 @@
 
 .vraag > :last-child {
   margin-bottom: 0;
-}
-
-.van {
-  margin-bottom: var(--s1);
-  font-size: var(--fs-2);
 }
 
 .overstap {
@@ -749,17 +836,10 @@
   }
 }
 
-/* Het schrijfdeel staat boven het verloop. Bij weinig ruimte schuift het zelf, zodat lezen mogelijk blijft. */
+/* Editor en meldingen over het versturen, onder of boven het actieve vlak. */
 .schrijfdeel {
-  flex: 0 1 auto;
-  min-height: 0;
-  padding: var(--s2) var(--s4);
-  overflow-y: auto;
-  border-bottom: 1px solid var(--border);
-}
-
-.schrijfdeel[data-groot] {
-  flex: 1 1 0;
+  padding: var(--s2) 0;
+  scroll-margin-top: calc(var(--vast) + var(--kop));
 }
 
 .schrijfregel,
@@ -915,7 +995,6 @@
 
 /* Wat er gebeurt als ik een andere dienst kies. Van een lang citaat staat hier alleen het begin. */
 .dienstwissel {
-  flex: none;
   margin-bottom: var(--s2);
   padding: var(--s2) var(--s3);
   border: 1px solid var(--border-strong);

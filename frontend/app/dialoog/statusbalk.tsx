@@ -26,20 +26,18 @@ function useGeldend(diensten: Modelkeuze["diensten"]) {
 }
 const deeltekst = (deel?: number | null) => deel == null ? "onbekend" : `${deel}%`;
 
-/** Bovenaan het gesprek: met welke dienst, welk model en welke denktijd mijn volgende vraag gaat, en wat de dienst over verbruik en geheugen
-    meldde. Een klik opent de keuze. Verbruik houdt versturen nooit tegen. */
-export function Statusbalk({ keuze: { dienst, diensten: gemeld, model, denktijd, modellen, denktijden, onthoud, weg }, kiesDienst, context, nieuw, open, zetOpen, children }: {
+/** Bovenaan het gesprek: de dienst van mijn volgende vraag. Een klik opent de keuze van dienst, model en denktijd, met wat de dienst over
+    verbruik en geheugen meldde. Verbruik houdt versturen nooit tegen. `knop` staat ernaast. */
+export function Statusbalk({ keuze: { dienst, diensten: gemeld, model, denktijd, modellen, denktijden, onthoud, weg }, kiesDienst, context, nieuw, open, zetOpen, knop }: {
   keuze: Modelkeuze; kiesDienst: (dienst: string) => void; /** Na de laatste beurt van dit gesprek. */ context?: Context | null; /** Er is nog geen beurt om te meten. */ nieuw: boolean;
-  open: boolean; zetOpen: (open: boolean) => void; children: ReactNode;
+  open: boolean; zetOpen: (open: boolean) => void; knop: ReactNode;
 }) {
-  const id = useId(), diensten = useGeldend(gemeld), verst = diensten.find(d => d.dienst === dienst)?.verbruik[0];
+  const id = useId(), diensten = useGeldend(gemeld);
   return <>
-    <button type="button" className={styles.statusbalk} aria-expanded={open} aria-controls={id} onClick={() => zetOpen(!open)}>
-      <span className={styles.gekozenDienst}><strong>{dienst ?? "Diensten laden…"}</strong>{dienst && <><span> · {model ?? "standaardmodel"}</span> · {denktijd}</>}</span>
-      <span className={styles.verbruik}>{verst ? duurnaam(verst.duur) : "Week"} <Meter deel={verst?.gebruikt}/>{deeltekst(verst?.gebruikt)}</span>
-      <span className={styles.verbruik}>Context <Meter deel={context?.deel}/>{deeltekst(context?.deel)}</span>
-      <Pijl/>
-    </button>
+    <div className={styles.statusbalk}>
+      <button type="button" aria-expanded={open} aria-controls={id} title="Dienst, model, denktijd en verbruik" onClick={() => zetOpen(!open)}>{dienst ?? "Diensten laden…"}<Pijl/></button>
+      {knop}
+    </div>
     <div id={id} className={styles.balkdeel} hidden={!open} data-laag="balk">
       <fieldset className={styles.diensten}><legend>Dienst</legend>
         {diensten.map(d => <label key={d.dienst}>
@@ -59,7 +57,6 @@ export function Statusbalk({ keuze: { dienst, diensten: gemeld, model, denktijd,
           <input type="radio" name={`${id}-denktijd`} checked={d === denktijd} onChange={() => onthoud({ denktijd: d })}/><span>{d}</span></label>)}</span></fieldset>
       <p className={styles.klein}><strong>Context</strong> · {context ? `${context.deel}% na de laatste vraag: ${context.gebruikt.toLocaleString("nl-NL")} van ${context.ruimte.toLocaleString("nl-NL")} tokens van het geheugen van dit gesprek.`
         : nieuw ? "Nog geen meting: dit gesprek begint met je eerste vraag." : "Onbekend: de dienst meldde haar bij de laatste vraag niet."}</p>
-      {children}
     </div>
   </>;
 }
