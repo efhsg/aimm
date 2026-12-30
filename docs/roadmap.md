@@ -26,7 +26,7 @@ De [audit](#architectuur-bekende-afwijkingen) bevat de proeven en de resterende 
 ## Wat staat nog open?
 
 De aantallen hieronder komen uit afzonderlijke bronproeven. De
-[dekking over de hele broncache](../.ai/features/dekking-per-onderneming/bronproef.md) is op 30 december
+[dekking over de hele broncache](../.ai/features/.archive/dekking-per-onderneming/bronproef.md) is op 30 december
 eenmaal geteld. Van 22 reguliere ondernemingen is in het laatste jaar bij 11 de vergelijking van kas met winst
 open en bij 10 die van kas met de verplichtingen. Marge en winst per aandeel staan bijna overal vast.
 
@@ -44,19 +44,19 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-**Eerst de dekking vaststellen, daarna de ontvangsten van Ahold Delhaize onderzoeken.**
-Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Alleen de spec van
-stap 1 staat klaar; zij is nog niet beoordeeld of gebouwd.
+**Eerst de ontvangsten van Ahold Delhaize onderzoeken, daarna de verplichtingen.**
+Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Er staat geen spec klaar.
+De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
+Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu · [spec](../.ai/features/dekking-per-onderneming/spec.md), concept | Welke conclusies kan ik vandaag trekken? | In de Lijst van Mijn aandelen staat per aandeel welke vragen open zijn, met de redenen achter ⋮. De telling over de gedeelde broncache is al gedaan. Controleer daarnaast de liveverversing van Ahold op Verdienkracht en Prijs. |
-| 2 · Daarna | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
-| 3 · Daarna | Dekt de kas de financiële verplichtingen? | Onderzoek bij de vijf onzekere gevallen uit stap 10 of aanvullend bewijs voor leases, rente of schuld bij minstens één onderneming een tekort of overschot aantoont. Benoem wat bij de overige gevallen ontbreekt. |
-| 4 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
-| 5 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
-| 6 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
-| 7 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
+| 1 · Nu | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
+| 2 · Daarna | Dekt de kas de financiële verplichtingen? | Onderzoek bij de vijf onzekere gevallen uit stap 10 of aanvullend bewijs voor leases, rente of schuld bij minstens één onderneming een tekort of overschot aantoont. Benoem wat bij de overige gevallen ontbreekt. |
+| 3 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
+| 4 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
+| 5 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
+| 6 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
 
 ### Waarom Ahold Delhaize eerst onderzoeken?
 

@@ -1,7 +1,11 @@
 # Open vragen per aandeel in de Lijst
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
-[bronproef](bronproef.md) · schermen volgens [design.md](../../../docs/ontwerp/design.md#mijn-aandelen)
+**Status:** niet gebouwd (besluit Erwin, 30 december 2026) · [roadmap](../../../../docs/roadmap.md#wat-komt-hierna) ·
+[bronproef](bronproef.md) · schermen volgens [design.md](../../../../docs/ontwerp/design.md#mijn-aandelen)
+
+**Waarom niet.** Op Mijn aandelen kies ik een aandeel. Wat open is, zegt niets over het rendement en de koers /
+winst die daar staan. Ik heb het nodig bij het beoordelen, en Verdienkracht en Prijs tonen het al bij het cijfer.
+De telling in de bronproef blijft bruikbaar voor de keuze van de volgende stap.
 
 ## Resultaat
 
@@ -37,11 +41,7 @@ schermen verandert.
 
 ## Schermontwerp
 
-Voorstel, nog te beoordelen door Erwin: [canvas](https://claude.ai/artifact/QyetMmqTnmB3TsM6xo13ZV#artboard-OpenLijst).
-Dezelfde schermen staan in de repository: [lijst](../../../docs/ontwerp/mijn-aandelen-dekking/lijst.html),
-[venster](../../../docs/ontwerp/mijn-aandelen-dekking/venster.html) en
-[telefoon](../../../docs/ontwerp/mijn-aandelen-dekking/telefoon.html). Een derde weergave met alle vragen en jaren
-is getekend en vervallen: zij toonde geen uitkomsten en vooral wat al vaststaat.
+De schermen zijn verwijderd en staan nog in Git, in commit `dcd3f2d` onder `docs/ontwerp/mijn-aandelen-dekking`.
 
 ## Afspraken
 
@@ -66,7 +66,7 @@ is getekend en vervallen: zij toonde geen uitkomsten en vooral wat al vaststaat.
 
 ## Welke gegevens dragen welk antwoord?
 
-De volledige lijst staat in [doel en gegevens](../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens).
+De volledige lijst staat in [doel en gegevens](../../../../docs/theorie/ondernemingen/doel-en-gegevens.md#benodigde-gegevens).
 
 | Vraag | Nodig | Bron | Open in het laatste jaar, 22 reguliere ondernemingen |
 |---|---|---|---|
