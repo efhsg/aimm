@@ -4,7 +4,9 @@
 
 De kaarten **Uitkering en kas**, **Vereiste groei** en **Prijs door de jaren** lezen elk cijfer met naam, formule, status, reden, toets,
 voorbehoud en bron uit de analyse-uitkomst. Kaart, grafiek, cijferpakket, cijferlijst en openingsvraag gebruiken datzelfde cijfer. De kaarten
-tonen dezelfde tekst en cijfers als op de startversie (`6ea63ef`), ook op 375 pixels.
+tonen dezelfde bedragen, grenzen en redenen als op de startversie (`6ea63ef`), ook op 375 pixels. Eén ding is nieuw: de grafiek van Uitkering en
+kas zet een bedrag dat niet van de kas afgaat tussen haakjes, met een regel uitleg in de legenda. Dat gebeurt bij ASML 2021–2023, Alphabet 2021, 2024
+en 2025, en Netflix 2021–2025. De beschrijving voor een schermlezer, die ook in de pakkettekst staat, zegt daar "telt niet mee".
 
 In de cijferlijst staat bij een open cijfer de reden nu vooraan. Bij Micron over 2025 is dat bij het uitgekeerde deel van de kas de eerste regel.
 De lijst noemt ook de periodecijfers en de open groeiregels die eerst alleen op de kaart stonden; zie [Toevoegingen](#toevoegingen).
@@ -27,6 +29,7 @@ De lijst noemt ook de periodecijfers en de open groeiregels die eerst alleen op 
 |---|---|---|
 | De weergave mag naam, reden, toets en voorbehoud zelf samenstellen, en de cijferlijst leest dat uit de weergave terug | De drie kaarten en hun lezers | Elk komt uit de uitkomst |
 | Kas min uitkering volgt altijd uit de totale uitkering | De invoer in de cijferlijst; de grafiek koos zelf dividend en inkoop zodra de som niet telde | Beide volgen de invoer van het verschil. Wat niet meetelt, staat in de cijferlijst als "Telt niet mee", met bedrag of "open" en de reden (R1-F1) |
+| Met dezelfde bedragen laat de grafiek ook dezelfde keuze zien | De grafiek en haar beschrijving namen uit de invoer alleen de bedragen en niet het teken; controle en cijferlijst wel | Alle vier lezen het teken. Teken 0 staat tussen haakjes en in de beschrijving als "telt niet mee" (R3-F1) |
 | Een uitleg mag naast het cijfer nog eens als losse tekst in de uitkomst staan | De uitleg van de rentetoets; ook de aanname, de terugval van de wisselkoers en "niet getoetst" bij Vereiste groei, de uitgesloten jaren bij Uitkering en kas en het onbevestigde begin bij Prijs door de jaren | Elke uitleg staat eenmaal in de uitkomst. Die van de toets staat bij het cijfer; wat voor alle cijfers geldt, staat bij de kaart of de periode (R1-F2) |
 | Alleen de uitkering en haar verhouding hebben uitgesloten jaren | De cijferlijst bij de periodekas | De uitleg hoort bij de periode en geldt voor alle drie de cijfers (R1-F3) |
 | Een bron heeft altijd een naam, regels en een ophaaltijd | Bekijk bedragen en de bronregel van Vereiste groei; de gedeelde bronvermelding in [bronnen.tsx](../../../frontend/app/bronnen.tsx) | Alleen wat er is, komt in beeld; het percentage blijft staan (R1-F4) |
@@ -76,6 +79,8 @@ Ahold Delhaize, laagste, middelste en hoogste over 2021–2025. Elke waarde is e
 Er is geen regel of cijfer weg. Over 5 en 10 jaar zijn de toevoegingen in de pakkettekst gelijk.
 
 ### Pakkettekst
+
+Ook nieuw: "(telt niet mee)" achter het dividend in de beschrijving van de grafiek, bij ASML 2021–2023, GOOGL 2021, 2024 en 2025 en NFLX 2021–2025.
 
 | Aandeel | Periode en tekst |
 |---|---|
@@ -154,7 +159,8 @@ staat voor dividend, inkoop en koers / winst aan een jaareinde in het cijfer zel
 - Disney over 2026: betaald dividend 2.634 miljoen USD draagt in de cijferlijst "Beperkt vergelijkbaar: 2026 telt 53 weken, een gangbaar boekjaar 52."
 - Typecontrole en architectuurcontrole slagen. Van vijf backendtestbestanden slagen 233 tests; één vraagt een testdatabase en draaide hier niet.
 
-De openingsvraag, de opnamen op 375 pixels en de proef in twee richtingen zijn na de samenvoeging niet opnieuw gedaan. Het bewijs hieronder is van daarvoor.
+De openingsvraag en de proef in twee richtingen zijn na de samenvoeging niet opnieuw gedaan. Hun bewijs hieronder is van daarvoor. De opnamen op 375
+pixels zijn wel opnieuw gemaakt; zie de keuzeproef.
 
 ## Bewijs
 
@@ -162,7 +168,7 @@ Beide versies zijn berekend uit dezelfde kopie van de opgeslagen gegevens van 29
 
 | Vergelijking met de startversie | Uitkomst |
 |---|---|
-| Kaarten, ook Prijsmaatstaven, op drie breedtes | tekst en opbouw gelijk, op onzichtbare aanwijzers na |
+| Kaarten, ook Prijsmaatstaven, op drie breedtes | tekst en opbouw gelijk, op onzichtbare aanwijzers na; van vóór de haakjes in de grafiek |
 | Opname op 375 pixels, AD.AS en SLIGR.AS, alle uitklapdelen open | even hoog. Sligro pixelgelijk; bij Ahold wijkt de letterranding van één tekstregel af, tekst en regelafbreking zijn gelijk |
 | Cijferlijst over 5 en 10 jaar | geen cijfer weg; elk bestaand cijfer heeft dezelfde tekst en hetzelfde schattingsmerk |
 | Openingsvraag, over 5 en 10 jaar | gelijk bij de elf ondernemingen. BAC.US toont deze kaarten niet |
@@ -189,8 +195,19 @@ Beide versies zijn berekend uit dezelfde kopie van de opgeslagen gegevens van 29
   Gewijzigd tonen ze alle drie alleen de nieuwe tekst.
 - *Rentebron bij Ahold* verwijderd: "Rente · 3,26% op 21 december 2026" blijft staan, zonder bronvermelding. Zonder ophaaltijd vervalt alleen die.
 
-**Keuzeproef**, Micron 2026 met een bovengrens van de kas: alleen de meetellende bedragen gewijzigd in dividend. De grafiek toont dan "dividend 610"
-in plaats van "uitgekeerd 1.260", en de controle meldt een verschil van 650 miljoen USD. De grens blijft gelijk.
+**Keuzeproef** (R3-F1), gegevens van 30 december 2026, in de browser op 375 pixels. Alleen de tekens in de invoer van "kas min uitkering" zijn
+gewijzigd; bedragen, grenzen en het berekende verschil blijven gelijk. Vóór dit herstel toonde de grafiek bij ASML in beide gevallen hetzelfde.
+
+| Geval | Grafiek | Beschrijving | Controle | Cijferlijst |
+|---|---|---|---|---|
+| ASML 2021, zoals Analyse levert | (dividend ≤ 1.368) · inkoop 8.560 | dividend ≤ 1.368 (telt niet mee), inkoop 8.560 | alleen 1 miljoen EUR afronding | "Telt niet mee": dividend |
+| ASML 2021–2023, dividend telt mee | dividend ≤ 1.368 · inkoop 8.560 | dividend ≤ 1.368, inkoop 8.560 | sluit niet, tot 2.560 miljoen EUR | "Uit": dividend en inkoop |
+| Micron 2026, zoals Analyse levert | uitgekeerd 1.260 | uitgekeerd 1.260 | sluit | "Uit": uitgekeerd |
+| Micron 2026, alleen dividend telt | dividend 610 · (inkoop 650) | dividend 610, inkoop 650 (telt niet mee) | sluit niet, 650 miljoen USD | "Uit": dividend; "Telt niet mee": inkoop |
+
+ASML 2022 en 2023 volgen 2021: (dividend ≤ 2.560) en (dividend ≤ 2.348). Alle tekst blijft binnen de grafiek. De drie kaarten van Ahold en Sligro
+zijn pixelgelijk aan de versie vóór dit herstel. Vergeleken met de startversie staat er alleen de regel over 53 weken bij, die met `main` meekwam.
+De opnamen tonen de uitgevoerde HTML met de stijlbladen van het project, niet een draaiende app.
 
 **Oudere jaarcijfers**: bij AD.AS, MU.US en SLIGR.AS is elk veld dat deze kaarten gebruiken een keer overal weggelaten (55, 50 en 55 proeven). Geen
 veld breekt Prijs af waar de startversie wel doorrekende. Deze proef is van vóór het herstel, dat geen velden van de jaarcijfers raakt.

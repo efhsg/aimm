@@ -171,6 +171,7 @@ function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
           {jaren.some(j => j.verschil.grens && !j.verschil.betekenis) && <span><i className={styles.kasgrens}/>Geen bewezen overschot of tekort</span>}
           {jaren.some(j => j.verschil.grens) && <span>{opsomming.format([...new Set(jaren.flatMap(j => j.verschil.grens ?
             [`${TEKEN[j.verschil.grens] ?? ""}${j.verschil.grens}`] : []))])}: alleen een grens bekend</span>}
+          {jaren.some(j => invoer(j.verschil).some(({ teken }) => teken === 0)) && <span>Tussen haakjes: telt niet mee in het {naamIn(u, "verschil")}</span>}
         </p></AlleenScherm>
         <Verschilstaven u={u} valuta={valuta}/>
         <Sluiting sommen={jaren.flatMap(j => open(j.verschil) ? [] : [bedragsom(j.verschil.eenheid, j.verschil.waarde!,
@@ -212,8 +213,8 @@ function Verschilstaven({ u, valuta }: { u: Bekend; valuta: string }) {
   const ligt = breed / jaren.length < 150;
   const rijen = jaren.map(j => {
     const past = !open(j.verschil) && j.verschil.eenheid === valuta;
-    return { j, waarde: past ? Number(j.verschil.waarde) : undefined, regels: invoer(j.verschil).map(({ veld }) => open(j[veld]) ? `${naamIn(u, veld)} open`
-      : `${naamIn(u, veld)} ${kort(j[veld], getal(j[veld]))}${j[veld].eenheid === valuta ? "" : ` ${j[veld].eenheid}`}`) };
+    return { j, waarde: past ? Number(j.verschil.waarde) : undefined, bedragen: invoer(j.verschil).map(({ veld, teken }) => ({ telt: teken !== 0, tekst: open(j[veld]) ? `${naamIn(u, veld)} open`
+      : `${naamIn(u, veld)} ${kort(j[veld], getal(j[veld]))}${j[veld].eenheid === valuta ? "" : ` ${j[veld].eenheid}`}` })) };
   });
   const waarden = rijen.flatMap(r => r.waarde ?? []);
   const [laag, hoog] = [Math.min(0, ...waarden), Math.max(0, ...waarden)];
@@ -224,16 +225,17 @@ function Verschilstaven({ u, valuta }: { u: Bekend; valuta: string }) {
   const op = (w: number) => ligt ? voor + (w - laag) / bereik * lengte : voor + (hoog - w) / bereik * lengte;
   const kolom = breed / rijen.length;
   const onder = voor + PLOT + na;
-  const meeste = Math.max(...rijen.map(r => r.regels.length));
+  const meeste = Math.max(...rijen.map(r => r.bedragen.length));
   const hoogte = ligt ? rijen.length * RIJ : onder + 32 + meeste * 16;
-  const zin = ({ j, regels }: typeof rijen[number]) => `${j.jaar}: ${open(j.verschil) ? `${naamIn(u, "verschil")} open`
-    : `${grenswoord(j.verschil)}${verschilgetal(j.verschil)}${j.verschil.betekenis ? `, ${j.verschil.betekenis}` : ""}`}, ${regels.join(", ")}`;
+  const zin = ({ j, bedragen }: typeof rijen[number]) => `${j.jaar}: ${open(j.verschil) ? `${naamIn(u, "verschil")} open`
+    : `${grenswoord(j.verschil)}${verschilgetal(j.verschil)}${j.verschil.betekenis ? `, ${j.verschil.betekenis}` : ""}`}, ${bedragen.map(b => b.telt ? b.tekst : `${b.tekst} (telt niet mee)`).join(", ")}`;
   return <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
     aria-label={`${reeksen.verschil.voluit} per boekjaar in miljoenen ${valuta}. ${rijen.map(zin).join(". ")}.`}>
     <defs><pattern id="uitkering-tekort" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="6" height="6" className={styles.arcering_grond}/><rect width="3" height="6" className={styles.arcering}/>
     </pattern></defs>
-    {rijen.map(({ j, waarde, regels }, i) => {
+    {rijen.map(({ j, waarde, bedragen }, i) => {
+      const regels = bedragen.map(b => b.telt ? b.tekst : `(${b.tekst})`);
       const nieuwste = i === rijen.length - 1;
       const midden = ligt ? i * RIJ + 20 : (i + 0.5) * kolom;
       const min = waarde != null && waarde < 0;
