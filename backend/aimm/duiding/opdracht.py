@@ -41,6 +41,12 @@ def _rol(naam):
     raise Opdrachtfout("Kies een van de beschikbare specialisten.")
 
 
+def rolvragen():
+    """Per rol de vraag die zij beantwoordt: de vette regel onder haar naam. Het scherm leest dezelfde regel."""
+    teksten = (_lees(pad) for pad in sorted((TEKSTEN / "rollen").iterdir()))
+    return dict(re.match(r"# (.+)\n\n\*\*Jouw vraag\*\* — (.+)", tekst).groups() for tekst in teksten)
+
+
 def _delen(tekst):
     """De inhoud per kop van het eerste niveau."""
     stukken = re.split(r"^# (.+)$", tekst, flags=re.M)[1:]
@@ -88,7 +94,8 @@ def stel_op(*, bedrijf, rol, cijferpakket, inhoud, kaarten=(), bronnen, verslag=
         gesprek.append(delen["Nieuwe basis"])
     if tegenvraag:
         gesprek.append(_vul(delen["Antwoord op je tegenvraag"], tegenvraag=tegenvraag))
-    gesprek += [delen["Herkomst"], delen["Tegenvraag"]]
+    gesprek += [_vul(delen["Vervolgvragen"], rollen="\n".join(f"- {naam}: {vraag}" for naam, vraag in rolvragen().items())),
+                delen["Herkomst"], delen["Tegenvraag"]]
     opdracht = _vul(_delen(sjabloon)["Opdracht"], bedrijf=bedrijf, rol=roltekst, cijferpakket=cijferpakket, vraag=vraag)
     return Opdracht("\n\n".join([opdracht, "===== DIT GESPREK =====", *gesprek]), vraag,
                     sha256("\0".join([sjabloon, dialoog, roltekst]).encode()).hexdigest()[:12], verwijzingen)

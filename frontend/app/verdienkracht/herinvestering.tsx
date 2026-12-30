@@ -8,6 +8,7 @@ import { Bespreek, KAARTEN } from "../dialoog/kaarten";
 import type { Cijfer } from "../dialoog/cijfers";
 import { grenswoord, inMiljoenen, metStatus, samenstelling, uitReeks, type Uitkomstcijfer } from "../cijfer";
 import { plaats } from "../cijferkenmerk";
+import { Grenzen } from "./bronverantwoording";
 import styles from "../verdienkracht.module.css";
 
 const open = (c: Uitkomstcijfer) => c.waarde == null;
@@ -34,7 +35,7 @@ export function herinvesteringscijfers(analyse: Uitkomst["analyse"], periode: nu
     const c = cijfers[veld], herkomst = herkomstVan(c);
     return { id: sleutel(veld, jaar), begrip: c.begrip, jaar: String(jaar), kaart: KAARTEN.herinvestering[1], tekst: open(c) ? "open" : metStatus(bedrag(c), c), geschat: !!c.geschat,
       toelichting: [...new Set([...herkomst ? toelichting(rij, herkomst, `${c.begrip} ${jaar}`, eenheidskop(c)) : [],
-        ...c.voorbehoud ? [`Voorbehoud · ${c.voorbehoud.join(" ")}`] : []])] };
+        ...(c.voorbehoud ?? []).map(zin => `Voorbehoud · ${zin}`)])] };
   }));
 }
 /** Een cijfer is te herkennen aan zijn veld en periode, hoe het ook heet. */
@@ -94,6 +95,8 @@ export function Herinvestering({ analyse, periode }: Uitkomst & { periode: numbe
         && `${inMiljoenen(kort(verschil, miljoen(Math.abs(gemiddeld))), verschil)} `}{vergeleken} het afschreef op dezelfde soorten activa.</p>}
       {selectie.merk_uitleg && <p>{selectie.merk_uitleg}</p>}
       {selectie.let_op && <p><strong>Let op:</strong> {klein(selectie.let_op)}{verschil.voorbehoud && ` ${verschil.voorbehoud.join(" ")}`}</p>}
+      <Grenzen regels={reeks.flatMap(({ jaar, cijfers }) => [...new Set(VELDEN.flatMap(veld => open(cijfers[veld]) ? [] : cijfers[veld].voorbehoud ?? []))].map((zin): [number, string] => [jaar, zin]))}
+        genoemd={selectie.let_op ? verschil.voorbehoud : []}/>
       {selectie.grens_uitleg && <p>{selectie.grens_uitleg}</p>}
       {/* Bij een open verschil noemt de analyse de grens van de investeringen niet in haar reden per jaar. */}
       {perTekst(reeks.flatMap(({ jaar, cijfers: { investeringen: c, verschil: saldo } }) => open(saldo) && c.grens && c.reden

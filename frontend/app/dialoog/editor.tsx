@@ -27,14 +27,14 @@ function getypt({ state: { selection: { empty, $from } } }: Editor): Getypt | un
 }
 
 /** Een compacte editor. Enter begint een alinea, Ctrl/⌘+Enter verstuurt. De aanroeper geeft per concept een eigen `key`. */
-export function Schrijfvlak({ begin, wijzig, verstuur, klaar, typ, toets, knoppen, label }: {
-  begin?: JSONContent; wijzig: (inhoud: JSONContent | undefined) => void; verstuur: () => void; klaar: (editor: Editor | null) => void;
+export function Schrijfvlak({ begin, wijzig, verstuur, terug, klaar, typ, toets, opmaak, boven, onder, label }: {
+  begin?: JSONContent; wijzig: (inhoud: JSONContent | undefined) => void; verstuur: () => void; /** Escape, die de editor anders zelf opneemt. */ terug: () => void; klaar: (editor: Editor | null) => void;
   /** Meldt een begonnen keuze tijdens het typen, en niets zodra de cursor daar weg is. */ typ: (keuze?: Getypt) => void;
   /** Laat een open keuzelijst de toets afhandelen. */ toets: (event: KeyboardEvent) => boolean;
-  knoppen: ReactNode; label: string;
+  /** Of de opmaakknoppen erbij staan. */ opmaak: boolean; /** Rechtsboven en onder de tekst, in hetzelfde kader. */ boven: ReactNode; onder: ReactNode; label: string;
 }) {
-  const laatste = useRef({ wijzig, verstuur, typ, toets });
-  laatste.current = { wijzig, verstuur, typ, toets };
+  const laatste = useRef({ wijzig, verstuur, terug, typ, toets });
+  laatste.current = { wijzig, verstuur, terug, typ, toets };
   const editor = useEditor({
     extensions: UITBREIDINGEN, content: begin, immediatelyRender: false,
     editorProps: {
@@ -42,6 +42,10 @@ export function Schrijfvlak({ begin, wijzig, verstuur, klaar, typ, toets, knoppe
       handleKeyDown: (_, event) => {
         if (event.isComposing) return false;
         if (laatste.current.toets(event)) return true;
+        if (event.key === "Escape") {
+          laatste.current.terug();
+          return true;
+        }
         if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return false;
         laatste.current.verstuur();
         return true;
@@ -60,12 +64,13 @@ export function Schrijfvlak({ begin, wijzig, verstuur, klaar, typ, toets, knoppe
   const aan = useEditorState({ editor, selector: ({ editor }) => KNOPPEN.map(([soort]) => editor?.isActive(soort) ?? false) });
 
   return <div className={styles.schrijfvlak}>
-    <div className={styles.werkbalk} role="toolbar" aria-label="Opmaak">
-      {KNOPPEN.map(([soort, naam, teken, doe], i) => <button key={soort} type="button" aria-label={naam} title={naam}
-        aria-pressed={!!aan?.[i]} disabled={!editor} onClick={() => doe(editor!)}>{teken}</button>)}
-      {knoppen}
+    <div className={styles.schrijfkop}>
+      {opmaak ? <div className={styles.werkbalk} role="toolbar" aria-label="Opmaak">{KNOPPEN.map(([soort, naam, teken, doe], i) => <button key={soort} type="button" aria-label={naam} title={naam}
+        aria-pressed={!!aan?.[i]} disabled={!editor} onClick={() => doe(editor!)}>{teken}</button>)}</div> : <span aria-hidden="true">{label}</span>}
+      {boven}
     </div>
     <EditorContent editor={editor} className={styles.tekstvak}/>
+    <div className={styles.schrijfvoet}>{onder}</div>
   </div>;
 }
 

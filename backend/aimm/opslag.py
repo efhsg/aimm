@@ -1591,6 +1591,12 @@ class Gesprekken:
                 ALTER TABLE beurten ADD COLUMN IF NOT EXISTS gevraagde_denktijd text;
                 -- De laatst opgehaalde modellenlijst per dienst, of waarom die er niet is.
                 CREATE TABLE IF NOT EXISTS modellenlijsten (dienst text PRIMARY KEY, modellen jsonb, fout text);
+                -- De vragen die de specialist na haar antwoord voorstelt en hoeveel van het geheugen van het gesprek de laatste stap gebruikte.
+                -- Leeg als de dienst ze niet gaf, zoals bij elke beurt van vóór de vernieuwde dialoog.
+                ALTER TABLE beurten ADD COLUMN IF NOT EXISTS vervolg jsonb;
+                ALTER TABLE beurten ADD COLUMN IF NOT EXISTS context jsonb;
+                -- De laatst gemelde stand van het abonnement per dienst: per duur van een limiet het gebruik, het herstartmoment en het meetmoment.
+                CREATE TABLE IF NOT EXISTS dienstverbruik (dienst text PRIMARY KEY, limieten jsonb NOT NULL);
                 CREATE UNIQUE INDEX IF NOT EXISTS een_actieve_beurt ON beurten (gesprek) WHERE status IN ('wacht', 'bezig');
             """)
 
@@ -1669,6 +1675,11 @@ class Gesprekken:
         """De modellenlijst van de dienst met een eventuele fout, of None als zij nog nooit is gevraagd."""
         return self.db.execute("SELECT modellen, fout FROM modellenlijsten WHERE dienst = %s", (dienst,)).fetchone()
 
+    def verbruik(self, dienst):
+        """De laatst gemelde limieten van de dienst per duur, of None als zij nog nooit iets meldde."""
+        rij = self.db.execute("SELECT limieten FROM dienstverbruik WHERE dienst = %s", (dienst,)).fetchone()
+        return rij and rij["limieten"]
+
     # ------------------------------------------------------------ uitvoering door het werkproces
 
     def neem_volgende(self):
@@ -1696,6 +1707,14 @@ class Gesprekken:
             ON CONFLICT (dienst) DO UPDATE SET modellen = EXCLUDED.modellen, fout = EXCLUDED.fout
         """, (dienst, modellen and Jsonb(modellen), fout))
 
+    def bewaar_verbruik(self, dienst, limieten):
+        """Een limiet die de dienst nu niet noemt, houdt haar vorige melding met het tijdstip daarvan."""
+        if limieten:
+            self.db.execute("""
+                INSERT INTO dienstverbruik (dienst, limieten) VALUES (%s, %s)
+                ON CONFLICT (dienst) DO UPDATE SET limieten = dienstverbruik.limieten || EXCLUDED.limieten
+            """, (dienst, Jsonb(limieten)))
+
     def vul_aan(self, beurt, tekst):
         """Voeg tekst toe als teken van leven. False als de beurt moet stoppen of niet meer van het werkproces is."""
         rij = self.db.execute("""
@@ -1707,9 +1726,9 @@ class Gesprekken:
         """Alles wat de specialist tot nu toe zocht en opende, zodat het ook bij een afgebroken beurt blijft staan."""
         self.db.execute("UPDATE beurten SET raadpleging = %s WHERE id = %s AND status = 'bezig'", (Jsonb(raadpleging), beurt))
 
-    def rond_af(self, beurt, status, *, fout=None, tegenvraag=None, sessie_verloren=False):
+    def rond_af(self, beurt, status, *, fout=None, tegenvraag=None, sessie_verloren=False, vervolg=None, context=None):
         self.db.execute("""
-            WITH b AS (UPDATE beurten SET status = %s, fout = %s, tegenvraag = %s, gewijzigd_op = now()
+            WITH b AS (UPDATE beurten SET status = %s, fout = %s, tegenvraag = %s, vervolg = %s, context = %s, gewijzigd_op = now()
                        WHERE id = %s AND status = 'bezig' RETURNING gesprek)
             UPDATE gesprekken SET sessie_verloren = sessie_verloren OR %s FROM b WHERE id = b.gesprek
-        """, (status, fout, tegenvraag and Jsonb(tegenvraag), beurt, sessie_verloren))
+        """, (status, fout, tegenvraag and Jsonb(tegenvraag), vervolg and Jsonb(vervolg), context and Jsonb(context), beurt, sessie_verloren))

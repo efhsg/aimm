@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from .cijfer import cijfer, reeks
 from .herkomst import bron, formule
+from .jaargrenzen import tekst_bij
 from .kerncijfers import dagtekst as dag
 from .koersverantwoording import ONBEVESTIGD, beginbronnen, dividendbron, doorloop, grens, koersbron, verhouding, wisselkoersbron
 from .notatie import gemeld, getal, jarenreeks, opsomming, per_aandeel
@@ -43,9 +44,11 @@ def _zinnen(*delen):
 
 
 class _Kaart:
-    """`verloop` is de uitkomst van `prijs._verloop` met die van `koers_en_winst`; `gegevens` heeft de koers, het begin, de splitsingen en de notering."""
+    """`verloop` is de uitkomst van `prijs._verloop` met die van `koers_en_winst`; `gegevens` heeft de koers, het begin, de splitsingen en de notering.
+    `grenzen` zijn de jaargrenzen bij de bedragen van Verdienkracht."""
 
-    def __init__(self, verloop, gegevens):
+    def __init__(self, verloop, gegevens, grenzen):
+        self.jaargrenzen = grenzen
         self.punten, self.perioden, self.dividend = verloop["punten"], verloop["perioden"], verloop["dividend"]
         self.koers, self.begin, self.splitsbron = gegevens["koers"], gegevens["begin"], gegevens["splitsingen"]
         self.notering, self.winst, self.valuta = gegevens["notering"], verloop["winst"], gegevens["koers"]["valuta"]
@@ -92,7 +95,8 @@ class _Kaart:
             [f"Winst {v['jaar']}: {herziening}."] if herziening else None,
             [f"Winst {v['jaar']}: alleen uit voortgezette activiteiten."] if v.get("voortgezet") and "gemeld" in v else None,
             [f"Winst {v['jaar']}: in het register sinds {dag(v['vanaf'])}; de publicatiedag is onzeker."] if v["bekend_soort"] == "register" else None,
-            [f"Winst {v['jaar']}: uit het IFRS-jaarverslag bij de SEC, van vóór het eerste ESEF-verslag."] if self._uit_sec(v) else None)
+            [f"Winst {v['jaar']}: uit het IFRS-jaarverslag bij de SEC, van vóór het eerste ESEF-verslag."] if self._uit_sec(v) else None,
+            tekst_bij(self.jaargrenzen, "per_aandeel", v["jaar"]) if "gemeld" in v else None)
 
     def _vak(self, v):
         """Een jaarwinst vanaf de dag dat haar verslag bekend was: `gemeld` zoals het verslag haar noemt en `telt` op de aandelenbasis van de
@@ -362,5 +366,5 @@ class _Kaart:
         return [{"tekst": " ".join(zinnen), "bij": list(bij)} for bij, zinnen in samen.items() if bij]
 
 
-def koerskaart(verloop, gegevens):
-    return _Kaart(verloop, gegevens).uitkomst() if verloop["punten"] else {"perioden": {}}
+def koerskaart(verloop, gegevens, grenzen):
+    return _Kaart(verloop, gegevens, grenzen).uitkomst() if verloop["punten"] else {"perioden": {}}

@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { createPortal } from "react-dom";
 import { uitBasis } from "../cijferpakket";
 import { koersperiode } from "../koerscijfers";
 import { KOERSBEGIN } from "../koersgrafiek";
 import { Melding, Vang } from "../melding";
 import { Koersverloop, type Prijsuitkomst } from "../prijs";
 import paginastijl from "../verdienkracht.module.css";
+import { Jaarreeks, jaarreeks } from "./jaarreeks";
 import { afwijking, bestek, opScherm, peildatum } from "./basis";
 import { cijfernaam, isGeschat, noemtWaarde, vasteKaarten, vindCijfers, waardetekst, type Cijfer, type Gegeven } from "./cijfers";
 import type { Scherm, Vast } from "./gegevens";
@@ -29,7 +29,7 @@ const status = (cijfer: Cijfer) => cijfer.tekst.slice(waardetekst(cijfer).length
 
 /** De bedragen achter één cijfer: eerst wat ik nodig heb om het te toetsen, uitgeklapt de bronposten. */
 export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer, gegeven }, sluit }, kaart, scherm }: { controle: Controle;
-  /** De vastgelegde kaart, als die niet al ernaast staat. */ kaart?: ReactNode; /** Het scherm achter het gesprek, om een verschil te noemen. */ scherm?: Scherm }) {
+  /** De vastgelegde kaart, als die niet al ernaast staat. */ kaart?: ReactNode; /** Het scherm achter het gesprek, om een verschil te noemen. */ scherm: Scherm }) {
   const invoer = gegeven?.uit ?? [];
   const eigen = (gegeven?.cijfer ?? cijfer).toelichting;
   const geschat = isGeschat(cijfer);
@@ -37,6 +37,7 @@ export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer
   const direct = geschat || !gegeven ? eigen : invoer.length ? [] : eigen.slice(0, 1);
   const later = eigen.slice(direct.length);
   const zelfde = invoer.every(({ cijfer: c }) => c.begrip === invoer[0]!.cijfer.begrip && c.jaar);
+  const reeks = useMemo(() => gegeven && vast.gegevens && jaarreeks(vast.gegevens, gegeven), [gegeven, vast]);
   const datum = vast.basis && gegeven && peildatum(vast.basis.inhoud, periode, gegeven.kaart);
   return <section className={styles.onderbouwing} data-onderbouwing="" data-toevoeging="" aria-label={`Gebruikte cijfers bij vraag ${nummer}`}>
     <div className={styles.onderbouwingskop}><strong>Gebruikte cijfers · Vraag {nummer}</strong>
@@ -47,6 +48,7 @@ export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer
       {invoer.map(({ cijfer: c }) => <div key={c.id}><dt>{zelfde ? `${c.begrip} ${c.jaar}` : cijfernaam(c)}</dt><dd><strong>{waardetekst(c)}</strong><small>{status(c)}</small></dd></div>)}
       <div><dt>{/^Groei/.test(cijfer.begrip) ? "Verandering" : "Uitkomst"}</dt><dd><strong>{waardetekst(cijfer)}</strong>{geschat && <small>{status(cijfer)}</small>}</dd></div>
     </dl> : <p><strong>{waardetekst(cijfer)}</strong>{status(cijfer) && ` · ${status(cijfer)}`}</p>}
+    {reeks && <Jaarreeks reeks={reeks} gekozen={cijfer.jaar}/>}
     {direct.length > 0 && <ul>{direct.map(regel => <li key={regel}>{regel}</li>)}</ul>}
     {gegeven ? <details>
       <summary>Herkomst en voorbehoud</summary>
@@ -60,9 +62,9 @@ export function Onderbouwing({ controle: { nummer, periode, vast, doel: { cijfer
 }
 
 /** Of het scherm bij dit gegeven iets anders toont dan bij de beurt is vastgelegd. */
-function Verschil({ nummer, periode, vast, gegeven, scherm }: { nummer: number; periode: number; vast?: Vast; gegeven?: Gegeven; scherm?: Scherm }) {
+function Verschil({ nummer, periode, vast, gegeven, scherm }: { nummer: number; periode: number; vast?: Vast; gegeven?: Gegeven; scherm: Scherm }) {
   const basis = vast?.basis;
-  if (!scherm || !basis || !gegeven || scherm.klaar && !afwijking({ id: gegeven.kaart, naam: "" }, basis, periode, scherm)) return null;
+  if (!basis || !gegeven || scherm.klaar && !afwijking({ id: gegeven.kaart, naam: "" }, basis, periode, scherm)) return null;
   return <p>Vastgelegd bij vraag {nummer}: {Object.values(bestek(basis.inhoud, periode)).join(" · ")}<br/>
     <span className="muted">Op het scherm: {opScherm(basis, periode, scherm)}</span></p>;
 }
@@ -92,7 +94,7 @@ function Bronposten({ gegeven: { cijfer, element } }: { gegeven: Gegeven }) {
 }
 
 /** De kaart zoals zij bij de beurt is vastgelegd, met het gekozen cijfer gemarkeerd. Met `scherm` staat zij tijdelijk op de plaats van de
-    analyse, met de onderbouwing erin. */
+    analyse. */
 export function VasteKaart({ controle, scherm }: { controle: Controle; scherm?: Scherm }) {
   const { nummer, periode, vast: { basis }, doel: { cijfer, gegeven }, toonAlles } = controle;
   const wortel = useRef<HTMLDivElement>(null);
@@ -115,7 +117,7 @@ export function VasteKaart({ controle, scherm }: { controle: Controle; scherm?: 
       {toen && <p>Vastgelegd: {toen}{scherm && <><br/><span className="muted">Op het scherm: {opScherm(basis!, periode, scherm)}</span></>}</p>}
     </div>
     <Vangnet>{inhoud && <div data-bewijs={kaart}>{inhoud}</div>}</Vangnet>
-    {inhoud ? <Markering wortel={wortel} controle={controle} onderbouwing={!!scherm}/> : scherm && <Onderbouwing controle={controle}/>}
+    {inhoud && <Markering wortel={wortel} controle={controle} brengt={!!scherm}/>}
   </div>;
 }
 
@@ -128,9 +130,9 @@ export function Koersbewijs({ a, begin }: { a: Prijsuitkomst; begin?: string | n
 export const Vangnet = ({ children }: { children: ReactNode }) => <Vang terugval={<Melding soort="fout" kop="De gebruikte cijfers zijn niet te tonen.">Deze versie van AIMM kan de
   vastgelegde vorm niet lezen. De modelinvoer onder Gebruikte cijfers bevat dezelfde cijfers als tekst.</Melding>}>{children}</Vang>;
 
-/** Wijst het gekozen cijfer aan op de kaart binnen `wortel` en zet er zo nodig de onderbouwing bij. Ook de andere cijfers uit het
-    antwoord zijn daar te kiezen. De kaart zelf weet hier niets van. */
-export function Markering({ wortel, controle, onderbouwing }: { wortel: RefObject<HTMLElement | null>; controle: Controle; onderbouwing: boolean }) {
+/** Wijst het gekozen cijfer aan op de kaart binnen `wortel`; de onderbouwing staat in het gesprek. Ook de andere cijfers uit het
+    antwoord zijn hier te kiezen. De kaart zelf weet hier niets van. */
+export function Markering({ wortel, controle, brengt }: { wortel: RefObject<HTMLElement | null>; controle: Controle; /** De kaart staat op de pagina naast het gesprek en schuift naar het cijfer. */ brengt: boolean }) {
   const laatste = useRef(controle);
   laatste.current = controle;
   const [plaats, zetPlaats] = useState<Plaats>();
@@ -145,7 +147,7 @@ export function Markering({ wortel, controle, onderbouwing }: { wortel: RefObjec
       const gevonden = wortel.current && wijsAan(wortel.current, { ...laatste.current, kies: id => {
         opKaart.current = true;
         laatste.current.kies(id);
-      } }, onderbouwing);
+      } });
       if (!gevonden) return poging < 100 ? void (timer = setTimeout(() => zoek(poging + 1), 100)) : undefined;
       weg = gevonden.weg;
       zetPlaats(gevonden);
@@ -156,19 +158,19 @@ export function Markering({ wortel, controle, onderbouwing }: { wortel: RefObjec
       weg();
       zetPlaats(undefined);
     };
-  }, [wortel, sleutel, onderbouwing]);
+  }, [wortel, sleutel]);
   useLayoutEffect(() => {
     if (!plaats) return;
-    if (plaats.vak) breng(plaats.element, plaats.vak);
+    if (brengt) breng(plaats.element);
     if (opKaart.current) wortel.current!.querySelector<HTMLElement>('[data-toevoeging][aria-pressed="true"]')?.focus({ preventScroll: true });
     opKaart.current = false;
-  }, [plaats, wortel]);
-  return plaats?.vak ? createPortal(<Onderbouwing controle={controle}/>, plaats.vak) : null;
+  }, [plaats, wortel, brengt]);
+  return null;
 }
 
-type Plaats = { element: Element; /** Waar de onderbouwing komt. */ vak?: HTMLElement; weg: () => void };
+type Plaats = { element: Element; weg: () => void };
 
-function wijsAan(wortel: HTMLElement, { nummer, doel, doelen, kies }: Controle, onderbouwing: boolean): Plaats | undefined {
+function wijsAan(wortel: HTMLElement, { nummer, doel, doelen, kies }: Controle): Plaats | undefined {
   const kaart = doel.gegeven?.kaart;
   const delen = [...wortel.querySelectorAll(`[data-bewijs="${kaart}"]`)];
   if (!kaart || !delen.length) return undefined;
@@ -193,13 +195,7 @@ function wijsAan(wortel: HTMLElement, { nummer, doel, doelen, kies }: Controle, 
     const plek = gekozen ? element : zoek(ander);
     if (plek) opruimen.push(koppel(plek, nummer, ander.cijfer, gekozen, () => kies(ander.cijfer.id)));
   }
-  let vak: HTMLElement | undefined;
-  if (onderbouwing) {
-    const { doos, vak: nieuw } = maakVak(element);
-    vak = nieuw;
-    opruimen.push(() => doos.remove());
-  }
-  return { element, vak, weg: () => opruimen.reverse().forEach(doe => doe()) };
+  return { element, weg: () => opruimen.reverse().forEach(doe => doe()) };
 }
 
 /** Maak één waarde op de kaart herkenbaar en te kiezen: een knop in haar rij, of een kader om haar tekst in een grafiek. */
@@ -236,7 +232,7 @@ function koppel(element: Element, nummer: number, cijfer: Cijfer, gekozen: boole
   element.classList.add(styles.gekoppeld!);
   element.toggleAttribute("data-gekozen", gekozen);
   const klik = (event: Event) => {
-    const bediening = (event.target as Element).closest("button, a, summary, [data-onderbouwing]");
+    const bediening = (event.target as Element).closest("button, a, summary");
     if (!bediening || !element.contains(bediening)) kies();
   };
   if (!gekozen) element.addEventListener("click", klik);
@@ -248,35 +244,11 @@ function koppel(element: Element, nummer: number, cijfer: Cijfer, gekozen: boole
   };
 }
 
-/** Een plek voor de onderbouwing: direct onder de grafiek, of in een lijst of tabel onder de rij zelf. Is een tabelrij te hoog om met de
-    onderbouwing in beeld te passen, dan komt zij erboven: de waarde staat bovenaan de rij. */
-function maakVak(element: Element) {
-  const rij = element.closest("tr"), punt = element.closest("li"), beeld = element.closest("svg");
-  const maak = (naam: string) => Object.assign(document.createElement(naam), { className: styles.onderbouwingsvak! });
-  if (rij) {
-    const [doos, cel, vak] = [maak("tr"), document.createElement("td"), maak("div")];
-    cel.colSpan = [...rij.children].reduce((som, c) => som + (c as HTMLTableCellElement).colSpan, 0);
-    cel.style.padding = "0";
-    // Een tabel kan breder zijn dan haar vak; de onderbouwing blijft binnen het zichtbare deel.
-    vak.style.maxWidth = `${rij.closest(".table-box")?.clientWidth}px`;
-    cel.append(vak);
-    doos.append(cel);
-    if (rij.offsetHeight > innerHeight / 2) rij.before(doos); else rij.after(doos);
-    return { doos, vak };
-  }
-  const vak = maak(punt?.closest("details") ? "li" : "div");
-  (beeld ? beeld.parentElement! : punt ? punt.closest("details") ? punt : punt.parentElement! : element).after(vak);
-  return { doos: vak, vak };
-}
-
-/** Zet de aangewezen waarde en haar onderbouwing samen in beeld, met zo mogelijk de kop van de kaart erbij. */
-function breng(element: Element, vak: HTMLElement) {
+/** Zet de aangewezen waarde in beeld, met zo mogelijk de kop van de kaart erbij. */
+function breng(element: Element) {
   const rand = 8, tabel = element.closest(".table-box");
   if (tabel) tabel.scrollLeft += Math.max(0, element.getBoundingClientRect().right - tabel.getBoundingClientRect().right);
   const boven = (element.closest("[data-vaste-analyse]")?.querySelector<HTMLElement>("[data-vastekop]")?.offsetHeight ?? 0) + rand;
-  const onder = innerHeight - rand;
-  const { top, bottom: einde } = vak.getBoundingClientRect();
-  if (top < element.getBoundingClientRect().top) return scrollBy({ top: top - boven, behavior: "instant" });
-  const kop = (element.closest(".card") ?? element).getBoundingClientRect().top - boven;
-  scrollBy({ top: einde - kop <= onder ? kop : Math.min(einde - onder, element.getBoundingClientRect().top - boven), behavior: "instant" });
+  const plek = element.getBoundingClientRect(), kop = (element.closest(".card") ?? element).getBoundingClientRect().top - boven;
+  scrollBy({ top: plek.bottom - kop <= innerHeight - rand ? kop : plek.top - boven, behavior: "instant" });
 }

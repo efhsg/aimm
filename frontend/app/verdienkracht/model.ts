@@ -1,6 +1,7 @@
 import type { Punt, Reeks, Uitkomstcijfer } from "../cijfer";
 import type { Feit as Aandeelfeit } from "../prijstabel";
 import type { Veld } from "./verschilgrafiek";
+import type { Jaargrenzen } from "../cijferkenmerk";
 
 export type Maat = "rendement" | "marge" | "omloop";
 export type Feit = {
@@ -121,7 +122,6 @@ export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   bronposten?: Record<string, string[]>;
   bronnen?: Record<string, string[]>;
   opgaven?: { referentie: string; publicatie?: string; bronposten: Record<string, string[]> }[];
-  waarschuwing?: string;
   breuk?: { van: number; tot: number; uitleg: string };
   verdeling?: { kostprijs: string; overig: string; verschil: string } | null;
   reden?: string;
@@ -365,6 +365,9 @@ export type Uitkomst = { analyse: {
   kapitaalallocatie?: { boekjaren: Record<string, Aandeelhoudersbron>; perioden: Record<number, Kapitaalallocatie> } | null;
   kerncijfers?: { afsluitmaand: string | null; perioden: Record<number, Periodecijfers> };
   kapitaal?: Kaart;
+  /** Wat voor een bedrag zelf geldt, en wat van het gekozen beginjaar afhangt. Een oudere vastgelegde uitkomst heeft ze niet. */
+  jaargrenzen?: { bedragen: Jaargrenzen; perioden: Record<number, Jaargrenzen> };
+  /** Beide voor de gekozen periode. */ grenzen?: Jaargrenzen[];
   /** Gepubliceerde bestanden die deze levering mist. */
   onbereikbaar?: { soort: string; boekjaar: number }[];
   bron: string; opgehaald_op: string; grondslag?: string | null; verslag?: string; grondslag_reden?: string;

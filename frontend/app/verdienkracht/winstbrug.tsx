@@ -7,7 +7,8 @@ import { invoernaam, postnamen } from "./namen";
 import { Sluiting, bedragsom, sluitzin } from "./optelsom";
 import { Bespreek } from "../dialoog/kaarten";
 import { openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
-import { beeld, cijfer } from "../cijferkenmerk";
+import { beeld, cijfer, voorbehoudregels, jaargrens } from "../cijferkenmerk";
+import { Grenzen } from "./bronverantwoording";
 import tabel from "../verdienkracht.module.css";
 import styles from "../winstbrug.module.css";
 
@@ -82,9 +83,10 @@ export function Winstbrug({ analyse, periode }: Uitkomst & { periode: number }) 
           <button type="button" key={r.jaar} aria-pressed={r === gekozen} className={r === gekozen ? "btn-primary" : undefined}
             onClick={() => kies(r.jaar)}>{r.jaar} · {per100(r)}</button>)}</div>
       </>}
-      {bevestigd.length > 0 && <p className={styles.noot}><strong>Let op:</strong> {[winstbasis(bevestigd), ...voorbehouden(verschillen, gekozen.namen)].join(" ")}</p>}
+      {bevestigd.length > 0 && <p className={styles.noot}><strong>Let op:</strong> {winstbasis(bevestigd)}</p>}
+      <Grenzen regels={voorbehoudregels(analyse, rijen.map(r => r.jaar), [...POSTEN.map(([veld]) => grenspad(veld)), "winstbrug.per_100"])}/>
     </div>
-    <Bedragen rijen={rijen}/>
+    <Bedragen analyse={analyse} rijen={rijen}/>
   </div>;
 }
 
@@ -225,8 +227,11 @@ export const bijdragen = (analyse: Uitkomst["analyse"]) => BIJDRAGEN.map(veld =>
     return [jaar, p?.bedrag == null ? undefined : tekst(veld, p, bedragNotatie([p.bedrag]))];
   }))] as const);
 
+/** Bedrijfsresultaat en groepswinst zijn dezelfde bedragen als op de andere kaarten. */
+const grenspad = (veld: Winstbrugpost) => veld === "resultaat" ? veld : veld === "groepswinst" ? "kas.groepswinst" : `winstbrug.${veld}`;
+
 /** De bedragen van elk jaar van de periode met hun herkomst. */
-function Bedragen({ rijen }: { rijen: Brugjaar[] }) {
+function Bedragen({ analyse, rijen }: Pick<Uitkomst, "analyse"> & { rijen: Brugjaar[] }) {
   const munt = muntVan(rijen), getal = volledig(rijen), per100titel = per100naam(rijen[0]!.namen);
   return <details className={tabel.bedragen}><summary>Bekijk bedragen</summary>
     <div className="table-box"><table className={`table ${tabel.kas}`}>
@@ -237,7 +242,7 @@ function Bedragen({ rijen }: { rijen: Brugjaar[] }) {
           samenOfPerJaar(rijen.filter(r => r.winstbrug[veld].bedrag != null).map(r => [r.jaar, status(veld, r.winstbrug[veld])]))}</small></th>
         {rijen.map(r => {
           const p = r.winstbrug[veld], naam = perNaam(rijen, veld).find(([, jaren]) => jaren.includes(r))![0];
-          return <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { tekst: p.bedrag != null ? tekst(veld, p, getal).replace(", ", " · ")
+          return <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { voorbehoud: jaargrens(analyse, grenspad(veld), r.jaar), tekst: p.bedrag != null ? tekst(veld, p, getal).replace(", ", " · ")
             : vind(r, pad) ? undefined : `open · ${p.reden}` })}>
             {p.bedrag == null ? "open" : bedragtekst(veld, p, getal)}{p.bedrag != null && p.valuta !== munt && ` ${p.valuta}`}
             <Herkomst rij={r} pad={pad} naam={`${naam} ${r.jaar}`} eenheid={p.valuta && `miljoenen ${p.valuta}`}/></td>;
@@ -245,7 +250,7 @@ function Bedragen({ rijen }: { rijen: Brugjaar[] }) {
       </tr>)}
       <tr><th scope="row">{per100titel}<br/><small className="muted">{samenOfPerJaar(rijen.filter(r => r.winstbrug.per_100.waarde != null)
         .map(r => [r.jaar, r.winstbrug.per_100.status]))}</small></th>
-        {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(per100titel, r.jaar, { tekst: r.winstbrug.per_100.waarde != null
+        {rijen.map(r => <td className="num" key={r.jaar} {...cijfer(per100titel, r.jaar, { voorbehoud: jaargrens(analyse, "winstbrug.per_100", r.jaar), tekst: r.winstbrug.per_100.waarde != null
           ? per100tekst(r).replace(", ", " · ") : `open · ${r.winstbrug.per_100.reden ?? "een verlies geeft geen getal per 100"}` })}>
           {per100(r)}<Herkomst rij={r} pad={["winstbrug", "per_100"]} naam={`${per100titel} ${r.jaar}`}/></td>)}</tr>
       </tbody>
