@@ -228,8 +228,8 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
 
 
 def kern(reeks: dict) -> dict:
-    """Het korte deel van een reeks waarop `verouderd`, `heeft_jaarcijfers`, `gegevensbasis`, `voorbehoud`, `prijsreeks`, `prijsbronnen`,
-    `rentebron` en de herkomst van Prijs hetzelfde antwoord geven als op de hele reeks. Leest een van hen een ander veld, dan hoort dat hier ook."""
+    """Het korte deel van een reeks waarop `verouderd`, `heeft_jaarcijfers`, `gegevensbasis`, `voorbehoud`, `prijsreeks`, `raakt_prijs`,
+    `prijsbronnen`, `rentebron` en de herkomst van Prijs hetzelfde antwoord geven als op de hele reeks. Leest een van hen een ander veld, dan hoort dat hier ook."""
     return kies(reeks, _KERN)
 
 
@@ -298,6 +298,34 @@ def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | N
     if bericht(reeks):
         aandeel["tussentijds"] = ondernemingen.tussentijds.hergebruik(bericht(reeks), [bericht(r) for r in bevestigd if bericht(r)])
     return {**reeks, "per_aandeel": aandeel}
+
+
+def raakt_jaarcijfers(reeksen, actueel, onleesbaar, opgehaald) -> bool:
+    """Of een leesfout bij deze leveringen de getoonde jaarcijfers of hun actualiteit raakt: bij de gekozen levering zelf, bij een nieuwere,
+    of bij elke levering als er geen cijfers zijn. `opgehaald` noemt per levering haar ophaaltijd, ook als zij geen reeks heeft, of None."""
+    def nieuwer(levering):
+        return None not in (opgehaald[levering], opgehaald[actueel]) and opgehaald[levering] > opgehaald[actueel]
+
+    return bool(onleesbaar) and (not heeft_jaarcijfers(reeksen.get(actueel)) or any(k == actueel or nieuwer(k) for k in onleesbaar))
+
+
+def raakt_prijs(reeksen, actueel, onleesbaar) -> bool:
+    """Of `prijsreeks` door een leesfout bij deze leveringen een aanvulling op de gekozen reeks mist of kan missen. Hun verouderde reeksen
+    tonen wat zij bijdroegen: verandert Prijs als zij weer meetellen, dan mist er nu iets. Zegt een reeks dat niet, dan is het onzeker."""
+    aandeel = (reeksen.get(actueel) or {}).get("per_aandeel")
+    if not onleesbaar or not aandeel:
+        return False
+    nu = {k: r and {**r, "publicatiekeuze": PUBLICATIEKEUZE} for k, r in reeksen.items()}
+    # Een onleesbare gekozen reeks krijgt geen enkele aanvulling.
+    zonder = {k: r for k, r in nu.items() if k == actueel or actueel not in onleesbaar and k not in onleesbaar}
+    try:
+        for r in (nu[k] for k in onleesbaar if k != actueel):
+            # Een eerdere versie bewaarde een soort bewijs soms nog niet.
+            if not r or r["bevestigd"] and r.get("per_aandeel") and {"voor_esef", "tussentijds"} & aandeel.keys() - r["per_aandeel"].keys():
+                return True
+        return prijsreeks(nu, actueel) != prijsreeks(zonder, actueel)
+    except (AttributeError, LookupError, TypeError, ValueError):
+        return True  # een reeks in de vorm van een eerdere versie
 
 
 def verslagbewijs(reeksen: dict, actueel) -> list[tuple]:

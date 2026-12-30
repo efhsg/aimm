@@ -72,7 +72,7 @@ def test_een_melding_verdringt_geen_andere():
         """Levering 1 is gekozen en volledig; elke andere heeft alleen een ophaaltijd. De oude opvraag begon om 3 uur."""
         opslag = SimpleNamespace(gebreken=lambda id: (gebreken or {}).get(id, []), opgehaald_op=lambda id: tijd(tijden[id]))
         reeksen = {id: None for id in tijden} | {1: {**reeks(1), "onbereikbaar": onbereikbaar}}
-        return melding(opslag, reeksen, 1, "Oude fout", tijd(3), onleesbaar), opmerking(opslag, 1, onleesbaar)
+        return melding(opslag, reeksen, 1, "Oude fout", tijd(3), onleesbaar), opmerking(opslag, reeksen, 1, onleesbaar)
 
     def dicht(plek, bron, digest):
         return Bronfout(plek, PermissionError(13, "Permission denied"), digest * 64, bron)
@@ -106,6 +106,22 @@ def test_een_melding_verdringt_geen_andere():
     brits, nederlands = ({"soort": "jaarverslag", "boekjaar": 2021, "landen": [land]} for land in ("GB", "NL"))
     reeksen = {1: {**reeks(1), "onbereikbaar": [brits]}, 2: {**reeks(2), "onbereikbaar": [brits, nederlands]}}
     assert {"gb", "nl"} <= woorden(voorbehoud(reeksen, 1)).keys()
+
+
+def test_een_leesfout_heet_alleen_zonder_gevolg_als_prijs_geen_bewijs_mist():
+    def met(uur, *bekend, **anders):
+        return {**reeks(uur, **anders), "per_aandeel": {"zonder_winst": [{"boekjaar": j, "bekend_op": f"{j + 1}-01-23"} for j in bekend]}}
+
+    oud = {"versie": PUBLICATIEKEUZE - 1}
+    for reeksen, onleesbaar, raakt in (
+            ({1: met(1, 2024, 2025, **oud), 2: met(2, 2024)}, {1}, True),
+            ({1: met(1, 2024, **oud), 2: met(2, 2024)}, {1}, False),
+            ({1: None, 2: met(2, 2024)}, {1}, True),
+            # Een andere leesbare levering bewijst hetzelfde.
+            ({0: met(0, 2025), 1: met(1, 2025, **oud), 2: met(2, 2024)}, {1}, False),
+            # Een onleesbare gekozen reeks krijgt ook uit leesbare leveringen geen aanvulling.
+            ({1: met(1, 2024, 2025), 2: met(2, 2024, **oud)}, {2}, True)):
+        assert normalisatie.raakt_prijs(reeksen, 2, onleesbaar) == raakt
 
 
 def test_alleen_een_bewezen_gelijke_uitkomst_wordt_overgenomen(monkeypatch):

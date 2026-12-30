@@ -345,6 +345,9 @@ def werk_alles_bij():
             print(f"{aandeel['naam']}: bijwerken na de start mislukt: {fout!r}", flush=True)
 
 
+PRIJSVOORBEHOUD = "Bij Prijs kunnen door de leesfout cijfers ontbreken of op een ouder jaarverslag berusten."
+
+
 def bronmeldingen(opslag, actueel, onleesbaar=None):
     """Wat er nu mis is met de bronbestanden van de leveringen die `werk_bij` niet kon bijwerken (`onleesbaar`) en van de
     gekozen levering. Per herstelplek en oorzaak elk bestand op een eigen regel: een bevestiging is een andere plek dan
@@ -367,23 +370,24 @@ def _opgehaald_na(opslag, levering, moment):
     return None not in (opgehaald_op, moment) and opgehaald_op > moment
 
 
-def _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
-    """Of een levering die `werk_bij` niet kon lezen de getoonde cijfers of hun actualiteit raakt: de gekozen levering zelf,
-    een nieuwere, of elke levering als er geen cijfers zijn. Een oudere levering doet dat niet."""
-    return bool(onleesbaar) and (not normalisatie.heeft_jaarcijfers(reeksen.get(actueel)) or any(
-        levering == actueel or _opgehaald_na(opslag, levering, opslag.opgehaald_op(actueel)) for levering in onleesbaar))
+def _raakt_jaarcijfers(opslag, reeksen, actueel, onleesbaar):
+    return bool(onleesbaar) and normalisatie.raakt_jaarcijfers(
+        reeksen, actueel, onleesbaar, {k: opslag.opgehaald_op(k) for k in (actueel, *onleesbaar)})
 
 
-def opmerking(opslag, actueel, onleesbaar=None):
-    """Wat er aan bronbestanden mankeert terwijl de getoonde cijfers volledig en bijgewerkt zijn (geen `melding`), of None."""
-    bronnen = bronmeldingen(opslag, actueel, onleesbaar)
-    return "\n".join(["De getoonde cijfers veranderen hierdoor niet.", *bronnen]) if bronnen else None
+def opmerking(opslag, reeksen, actueel, onleesbaar=None):
+    """Wat er aan bronbestanden mankeert terwijl de getoonde jaarcijfers volledig en bijgewerkt zijn (geen `melding`), of None."""
+    if not (bronnen := bronmeldingen(opslag, actueel, onleesbaar)):
+        return None
+    gevolg = (f"De jaarcijfers veranderen hierdoor niet. {PRIJSVOORBEHOUD}" if normalisatie.raakt_prijs(reeksen, actueel, onleesbaar)
+              else "De getoonde cijfers veranderen hierdoor niet.")
+    return "\n".join([gevolg, *bronnen])
 
 
 def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=None):
     """Wat er mis is met de getoonde jaarcijfers of hun verversing, of None: eerst het voorbehoud bij de getoonde cijfers,
     dan de mislukte opvraag en wat er nu aan de bronbestanden mankeert. Mankeert alleen dat laatste en raakt het de
-    getoonde cijfers niet, dan is er niets mislukt en volgt het als `opmerking`.
+    jaarcijfers niet, dan is er niets mislukt en volgt het als `opmerking`. Beide noemen het gevolg voor Prijs.
 
     De vastgelegde fout van een opvraag geldt tot er een levering is opgehaald na het begin van die opvraag. Daarna
     vervalt zij. Zij staat er als geschiedenis met haar tijdstip: haar oorzaak kan intussen zijn hersteld of gewijzigd.
@@ -396,11 +400,13 @@ def melding(opslag, reeksen, actueel, fout=None, begonnen_op=None, onleesbaar=No
     if fout:
         moment = f"De opvraag van {begonnen_op.astimezone(TIJDZONE):%d-%m-%Y om %H.%M} uur" if begonnen_op else "De laatste opvraag"
         delen.append(f"{moment} is mislukt: {fout}")
-    if not any(delen) and not _raakt_cijfers(opslag, reeksen, actueel, onleesbaar):
+    if not any(delen) and not _raakt_jaarcijfers(opslag, reeksen, actueel, onleesbaar):
         return None
     if bronnen := bronmeldingen(opslag, actueel, onleesbaar):
         if normalisatie.heeft_jaarcijfers(reeksen.get(actueel)):
             delen.append("De opgeslagen cijfers blijven staan.")
+        if normalisatie.raakt_prijs(reeksen, actueel, onleesbaar):
+            delen.append(PRIJSVOORBEHOUD)
         delen += ["Op dit moment:", *bronnen] if fout else bronnen
     return "\n".join(filter(None, delen)) or None
 
@@ -473,7 +479,7 @@ def _verdienkracht(opslag, code, reeksen, actueel, onleesbaar, stand):
     uitkomst, naast = _met_verwachting(opslag.uitkomst(actueel, "verdienkracht") if actueel else None), None
     stand = _met_melding(opslag, reeksen, actueel, onleesbaar, stand)
     if not (stand.bezig or stand.fout):
-        naast = opmerking(opslag, actueel, onleesbaar)
+        naast = opmerking(opslag, reeksen, actueel, onleesbaar)
     return {"code": code, "analyse": uitkomst, "versie": dialoog.versie(uitkomst), "kenmerk": analyse.jaarcijferkenmerk(uitkomst), "fout": stand.fout, "opmerking": naast,
             "verslagbericht": None if stand.bezig else stand.verslagbericht, **opvraagstatus(stand)}
 
