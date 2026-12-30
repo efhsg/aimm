@@ -1,0 +1,109 @@
+"""De kaart Uitkering en kas in de vorm van `cijfer.py`: per boekjaar en over de periode elk bedrag met zijn naam, grens, reden, status,
+berekening en voorbehoud. Prijsmaatstaven leest dezelfde cijfers van het laatste jaar.
+
+Rekent niets uit: de bedragen, en welke daarvan meetellen, komen uit `uitkering.py`.
+"""
+
+from .cijfer import cijfer, reeks
+from .herkomst import bron, formule, saldo
+from .kasvoorbehoud import vastgesteld, voorbehouden
+from .notatie import klein, miljoen, per_tekst, zonder_punt
+from .vaststelling import BEREKEND, UIT_POSTEN, uit_posten
+
+_DELEN = {"dividend": "aan aandeelhouders van de moedermaatschappij", "inkoop": "vóór verrekening van uitgifte"}
+_NAMEN = {"dividend": ("Dividend", "Betaald dividend"), "inkoop": ("Inkoop", "Betaalde inkoop van eigen aandelen"), "som": ("Uitgekeerd", None),
+          "kas": ("Kas", "Kas na leases en rente"), "verschil": ("Verschil", "Kas min uitkering"), "van_de_kas": ("Uitgekeerd deel van de kas", None)}
+_FORMULES = {"som": "dividend + inkoop", "verschil": "Kas na leases en rente min dividend en inkoop"}
+# De naam van het deel over de periode waar de kaart er niet omheen staat.
+_OVER_PERIODE = "Dividend en inkoop als deel van de kas na leases en rente"
+_GROEP = "Kas van de hele groep; dividend aan minderheidsaandeelhouders is er niet van afgetrokken"
+_ZIE_BOVEN = "Open: zie de bedragen hierboven."
+
+
+def uitkeringskaart(uitkomst):
+    """`reeksen`: wat voor een bedrag in elk jaar en over de periode geldt. `jaren` en `periode`: de cijfers. `groter`: de jaren waarin
+    vaststaat dat de uitkering groter was dan de kas."""
+    if "reden" in uitkomst:
+        return {**uitkomst, "periode": {"van_de_kas": cijfer(voluit=_OVER_PERIODE, periode={"jaren": []}, reden=uitkomst["reden"])}}
+    bekend = any("waarde" in j["verschil"] for j in uitkomst["jaren"])
+    open_ = None if bekend else "Voor geen enkel jaar staat het verschil of een grens daarvan vast."
+    return {"reeksen": {veld: reeks(begrip=kort, voluit=voluit or kort, formule=_FORMULES.get(veld), reden=open_ if veld == "verschil" else None,
+                                    voorbehoud=[_GROEP] if veld == "kas" else None) for veld, (kort, voluit) in _NAMEN.items()},
+            "jaren": [_jaar(j) for j in uitkomst["jaren"]], "periode": _periode(uitkomst["periode"], uitkomst["jaren"], bekend),
+            "rendement": uitkomst["rendement"], "groter": uitkomst["groter"]}
+
+
+def _uitkomst(deel, eenheid, geschat=None, **bij):
+    """Wat elk uitgerekend bedrag deelt."""
+    vast = {"waarde": deel["waarde"], "status": BEREKEND, "geschat": geschat} if "waarde" in deel else {}
+    return cijfer(eenheid=eenheid, **vast, **{"grens": deel.get("grens"), "reden": deel.get("reden"), **bij})
+
+
+def _betaald(soort, deel, **deelt):
+    status = uit_posten(len(deel.get("feiten") or ()))
+    herkomst = {**{k: deel[k] for k in ("feiten", "bevestiging", "mogelijk", "uitleg") if deel.get(k)},
+                **({"bronnen": [bron("jaarverslag", f"Volgens {deel['verslag']}.")]} if deel.get("verslag") else {})}
+    return cijfer(**deelt, basis=_DELEN[soort], waarde=deel.get("waarde"), grens=deel.get("grens"), reden=deel.get("grens_reden") or deel.get("reden"),
+                  status=status if "waarde" in deel else None, opbouw=status if status == UIT_POSTEN else None, herkomst=herkomst or None)
+
+
+def _kas(kas, periode, aantal=1):
+    maat = kas.get("kasmaat") or {}
+    zinnen = voorbehouden(maat, kas.get("valuta"), aantal)
+    return _uitkomst(kas, kas.get("valuta"), periode=periode, **vastgesteld(maat), reden=kas.get("grens_reden") or kas.get("reden"), voorbehoud=zinnen or None)
+
+
+def _van_de_kas(deel, kas, **bij):
+    """Het deel van de kas; `kas` is het cijfer waardoor het gedeeld is en zegt of het een schatting is."""
+    return _uitkomst(deel, "%", geschat=kas.get("geschat"), woorden="niet zinvol" if deel.get("niet_zinvol") else None,
+                     herkomst=formule("uitgekeerd ÷ kas na leases en rente × 100%", ("uitgekeerd", ["som"]), ("kas na leases en rente", ["kas"])), **bij)
+
+
+def _jaar(j):
+    periode, valuta = {"jaar": j["jaar"], **({"eind": j["eind"]} if "eind" in j else {})}, j.get("valuta")
+    kas, som, verschil = _kas(j["kas"], periode), j["som"], j["verschil"]
+    invoer = [(veld, [veld], -1) for veld in j["telt"]]
+    # Ontbreekt een bedrag, dan staat de reden daar.
+    volgt = "reden" in j["kas"] or "reden" in som
+    reden = ({"reden": _ZIE_BOVEN} if volgt else {"reden": verschil["reden"], "stap": _ZIE_BOVEN} if "reden" in verschil else
+             {"reden": "Bovengrens van de kas min alleen het deel van de uitkering dat vaststaat."} if "grens" in j["kas"] and som.get("grens") == "hoogstens" else {})
+    return {"jaar": j["jaar"], **{soort: _betaald(soort, j[soort], periode=periode, eenheid=valuta) for soort in _DELEN},
+            "som": _uitkomst(som, valuta, periode=periode, reden="Geen bruikbare som: zie dividend en inkoop." if "reden" in som else None,
+                             herkomst=formule(_FORMULES["som"], *((soort, [soort]) for soort in _DELEN))),
+            "kas": kas,
+            "verschil": _uitkomst(verschil, valuta, geschat=kas.get("geschat"), periode=periode, reden=reden.get("reden"), betekenis=verschil.get("bewijst"),
+                                  herkomst={**saldo(_FORMULES["verschil"], ("kas", ["kas"], 1), *invoer), **({"stappen": [reden["stap"]]} if "stap" in reden else {})}),
+            "van_de_kas": _van_de_kas(j["van_de_kas"], kas, periode=periode)}
+
+
+def _bedrag(cijfer_, met_valuta=False):
+    """Een bedrag in een zin, met zijn grens en schattingsteken."""
+    delen = [cijfer_.get("grens"), "≈" if "geschat" in cijfer_ else None, miljoen(cijfer_["waarde"]), f"miljoen {cijfer_['eenheid']}" if met_valuta else None]
+    return " ".join(d for d in delen if d)
+
+
+def _apart(j):
+    kas, som = _kas(j["kas"], None), _uitkomst(j["som"], None)
+    reden = f": {klein(zonder_punt(kas['reden']))}" if "reden" in kas else ""
+    return {"kop": f"{j['jaar']} staat apart", "tekst": f"kas {_bedrag(kas, True)} en {_bedrag(som)} uitgekeerd{reden}. De som telt dit jaar niet mee."}
+
+
+def _periode(p, jaren, bekend):
+    """De uitkering tegenover de kas over de jaren die meetellen. `toelichting` zegt welke jaren niet; het voorbehoud van de som
+    en van het deel van de kas noemt daarbij ook de reden die de kaart al bij het jaar zelf geeft."""
+    per_jaar = {j["jaar"]: j for j in jaren}
+    apart = [_apart(per_jaar[jaar]) for jaar in p["apart"]]
+    bij_jaar = {jaar for jaar, reden in p["uitgesloten"].items() if reden in (per_jaar[int(jaar)][k].get("reden") for k in ("kas", "som"))}
+    buiten = [{"kop": welke, "tekst": f"telt niet mee in de som: {klein(reden)}"}
+              for welke, reden in per_tekst((j, r) for j, r in p["uitgesloten"].items() if j not in bij_jaar)]
+    stil = [{"kop": welke, "tekst": f"{'tellen' if len(bij_jaar) > 1 else 'telt'} niet mee in de som."}
+            for welke, _ in per_tekst((j, "") for j in bij_jaar)] if bekend and p["jaren"] else []
+    voorbehoud = [*(f"{z['kop']} · {z['tekst']}" for z in apart),
+                  *(f"{welke} · telt niet mee in de som: {klein(reden)}" for welke, reden in per_tekst(p["uitgesloten"].items()))] or None
+    periode, uit = {"jaren": p["jaren"]}, {"toelichting": [*apart, *stil, *buiten]}
+    if "kas" not in p:
+        return {**uit, "van_de_kas": cijfer(voluit=_OVER_PERIODE, periode=periode, reden=p["reden"], voorbehoud=voorbehoud)}
+    kas = _kas(p["kas"], periode, len(p["jaren"]))
+    return {**uit, "som": _uitkomst(p["som"], p["kas"]["valuta"], periode=periode, voorbehoud=voorbehoud),
+            "kas": kas,
+            "van_de_kas": _van_de_kas(p, kas, voluit=_OVER_PERIODE, periode=periode, voorbehoud=voorbehoud)}

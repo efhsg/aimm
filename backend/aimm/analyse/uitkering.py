@@ -29,9 +29,10 @@ def uitkering(verdienkracht, uitkeringen, jaren, noemer):
 def _jaar(rij, uitkering_):
     delen = {soort: uitkering_.get(soort, _GEEN) for soort in _SOORTEN}
     kas, som = _kas(rij), _uitgekeerd(delen)
+    telt = _telt(delen, som, kas)
     # Zonder valuta van de uitkering is er ook geen bedrag.
     return {"jaar": rij["jaar"], **{k: uitkering_[k] for k in ("eind", "valuta") if k in uitkering_}, **delen, "som": som, "kas": kas,
-            "verschil": _verschil(kas, som, _bereik(delen)[0]), "van_de_kas": _aandeel(som, kas)}
+            "telt": telt, "verschil": _verschil(kas, som, [{**delen, "som": som}[veld] for veld in telt]), "van_de_kas": _aandeel(som, kas)}
 
 
 def _kas(rij):
@@ -62,17 +63,24 @@ def _uitgekeerd(delen):
     return {"reden": " ".join(f"{soort.capitalize()} open: {d['reden']}" for soort, d in delen.items() if "reden" in d)}
 
 
-def _verschil(kas, som, laag):
+def _telt(delen, som, kas):
+    """Welke bedragen van de kas afgaan: de som, of dividend en inkoop apart als alleen telt wat van beide vaststaat. Dat is zo als een
+    deel open is en als ook de kas een bovengrens is."""
+    if all("waarde" in d for d in delen.values()) and not ("grens" in kas and "grens" in som):
+        return ["som"]
+    return [soort for soort, d in delen.items() if "waarde" in d and "grens" not in d]
+
+
+def _verschil(kas, som, telt):
     """Kas min uitkering, of de grens die vaststaat, en in `bewijst` of dat een overschot of een tekort is. Zonder `bewijst` staat
     geen van beide vast: een bovengrens boven nul bewijst geen overschot en een ondergrens onder nul geen tekort."""
     if reden := kas.get("reden") or som.get("reden"):
         return {"reden": reden}
-    bedrag = Decimal(kas["waarde"])
-    if "grens" not in kas:
-        return _met_bewijs(bedrag - Decimal(som["waarde"]), {_MINSTENS: _HOOGSTENS, _HOOGSTENS: _MINSTENS}.get(som.get("grens")))
-    # De kas is hoogstens dit bedrag en de uitkering minstens `laag`; samen begrenst dat het verschil naar boven.
-    return _met_bewijs(bedrag - laag, _HOOGSTENS) if laag is not None else {
-        "reden": "Van zowel de kas als de uitkering staat alleen een bovengrens vast. Het verschil kan dan hoger of lager zijn."}
+    if not telt:
+        return {"reden": "Van zowel de kas als de uitkering staat alleen een bovengrens vast. Het verschil kan dan hoger of lager zijn."}
+    # Is de kas hoogstens dit bedrag en de uitkering minstens wat vaststaat, dan begrenst dat het verschil naar boven.
+    return _met_bewijs(Decimal(kas["waarde"]) - sum(Decimal(d["waarde"]) for d in telt),
+                       _HOOGSTENS if "grens" in kas else {_MINSTENS: _HOOGSTENS, _HOOGSTENS: _MINSTENS}.get(som.get("grens")))
 
 
 def _met_bewijs(waarde, grens):

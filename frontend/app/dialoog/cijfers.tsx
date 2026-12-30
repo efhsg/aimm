@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { pakkettekst, uitBasis, type Basisinhoud } from "../cijferpakket";
 import { koerscijfers } from "../koerscijfers";
 import { Koersverloop, Prijsberekening, prijskaarten, type Prijsuitkomst } from "../prijs";
+import { historiecijfers } from "../prijshistorie";
 import { Slotkoersbron } from "../prijstabel";
+import { uitkeringscijfers } from "../uitkering";
+import { vereistegroeicijfers } from "../vereistegroei";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
 import { herinvesteringscijfers } from "../verdienkracht/herinvestering";
 import type { Uitkomst } from "../verdienkracht/model";
@@ -17,6 +20,8 @@ import { KAARTEN, type Kaart } from "./kaarten";
 export type Cijfer = { id: string; kaart: string; begrip: string; jaar: string; tekst: string; toelichting: string[];
   /** Volgens de uitkomst. Ontbreekt bij een cijfer uit een beurt van vóór dit veld; dan zegt alleen de tekst het. */ geschat?: boolean;
   /** Elk bedrag als er meer onder deze naam staan, zoals op twee jaarwinsten. Zonder dit veld begint de tekst met de enige waarde. */ waarden?: string[] };
+/** Een cijfer dat zijn kaart uit de uitkomst leest. `uit`: de cijfers waaruit het volgt. `vooraan`: waarom het openblijft, vóór die cijfers. */
+export type Lijstcijfer = Cijfer & { uit?: Uit; vooraan?: string[] };
 /** Wat een bericht van een cijfer bewaart: wat ik koos en bij welke vastgelegde cijfers en periode het hoort. */
 export type Cijferverwijzing = Omit<Cijfer, "toelichting" | "geschat" | "waarden"> & { basis: string; periode: number };
 
@@ -36,23 +41,26 @@ export function vasteKaarten(inhoud: Basisinhoud, gespreksperiode: number, koers
 export type Gesprekspakket = { pakket: string; cijfers: Cijfer[] };
 export function gesprekspakket(inhoud: Basisinhoud, periode: number): Gesprekspakket {
   const gegevens = vasteGegevens(inhoud, periode);
-  const metInvoer = ({ cijfer, uit }: Gegeven): Cijfer => {
+  const metInvoer = ({ cijfer, uit, vooraan = [] }: Gegeven): Cijfer => {
     const delen = uit.map(metInvoer);
     // Wat voor elk gebruikt cijfer geldt, staat er eenmaal.
     const samen = delen.length > 1 ? delen[0]!.toelichting.filter(regel => delen.every(c => c.toelichting.includes(regel))) : [];
-    return { ...cijfer, toelichting: [...new Set([...delen.flatMap(c => [`Uit ${cijfernaam(c)}: ${c.tekst}`,
+    return { ...cijfer, toelichting: [...new Set([...vooraan, ...delen.flatMap(c => [`Uit ${cijfernaam(c)}: ${c.tekst}`,
       ...c.toelichting.filter(regel => !samen.includes(regel)).map(regel => `${cijfernaam(c)} · ${regel}`)]), ...samen, ...cijfer.toelichting])] };
   };
   return { pakket: pakkettekst(uitBasis(inhoud, periode)), cijfers: [...gegevens.values()].map(metInvoer) };
 }
 
 /** Een vastgelegd cijfer op zijn kaart: het element waar het met zijn herkomst staat en de gegevens waaruit het volgt. */
-export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[] };
+export type Gegeven = { cijfer: Cijfer; kaart: Kaart; element: HTMLElement; uit: Gegeven[]; vooraan?: string[] };
 
 /** De kaarten waarvan elke lezer de cijfers uit de uitkomst haalt. De andere worden nog uit hun weergave gelezen. */
-const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number }) => Cijfer[]>> = {
+const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]; a?: Prijsuitkomst | null; periode: number }) => Lijstcijfer[]>> = {
   herinvestering: ({ analyse, periode }) => analyse ? herinvesteringscijfers(analyse, periode) : [],
   koers: ({ a }) => a ? koerscijfers(a.verloop) : [],
+  uitkering: ({ a }) => a && "uitkering" in a ? uitkeringscijfers(a.uitkering) : [],
+  vereistegroei: ({ a }) => a && "vereiste_groei" in a && a.vereiste_groei ? vereistegroeicijfers(a.vereiste_groei) : [],
+  prijshistorie: ({ a }) => a && "historie" in a ? historiecijfers(a.historie) : [],
 };
 
 /** Alle cijfers bij vastgelegde uitkomsten, per id, over alle perioden van de koersgrafiek. */
@@ -60,16 +68,19 @@ export function vasteGegevens(inhoud: Basisinhoud, periode: number) {
   const alleKoersen = (a: Prijsuitkomst) => Object.keys(a.verloop.perioden).map(k => <Koersverloop key={k} a={a} periode={[k, () => {}]}/>);
   const { cijfers: { volledig }, prijs, periode: jaren } = uitBasis(inhoud, periode);
   const bron = { analyse: volledig && overPeriode(volledig, jaren), a: prijs.passend?.analyse, periode: jaren };
+  const volgtUit = new Map<string, Uit>();
   const gegevens = new Map(vasteKaarten(inhoud, periode, alleKoersen).flatMap(([kaart, deel]) => {
     const delen = [leesHtml(renderToStaticMarkup(deel))];
     const lees = UIT_UITKOMST[kaart];
     if (!lees) return leesCijfers(delen, kaart).map(([cijfer, element]): [string, Gegeven] => [cijfer.id, { cijfer, kaart, element, uit: [] }]);
     // Twee perioden met dezelfde dagen tonen hetzelfde cijfer; de eerste plek telt.
     const plekken = new Map(vindCijfers(delen, kaart).toReversed().map(p => [p.id, p.element]));
-    return lees(bron).map((cijfer): [string, Gegeven] =>
-      [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id)!, uit: [] }]);
+    return lees(bron).map(({ uit, vooraan, ...cijfer }): [string, Gegeven] => {
+      if (uit) volgtUit.set(cijfer.id, uit);
+      return [cijfer.id, { cijfer, kaart, element: plekken.get(cijfer.id)!, uit: [], vooraan }];
+    });
   }));
-  for (const gegeven of gegevens.values()) gegeven.uit = (JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
+  for (const gegeven of gegevens.values()) gegeven.uit = (volgtUit.get(gegeven.cijfer.id) ?? JSON.parse(gegeven.element.dataset.uit ?? "[]") as Uit)
     .flatMap(([kaart, begrip, jaar = ""]) => gegevens.get(sleutel(kaart, begrip, jaar)) ?? []);
   return gegevens;
 }

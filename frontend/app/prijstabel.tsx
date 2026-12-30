@@ -4,7 +4,7 @@ import type { Verloop } from "./koerscijfers";
 import { dag, dagen, gemeld, groot, metTeken, MIN, miljoenen, ophaaldatum, percentage } from "./verdienkracht/notatie";
 import { metStatus, type Status } from "./gemiddeldewinst";
 import { useTekstvorm } from "./tekstvorm";
-import { BEWIJS, cijfer, type Uit } from "./cijferkenmerk";
+import { BEWIJS, cijfer, plaats, type Uit } from "./cijferkenmerk";
 import styles from "./verdienkracht.module.css";
 
 export type Feit = {
@@ -97,7 +97,7 @@ export function Prijsbedragen({ titel, children }: { titel: string; children: Re
   </details></div>;
 }
 
-export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, geschat, uit, tijdvak = "", children }: {
+export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status, geschat, uit, tijdvak = "", plek, children }: {
   naam: string; bij?: ReactNode; bedrag?: ReactNode; reden?: string; children?: ReactNode;
   /** Waaruit het bedrag volgt of wat het begrenst, open in beeld. */
   stappen?: (string | false | null | undefined)[];
@@ -110,10 +110,12 @@ export function Rij({ naam, bij, bedrag, reden, stappen = [], grondslag, status,
   uit?: Uit;
   /** De periode waarvoor het bedrag geldt, als dezelfde naam in meer perioden voorkomt. */
   tijdvak?: string;
+  /** De plek van een cijfer dat elke lezer uit de uitkomst haalt. */
+  plek?: ReturnType<typeof plaats>;
 }) {
   if (useTekstvorm()) return grondslag && <li>{naam}{bij && <> ({bij})</>}: {bedrag || "open"}
     {[reden, ...stappen].map(tekst => tekst && <div key={tekst}>{tekst}</div>)}</li>;
-  return <tr {...cijfer(naam, tijdvak, { uit, status: bedrag ? status : "open", geschat: !!bedrag && geschat })}>
+  return <tr {...plek ?? cijfer(naam, tijdvak, { uit, status: bedrag ? status : "open", geschat: !!bedrag && geschat })}>
     <th scope="row">{naam}{bij && <small className={`muted ${styles.herkomst}`}>{bij}</small>}</th>
     <td className={styles.waarde}><div>
       {bedrag ? <strong>{bedrag}</strong> : "—"}
@@ -157,10 +159,15 @@ export function Koersbron({ a }: { a: Aandeeldeel }) {
   </>;
 }
 
+const feitbedrag = (f: Feit) => `${f.start ? dagen(f.start, f.eind) : `per ${dag(f.eind)}`} · ${
+  f.eenheid === "verhouding" ? `verhouding ${aandelen(f.waarde)}` : f.eenheid === "aandelen" ? `${aandelen(f.waarde)} aandelen`
+    : Math.abs(Number(f.waarde)) >= 1e6 ? `${miljoenbedrag(f.waarde)} ${f.eenheid}` : gemeld(f.waarde, f.eenheid)} zoals gerapporteerd`;
+/** Een feit in één regel, voor de toelichting bij een cijfer. */
+export const feitregel = (f: Feit) => [f.begrip, f.naam, f.lid && `kolom ${f.lid}`, feitbedrag(f)].filter(Boolean).join(" · ");
+
 export function Winstbron({ feit: f }: { feit: Feit }) {
   return <p {...BEWIJS}><code>{f.begrip}</code>{f.naam && <> · {f.naam}</>}{f.lid && <> · kolom <code>{f.lid}</code></>}
-    <br/>{f.start ? dagen(f.start, f.eind) : `per ${dag(f.eind)}`} · {f.eenheid === "verhouding" ? `verhouding ${aandelen(f.waarde)}` : f.eenheid === "aandelen" ? `${aandelen(f.waarde)} aandelen`
-      : Math.abs(Number(f.waarde)) >= 1e6 ? `${miljoenbedrag(f.waarde)} ${f.eenheid}` : gemeld(f.waarde, f.eenheid)} zoals gerapporteerd
+    <br/>{feitbedrag(f)}
     <br/>Uit {f.referentie}{f.publicatie ? ` · gepubliceerd ${dag(f.publicatie.slice(0, 10))}`
       : f.bekend_op && ` · bekend op ${dag(f.bekend_op.slice(0, 10))}`}
     {f.link && <><br/><a href={f.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}

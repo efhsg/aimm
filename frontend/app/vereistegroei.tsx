@@ -1,188 +1,177 @@
 import { Bespreek } from "./dialoog/kaarten";
-import { cijfer, type Uit } from "./cijferkenmerk";
+import { grenswoord, type Reeks, type Uitkomstcijfer } from "./cijfer";
+import { lijstcijfer, plek, voorbehoudregel, type Cijferregel } from "./cijferregel";
+import type { Uit } from "./cijferkenmerk";
+import type { Zin } from "./koerscijfers";
 import { miljoenbedrag } from "./prijstabel";
-import type { Prijsanalyse } from "./prijs";
-import { useTekstvorm } from "./tekstvorm";
+import { AlleenTekst, useTekstvorm } from "./tekstvorm";
 import { BEURSWAARDE } from "./uitkering";
-import { ONZEKER } from "./verdienkracht/groei";
-import { afleiding, circa, geschat, ontbrekendeBetalingen, ontvangsten, voorbehoud } from "./verdienkracht/kasmaat";
-import type { Kasmaat, Lengte } from "./verdienkracht/model";
-import { bereik, dag, groot, jarenreeks, klein, lengtetekst, miljoenen, ongeveer, opsomming, ophaaldatum, perAandeel, perTekst, punt } from "./verdienkracht/notatie";
+import { bereik, dag, groot, jarenreeks, klein, miljoenen, ongeveer, ophaaldatum, perAandeel, punt } from "./verdienkracht/notatie";
 import styles from "./verdienkracht.module.css";
 
-/** `toets`: wat vaststaat tegenover de rente. Zonder toets is er geen overschrijding, of geen rente om mee te vergelijken. */
-type Cel = { eis: number; waarde: string; status: string; met_ontvangsten?: string; toets?: "meer" | "onzeker" | "niet_uitgesloten" };
-type Regel = { jaren?: number[]; reden?: string; grens?: "minstens" | "hoogstens"; geschat?: true; ontvangsten_per_jaar?: string; cellen?: Cel[] };
-type Punt = { bedrag?: string; valuta?: string; basis?: string; basis_onzeker?: string[] };
-/** `opbouw`: hoe AIMM een van beide winsten uit posten samenstelde. */
-type Winstgroei = { per_jaar?: string; status?: string; opbouw?: string; woorden?: string; reden?: string; geschat?: boolean; lengte?: Lengte; begin: Punt; eind: Punt };
-export type VereisteGroei = {
-  eisen: number[]; reden?: string; beurswaarde?: string; regels?: Record<"jaar" | "gemiddeld", Regel>;
-  rente: { valuta: string; waarde?: string; datum?: string; bron?: string; meting?: string; link?: string; opgehaald_op?: string; reden?: string } | null;
-  zonder_groei: { eis: number; jaar?: number; waarde?: string; status?: string; geschat?: true; datum?: string; reden?: string };
-  eigen: { reden?: string; van?: number; tot?: number; buiten?: number[]; groepswinst?: Winstgroei; per_aandeel?: Winstgroei };
+/** Eén kasbedrag met zijn cijfers, een per rendementseis, of het ene cijfer dat openblijft. */
+type Regel = {
+  sleutel: "jaar" | "gemiddeld"; naam: string; kas?: Uitkomstcijfer; kasrendement?: Uitkomstcijfer; cijfers?: Uitkomstcijfer[]; open?: Uitkomstcijfer;
+  met_ontvangsten?: { begrip: string; ontvangsten: Uitkomstcijfer; cijfers: Uitkomstcijfer[] };
 };
-type Kas = Prijsanalyse["kasrendement"];
+type Winst = "groepswinst" | "per_aandeel";
+/** De uitkomst van de kaart; `backend/aimm/analyse/groeikaart.py` vult haar. */
+export type VereisteGroei = {
+  eisen: number[]; /** Heeft een reden als geen enkele regel te berekenen is. */ reeks: Reeks; regels?: Regel[];
+  /** Zoals geleverd: ook de waardering gebruikt haar. */
+  rente: { valuta: string; waarde?: string; datum?: string; bron?: string; meting?: string; link?: string; opgehaald_op?: string; reden?: string } | null;
+  grens?: Uitkomstcijfer; toelichting: Zin[]; aanname: string; terugval?: string; zonder_groei: Uitkomstcijfer;
+  invoer: Partial<Record<"slotkoers" | "beurswaarde" | "beurswaarde_koersvaluta" | "wisselkoers" | "rente", Uitkomstcijfer>>;
+  /** `jaren`: het eerste en laatste jaar. Ontbreken zij, dan heeft de reeks een reden. */
+  eigen: Reeks & { jaren?: [number, number]; buiten?: string; cijfers: Record<Winst, Uitkomstcijfer> };
+};
 
-const TOETS = { meer: "Meer dan de rente", onzeker: "Overschrijding onzeker", niet_uitgesloten: "Overschrijding van de rente niet uitgesloten" };
-const WINSTEN = [["groepswinst", "Groepswinst"], ["per_aandeel", "Winst per aandeel"]] as const;
-const EIS = "Vereiste groei per jaar bij een rendementseis van";
+const WINSTEN: Winst[] = ["groepswinst", "per_aandeel"];
 const zonderEindpunt = (tekst: string) => tekst.replace(/\.$/, "");
+const jarenVan = ({ periode }: Uitkomstcijfer) => periode?.jaren ?? (periode?.jaar == null ? [] : [periode.jaar]);
+const bronVan = (c?: Uitkomstcijfer) => c?.herkomst?.bronnen?.[0];
 
 /** Een percentage zonder min bij een afgeronde nul. */
 const procent = (waarde: string, decimalen = 1) => `${punt(waarde, decimalen).replace(/^\u2212(?=[0,]+$)/, "")}%`;
-
-type Rij = { sleutel: "jaar" | "gemiddeld"; naam: string; kas: string; jaren?: number[]; bedrag?: string; rendement?: string; maat?: Kasmaat; regel: Regel; regels: string[]; uit: Uit };
-
-/** Beide kasbedragen met hun uitkomst en elk voorbehoud van de tegel Kasrendement dat voor dat bedrag geldt. */
-function rijen({ regels }: VereisteGroei, k: Kas): Rij[] {
-  if (!regels) return [];
-  const g = k.gemiddeld;
-  const bij = (maat: Kasmaat | undefined, jaren: number[], reden?: string) => [
-    geschat(maat?.markeringen) && "≈: de kas is geschat", afleiding(maat?.markeringen), ontbrekendeBetalingen(maat, jaren.length),
-    ...voorbehoud(maat && { ...maat, voor: [], ontvangsten: undefined }, k.valuta),
-    Number(maat?.ontvangsten ?? 0) > 0 && `${ontvangsten(maat!, k.valuta)} aan niet in te delen ontvangsten over ${bereik(jaren)}`,
-    maat?.grens && (reden ? klein(zonderEindpunt(reden)) : `van de kas staat ${jaren.length > 1 ? "in een of meer jaren " : ""}alleen een bovengrens vast`),
-  ].filter((t): t is string => !!t);
-  const jaren = g?.jaren ?? [];
-  return [
-    { sleutel: "jaar", naam: `op de kas over ${k.jaar}`, kas: `Kas over ${k.jaar}`, jaren: [k.jaar!], bedrag: k.bedrag, rendement: k.waarde, maat: k.kasmaat, regel: regels.jaar,
-      regels: bij(k.kasmaat, [k.jaar!], k.grens_reden), uit: [["prijsmaatstaven", `Kas na leases en rente ${k.jaar}`], BEURSWAARDE] },
-    { sleutel: "gemiddeld", naam: `op de gemiddelde kas${jaren.length ? ` ${jarenreeks(jaren)}` : ""}`, kas: `Gemiddelde kas${jaren.length ? ` ${jarenreeks(jaren)}` : ""}`, jaren,
-      bedrag: g?.bedrag, rendement: g?.waarde, maat: g?.kasmaat, regel: regels.gemiddeld,
-      regels: [...bij(g?.kasmaat, jaren), ...jaren.length ? perTekst(Object.entries(g?.uitgesloten ?? {})).map(([welke, reden]) => `${welke} telt niet mee: ${klein(zonderEindpunt(reden))}`) : []],
-      uit: [["prijsmaatstaven", `Gemiddelde kas ${jarenreeks(jaren)}`], BEURSWAARDE] },
-  ];
-}
-
-const celtekst = (rij: Rij, waarde: string, decimalen?: number) =>
-  `${rij.regel.grens ? `${rij.regel.grens} ` : ""}${ongeveer(rij.regel)}${procent(waarde, decimalen)}`;
+const celtekst = (c: Uitkomstcijfer, decimalen?: number) => `${grenswoord(c)}${ongeveer(c)}${procent(c.waarde!, decimalen)}`;
 /** Eén cel in woorden: het percentage en wat vaststaat tegenover de rente. */
-const celzin = (rij: Rij, c: Cel) => [celtekst(rij, c.waarde), c.toets && klein(TOETS[c.toets])].filter(Boolean).join(", ");
+const celzin = (c: Uitkomstcijfer) => [celtekst(c), c.toets && klein(c.toets.woorden)].filter(Boolean).join(", ");
+const groeitekst = (c: Uitkomstcijfer) => c.waarde != null ? `${ongeveer(c)}${procent(c.waarde)} per ${c.per}` : c.woorden ? groot(c.woorden) : undefined;
+/** Waarom de groei openblijft en wat haar begrenst. */
+const groeistatus = (c: Uitkomstcijfer) => [...!groeitekst(c) && c.reden ? [c.reden] : [], ...c.voorbehoud ?? []];
+const zonderGroei = (c: Uitkomstcijfer) => c.waarde != null ? `${ongeveer(c)}${procent(c.waarde, 0)}` : undefined;
 
-const groeitekst = (g: Winstgroei) => g.per_jaar != null ? `${g.geschat ? "≈ " : ""}${procent(g.per_jaar)} per jaar` : g.woorden ? groot(g.woorden) : undefined;
-/** Wat de eigen groei begrenst, zoals op Verdienkracht. */
-const groeistatus = (g: Winstgroei, van: number, tot: number) => [
-  !groeitekst(g) && g.reden, g.geschat && "≈: de afronding in het verslag kan deze uitkomst merkbaar veranderen",
-  g.lengte && `beperkt vergelijkbaar: ${klein(lengtetekst(van, tot, g.lengte))}`,
-  g.opbouw,
-  g.eind.basis === "Voortgezette activiteiten" && klein(g.eind.basis),
-  [g.begin, g.eind].some(p => p.basis_onzeker) && ONZEKER].filter((t): t is string => !!t);
+/** Elke regel met een cijfer. Een cijfer is te herkennen aan zijn veld, periode en eis, hoe het ook heet. */
+const sleutel = (...delen: (string | number)[]) => ["vereistegroei", ...delen].join("|");
+const celregel = (r: Regel, c: Uitkomstcijfer, { voorbehoud }: Reeks): Cijferregel => ({
+  id: sleutel(r.sleutel, c.eis ?? "open"), naam: `${c.voluit ?? c.begrip}, ${c.basis}`, jaar: bereik(jarenVan(c)), cijfer: c, regels: c.reden ? [c.reden] : [],
+  bedrag: c.waarde == null ? undefined : [celtekst(c), c.status, c.toets && klein(c.toets.woorden)].filter(Boolean).join(" · "),
+  uit: [...r.kas ? [["prijsmaatstaven", r.sleutel === "jaar" ? `Kas na leases en rente ${jarenreeks(jarenVan(c))}` : r.naam.replace(/^op de /, "").replace(/^./, l => l.toUpperCase())] as const] : [], BEURSWAARDE] satisfies Uit,
+  uitleg: [...c.toets?.uitleg ? [c.toets.uitleg] : [], ...voorbehoudregel(c.voorbehoud), ...voorbehoud?.map(zin => voorbehoudregel([zin])[0]!) ?? []] });
+const zonderregel = (c: Uitkomstcijfer): Cijferregel => ({ id: sleutel("zonder_groei"), naam: c.begrip, jaar: String(c.periode?.jaar ?? ""), cijfer: c, bedrag: zonderGroei(c),
+  regels: c.reden ? [c.reden] : [], uitleg: voorbehoudregel(c.voorbehoud), uit: [["prijsmaatstaven", "Koers / winst"]] });
+const winstregel = (veld: Winst, c: Uitkomstcijfer, [van, tot]: [number, number], buiten?: string): Cijferregel => ({ id: sleutel(veld), naam: c.voluit!, jaar: `${van}–${tot}`, cijfer: c,
+  bedrag: groeitekst(c), regels: !groeitekst(c) && c.reden ? [c.reden] : [], uitleg: [...voorbehoudregel(c.voorbehoud), ...buiten ? voorbehoudregel([buiten]) : []],
+  uit: c.herkomst?.invoer?.map(({ pad, naam, jaar }) => [pad[0], naam, jaar] as unknown as Uit[number]) });
+/** Geen van de regels is te berekenen: dan staat er één open cijfer. */
+const openregel = (id: string, { begrip, voluit, reden }: Reeks, kort?: boolean): Cijferregel =>
+  ({ id: sleutel(id), naam: kort ? begrip : voluit ?? begrip, cijfer: {}, regels: reden ? [reden] : [] });
+
+/** De cijfers van de kaart in woorden, voor het gesprek. */
+export const vereistegroeicijfers = ({ reeks, regels, zonder_groei: z, eigen }: VereisteGroei) => [
+  ...regels ? regels.flatMap(r => (r.cijfers ?? [r.open!]).map(c => celregel(r, c, r.cijfers ? reeks : { ...reeks, voorbehoud: [] }))) : [openregel("open", reeks, true)],
+  ...eigen.jaren ? WINSTEN.map(veld => winstregel(veld, eigen.cijfers[veld], eigen.jaren!, eigen.buiten)) : [openregel("eigen", eigen)],
+  zonderregel(z),
+].map(r => lijstcijfer("vereistegroei", r));
 
 /** De uitkomst in woorden bij een kaart in een gesprek: per kasbedrag alle vier de eisen, zonder voorkeur. */
-export function vereistecijfers(a: Prijsanalyse): [naam: string, tekst?: string][] {
-  const v = a.vereiste_groei;
+export function vereistecijfers(v?: VereisteGroei): [naam: string, tekst?: string][] {
   if (!v) return [];
+  const naam = klein(v.reeks.begrip);
   return [
-    ...v.regels ? rijen(v, a.kasrendement).map((r): [string, string?] => [`vereiste groei per jaar ${r.naam}`,
-      r.regel.cellen && [r.regel.cellen.map(c => `${celzin(r, c)} bij een eis van ${c.eis}%`).join("; "), ...r.regels].join(", ")])
-      : [["vereiste groei per jaar"] as [string]],
-    ...WINSTEN.map(([veld, naam]): [string, string?] => [`eigen groei van de ${klein(naam)} ${v.eigen.van ? `${v.eigen.van}–${v.eigen.tot}` : ""}`,
-      v.eigen[veld] && groeitekst(v.eigen[veld])]),
+    ...v.regels?.map((r): [string, string?] => [`${naam} ${r.naam}`,
+      r.cijfers && [r.cijfers.map(c => `${celzin(c)} bij een eis van ${c.eis}%`).join("; "), ...r.cijfers[0]?.voorbehoud ?? []].join(", ")]) ?? [[naam] as [string]],
+    ...WINSTEN.map((veld): [string, string?] => [`${klein(v.eigen.begrip)} van de ${klein(v.eigen.cijfers[veld].begrip)} ${v.eigen.jaren?.join("–") ?? ""}`, groeitekst(v.eigen.cijfers[veld])]),
   ];
 }
 
 /** Hoeveel de kas blijvend moet groeien om de koers te verklaren, naast de groei die het bedrijf liet zien. Zonder oordeel. */
-export function VereisteGroeikaart({ a, v }: { a: Prijsanalyse; v: VereisteGroei }) {
-  const { kasrendement: k, koers } = a;
-  const { rente, zonder_groei: z } = v;
+export function VereisteGroeikaart({ v }: { v: VereisteGroei }) {
+  const { reeks, regels = [], grens, zonder_groei: z, invoer: { slotkoers, rente, beurswaarde } } = v;
   const alsTekst = useTekstvorm();
-  const lijst = rijen(v, k);
-  const cellen = lijst.flatMap(r => r.regel.cellen ?? []);
-  const krimp = lijst.some(r => r.regel.cellen?.some(c => procent(c.waarde).startsWith("\u2212")));
-  const heeft = (toets: Cel["toets"]) => cellen.some(c => c.toets === toets);
+  const krimp = regels.some(r => r.cijfers?.some(c => procent(c.waarde!).startsWith("\u2212")));
+  const deel = zonderGroei(z);
+  const kasjaren = regels.flatMap(r => jarenVan((r.cijfers?.[0] ?? r.open)!));
   return <div className="card" id="vereistegroei">
     <div className="card-h"><h2>Welke groei vraagt de koers?</h2><Bespreek kaart="vereistegroei"/></div>
     <div className="card-b">
       <div className={styles.vereist}>
         <div>
-          {v.reden !== undefined ? <><p className={styles.ontbreekt}>Vereiste groei ontbreekt</p><p>{v.reden}</p></>
-            : alsTekst ? <><p>{EIS}:</p><ul>{lijst.map(r => <li key={r.sleutel}>{r.naam}: {r.regel.cellen
-              ? r.regel.cellen.map(c => `${c.eis}%: ${celzin(r, c)}`).join("; ") : `open (${zonderEindpunt(r.regel.reden!)})`}
-              {r.regels.map(t => <div key={t}>{t}</div>)}</li>)}</ul></>
-              : <Tabel v={v} lijst={lijst}/>}
+          {!v.regels ? <><p className={styles.ontbreekt} {...plek(openregel("open", reeks))}>Vereiste groei ontbreekt</p><p>{reeks.reden}</p></>
+            : alsTekst ? <><p>{reeks.voluit}:</p><ul>{regels.map(r => <li key={r.sleutel}>{r.naam}: {r.cijfers
+              ? r.cijfers.map(c => `${c.eis}%: ${celzin(c)}`).join("; ") : `open (${zonderEindpunt(r.open!.reden ?? "")})`}
+              {voorbehoudVan(r).map(t => <div key={t}>{t}</div>)}</li>)}</ul></>
+              : <Tabel v={v}/>}
           {krimp && <p>Een negatief percentage betekent dat de kas mag krimpen.</p>}
-          {heeft("meer") && <p><strong>Meer dan de rente.</strong> Hier vraagt de koers meer dan blijvende groei kan leveren. Deze eenvoudige berekening volstaat dan niet.</p>}
-          {heeft("onzeker") && <p><strong>Overschrijding onzeker.</strong> Tellen de mogelijke extra ontvangsten bij de kas, dan kan de vereiste groei op of onder de rente liggen.</p>}
-          {cellen.length > 0 && rente && (rente.waarde
-            ? <p>De grens voor blijvende groei: <strong>{punt(rente.waarde, 2)}%</strong>, de rente op tienjaars staatsleningen in {rente.valuta} op {dag(rente.datum!)}. AIMM vergelijkt vóór afronding.</p>
-            : <p><strong>Niet getoetst.</strong> AIMM kon niet toetsen of deze groei blijvend kan zijn. {rente.reden}</p>)}
+          {v.toelichting.map(({ kop, tekst }) => <p key={kop}><strong>{kop}.</strong> {tekst}</p>)}
+          {grens && <p>{grens.begrip}: <strong>{punt(grens.waarde!, 2)}%</strong>, {grens.voluit} op {dag(grens.peildatum!)}. AIMM vergelijkt vóór afronding.</p>}
         </div>
         <EigenGroei eigen={v.eigen}/>
       </div>
-      <p {...cijfer(`Deel van de koers zonder groei bij een eis van ${z.eis}%`, z.jaar, { tekst: z.waarde ? `${ongeveer(z)}${procent(z.waarde, 0)} · ${z.status}` : "open", geschat: z.geschat, uit: [["prijsmaatstaven", "Koers / winst"]] })}>
-        <strong>Rekenvoorbeeld bij {z.eis}%.</strong> {z.waarde ? <>Zonder groei verklaart de winst over {z.jaar} {ongeveer(z)}{procent(z.waarde, 0)} van de koers.</>
+      <p {...plek(zonderregel(z))}>
+        <strong>Rekenvoorbeeld bij {z.eis}%.</strong> {deel ? <>Zonder groei verklaart de winst over {z.periode?.jaar} {deel} van de koers.</>
           : <>Het deel van de koers zonder groei blijft open. {z.reden}</>}
-        {z.waarde && a.winst.voortgezet && " Dit is de winst uit voortgezette activiteiten."}</p>
-      <p><strong>Aanname.</strong> De groei houdt voor altijd aan en de uitkering volgt de kas. Kortere, snellere groei vraagt een hoger percentage.</p>
-      <p className="muted">{[koers.datum && `Koers van ${dag((k.beurswaarde ? k.datum : z.datum) ?? koers.datum)} (EODHD)`,
-        v.regels && k.jaar && `kas uit de jaarcijfers over ${bereik([k.jaar, ...k.gemiddeld?.jaren ?? []])}`,
-        v.regels && rente?.waarde && `rente van ${dag(rente.datum!)} (${rente.bron})`].filter(Boolean).join(" · ")}
-        {k.terugval && <><br/>Berekend op {dag(k.datum!)}; voor {dag(koers.datum!)} ontbreekt nog de wisselkoers.</>}</p>
+        {z.voorbehoud?.map(zin => ` ${zin}`)}</p>
+      <p><strong>Aanname.</strong> {v.aanname}</p>
+      {beurswaarde?.voorbehoud && <AlleenTekst><p>{beurswaarde.voorbehoud.join(" ")}.</p></AlleenTekst>}
+      <p className="muted">{[slotkoers && `Koers van ${dag(slotkoers.peildatum!)} (${bronVan(slotkoers)?.naam})`,
+        kasjaren.length > 0 && `kas uit de jaarcijfers over ${bereik(kasjaren)}`,
+        rente && `rente van ${dag(rente.peildatum!)} (${bronVan(rente)?.naam})`].filter(Boolean).join(" · ")}
+        {v.terugval && <><br/>{v.terugval}</>}</p>
     </div>
-    {lijst.length > 0 && <Bedragen v={v} k={k} lijst={lijst}/>}
+    {regels.length > 0 && <Bedragen v={v} regels={regels}/>}
   </div>;
 }
 
-function Tabel({ v, lijst }: { v: VereisteGroei; lijst: Rij[] }) {
+/** Wat voor elk cijfer van deze regel geldt. */
+const voorbehoudVan = (r: Regel) => (r.cijfers?.[0] ?? r.open)?.voorbehoud ?? [];
+
+function Tabel({ v: { reeks, regels = [], eisen } }: { v: VereisteGroei }) {
   return <div className={`table-box ${styles.vereistetabel}`}><table className="table">
-    <thead><tr><th scope="col">{EIS}</th>{v.eisen.map(e => <th key={e} scope="col">{e}%</th>)}</tr></thead>
-    <tbody>{lijst.map(r => {
+    <thead><tr><th scope="col">{reeks.voluit}</th>{eisen.map(e => <th key={e} scope="col">{e}%</th>)}</tr></thead>
+    <tbody>{regels.map(r => {
       // Geldt voor elk percentage hetzelfde, dan staat het er één keer.
-      const overal = r.regel.cellen?.every(c => c.toets === r.regel.cellen![0]!.toets) && r.regel.cellen[0]!.toets;
+      const toets = r.cijfers?.[0]?.toets?.woorden;
+      const overal = toets && r.cijfers!.every(c => c.toets?.woorden === toets) ? toets : undefined;
       return <tr key={r.sleutel}>
-      <th scope="row">{r.naam}{r.regels.map(t => <small key={t} className="muted">{t}</small>)}
-        {overal && <small><strong>Bij elk percentage:</strong> {klein(TOETS[overal])}</small>}</th>
-      {r.regel.cellen ? r.regel.cellen.map(c => <td key={c.eis} {...cijfer(`Vereiste groei per jaar bij een eis van ${c.eis}%, ${r.naam.replace(/ \d.*$/, "")}`, bereik(r.jaren), {
-        tekst: [celtekst(r, c.waarde), c.status, c.toets && klein(TOETS[c.toets])].filter(Boolean).join(" · "), uit: r.uit, geschat: r.regel.geschat, voorbehoud: r.regels.join("; ") })}>
-        <strong>{celtekst(r, c.waarde)}</strong>{c.toets && !overal && <small>{TOETS[c.toets]}</small>}</td>)
-        : <td colSpan={v.eisen.length}><strong>Open</strong><small>{r.regel.reden}</small></td>}
+      <th scope="row">{r.naam}{voorbehoudVan(r).map(t => <small key={t} className="muted">{t}</small>)}
+        {overal && <small><strong>Bij elk percentage:</strong> {klein(overal)}</small>}</th>
+      {r.cijfers ? r.cijfers.map(c => <td key={c.eis} {...plek(celregel(r, c, reeks))}>
+        <strong>{celtekst(c)}</strong>{c.toets && !overal && <small>{c.toets.woorden}</small>}</td>)
+        : <td colSpan={eisen.length} {...plek(celregel(r, r.open!, reeks))}><strong>Open</strong><small>{r.open!.reden}</small></td>}
     </tr>;
     })}</tbody>
   </table></div>;
 }
 
 function EigenGroei({ eigen: e }: { eigen: VereisteGroei["eigen"] }) {
-  const { van, tot } = e;
   return <section className={styles.eigengroei}>
-    <h3>De eigen groei{van && ` ${van}–${tot}`}</h3>
-    {van == null || tot == null ? <p><strong>Open.</strong> {e.reden}</p> : <ul>{WINSTEN.map(([veld, naam]) => {
-      const g = e[veld]!;
-      const status = groeistatus(g, van, tot);
-      return <li key={veld} {...cijfer(`Eigen groei per jaar van de ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]],
-        tekst: [groeitekst(g) ?? "open", g.status].filter(Boolean).join(" · "), geschat: g.geschat, voorbehoud: status.join("; ") })}>
-        <span>{naam}</span> <strong>{groeitekst(g) ?? "open"}</strong>{status.map(t => <small key={t} className="muted">{t}</small>)}</li>;
+    <h3>De {klein(e.begrip)}{e.jaren && ` ${e.jaren.join("–")}`}</h3>
+    {!e.jaren ? <p {...plek(openregel("eigen", e))}><strong>Open.</strong> {e.reden}</p> : <ul>{WINSTEN.map(veld => {
+      const c = e.cijfers[veld];
+      return <li key={veld} {...plek(winstregel(veld, c, e.jaren!))}>
+        <span>{c.begrip}</span> <strong>{groeitekst(c) ?? "open"}</strong>{groeistatus(c).map(t => <small key={t} className="muted">{t}</small>)}</li>;
     })}</ul>}
-    {!!e.buiten?.length && <p className="muted">{opsomming.format(e.buiten.map(String))} ontbreekt in de jaarcijfers.</p>}
+    {e.buiten && <p className="muted">{e.buiten}</p>}
   </section>;
 }
 
 /** De invoer en de uitkomst met twee decimalen, om na te rekenen. */
-function Bedragen({ v, k, lijst }: { v: VereisteGroei; k: Kas; lijst: Rij[] }) {
-  const { rente } = v;
-  const beurs = ongeveer({ geschat: k.beurs_geschat });
-  const rijnaam = (r: Rij) => <th scope="row">{r.naam}</th>;
+function Bedragen({ v, regels }: { v: VereisteGroei; regels: Regel[] }) {
+  const { reeks, eigen, invoer: { slotkoers, beurswaarde, beurswaarde_koersvaluta: inKoers, wisselkoers, rente } } = v;
+  const bedrag = (c: Uitkomstcijfer) => `${grenswoord(c)}${ongeveer(c)}${miljoenbedrag(c.waarde!)} ${c.eenheid}`;
+  const link = bronVan(rente)?.regels[0];
   return <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van de vereiste groei</span></summary>
     <div className="card-b">
-      <p>Vereiste groei = (rendementseis − kasrendement) ÷ (1 + kasrendement), met onafgeronde bedragen. Kasrendement = kas na leases en rente ÷ beurswaarde.</p>
+      <p>Vereiste groei = {reeks.formule}, met onafgeronde bedragen. Kasrendement = {regels.find(r => r.kasrendement)?.kasrendement!.herkomst?.formule}.</p>
       <ul>
-        <li>Beurswaarde · {beurs}{miljoenbedrag(v.beurswaarde!)} {k.valuta}{k.wisselkoers && ` = ${beurs}${miljoenbedrag(k.beurswaarde!)} ${k.koersvaluta} × ${miljoenen.format(Number(k.wisselkoers))} ${k.valuta} per ${k.koersvaluta}`}
-          {" "}· slotkoers {perAandeel(k.koers!, k.koersvaluta!, 8)} op {dag(k.datum!)}</li>
-        {lijst.map(r => r.bedrag && <li key={r.sleutel}>{r.kas} · {r.maat?.grens ? `${r.maat.grens} ` : ""}{circa(r.maat?.markeringen)}{miljoenbedrag(r.bedrag)} {k.valuta}
-          {r.rendement != null && ` · kasrendement ${ongeveer(r.sleutel === "jaar" ? k : k.gemiddeld)}${punt(r.rendement, 2)}%${k.beurs_geschat ? ` (${k.beurs_geschat})` : ""}`}</li>)}
-        {rente?.waarde && <li>Rente · {punt(rente.waarde, 2)}% op {dag(rente.datum!)} · {rente.meting}, tien jaar · <a href={rente.link} target="_blank" rel="noopener noreferrer">{rente.bron}</a>,
-          opgehaald op {ophaaldatum(rente.opgehaald_op!, "short")}</li>}
+        {beurswaarde && <li>{beurswaarde.begrip} · {bedrag(beurswaarde)}{wisselkoers && inKoers && ` = ${bedrag(inKoers)} × ${miljoenen.format(Number(wisselkoers.waarde))} ${wisselkoers.eenheid}`}
+          {" "}· slotkoers {perAandeel(slotkoers!.waarde!, slotkoers!.eenheid!, 8)} op {dag(slotkoers!.peildatum!)}</li>}
+        {regels.map(({ sleutel: naam, kas, kasrendement: k }) => kas && <li key={naam}>{kas.begrip} · {bedrag(kas)}
+          {k && ` · ${klein(k.begrip)} ${ongeveer(k)}${punt(k.waarde!, 2)}%${k.voorbehoud ? ` (${k.voorbehoud.join("; ")})` : ""}`}</li>)}
+        {rente && <li>{rente.begrip} · {punt(rente.waarde!, 2)}% op {dag(rente.peildatum!)}{typeof link === "object" && <> · {link.tekst} · <a href={link.link} target="_blank" rel="noopener noreferrer">{link.linktekst}</a></>},
+          opgehaald op {ophaaldatum(bronVan(rente)!.opgehaald_op!, "short")}</li>}
       </ul>
-      {lijst.some(r => r.regel.cellen) && <div className={`table-box ${styles.vereistetabel}`}><table className="table">
+      {regels.some(r => r.cijfers) && <div className={`table-box ${styles.vereistetabel}`}><table className="table">
         <caption>Vereiste groei met twee decimalen</caption>
         <thead><tr><th scope="col">Rendementseis</th>{v.eisen.map(e => <th key={e} scope="col">{e}%</th>)}</tr></thead>
-        <tbody>{lijst.flatMap(r => r.regel.cellen ? [
-          <tr key={r.sleutel}>{rijnaam(r)}{r.regel.cellen.map(c => <td key={c.eis}>{celtekst(r, c.waarde, 2)}</td>)}</tr>,
-          r.regel.cellen.some(c => c.met_ontvangsten) && <tr key={`${r.sleutel} ruim`}><th scope="row">{r.naam}, met de niet in te delen ontvangsten{r.jaren!.length > 1 &&
-            <small className="muted">{miljoenbedrag(r.regel.ontvangsten_per_jaar!)} {k.valuta} per jaar</small>}</th>
-            {r.regel.cellen.map(c => <td key={c.eis}>{c.met_ontvangsten && celtekst(r, c.met_ontvangsten, 2)}</td>)}</tr>] : [])}</tbody>
+        <tbody>{regels.flatMap(({ sleutel: naam, naam: rijnaam, cijfers, met_ontvangsten: ruim }) => cijfers ? [
+          <tr key={naam}><th scope="row">{rijnaam}</th>{cijfers.map(c => <td key={c.eis}>{celtekst(c, 2)}</td>)}</tr>,
+          ruim && <tr key={`${naam} ruim`}><th scope="row">{rijnaam}, {ruim.begrip}{jarenVan(cijfers[0]!).length > 1 &&
+            <small className="muted">{miljoenbedrag(ruim.ontvangsten.waarde!)} {ruim.ontvangsten.eenheid} per {ruim.ontvangsten.per}</small>}</th>
+            {ruim.cijfers.map(c => <td key={c.eis}>{celtekst(c, 2)}</td>)}</tr>] : [])}</tbody>
       </table></div>}
-      <p>Eigen groei per jaar = (winst in het laatste jaar ÷ winst in het eerste jaar) tot de macht (1 ÷ aantal jaren ertussen) − 1. <a href="#prijsbedragen">Bekijk de herkomst van koers, kas en beurswaarde</a></p>
+      <p>{eigen.voluit} = {eigen.formule}. <a href="#prijsbedragen">Bekijk de herkomst van koers, kas en beurswaarde</a></p>
     </div>
   </details>;
 }

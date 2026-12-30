@@ -481,7 +481,7 @@ def test_koers_en_winst_van_een_boekjaar_staan_op_dezelfde_aandelenbasis(verslag
     reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "verslagen": verslagen}}
     gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD")))
     historie = analyse.prijs(reeks, gegevens)["historie"]
-    jaar = next(j for j in historie["jaren"] if j["jaar"] == 2023)
+    jaar = next(j for j in historie["jaren"] if j["jaar"] == 2023)["zelf"]
     assert jaar.get("waarde") and f"{float(jaar['waarde']):.1f}" == verwacht if verwacht else jaar["reden"] and "waarde" not in jaar
 
 
@@ -503,8 +503,8 @@ def test_de_winst_van_het_jaar_ervoor_volgt_een_splitsing_die_al_in_de_koers_zit
     reeks = {**ONDERNEMING, "per_aandeel": {"winst": {"reden": "Buiten deze proef."}, "verslagen": verslagen}}
     gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "X.US", "USD")))
     jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]
-    assert f"{float(jaar['waarde']):.1f}" == "16.0"
-    assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
+    assert f"{float(jaar['zelf']['waarde']):.1f}" == "16.0"
+    assert f"{float(jaar['ervoor']['waarde']):.1f}" == verwacht if verwacht else jaar["ervoor"]["reden"] and "waarde" not in jaar["ervoor"]
 
 
 def per_klasse(verslag):
@@ -610,8 +610,8 @@ def test_na_een_vervanging_van_aandelen_telt_de_eerdere_winst_alleen_met_bevesti
     gegevens = json.loads(json.dumps(normalisatie.normaliseer_prijs(bronnen, reeks, ISIN, "SHELL.AS", "USD")))
     jaar = analyse.prijs(reeks, gegevens)["historie"]["jaren"][-1]
     assert gegevens["begin"]["soort"] == ("beurs" if begin else "verslag")
-    assert f"{float(jaar['waarde']):.1f}" == "10.0"
-    assert f"{float(jaar['voor']['waarde']):.1f}" == verwacht if verwacht else "aandelenbasis" in jaar["voor"]["reden"] and "waarde" not in jaar["voor"]
+    assert f"{float(jaar['zelf']['waarde']):.1f}" == "10.0"
+    assert f"{float(jaar['ervoor']['waarde']):.1f}" == verwacht if verwacht else "aandelenbasis" in jaar["ervoor"]["reden"] and "waarde" not in jaar["ervoor"]
 
 
 @pytest.mark.parametrize("splitsing, winst, kw", [

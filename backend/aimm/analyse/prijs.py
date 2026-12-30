@@ -19,11 +19,14 @@ from ..boekjaren import PRIJSJAREN
 from ..brondata import kies
 from . import gemiddeldewinst
 from .boekwaarde import verhoudingen
+from .groeikaart import groeikaart
+from .historiekaart import historiekaart
 from .kasstroom import gemiddelde
 from .kerncijfers import dagtekst as _dag
 from .koerskaart import koerskaart
 from .koerswinst import koers_en_winst
 from .uitkering import uitkering
+from .uitkeringskaart import uitkeringskaart
 from .vaststelling import beurs_geschat, bij_prijs
 from .vereistegroei import vereiste_groei
 
@@ -31,7 +34,7 @@ from .vereistegroei import vereiste_groei
 # reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 41
+PRIJSVERSIE = 42
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -133,8 +136,8 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     gegevens["wisselkoers"] = wissel
     vereist = vereiste_groei(kas, gegevens.pop("rente", None), koers_winst, winst.get("boekjaar"), winstgroei or zonder)
     return {"model": model, **gegevens, "verloop": getoond, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
-            "aantal": aantal, "beurswaarde": beurswaarde, "historie": historie, "kasrendement": kas, "uitkering": uitgekeerd,
-            "vereiste_groei": vereist}
+            "aantal": aantal, "beurswaarde": beurswaarde, "historie": historiekaart(historie, koers, gegevens["notering"], gegevens["begin"]["soort"] == "onbevestigd"),
+            "kasrendement": kas, "uitkering": uitkeringskaart(uitgekeerd), "vereiste_groei": groeikaart(vereist, kas, koers_winst, winst, koers, gegevens["notering"])}
 
 
 def _verloop(reeks, dividend, valuta):
