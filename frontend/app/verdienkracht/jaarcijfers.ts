@@ -117,6 +117,6 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
     bezig: status === "bezig" || status === "onbekend", fout,
     /** Of de laatste ophaalbeurt een nieuw of gewijzigd jaarverslag vond, of waarom dat niet vaststaat. */
     verslagbericht,
-    /** Een gebrek aan een bronbestand dat de getoonde cijfers niet raakt. */
+    /** Een gebrek aan een bronbestand dat de getoonde jaarcijfers niet raakt. */
     opmerking, begin, ververs, onderbroken: onderbroken && !klik };
 }
