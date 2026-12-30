@@ -1,6 +1,6 @@
 # Verdienkracht verbergt bewaarde cijfers als bijwerken mislukt
 
-**Status** · Concept · [Roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status** · Concept · [Roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 Veiligheidsproef van 30 december 2026 op `3df12a4` (AI-run 31768).
 
 ## Symptoom
@@ -12,14 +12,14 @@ Ik kan daardoor niet meer beoordelen hoeveel Ahold in 2025 boven de geschatte ve
 Vóór de fout en na herstel zag ik over 2021–2025 gemiddeld ≈ 338 miljoen EUR per jaar meer.
 Voor 2025 zag ik 2.564 miljoen EUR gerapporteerde investeringen, ≈ 2.186 miljoen EUR vervangingsbehoefte
 en ≈ 378 miljoen EUR verschil. De laatste twee bedragen zijn schattingen.
-De [eerdere bronproef](../../features/.archive/een-vorm-voor-een-cijfer/report.md#L55) bevestigt die bedragen en status.
+De [eerdere bronproef](../../../features/.archive/een-vorm-voor-een-cijfer/report.md#L55) bevestigt die bedragen en status.
 
 ### Bewijs en reproductie
 
 De fout is nagebootst in een eigen testomgeving met echte leveringen uit de alleen-lezen broncache.
-Of dit live is gebeurd, is onbekend. De proef bootst de [opslagfout uit AIMM #79](../../features/.archive/06a-kas-na-leases/implementation/report.md#L68) na.
+Of dit live is gebeurd, is onbekend. De proef bootst de [opslagfout uit AIMM #79](../../../features/.archive/06a-kas-na-leases/implementation/report.md#L68) na.
 
-1. [Zet Ahold en Nike klaar](../../../README.md#ondernemingen-klaarzetten) uit `loop-65` met
+1. [Zet Ahold en Nike klaar](../../../../README.md#ondernemingen-klaarzetten) uit `loop-65` met
    `sh scripts/klaarzetten.sh AD.AS NKE.US`. Ahold is levering 2 op de lijst (13 bestanden), Nike 16 (54 bestanden).
    Open beide aandelen over vijf jaar en bewaar de uitgangsstand.
 2. Laat AIMM de bewaarde levering opnieuw verwerken door in het proefproces `PUBLICATIEKEUZE` van 164
@@ -32,8 +32,8 @@ Of dit live is gebeurd, is onbekend. De proef bootst de [opslagfout uit AIMM #79
 
 | Plaats van de fout | Wat in PostgreSQL bleef staan bij Ahold |
 |---|---|
-| [Jaarcijfers](../../../backend/aimm/opslag.py#L1470) | De vorige reeks en analyse, beide met publicatiekeuze 164. Na herstel gingen beide naar 165. |
-| [Analyse](../../../backend/aimm/opslag.py#L1483) | Bij terugkeer naar 164 was de reeks al opgeslagen met 164. De analyse hoorde nog bij 165. |
+| [Jaarcijfers](../../../../backend/aimm/opslag.py#L1470) | De vorige reeks en analyse, beide met publicatiekeuze 164. Na herstel gingen beide naar 165. |
+| [Analyse](../../../../backend/aimm/opslag.py#L1483) | Bij terugkeer naar 164 was de reeks al opgeslagen met 164. De analyse hoorde nog bij 165. |
 
 In beide gevallen gaf openen (`POST` op `/api/v1/aandelen/1/verdienkracht?code=AD.AS` in deze proef)
 drie keer achtereen HTTP 500. De server meldde `TypeError: Object of type Decimal is not JSON serializable`.
@@ -44,18 +44,18 @@ en bronverwijzingen terug. Er is geen gegevensverlies of verkeerd getoond bedrag
 ## Oorzaak
 
 De applicatie maakt het tonen van een bewaarde analyse afhankelijk van het slagen van de volgende verwerking.
-[Bij openen](../../../backend/aimm/app.py#L482) voert ze eerst `werk_bij` uit. Een opslagfout breekt het
-verzoek af voordat de applicatie de bewaarde uitkomst leest. [Rapportage](../../../frontend/app/verdienkracht/jaarcijfers.ts#L53)
-behandelt de serverfout als een weggevallen verbinding en [blijft het openen herhalen](../../../frontend/app/verdienkracht/jaarcijfers.ts#L86).
+[Bij openen](../../../../backend/aimm/app.py#L482) voert ze eerst `werk_bij` uit. Een opslagfout breekt het
+verzoek af voordat de applicatie de bewaarde uitkomst leest. [Rapportage](../../../../frontend/app/verdienkracht/jaarcijfers.ts#L53)
+behandelt de serverfout als een weggevallen verbinding en [blijft het openen herhalen](../../../../frontend/app/verdienkracht/jaarcijfers.ts#L86).
 
-De [leesroute](../../../backend/aimm/app.py#L437) kan de eerdere analyse nog leveren, maar meldt de mislukte
-herverwerking niet. Bovendien bewaart [`werk_bij`](../../../backend/aimm/app.py#L305) de reeks vóór de analyse.
+De [leesroute](../../../../backend/aimm/app.py#L437) kan de eerdere analyse nog leveren, maar meldt de mislukte
+herverwerking niet. Bovendien bewaart [`werk_bij`](../../../../backend/aimm/app.py#L305) de reeks vóór de analyse.
 Een geslaagde lezing bewijst dus niet dat beide bij elkaar horen. In de proef bleven de bedragen gelijk,
 waardoor het verschil in versie alleen in de opgeslagen gegevens te zien was.
 
-[Vergelijking](../../../frontend/app/vergelijking.tsx#L62) leest alleen.
-[Prijs](../../../backend/aimm/app.py#L641) werkt via dezelfde verwerking de jaarcijfers bij.
-De [koppeling op ophaaltijd](../../../backend/aimm/analyse/prijs.py#L49) onderscheidt de twee versies
+[Vergelijking](../../../../frontend/app/vergelijking.tsx#L62) leest alleen.
+[Prijs](../../../../backend/aimm/app.py#L641) werkt via dezelfde verwerking de jaarcijfers bij.
+De [koppeling op ophaaltijd](../../../../backend/aimm/analyse/prijs.py#L49) onderscheidt de twee versies
 van dezelfde levering niet. Dit volgt uit de code. De proef hierboven toont het effect op deze schermen niet aan.
 
 ## Gewenst gedrag
@@ -65,7 +65,7 @@ van dezelfde levering niet. Dit volgt uit de code. De proef hierboven toont het 
   Waar die analyse als actuele stand verschijnt, ook bij alleen lezen, ziet de belegger dat bijwerken
   mislukte, tot welk boekjaar de cijfers lopen en wanneer ze zijn opgehaald.
 - De applicatie bepaalt welke bewaarde uitkomst nog bruikbaar is en volgt daarbij het
-  [oordeel van Analyse over leesbaarheid](../../../backend/aimm/analyse/__init__.py#L51).
+  [oordeel van Analyse over leesbaarheid](../../../../backend/aimm/analyse/__init__.py#L51).
   Cijfers en bewijs blijven per versie bij elkaar. Ook op Prijs moet een uitkomst die op jaarcijfers
   rust dezelfde versie daarvan gebruiken als de getoonde analyse van Verdienkracht.
   Ontbreekt een leesbare uitkomst of staat de samenhang niet vast, dan blijven alleen de afhankelijke
@@ -186,3 +186,60 @@ zijn na de browserproef aangepast; die zijn daarna niet opnieuw in de browser be
 **Grenzen.** Blijft een bron die ertoe doet onleesbaar, dan blijft ook de waarschuwing over de eerdere mislukking staan, met de leesfout erbij.
 Een bronleesfout zonder eerdere opslagfout zet de waarschuwing niet. Een al bewaarde prijs zonder jaarcijfers houdt de oude redentekst tot hij
 opnieuw wordt berekend. In de vergelijking is de prijskolom in deze toestand niet apart nagelezen.
+
+<!-- promptmanager-loop-run-trace run=918 -->
+### Runspoor AIMM #323
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #323 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #323
+- Keten: `Bugfix`
+- Branch: `delivery/run-918-bewaarde-cijfers-bij-opslagfout` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `abe73cee4e18`, spec `ab7f3ce8f74b`
+
+#### Release
+
+- Releasecommit: `baee0afddb9d`
+- Mergecommit: `4be21f1bf4db`
+- Gedeployde commit: `4be21f1bf4db`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `abe73cee4e18`, spec `ab7f3ce8f74b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `abe73cee4e18`, spec `ab7f3ce8f74b`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `abe73cee4e18`, spec `ab7f3ce8f74b`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `086e7d083133` samengevoegd vóór de review: merge `0ac93e15f833`
+- Controles op het samengevoegde resultaat (item #15804): uitkomst green
+- Hoofdbranch `240dfa203771` samengevoegd vóór de review: merge `f428b1ae86a6`
+- Controles op het samengevoegde resultaat (item #15828): uitkomst green
+- Hoofdbranch `a552f663927c` samengevoegd na de acceptatie: merge `baee0afddb9d`
+- Controles op het samengevoegde resultaat (item #15873): overgenomen van item #15828, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `3a3953698b9f`, spec `ab7f3ce8f74b`, bevindingen: 3
+  - hoog: Na een opslagfout wist '\_werk\_stap\_bij' de fout ook wanneer een tijdelijke bronleesfout de herverwerking overslaat, waardoor mijn simulatie na herstel van alleen de leesbaarheid bij GET 'gereed' zonder waarschuwing gaf voor de oude analyse, terwijl ook een lopende ophaalactie de waarschuwing al ond…
+  - hoog: Bij de beschreven analysefout met een nieuwer koersbestand berekent Analyse zonder jaarcijfers nog het koersverloop en de koersveranderingen, maar Rapportage laat wegens het afwijkende jaarcijferkenmerk de hele koersgrafiek weg en toont alleen de slotkoers, zodat de belegger ook de onafhankelijke k…
+  - middel: Na een mislukte eerste verwerking of expliciete verversing sluit 'verzamel' de opvraag af en start het scherm na de statuscontrole opnieuw een POST die dezelfde mislukte verwerking nogmaals uitvoert, waardoor de belegger bij een aanhoudende jaarcijferfout zonder nieuwe handeling nogmaals minuten ka…
+  - Tegelijk met de controles (item #15804): controles green in 328 s, review in 98 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `abe73cee4e18`, spec `ab7f3ce8f74b`, bevindingen: 1
+  - middel: Bij rechtstreeks openen van Prijs kan de eerste lezing de prijsopvraag al starten terwijl Verdienkracht nog verwerkt, waardoor Prijs de foutstatus vóór de vergrendeling controleert en na een inmiddels mislukte opslag dezelfde minutenlange verwerking opnieuw uitvoert.
+  - Tegelijk met de controles (item #15828): controles green in 502 s, review in 123 s
+
+#### Acceptatieproeven
+
+- Versie `f428b1ae86a6`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-30 04:37:51: release geaccepteerd
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

@@ -1,7 +1,7 @@
 # Veiligheidsproef met Ahold Delhaize en Nike
 
 **Uitslag op 3df12a4 · onvoldoende** · 30 december 2026 · PromptManager, project 36, AI-run 31768.
-[Reproductie en opgeslagen versies](../../bugfix/bewaarde-cijfers-bij-opslagfout/report.md#bewijs-en-reproductie).
+[Reproductie en opgeslagen versies](../../bugfix/.archive/bewaarde-cijfers-bij-opslagfout/report.md#bewijs-en-reproductie).
 
 De proef gebruikte de browser, de API en een eigen PostgreSQL-database. De leveringen van AD.AS en
 NKE.US kwamen uit de alleen-lezen lijst `loop-65`. Alleen het proefproces kreeg de historische fout
