@@ -41,7 +41,7 @@ Dit berust op de [bronproef](bronproef.md), met de toets aan de vier criteria: 1
 
 - **Analyse is eigenaar van elk cijfer en elk oordeel op deze kaarten.** De kaart kiest indeling, volgorde, grafiekvorm en
   afronding. Analyse levert naam, formule, grens, bereik, status, oordeel, reden, voorbehoud, bron en rol van een bronpost.
-  Ook het oordeel of de rentebalk een tekort toont komt van Analyse. Alleen vaste uitleg mag de kaart zelf schrijven.
+  Ook het oordeel of de rentebalk en de kasbalk een tekort tonen komt van Analyse. Alleen vaste uitleg mag de kaart zelf schrijven.
   Dat zijn zinnen en koppen die onafhankelijk zijn van cijfers, rekenmodel, grondslag en brontekst.
   Gelijke redenen over jaren of cijfers mag zij op één regel zetten, zolang elke reden, elk
   cijfer en elk jaar uit de uitkomst komt.
@@ -82,7 +82,7 @@ Dit berust op de [bronproef](bronproef.md), met de toets aan de vier criteria: 1
   - *erbij*: geef dezelfde kenmerken herkenbare teksten of waarden. Elk kenmerk verschijnt overal waar de startversie
     het toont en waar deze stap het toevoegt.
   - *keuze*: wijzig bij gelijke bedragen wat Analyse zegt over het krapste jaar, de kas nu en een tekort bij de rente.
-    De arcering van de rentebalk volgt het oordeel. Wijzig bij Rendement of de ontleding vast te stellen is en bij
+    De arcering van de rentebalk en de kasbalk volgt het oordeel. Wijzig bij Rendement of de ontleding vast te stellen is en bij
     Bank of America in plaats daarvan de reden waarom gemiddeld eigen vermogen en rendement over 2023 en 2024 open zijn.
     Wijzig bij Klant het voorbehoud van een jaar. Elke lezer volgt de keuze waar hij die toont.
 
@@ -99,7 +99,7 @@ De volledige [bronproef](bronproef.md) van 30 december 2026 leest de twaalf aand
 |---|---|
 | Hoeveel cijfers telde de proef? | 1.289 over 5 jaar: Weerbaarheid 644 in 7 soorten, Rendement 480 in 14, Klant 165 in 3. |
 | Welke gevallen hadden de eerdere kaarten niet? | een bereik met twee grenzen, een oordeel naast een verhouding, een oordeel over de hele reeks, een stel-berekening, een balansstand met onderdelen, een ontleding, bronposten met een rol |
-| Wat beslist de kaart nu zelf? | Weerbaarheid schrijft zinnen, namen en koppen en bepaalt of de rentebalk een tekort toont. Rendement schrijft de zinnen bij de ontleding en de waarschuwing bij banken. Klant schrijft de zin bij een open maat. |
+| Wat beslist de kaart nu zelf? | Weerbaarheid schrijft zinnen, namen en koppen en bepaalt of de rentebalk en de kasbalk een tekort tonen. Rendement schrijft de zinnen bij de ontleding en de waarschuwing bij banken. Klant schrijft de zin bij een open maat. |
 | Hoe volledig zijn de velden? | rendement 53 van 55 en bij de bank 3 van 5; rentedekking 75 van 92; kasdekking 82 van 92, waarvan 70 een bereik; kostprijs per 100 omzet 39 van 55 |
 | Wat ontbreekt nu? | 19 open cijfers hebben in de cijferlijst geen reden: 17 bij Klant, 2 bij Rendement. |
 
