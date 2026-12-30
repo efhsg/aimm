@@ -208,18 +208,20 @@ def _leeszin(koers, winst, verhouding, koersvaluta, in_verslagvaluta, verslagval
 
 def _strook(historie):
     """De laagste en hoogste koers / winst aan de laatste boekjaareinden, uit beide reeksen van de historie samen. Elk jaareinde houdt
-    zijn slotkoers met de handelsdag, die vóór het boekjaareinde kan liggen, en per winst alles waar de uitkomst uit volgt."""
+    zijn slotkoers met de handelsdag, die vóór het boekjaareinde kan liggen, en per winst alles waar de uitkomst uit volgt. Ook een uitkomst
+    die niet zinvol is, hoort bij haar jaareinde; voor de strook en `aantal` tellen alleen jaareinden met een getal."""
     if "reden" in historie:
-        return {"jaareinden": [], "reden": historie["reden"]}
+        return {"jaareinden": [], "aantal": 0, "reden": historie["reden"]}
     einden = [{"jaar": j["jaar"], "eind": j["eind"], "koers": j.get("koers"),
-               **{naam: {k: reeks[k] for k in ("waarde", "winst", "splitsingen", "wisselkoers") if k in reeks}
-                  for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {}))) if "waarde" in reeks}} for j in historie["jaren"] if "eind" in j]
+               **{naam: {k: reeks[k] for k in ("waarde", "winst", "splitsingen", "wisselkoers", "niet_zinvol", "reden") if k in reeks}
+                  for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {}))) if "waarde" in reeks or "niet_zinvol" in reeks}} for j in historie["jaren"] if "eind" in j]
     einden = [e for e in einden if "zelf" in e or "ervoor" in e]
-    if len(einden) < MINIMUM:
-        return {"jaareinden": einden, "reden": (f"Koers / winst is aan {len(einden) or 'geen'} van de laatste {len(historie['jaren'])} boekjaareinden te berekenen; "
-                                                "een grijze strook vraagt er minstens drie.")}
-    waarden = [Decimal(e[k]["waarde"]) for e in einden for k in ("zelf", "ervoor") if k in e]
-    return {"jaareinden": einden, "laagste": str(min(waarden)), "hoogste": str(max(waarden))}
+    waarden = [[Decimal(e[k]["waarde"]) for k in ("zelf", "ervoor") if "waarde" in e.get(k, ())] for e in einden]
+    uit = {"jaareinden": einden, "aantal": (aantal := sum(map(bool, waarden)))}
+    if aantal < MINIMUM:
+        return {**uit, "reden": (f"Koers / winst is aan {aantal or 'geen'} van de laatste {len(historie['jaren'])} boekjaareinden te berekenen; "
+                                 "een grijze strook vraagt er minstens drie.")}
+    return {**uit, "laagste": str(min(map(min, filter(None, waarden)))), "hoogste": str(max(map(max, filter(None, waarden))))}
 
 
 def _positie(eind, strook):

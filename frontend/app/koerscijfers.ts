@@ -138,10 +138,10 @@ export function bedragregels(verloop: Verloop, v: Venster): Bedragregel[] {
       ...w.koersfactor ? [regel("koersfactor", w.koersfactor, w.koersfactor.waarde == null ? w.koersfactor.woorden : aantal(w.koersfactor.waarde), [w.koersfactor.herkomst?.formule])] : [],
       ...jaareinden.punten.toReversed().map(({ jaar, eind, winsten }) => {
         const naam = `${jaareinden.voluit} ${jaar}`;
-        const bedragen = winsten.map(c => `${percentage(Number(c.waarde), 2)} ${c.begrip}`);
+        const bedragen = winsten.map(c => `${c.waarde == null ? c.woorden ?? "open" : percentage(Number(c.waarde), 2)} ${c.begrip}`);
         // De regel noemt beide uitkomsten; de berekening van elk staat bij haar cijfer in de uitkomst.
-        return regel(`jaareinde ${jaar}`, { ...winsten[0]!, herkomst: undefined, voorbehoud: [...new Set(winsten.flatMap(c => c.voorbehoud ?? []))] },
-          bedragen.join(" · "), [dag(eind)], { naam, voluit: naam, bedragen });
+        return regel(`jaareinde ${jaar}`, { ...winsten.find(c => c.waarde != null) ?? winsten[0]!, reden: undefined, herkomst: undefined, voorbehoud: [...new Set(winsten.flatMap(c => c.voorbehoud ?? []))] },
+          bedragen.join(" · "), [dag(eind)], { naam, voluit: naam, bedragen, regels: winsten.flatMap(c => c.reden ?? []) });
       }),
     ] : [],
   ];

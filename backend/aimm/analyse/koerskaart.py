@@ -130,29 +130,31 @@ class _Kaart:
 
     def _jaareinden(self):
         """Koers / winst aan de laatste boekjaareinden, per jaareinde op de winst van het jaar zelf en die van het jaar ervoor. `eind` is het
-        boekjaareinde, de peildatum van elk cijfer de handelsdag van de slotkoers. `invoer`: de bedragen waaruit de cijfers volgen."""
+        boekjaareinde, de peildatum van elk cijfer de handelsdag van de slotkoers. `invoer`: de bedragen waaruit de cijfers volgen. Bij verlies kan de slotkoers ontbreken."""
         strook = self.winst["strook"]
-        aantal = len(strook["jaareinden"])
+        aantal = strook["aantal"]
         vreemd = {e[k]["wisselkoers"]["naar"] for e in strook["jaareinden"] for k in ("ervoor", "zelf") if "wisselkoers" in e.get(k, ())}
 
         def punt(e):
-            koers = e["koers"]
-            invoer, winsten = {"slotkoers": cijfer(begrip="Slotkoers", peildatum=koers["datum"], waarde=koers["waarde"], eenheid=koers["valuta"], per="aandeel")}, []
+            koers, invoer, winsten = e["koers"], {}, []
+            if koers:
+                invoer["slotkoers"] = cijfer(begrip="Slotkoers", peildatum=koers["datum"], waarde=koers["waarde"], eenheid=koers["valuta"], per="aandeel")
             for veld, jaar in (("ervoor", e["jaar"] - 1), ("zelf", e["jaar"])):
                 if veld not in e:
                     continue
-                winst, wissel, splitsingen = e[veld]["winst"], e[veld].get("wisselkoers"), e[veld]["splitsingen"]
+                winst, wissel, splitsingen = e[veld]["winst"], e[veld].get("wisselkoers"), e[veld].get("splitsingen")
                 feit = winst.get("feit")
                 invoer[f"winst_{veld}"] = cijfer(
                     begrip=f"Winst per aandeel {jaar}", periode={"jaar": jaar}, basis="voortgezette activiteiten" if winst.get("voortgezet") else None,
                     waarde=winst["waarde"], eenheid=winst["valuta"], per="aandeel", status=GERAPPORTEERD, herkomst={"feiten": [feit]} if feit else None)
-                delen = [("slotkoers", ["invoer", "slotkoers"]), ("winst per aandeel", ["invoer", f"winst_{veld}"])]
+                delen = [*([("slotkoers", ["invoer", "slotkoers"])] if koers else []), ("winst per aandeel", ["invoer", f"winst_{veld}"])]
                 if wissel:
                     invoer[f"wisselkoers_{veld}"] = self._wisselkoers(wissel["naar"], koers["datum"], wissel["waarde"])
                     delen.append(("wisselkoers", ["invoer", f"wisselkoers_{veld}"]))
-                oud = [zin for datum, zin in self.wissels if datum > koers["datum"]]
+                oud = [zin for datum, zin in self.wissels if koers and datum > koers["datum"]]
                 winsten.append(cijfer(
-                    begrip=f"op winst {jaar}", peildatum=koers["datum"], periode={"jaar": jaar}, waarde=e[veld]["waarde"], status=BEREKEND,
+                    begrip=f"op winst {jaar}", peildatum=koers and koers["datum"], periode={"jaar": jaar}, waarde=e[veld].get("waarde"), woorden=woorden(e[veld]),
+                    reden=e[veld].get("reden"), status=BEREKEND if "waarde" in e[veld] else None,
                     voorbehoud=_zinnen(self.per_jaar.get(jaar), [ONBEVESTIGD] if self.onbevestigd else None, oud, self._geen_strook()),
                     herkomst={**formule(_MET_WISSELKOERS if wissel else _KOERS_WINST, *delen),
                               # Zo komt de slotkoers op de aandelenbasis van deze winst.

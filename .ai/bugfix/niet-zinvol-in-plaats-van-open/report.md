@@ -210,3 +210,42 @@ Alle 505 backendtests, de typecontrole en de architectuurcontrole slagen.
 - De regel "Koers / winst eind boekjaar" in de tabel van Koers en jaarwinst noemt alleen de verhoudingen met een getal.
   Een jaareinde dat niet zinvol is, valt daar weg, zoals op de startversie. Op Prijs door de jaren staat het wel, met
   woord en bedrag. Acceptatiepunt 5 laat geen wijziging toe van cijfers buiten de 18.
+
+### Aanvulling: jaareinden in Koers en jaarwinst (R2-F1)
+
+Deze aanvulling vervangt het tweede punt onder "Blijft open" hierboven.
+
+**Oorzaak.** Analyse gebruikte één lijst voor twee doelen: de grijze strook berekenen en de jaareinden tonen. Voor de
+strook tellen alleen getallen. Daardoor verdween een jaareinde dat niet zinvol is ook uit de tabel en de cijferlijst.
+De eerdere bouw zag dat, maar liet het staan met een beroep op acceptatiepunt 5.
+
+**Herstel.** `_strook` in `koerswinst.py` bewaart elke uitkomst die niet zinvol is, met haar reden. Alleen voor de
+laagste, de hoogste en het aantal jaareinden kiest zij de getallen. `koerskaart.py` geeft woord en reden door en
+`koerscijfers.ts` toont ze. De analyseversie is nu 53.
+
+**Bewijs.** Startversie en herstel rekenden op dezelfde gegevens van de twaalf aandelen, over 5 en 10 jaar. Zes
+regels "Koers / winst eind boekjaar" noemen nu beide winsten, met als reden "De winst per aandeel over ‹jaar› is
+‹bedrag›. Koers / winst is dan niet zinvol."
+
+| Aandeel | Jaareinde | Startversie | Nu | Bedrag in de reden |
+|---|---|---|---|---|
+| Sligro | 2020 | 22,59 op winst 2019 | 22,59 op winst 2019 · niet zinvol op winst 2020 | −1,58 EUR |
+| Sligro | 2021 | 47,33 op winst 2021 | niet zinvol op winst 2020 · 47,33 op winst 2021 | −1,58 EUR |
+| Shell | 2021 | 8,51 op winst 2021 | niet zinvol op winst 2020 · 8,51 op winst 2021 | −2,78 USD |
+| Genuine Parts | 2021 | 22,50 op winst 2021 | niet zinvol op winst 2020 · 22,50 op winst 2021 | −0,20 USD |
+| Micron | 2023 | 9,02 op winst 2022 | 9,02 op winst 2022 · niet zinvol op winst 2023 | −5,34 USD |
+| Micron | 2024 | 136,53 op winst 2024 | niet zinvol op winst 2023 · 136,53 op winst 2024 | −5,34 USD |
+
+- **Wat gelijk blijft.** De strook, haar laagste en hoogste, het genoemde aantal jaareinden en elk getal in deze regels.
+  Bij Shell noemt het voorbehoud nu ook dat van de winst over 2020. Buiten deze zes regels wijzigen in de cijferlijst
+  alleen de 18 cijfers en de vijf open koersfactoren van hierboven.
+- **Scherm.** De regel van Shell over 2021 toont op 1280 en 375 pixels het woord met de reden eronder. De pagina schuift
+  niet zijwaarts.
+- **Wisselproef.** Zonder het woord toont de regel van Shell "open op winst 2020 · 8,51 op winst 2021".
+- **Nagebootst bij Sligro, gelezen in de cijferlijst.** Twee verliesjaren op één jaareinde, een verliesjaar zonder
+  slotkoers, winst in alleen het laatste jaar en verlies in elk jaar. Elke regel toont "niet zinvol" met elk bedrag. Een
+  jaareinde zonder getal telt niet mee voor de strook.
+- **Controles.** Alle 505 backendtests, de typecontrole en de architectuurcontrole slagen.
+
+**Grens.** Acceptatiepunt 5 vraagt dat alle cijfers buiten de 18 gelijk blijven. Deze zes regels wijken daar in tekst
+van af, omdat het gewenste gedrag op elke plek "niet zinvol" vraagt. Geen getal wijzigt.
