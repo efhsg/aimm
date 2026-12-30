@@ -84,6 +84,15 @@ Een andere limiet die nog geldt, blijft staan. Sinds de derde review beslist Dui
 **Eén eigenaar van de geldigheid (R3-F2).** `geldend` in [verbruik.py](../../../backend/aimm/duiding/verbruik.py) geeft vooraf welke limieten nu gelden en wat er na elk vervalmoment geldt, met dat moment als `vanaf`.
 [statusbalk.tsx](../../../frontend/app/dialoog/statusbalk.tsx) kiest alleen nog op de klok. Alleen een vervaltijdstip per limiet zou de volgorde en de terugval naar *onbekend* bij het scherm laten.
 
+## Herstel na de vierde review
+
+| Bevinding | Aanname | Waar zij besliste |
+|---|---|---|
+| R4-F1 | Rapportage mag het voorbehoud over de gekozen periode vervangen door dat over de langste, zodat de zin overal gelijk luidt | `rendementsvoorbehoud` in [index.tsx](../../../frontend/app/verdienkracht/index.tsx), en daarmee de regel *Let op* op de kaart Rendement, de vergelijking van aandelen en de status op de kaart in het gesprek. De tegel Rendement gebruikt alleen óf er een voorbehoud is |
+
+Het derde herstel voegde die keuze toe om bijna gelijke zinnen op de kaart te vermijden. Zij is weg: de functie geeft weer het voorbehoud dat Analyse bij de gekozen periode levert, zoals op `main`.
+De jaarbedragen houden hun eigen jaargrenzen uit Analyse. Noemen de zin over de periode en die bij een jaarbedrag verschillende jaren, dan zijn beide waar en staan beide op de kaart.
+
 ## Bewijs
 
 Op 29 december 2026 in de testomgeving, met de testdienst en de leveringen van Ahold Delhaize en Shell uit de gedeelde broncache. Codex en Claude Code zijn de echte programma's; het model is nagebootst.
@@ -167,6 +176,19 @@ Dezelfde vastgelegde cijfers zijn uitgelezen met het scherm van vóór en na dit
 Een eerste versie zette op de tegel Kas per winst de zin wel in de waarde; dat is hersteld en opnieuw gemeten.
 
 499 backendtests, de typecontrole en `scripts/architectuur.sh` slaagden. Op 390 px schuift Weerbaarheid niet zijwaarts. Er is geen test bijgekomen.
+
+### Na het vierde herstel, 30 december 2026
+
+Shell in de browser, met de vastgelegde jaarcijfers en met een nagebootste, bevestigde beginbalans over 2020. Voor die nabootsing zijn de balansbedragen van eind 2020 ook als beginstand gebruikt. Zij is alleen in de proef gebruikt en niet opgeslagen.
+
+| Plaats | Vastgelegde cijfers | Beginbalans 2020 bevestigd |
+|---|---|---|
+| *Let op* op Rendement, 10 jaar | 2021–2025 | 2020–2025 |
+| *Let op* op Rendement, 5 jaar | 2021–2025 | 2021–2025 |
+| Jaarbedragen op Rendement, 10 en 5 jaar | 2021–2025 | 2020–2025 |
+| Vergelijking met Ahold Delhaize, vijf jaar | 2021–2025 | 2021–2025 |
+
+Elke zin uit `data-voorbehoud` op de kaart Rendement staat ook zichtbaar op die kaart. De typecontrole slaagde. De eerdere proeven en de backendtests zijn niet herhaald: er is één functie in Rapportage gewijzigd.
 
 ## Grenzen
 

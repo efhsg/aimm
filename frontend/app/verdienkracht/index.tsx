@@ -91,9 +91,7 @@ export const overPeriode = (analyse: Uitkomst["analyse"], periode: number) => me
 /** Het voorbehoud bij het rendement over de gekozen periode. Een oudere uitkomst, zoals in een eerder gesprek, kent er één over alle
     boekjaren, dat zijn eigen jaren noemt. Zonder `jaren` is niet bekend of het voor een jaar van de periode geldt. */
 export function rendementsvoorbehoud({ kapitaal, kerncijfers }: Uitkomst["analyse"], periode: number): { tekst: string; jaren?: number[] } | undefined {
-  // De zin hoort bij het bedrag en noemt elk jaar, ook als de periode korter is.
-  return kerncijfers?.perioden[periode]?.rendement.voorbehoud && kerncijfers.perioden[Math.max(...Object.keys(kerncijfers.perioden).map(Number))]!.rendement.voorbehoud
-    || (kapitaal?.voorbehoud ? { tekst: kapitaal.voorbehoud } : undefined);
+  return kerncijfers?.perioden[periode]?.rendement.voorbehoud ?? (kapitaal?.voorbehoud ? { tekst: kapitaal.voorbehoud } : undefined);
 }
 
 /** De kaarten over de gekozen periode in hun vaste volgorde. Een kaart zonder uitkomst toont niets. */
