@@ -10,6 +10,7 @@ import type { Jaarcijfers } from "./jaarcijfers";
 import type { Publicatiebewijs, Uitkomst } from "./model";
 import { kasnamen, metNamen, postnamen } from "./namen";
 import { afgerond, klein, miljoenen, ongeveer, ophaaldatum, perAandeel, percentage, procent } from "./notatie";
+import { metGenoemde } from "./genoemd";
 import { Rapport } from "./rapport";
 import { Rendement } from "./rendement";
 import { Groei } from "./groei";
@@ -76,7 +77,7 @@ export function Verdienkracht({ cijfers, periode, kiesPeriode }: {
         </li>)}
       </ul>}
       {wijziging && wijziging.kaarten.length > 0 && <p className={styles.verschillen}>
-        Er is iets gewijzigd op: {wijziging.kaarten.join(", ")}.</p>}
+        {aantal ? "Er is meer gewijzigd dan deze lijst noemt, op: " : "Er is iets gewijzigd op: "}{wijziging.kaarten.join(", ")}.</p>}
       {wijziging?.onderliggend && !aantal && !wijziging.kaarten.length &&
         <p className={styles.verschillen}>De onderliggende gegevens zijn wel gewijzigd. Zie ‘Bekijk bedragen’.</p>}
     </div>
@@ -235,9 +236,13 @@ function uitkomsten(analyse: Uitkomst["analyse"], periode: number) {
   return maten;
 }
 
-/** Wat een ophaalbeurt veranderde. De lijst noemt een keuze uit de uitkomsten; of er iets is gewijzigd, volgt uit alles wat de kaarten tonen. */
+/** Wat een ophaalbeurt veranderde: de lijst met een keuze uit de uitkomsten, en de kaarten die iets anders tonen wat de lijst niet noemt. */
 function vergelijk(eerder: Uitkomst["analyse"], nu: Uitkomst["analyse"], periode: number) {
-  const oud = new Map(getoondeKaarten(eerder, periode));
+  const genoemd = metGenoemde(eerder, nu, stand => JSON.stringify([...uitkomsten(stand, periode)].map(([naam, perJaar]) => [naam, ...perJaar])));
+  let kaarten: [string, string][];
+  // Zonder zijn nieuwe reden of eenheid is een bedrag soms niet te tonen. Dan is er in elk geval meer gewijzigd dan de lijst noemt.
+  try { kaarten = getoondeKaarten(genoemd, periode); } catch { kaarten = getoondeKaarten(eerder, periode); }
+  const oud = new Map(kaarten);
   return {
     verschillen: verschillenlijst(eerder, nu, periode),
     kaarten: getoondeKaarten(nu, periode).flatMap(([naam, inhoud]) => inhoud === oud.get(naam) ? [] : [naam]),

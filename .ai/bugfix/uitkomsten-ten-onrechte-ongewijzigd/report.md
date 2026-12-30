@@ -138,3 +138,44 @@ TypeScript is groen. De zin is korter dan in de eerdere proef op 375 px, dus die
 
 **Grens.** Bij een gevulde lijst zegt AIMM niet letterlijk dat er meer is gewijzigd dan de lijst noemt. De belegger ziet dat aan een genoemde
 kaart die niet bij de lijst past. Staat zo'n extra wijziging op een kaart die ook door de lijst verandert, dan valt zij niet apart op.
+
+### Herstel van R2-F1
+
+**Oorzaak.** R1-F1 en R2-F1 hebben dezelfde oorzaak: de melding wist wel dát een kaart anders was, maar niet of de lijst dat al verklaarde.
+Eerst beweerde zij altijd dat de lijst iets miste, daarna zei zij het nooit. Geen vaste zin is in beide gevallen juist.
+
+**Herstel.**
+
+- [genoemd.ts](../../../frontend/app/verdienkracht/genoemd.ts) maakt de eerdere stand met alleen de wijzigingen die de lijst noemt. Een
+  wijziging hoort daarbij als de lijst zelf erdoor verandert; er is geen tweede lijst om bij te houden. Een bedrag staat op meer plaatsen in de
+  uitkomst: dezelfde overgang van getal naar getal geldt overal als dezelfde wijziging.
+- [index.tsx](../../../frontend/app/verdienkracht/index.tsx) vergelijkt de kaarten van die stand met de nieuwe. Wat nog verschilt, noemt de
+  lijst niet: "Er is meer gewijzigd dan deze lijst noemt, op: …". Verschilt er niets meer, dan staat er geen zin. Bij een lege lijst blijft
+  het "Er is iets gewijzigd op: …".
+- [notatie.ts](../../../frontend/app/verdienkracht/notatie.ts) maakt per aantal decimalen één opmaker in plaats van één per getal. Zonder dat
+  duurde een herziening van alle bedragen in de proef 6 tot 9 seconden.
+
+Dit vervangt de zin, de afweging en de grens onder R1-F1. Het wijkt af van stuurbericht #229; dat is tijdens deze stap ingetrokken (#231).
+
+**Bewijs.** Opgeslagen uitkomsten, gewijzigd in een kopie. De lijst is overal gelijk aan de startversie.
+
+| Wijziging | Zin na de lijst |
+|---|---|
+| Bank of America, kostenratio 2024 van 63,12% naar 64,07%, 5 en 10 jaar (R1-F1) | Geen |
+| Daarnaast kosten 2023 van 65.845 naar 66.845 miljoen USD, 5 en 10 jaar (R2-F1) | Meer gewijzigd, op: Jaarcijfers en marge |
+| Bank of America, kostenratio en een voorbehoud | Meer gewijzigd, op: Jaarcijfers en marge |
+| Shell, marge 2024, 5 en 10 jaar | Geen |
+| Shell, marge 2024 en verplichtingen in Weerbaarheid, 5 en 10 jaar | Meer gewijzigd, op: Weerbaarheid |
+| Shell, operationele kasstroom en de verhouding op dezelfde kaart | Meer gewijzigd, op: Winst en kas |
+| Shell, Nike en TotalEnergies, 28 keer één maat uit de lijst met al haar kopieën | Geen |
+| Shell zonder het oudste boekjaar; Shell met alle bedragen 3% hoger | Meer gewijzigd, met de geraakte kaarten |
+
+Zonder wijziging blijft het "ongewijzigd" en TotalEnergies met alleen andere verplichtingen noemt Weerbaarheid. De kaarten van vier aandelen zijn bij 5 en 10 jaar
+gelijk aan de startversie, op een intern volgnummer na. TypeScript en de architectuurcontrole zijn groen. Een hele weergave met vergelijking duurt in
+de proef 0,9 seconde bij één wijziging en 1 tot 1,5 seconde als alles wijzigt, tegen ruim 0,5 seconde zonder wijziging. De proef op 375 px is niet herhaald: de zin
+staat in dezelfde alinea en breekt af zoals de eerder getoetste.
+
+**Grenzen.**
+
+- Verandert een ander bedrag toevallig van precies hetzelfde getal naar precies hetzelfde getal, dan geldt het als genoemd.
+- Een tekst telt alleen als genoemd waar de lijst haar zelf leest. Valt een bedrag open, dan is de nieuwe reden op een kaart dus "meer gewijzigd".
