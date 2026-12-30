@@ -60,7 +60,6 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
   const { koers, winst, koers_winst: kw, aantal, beurswaarde: bw, boekwaarde: b, koers_boekwaarde: kb, zonder_immaterieel: zonder,
     rendement, op_de_koers: opKoers } = a;
   const bedrag = (waarde: string) => `${miljoen(waarde)} miljoen ${b.valuta}`;
-  const reden = (v: Verhouding) => v.niet_zinvol ? `${zonderPunt(v.reden!)}: ${bedrag(v.noemer!)}.` : v.reden;
   const link: [string, string] | undefined = b.bijlagen_ontbreken ? [verdienkracht, "Opnieuw ophalen op Verdienkracht"] : undefined;
   const terugval = bw.terugval && terugvalzin(bw.datum!, koers.datum!);
   const { jaar } = winst;
@@ -68,9 +67,9 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
     ["Koers / boekwaarde", { periode: b.eind && `balans ${dag(b.eind)}`,
       link,
       getal: <Getal v={kb}/>,
-      vergelijking: kb.waarde == null ? reden(kb) : zonder.waarde != null
+      vergelijking: kb.waarde == null ? kb.reden : zonder.waarde != null
         ? groot(metGrens(zonder, `${punt(zonder.waarde)} zonder goodwill en immateriële activa`))
-        : `Zonder goodwill en immateriële activa ${zonder.niet_zinvol ? "niet zinvol" : "open"}. ${reden(zonder)}`,
+        : `Zonder goodwill en immateriële activa ${zonder.niet_zinvol ? "niet zinvol" : "open"}. ${zonder.reden}`,
       status: [
         ...(b.aftrek ?? []).map(p => `${p.preferent ? "preferente aandelen" : "andere eigenvermogensinstrumenten"} van ${bedrag(p.waarde)} tellen niet mee`),
         kb.waarde != null && `het aantal aandelen ${aantal.peildatum ? `is van ${dag(aantal.peildatum)}` : "heeft geen peildatum"}${aantalverschil(aantal)}`,
@@ -78,7 +77,7 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
     ["Rendement op boekwaarde", { periode: b.boekjaar && `winst ${b.boekjaar}`,
       link,
       getal: <Getal v={rendement} eenheid="%"/>,
-      vergelijking: [reden(rendement), opKoers.waarde != null
+      vergelijking: [rendement.reden, opKoers.waarde != null
         ? groot(metGrens(opKoers, `${punt(opKoers.waarde)}% op de koers van ${dag(bw.datum!)}`)) + (rendement.waarde == null ? "." : "")
         : opKoers.reden === rendement.reden ? undefined
           : opKoers.reden === kb.reden ? "Op de koers open om dezelfde reden als koers / boekwaarde." : `Op de koers open. ${opKoers.reden}`].filter(Boolean).join(" "),
@@ -88,7 +87,7 @@ export function boekmaatstaven({ a, achterstand, verdienkracht }: Boektegel): [n
     ["Koers / winst", { periode: winst.boekjaar && `winst ${winst.boekjaar}`,
       getal: <Getal v={kw}/>,
       vergelijking: kw.waarde ? `Koers ${perAandeel(kw.koers!, koers.valuta!)} tegenover ${perAandeel(jaar!.waarde!, winst.valuta!)} winst per aandeel`
-        : `${kw.reden}${kw.niet_zinvol ? ` Winst per aandeel: ${perAandeel(jaar!.waarde!, winst.valuta!)}.` : ""}`,
+        : kw.reden,
       status: [kw.terugval && terugvalzin(kw.datum!, koers.datum!),
         kw.waarde && !kw.terugval && `koers van ${dag(kw.datum!)}`,
         winst.voortgezet && jaar?.waarde != null && "winst uit voortgezette activiteiten", kw.nieuwer_verslag] }],
@@ -105,7 +104,7 @@ export function Boekbedragen({ a }: { a: Boekanalyse }) {
   const rekendag = bw.terugval ? bw : kw.terugval ? kw : undefined;
   const omrekening = bw.wisselkoers && ` × wisselkoers`;
   const verhouding = (v: Verhouding, eenheid = "") => v.waarde != null ? metGrens(v, `${percentage(Number(v.waarde), 2).replace(/^-/, "\u2212")}${eenheid}`)
-    : v.niet_zinvol ? "Niet zinvol" : undefined;
+    : v.niet_zinvol ? "niet zinvol" : undefined;
   // Zelfde koers en winst, ander aantal aandelen: daardoor is dit niet het omgekeerde van koers / winst.
   const omgekeerd = opKoers.omgekeerd && [
     `Het omgekeerde van koers / winst is ${punt(opKoers.omgekeerd)}%. Dat deelt door het verwaterde, gewogen gemiddelde aantal aandelen over ${winst.boekjaar}; dit rendement door het aantal ${

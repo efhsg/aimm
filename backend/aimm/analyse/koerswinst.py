@@ -11,13 +11,14 @@ Zonder oordeel: dat koers / winst hoger is dan aan eerdere jaareinden, zegt niet
 from decimal import ROUND_HALF_UP, Decimal
 
 from .kerncijfers import dagtekst, overgang_in_woorden
+from .nietzinvol import niet_zinvol
+from .notatie import winst_per_aandeel
 
 # Vanaf zoveel jaareinden zegt hun laagste en hoogste koers / winst iets.
 MINIMUM = 3
 _WERKWOORD = {1: "steeg", 0: "bleef gelijk", -1: "daalde"}
 # `bekend`: jaarcijfers van een eerdere versie noemen de dag, maar niet of het de publicatie of de registratie was.
 _BEKEND = {"publicatie": "gepubliceerd op", "register": "in het register sinds", "indiening": "ingediend bij de SEC op", "bekend": "bekend op"}
-_NIET_ZINVOL = "Koers / winst is dan niet zinvol."
 
 
 def koers_en_winst(jaren, reden, punten, vensters, valuta, wisselkoersen, historie, eerder=None):
@@ -94,7 +95,9 @@ def _punt(vak, dag, koers, valuta, wisselkoersen):
     winst, wissel = Decimal(vak["waarde"]), Decimal(1)
     uit["berekend"] = bool(vak.get("splitsingen"))
     if winst <= 0:
-        uit |= {"niet_zinvol": True, "zonder": f"Over {vak['jaar']} is er {'verlies' if winst < 0 else 'geen winst'} per aandeel. {_NIET_ZINVOL}"}
+        bedrag = winst_per_aandeel(winst, vak["valuta"]) + (" op de aandelenbasis van de koers" if uit["berekend"] else "")
+        zinloos = niet_zinvol("Koers / winst", f"De winst per aandeel over {vak['jaar']}", bedrag)
+        uit |= {"niet_zinvol": True, "zonder": zinloos["reden"]}
     if vak["valuta"] != valuta:
         if (dagkoers := wisselkoersen.get(vak["valuta"], {}).get(dag)) is None:
             fout = f"De wisselkoers van {valuta} naar {vak['valuta']} op {dagtekst(dag)} ontbreekt."
@@ -205,18 +208,20 @@ def _leeszin(koers, winst, verhouding, koersvaluta, in_verslagvaluta, verslagval
 
 def _strook(historie):
     """De laagste en hoogste koers / winst aan de laatste boekjaareinden, uit beide reeksen van de historie samen. Elk jaareinde houdt
-    zijn slotkoers met de handelsdag, die vóór het boekjaareinde kan liggen, en per winst alles waar de uitkomst uit volgt."""
+    zijn slotkoers met de handelsdag, die vóór het boekjaareinde kan liggen, en per winst alles waar de uitkomst uit volgt. Ook een uitkomst
+    die niet zinvol is, hoort bij haar jaareinde; voor de strook en `aantal` tellen alleen jaareinden met een getal."""
     if "reden" in historie:
-        return {"jaareinden": [], "reden": historie["reden"]}
+        return {"jaareinden": [], "aantal": 0, "reden": historie["reden"]}
     einden = [{"jaar": j["jaar"], "eind": j["eind"], "koers": j.get("koers"),
-               **{naam: {k: reeks[k] for k in ("waarde", "winst", "splitsingen", "wisselkoers") if k in reeks}
-                  for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {}))) if "waarde" in reeks}} for j in historie["jaren"] if "eind" in j]
+               **{naam: {k: reeks[k] for k in ("waarde", "winst", "splitsingen", "wisselkoers", "niet_zinvol", "reden") if k in reeks}
+                  for naam, reeks in (("zelf", j), ("ervoor", j.get("voor", {}))) if "waarde" in reeks or "niet_zinvol" in reeks}} for j in historie["jaren"] if "eind" in j]
     einden = [e for e in einden if "zelf" in e or "ervoor" in e]
-    if len(einden) < MINIMUM:
-        return {"jaareinden": einden, "reden": (f"Koers / winst is aan {len(einden) or 'geen'} van de laatste {len(historie['jaren'])} boekjaareinden te berekenen; "
-                                                "een grijze strook vraagt er minstens drie.")}
-    waarden = [Decimal(e[k]["waarde"]) for e in einden for k in ("zelf", "ervoor") if k in e]
-    return {"jaareinden": einden, "laagste": str(min(waarden)), "hoogste": str(max(waarden))}
+    waarden = [[Decimal(e[k]["waarde"]) for k in ("zelf", "ervoor") if "waarde" in e.get(k, ())] for e in einden]
+    uit = {"jaareinden": einden, "aantal": (aantal := sum(map(bool, waarden)))}
+    if aantal < MINIMUM:
+        return {**uit, "reden": (f"Koers / winst is aan {aantal or 'geen'} van de laatste {len(historie['jaren'])} boekjaareinden te berekenen; "
+                                 "een grijze strook vraagt er minstens drie.")}
+    return {**uit, "laagste": str(min(map(min, filter(None, waarden)))), "hoogste": str(max(map(max, filter(None, waarden))))}
 
 
 def _positie(eind, strook):

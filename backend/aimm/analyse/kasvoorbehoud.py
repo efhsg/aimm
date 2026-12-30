@@ -16,6 +16,12 @@ def vastgesteld(maat):
     return {"opbouw": " · ".join(m for m in merken if m != GESCHAT) or None, "geschat": GESCHAT if GESCHAT in merken else None}
 
 
+def kasbedrag(kas):
+    """De kas in een zin, met haar grens en schattingsteken."""
+    delen = [kas.get("grens"), "≈" if vastgesteld(kas.get("kasmaat") or {})["geschat"] else None, miljoen(kas["waarde"]), "miljoen", kas["valuta"]]
+    return " ".join(d for d in delen if d)
+
+
 def betalingen(maat, aantal=1):
     """Welke betaling nog niet van de kas af is; met jaren als dat niet voor alle `aantal` jaren geldt."""
     def naam(post):

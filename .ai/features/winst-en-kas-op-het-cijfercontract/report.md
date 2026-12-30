@@ -54,10 +54,19 @@ Zonder vastgelegde naam noemt de reden de bronreferentie.
   zit, `buiten` wijst aan wat niet in de waarde telt en `vergelijking` bevat wat de vergelijking met andere jaren begrenst.
 - `herkomst` mag ook een `pad` zijn naar de herkomst die al in de jaarcijfers staat. Bij een jaarbedrag van Winst en kas staan daarnaast `verslag`, `posten`
   en `uitleg`, voor de bronregels onder Bekijk bedragen.
-- Analyseversie 54: Verdienkracht wordt opnieuw berekend. Een ouder gesprek krijgt de bestaande melding; Prijs blijft leesbaar vanaf versie 50. `main` staat
-  inmiddels op 53, vandaar het hogere nummer. Bij het samenvoegen botst die regel: houd 54 aan, met 54 als leesgrens voor Verdienkracht en die van `main` voor Prijs.
+- Analyseversie 55: Verdienkracht en Prijs worden opnieuw berekend. Een ouder gesprek krijgt de bestaande melding; Verdienkracht is leesbaar vanaf versie 54,
+  Prijs vanaf versie 50.
 - Beide bestanden zijn uit `nog_zelf` in [regels.toml](../../../scripts/architectuur/regels.toml) gehaald. Verder is daar niets gewijzigd. Het bestand is
   beschermd; de spec vraagt hiervoor een besluit van de eigenaar.
+
+## Samenvoeging met `main`
+
+`main` (`40ac336`) brengt "niet zinvol in plaats van open" op Prijs mee. Alleen het versienummer in `backend/aimm/analyse/__init__.py` botste: 54 hier, 53 op
+`main`. Het is 55 geworden. De testdatabase van deze worktree bevat al uitkomsten met nummer 54 zonder de wijziging van `main`; met 54 zouden die als actueel
+blijven gelden. De vorm van Verdienkracht wijzigt door `main` niet, dus haar leesgrens blijft 54.
+
+Op de samengevoegde versie slagen de architectuurcontrole, TypeScript en 505 backendtests. De vergelijking van cijfers en de browserproef onder
+[Bewijs](#bewijs) zijn van vóór deze samenvoeging en niet herhaald.
 
 ## De 36 open posten
 

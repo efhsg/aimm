@@ -282,11 +282,10 @@ const nietZinvol = <span className={styles.ontbreekt}>Niet zinvol</span>;
 
 /** Waarom koers / winst op de jaarwinst openblijft, en wat haar begrenst. */
 function jaarwinst({ koers, winst, koers_winst: kw }: Prijsanalyse) {
-  const { jaar } = winst;
   return {
-    reden: kw.waarde ? undefined : `${kw.reden}${kw.niet_zinvol ? ` Winst per aandeel over ${jaar!.jaar}: ${perAandeel(jaar!.waarde!, winst.valuta!)}.` : ""}`,
+    reden: kw.waarde ? undefined : kw.reden,
     terugval: kw.terugval && `De wisselkoers van ${dag(koers.datum!)} ontbreekt nog`,
-    voortgezet: winst.voortgezet && jaar?.waarde != null && "Winst uit voortgezette activiteiten",
+    voortgezet: winst.voortgezet && winst.jaar?.waarde != null && "Winst uit voortgezette activiteiten",
   };
 }
 
@@ -431,7 +430,7 @@ function Bedragen({ a, verdienkracht }: { a: Prijsanalyse; verdienkracht: string
     {wissel && kw.winst && <Rij status={kw.status} naam={`${WINST} in ${kw.valuta}`} bedrag={perAandeel(kw.winst, kw.valuta!, 4)}>
       <p>{WINST} ÷ wisselkoers.</p></Rij>}
     <Rij status={kw.status} naam="Koers / winst" reden={kw.reden} bij={kw.terugval && `laatst berekenbaar op ${dag(kw.datum!)}`}
-      bedrag={kw.waarde && percentage(Number(kw.waarde))}>
+      bedrag={kw.waarde ? percentage(Number(kw.waarde)) : kw.niet_zinvol && "niet zinvol"}>
       {kw.waarde && <p>Koers{wissel && " × wisselkoers"} ÷ verwaterde winst per aandeel, met onafgeronde bedragen.</p>}
       {kw.controle && <p>Geen splitsing bij EODHD van{" "}
         {dag(kw.controle.vanaf)} ({winst.controle_soort === "publicatie" ? "publicatie van het jaarverslag"
@@ -493,7 +492,7 @@ function Twaalfrijen({ a: { twaalf_maanden: t, winst, koers, wisselkoers: wissel
         `+ ${perAandeel(t.termen!.lopend!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.lopend.jaar}`,
         `${MIN} ${perAandeel(t.termen!.vorig!.waarde!, t.valuta!, 8)} ${deel!.naam} ${deel!.vorig.jaar}`]}>
       {t.geschat ? <><p>Geschat: elke periode heeft een eigen gemiddeld aantal aandelen.</p>{gezocht}</> : gezocht}</Rij>
-    {kw && <Rij naam="Koers / winst op twaalf maanden" geschat={kw.geschat} reden={kw.reden} bedrag={kw.waarde && `${ongeveer(kw)}${percentage(Number(kw.waarde))}`}
+    {kw && <Rij naam="Koers / winst op twaalf maanden" geschat={kw.geschat} reden={kw.reden} bedrag={kw.waarde ? `${ongeveer(kw)}${percentage(Number(kw.waarde))}` : kw.niet_zinvol && "niet zinvol"}
       stappen={kw.waarde ? [
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`, ...splitsstappen(kw.splitsingen),
         wissel && kw.wisselkoers && `× wisselkoers ${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`,
@@ -556,9 +555,9 @@ function Gemiddelderijen({ a: { gemiddelde_winst: gem, koers, wisselkoers: wisse
       reden={verschil.onbeslist ? verschilzin(gem) : undefined}
       bedrag={!verschil.onbeslist && metStatus(verschil, `${metTeken(/[1-9]/.test(verschilgetal(verschil.waarde)) ? Number(verschil.waarde) : 0, verschilgetal(verschil.waarde))}%`)}>
       <p>Winst voor gewone aandeelhouders over {verschil.jaar} ÷ gemiddelde winst over {jarenreeks(mee)} − 1. Het aantal aandelen valt weg.</p></Rij>}
-    {kw && <Rij status={kw.status} naam="Koers / gemiddelde winst" geschat={kwstatus(gem).geschat} bij={kw.niet_zinvol && "Niet zinvol"} reden={kw.reden}
+    {kw && <Rij status={kw.status} naam="Koers / gemiddelde winst" geschat={kwstatus(gem).geschat} reden={kw.reden}
       uit={kw.waarde ? [["prijsmaatstaven", gemiddeld]] : undefined}
-      bedrag={kw.waarde && metStatus(kwstatus(gem), gemiddeldgetal(gem))} stappen={kw.waarde ? [
+      bedrag={kw.waarde ? metStatus(kwstatus(gem), gemiddeldgetal(gem)) : kw.niet_zinvol && "niet zinvol"} stappen={kw.waarde ? [
         `slotkoers ${dag(kw.datum!)}: ${perAandeel(kw.koers!, koers.valuta!, 8)}`,
         wissel && kw.wisselkoers && `× wisselkoers ${miljoenen.format(Number(kw.wisselkoers))} ${wissel.naar} per ${wissel.van}`,
         `÷ ${klein(gemiddeld)} ${metStatus(gem, perAandeel(waarde!, valuta, 4))}`] : []}/>}

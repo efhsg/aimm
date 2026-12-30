@@ -34,6 +34,11 @@ def per_aandeel(waarde, valuta, hoogstens=2):
     return f"{getal(waarde, hoogstens, 2)} {valuta}"
 
 
+def winst_per_aandeel(waarde, valuta):
+    """Een winst of verlies per aandeel, zo precies als de tabellen; een klein bedrag houdt genoeg decimalen om geen nul te worden."""
+    return per_aandeel(waarde, valuta, max(4, -Decimal(waarde).adjusted()))
+
+
 def gemeld(waarde, valuta):
     """Een bedrag zoals de bron het meldt: met al haar decimalen en minstens twee."""
     return per_aandeel(waarde, valuta, max(2, len(waarde.partition(".")[2])))

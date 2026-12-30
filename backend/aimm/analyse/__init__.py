@@ -33,7 +33,7 @@ from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 
 
-ANALYSEVERSIE = 54
+ANALYSEVERSIE = 55
 # Vanaf welke versie Rapportage elke uitkomst nog kan tonen zoals zij toen was. Een nieuwere versie verhoogt alleen de grens van de uitkomst waarvan de
 # vorm wijzigt: Prijs rekent bij een onleesbaar bronbestand met de jaarcijfers van de bewaarde Verdienkracht, en die blijft dan geldig.
 # Verdienkracht: elk cijfer van Winst en kas en de Brug van winst naar kas in de vorm van `cijfer.py`. Prijs: ook elk cijfer van Uitkering en kas, Vereiste groei en Prijs door

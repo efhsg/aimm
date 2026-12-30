@@ -70,7 +70,7 @@ export function Uitkeringsrendement({ u, kas: k, koersdag }: { u: Uitkering; kas
   const kasnaam = klein(reeksen.kas.voluit ?? reeksen.kas.begrip);
   const bedragen = SOORTEN.some(s => !open(j[s])) && delen(u, j);
   const tegenKas = !open(aandeel) ? `${vanDeKas(aandeel)} van de ${kasnaam}`
-    : aandeel.woorden && `${grenswoord(kas)}${getal(kas)} miljoen ${kas.eenheid} ${kasnaam}`;
+    : aandeel.woorden && `deel van de ${kasnaam} ${aandeel.woorden}: ${klein(zonderEindpunt(aandeel.reden ?? ""))}`;
   const percentages = opsomming.format(SOORTEN.map(s => r[s]?.waarde == null ? `${s} open` : `${met(r[s].grens, punt(r[s].waarde))}% ${s}`));
   return <Tegel naam="Uitkeringsrendement" periode={`uitkering ${j.jaar}`}
     getal={r.waarde == null ? <Ontbreekt/>
@@ -159,7 +159,7 @@ function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
     !open(k) && k.reden && !p.toelichting.some(z => z.tekst.includes(klein(zonderEindpunt(k.reden!)))) && `${kasnaam} ${k.grens}: ${klein(zonderEindpunt(k.reden))}`,
     ...(k.voorbehoud ?? []).filter(zin => !kasregels.includes(zin)).map(zin => `${kasnaam}: ${zin}`),
     !open(verschil) && verschil.reden && `${naamIn(u, "verschil")} ${verschil.grens}: ${klein(zonderEindpunt(verschil.reden))}`,
-    open(deel) && !open(k) && !open(som) && deel.reden && `${naamIn(u, "van_de_kas")} open: ${klein(zonderEindpunt(deel.reden))}`]);
+    open(deel) && !open(k) && !open(som) && deel.reden && `${naamIn(u, "van_de_kas")} ${deel.woorden ?? "open"}: ${klein(zonderEindpunt(deel.reden))}`]);
   const [deel, som, totaal] = PERIODE.map(veld => periodetekst(u, veld));
   const zin = (veld: Veld, tekst?: string) => <span {...plek({ id: sleutel(veld, "periode"), bedrag: tekst })}>{tekst}</span>;
   return <>
@@ -177,7 +177,7 @@ function Kaartinhoud({ u, naam }: { u: Bekend; naam: string }) {
         <Sluiting sommen={jaren.flatMap(j => open(j.verschil) ? [] : [bedragsom(j.verschil.eenheid, j.verschil.waarde!,
           meetellend(j.verschil).map(({ veld, teken }) => (teken ?? NaN) * Number(j[veld]?.waarde ?? NaN)))])}/>
         <p>{deel ? <>Over {over} keerde {naam} {zin("van_de_kas", deel)} van de kas uit: {zin("som", som)} van {zin("kas", totaal)}.</>
-          : <><span {...plek({ id: sleutel("van_de_kas", "periode") })}><strong>Verhouding over de periode open.</strong> {p.van_de_kas.reden}</span>
+          : <><span {...plek({ id: sleutel("van_de_kas", "periode"), bedrag: p.van_de_kas.woorden })}><strong>Verhouding over de periode {p.van_de_kas.woorden ?? "open"}.</strong> {p.van_de_kas.reden}</span>
             {som && totaal && <> Over {over}: {zin("som", som)} uitgekeerd tegenover {zin("kas", totaal)} kas.</>}</>}
           {groter.length > 0 && ` In ${jarenreeks(groter)} was de uitkering groter dan de kas.`}</p>
       </> : <>
@@ -288,7 +288,7 @@ function jaarregels({ reeksen }: Bekend, j: Jaar): Jaarregel[] {
       regels: [...kas.voorbehoud ?? [], ...kas.reden ? [kas.reden] : []] }),
     regel("verschil", { uit: uitInvoer(verschil, j.jaar), uitleg: buiten.map(r => `Telt niet mee: ${r.naam}: ${[r.bedrag ?? "open", ...r.regels].join(" · ")}`) }),
     regel("van_de_kas", { uit: uitInvoer(deel, j.jaar),
-      bedrag: open(deel) ? undefined : `${grenswoord(deel)}${ongeveer(deel)}${punt(deel.waarde!, 2)}%`, regels: deel.reden ? [deel.reden] : [] }),
+      bedrag: open(deel) ? deel.woorden : `${grenswoord(deel)}${ongeveer(deel)}${punt(deel.waarde!, 2)}%`, regels: deel.reden ? [deel.reden] : [] }),
   ];
 }
 
@@ -325,7 +325,7 @@ export function uitkeringscijfers(u: Uitkering) {
   const { reeksen, periode: p, jaren } = u;
   const buiten = p.toelichting.flatMap(z => z.redenen ?? [z]).map(({ kop, tekst }) => `${kop} · ${tekst}`);
   const periode = valutaVan(jaren) ? PERIODE.flatMap((veld): Cijferregel[] => {
-    const c = p[veld], tekst = periodetekst(u, veld);
+    const c = p[veld], tekst = periodetekst(u, veld) ?? c?.woorden;
     if (!c || !tekst && veld !== "van_de_kas") return [];
     return [{ id: sleutel(veld, "periode"), naam: reeksen[veld].voluit ?? reeksen[veld].begrip, jaar: jarenreeks(p.van_de_kas.periode.jaren ?? []), cijfer: c,
       bedrag: tekst && (veld === "van_de_kas" ? tekst : `${tekst} miljoen ${c.eenheid}`), bij: typeof c.opbouw === "string" ? c.opbouw : undefined, regels: c.reden ? [c.reden] : [],

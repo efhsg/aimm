@@ -6,7 +6,8 @@ Rekent niets uit: de bedragen, en welke daarvan meetellen, komen uit `uitkering.
 
 from .cijfer import cijfer, reeks
 from .herkomst import bron, formule, saldo
-from .kasvoorbehoud import vastgesteld, voorbehouden
+from .kasvoorbehoud import kasbedrag, vastgesteld, voorbehouden
+from .nietzinvol import woorden
 from .notatie import klein, miljoen, per_tekst, zonder_punt
 from .vaststelling import BEREKEND, UIT_POSTEN, uit_posten
 
@@ -56,7 +57,7 @@ def _kas(kas, periode, aantal=1):
 
 def _van_de_kas(deel, kas, **bij):
     """Het deel van de kas; `kas` is het cijfer waardoor het gedeeld is en zegt of het een schatting is."""
-    return _uitkomst(deel, "%", geschat=kas.get("geschat"), woorden="niet zinvol" if deel.get("niet_zinvol") else None,
+    return _uitkomst(deel, "%", geschat=kas.get("geschat"), woorden=woorden(deel),
                      herkomst=formule("uitgekeerd ÷ kas na leases en rente × 100%", ("uitgekeerd", ["som"]), ("kas na leases en rente", ["kas"])), **bij)
 
 
@@ -78,16 +79,10 @@ def _jaar(j):
             "van_de_kas": _van_de_kas(j["van_de_kas"], kas, periode=periode)}
 
 
-def _bedrag(cijfer_, met_valuta=False):
-    """Een bedrag in een zin, met zijn grens en schattingsteken."""
-    delen = [cijfer_.get("grens"), "≈" if "geschat" in cijfer_ else None, miljoen(cijfer_["waarde"]), f"miljoen {cijfer_['eenheid']}" if met_valuta else None]
-    return " ".join(d for d in delen if d)
-
-
 def _apart(j):
-    kas, som = _kas(j["kas"], None), _uitkomst(j["som"], None)
-    reden = f": {klein(zonder_punt(kas['reden']))}" if "reden" in kas else ""
-    return {"kop": f"{j['jaar']} staat apart", "tekst": f"kas {_bedrag(kas, True)} en {_bedrag(som)} uitgekeerd{reden}. De som telt dit jaar niet mee."}
+    kas, som = j["kas"], j["som"]
+    reden = f": {klein(zonder_punt(kas['grens_reden']))}" if "grens_reden" in kas else ""
+    return {"kop": f"{j['jaar']} staat apart", "tekst": f"kas {kasbedrag(kas)} en {' '.join(filter(None, (som.get('grens'), miljoen(som['waarde']))))} uitgekeerd{reden}. De som telt dit jaar niet mee."}
 
 
 def _buiten(uitgesloten):
