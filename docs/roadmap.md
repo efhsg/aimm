@@ -51,7 +51,7 @@ Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu · [spec](../.ai/features/kas-tegenover-verplichtingen/spec.md) gereviewd, bouw gestart · [onderzoek](onderzoek/kas-en-verplichtingen.md) | Dekt de kas wat binnen een jaar vervalt? | Bij Shell, Heineken en Genuine Parts staat het antwoord over het laatste jaar vast. Bij de overige zeven open gevallen staat waarom het open blijft. |
+| 1 · Nu · [spec](../.ai/features/.archive/kas-tegenover-verplichtingen/spec.md) gereviewd, bouw gestart · [onderzoek](onderzoek/kas-en-verplichtingen.md) | Dekt de kas wat binnen een jaar vervalt? | Bij Shell, Heineken en Genuine Parts staat het antwoord over het laatste jaar vast. Bij de overige zeven open gevallen staat waarom het open blijft. |
 | 2 · Daarna | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
 | 3 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
 | 4 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
