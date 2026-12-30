@@ -1,0 +1,83 @@
+# Zonder rapportpakket toont AIMM een ander bedrag in plaats van een open bedrag
+
+**Status:** klaar voor de bugfixlus · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+gevonden op 30 december 2026 bij de architectuuraudit op `9b27ec2`
+
+## Symptoom
+
+Bij een ESEF-jaarverslag horen twee bestanden: de feiten en het rapportpakket met de rekenrelaties en
+verankeringen. Ontbreekt het pakket of is het onleesbaar, dan rekent AIMM door met de feiten alleen. Sommige
+bedragen krijgen dan een andere waarde, zonder reden of voorbehoud bij dat bedrag.
+
+Gemeten op de leveringen van de vaste lijst `loop-65`, met de pakketten weggelaten en met de pakketten
+halverwege afgekapt. Beide gevallen geven dezelfde bedragen.
+
+| Onderneming | Bedrag, miljoen | Boekjaar | Met pakket | Zonder pakket |
+|---|---|---|---|---|
+| Heineken | Omzet, EUR | 2020 | 19.715 | 23.770 |
+| Heineken | Omzet, EUR | 2021 | 21.941 | 26.583 |
+| Heineken | Omzet, EUR | 2022 | 28.719 | 34.676 |
+| Heineken | Omzet, EUR | 2023 | 30.362 | 36.375 |
+| Shell | Saldo rente en dividend, USD | 2025 | −2.148 | 1.956 |
+| Ahold Delhaize | Saldo rente en dividend, EUR | 2023 | −44 | 182 |
+
+Bij Heineken zit de accijns dan in de omzet, en de omloopsnelheid stijgt mee: over 2023 van 77,3 naar 92,6.
+Bij Shell geldt het rentesaldo voor 2019 tot en met 2025, bij Ahold Delhaize voor 2020 tot en met 2023. De betaalde
+rente valt weg en de ontvangsten blijven staan, waardoor het saldo van teken wisselt.
+
+Wat de belegger erbij leest, klopt niet:
+
+- **Pakket niet geleverd:** "Alleen uitkomsten die daarop rusten, blijven open"
+  ([verslagmelding.tsx](../../../frontend/app/verslagmelding.tsx)). De bedragen hierboven blijven niet open.
+- **Pakket onleesbaar:** er staat geen melding. Wat wel openvalt, krijgt een reden die de publicatie de schuld geeft,
+  zoals "De XBRL-relaties bevestigen de operationele indeling niet".
+
+Het geval is nagebootst. Alle 105 ESEF-verslagen in de broncache hebben een leesbaar pakket. Het doet zich voor zodra de
+bron een pakket niet of beschadigd levert.
+
+## Oorzaak
+
+De regel in [xbrl.py](../../../backend/aimm/normalisatie/xbrl.py) (`_feiten`) luidt: "Het pakket onderbouwt afleidingen.
+Directe feiten blijven zelfstandig bruikbaar." Zonder pakket gaan lege rekenrelaties en lege verankeringen door naar de
+regels die een bedrag kiezen. Voor die regels is "er zijn geen relaties bekend" hetzelfde als "de publicatie heeft
+geen relatie die dit bedrag tegenspreekt". De controle die accijns uit de omzet houdt (`_accijnsstructuur`) vindt dan niets, en een saldo telt
+alleen de posten op die nog zijn ingedeeld.
+
+Een onleesbaar pakket verdwijnt bovendien in `except ValueError: pass`. `onbereikbaar` noemt alleen bestanden die ontbreken.
+
+De fout is dus niet de omzet van Heineken, maar een ontbrekend bewijsstuk dat als bewijs van afwezigheid telt.
+De omzet en het rentesaldo zijn twee gevallen daarvan. De bouwer zoekt de overige bij de ondernemingen, banken en
+verzekeraars die een pakket gebruiken.
+
+## Gewenst gedrag
+
+- **Een bedrag krijgt zonder rapportpakket nooit een andere waarde dan met het pakket.** Het is gelijk, of het staat
+  open met een reden. Dat geldt ook voor elk bedrag dat ervan is afgeleid. Een periodetotaal over minder jaren noemt die jaren, zoals nu.
+- **Staat zonder pakket niet vast dat een bedrag klopt, dan gaat openlaten voor tonen.** Bedragen waarvan de feiten
+  zelf volstaan, blijven staan. De groepswinst, de operationele kasstroom en de winst per aandeel vallen
+  daar in elk geval onder als zij nu ook zonder pakket gelijk blijven.
+- **De reden bij een open bedrag noemt het ontbrekende of onleesbare rapportpakket en het boekjaar,** en schrijft het niet toe
+  aan de publicatie.
+- **Een onleesbaar pakket is voor de belegger even zichtbaar als een ontbrekend pakket.** De melding op de tabbladen zegt wat er aan
+  de hand is en klopt met wat er openstaat.
+- Normalisatie beslist welke bedragen op het pakket rusten. Analyse en Rapportage tonen de uitkomst.
+- **Met alle pakketten aanwezig en leesbaar verandert er niets:** geen bedrag, status, reden of tekst.
+- Buiten dit herstel: opnieuw ophalen van een mislukt pakket, de SEC-route en de omzetkeuze zelf.
+
+## Acceptatie
+
+Gebruik de leveringen van de vaste lijst in de gedeelde broncache. Laat pakketten alleen in de proef weg of kap ze daar af.
+
+1. **Alles aanwezig.** Jaarcijfers en analyse van alle leveringen van de vaste lijst zijn gelijk aan de startversie
+   (`main` bij de start van de bouw), afgezien van versienummers.
+2. **Alle pakketten weg.** Vergelijk voor elke ESEF-onderneming van de lijst elk jaarbedrag en elke afgeleide uitkomst per
+   boekjaar met de uitkomst mét pakket. Geen enkele waarde wijkt af: zij is gelijk of open met een reden die het
+   pakket noemt. Bij Heineken geldt dat voor de omzet over 2020 tot en met 2023 en de omloopsnelheid, bij Shell en
+   Ahold Delhaize voor het saldo van rente en dividend.
+3. **Alle pakketten halverwege afgekapt.** Dezelfde uitkomst als in stap 2, en de belegger ziet dat het pakket onleesbaar is.
+4. **Eén pakket weg.** Laat bij Heineken alleen het pakket over 2022 weg. De bedragen over 2022 zijn gelijk of open. Geen
+   bedrag over een ander boekjaar krijgt een andere waarde.
+5. **Niet te veel open.** Het bouwverslag noemt per onderneming welke bedragen in stap 2 openvallen die in de startversie zonder pakket
+   nog de juiste waarde hadden, met de reden waarom de feiten alleen niet volstaan.
+
+Hooguit één kleine regressietest is gerechtvaardigd: zij bewaakt dat ontbrekend bewijs geen ander bedrag oplevert.
