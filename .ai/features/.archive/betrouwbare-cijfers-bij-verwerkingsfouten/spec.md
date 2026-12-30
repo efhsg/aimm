@@ -13,7 +13,7 @@ conclusie trekken over een nieuwere publicatie.
 In de [veiligheidsproef](bronproef.md) bleef die analyse bewaard, maar de kaart verdween.
 Het [bugfixrapport](../../../bugfix/.archive/bewaarde-cijfers-bij-opslagfout/report.md) is de herstelopdracht.
 Deze spec legt vast wanneer de bescherming bij verwerking volstaat voor de
-[proef met een snellere lus](../../sneller-live-met-een-controle-per-taak/spec.md). Eén herstel en één
+[proef met een snellere lus](../sneller-live-met-een-controle-per-taak/spec.md). Eén herstel en één
 proefverslag volstaan voor beide dossiers.
 
 ## Welke uitkomst geldt?

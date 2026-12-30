@@ -1,6 +1,6 @@
 # Sneller live met één controle per taak
 
-**Concept · 30 december 2026** · [Roadmap](../../../docs/roadmap.md#fundament-onder-de-volgende-stappen) · [Meetbasis](bronproef.md)
+**Niet gebouwd · besluit Erwin, 30 december 2026**: de gemeten tijdwinst is klein · [Roadmap](../../../../docs/roadmap.md#fundament-onder-de-volgende-stappen) · [Meetbasis](bronproef.md)
 
 ## Resultaat
 
@@ -9,7 +9,7 @@ dekten en welke fouten pas bij review of acceptatie aan het licht kwamen.
 De belegger houdt dezelfde bedragen en bronverwijzingen. Bij Ahold 2025 blijft het verschil van
 378 miljoen EUR tussen investeringen en vervangingsbehoefte herkenbaar als schatting.
 
-**Voorwaarde voor de proef** is een geslaagde [veiligheidsproef](../.archive/betrouwbare-cijfers-bij-verwerkingsfouten/spec.md#acceptatietest-eigenaar).
+**Voorwaarde voor de proef** is een geslaagde [veiligheidsproef](../betrouwbare-cijfers-bij-verwerkingsfouten/spec.md#acceptatietest-eigenaar).
 Op de startversie valt de kaart weg bij een opslagfout. Totdat de bescherming bij openen is aangetoond,
 blijft de huidige lus werken zoals nu. De reparatie zelf is dus geen proef met minder controles.
 
@@ -19,23 +19,23 @@ blijft de huidige lus werken zoals nu. De reparatie zelf is dus geen proef met m
 |---|---|
 | Bouwer | Hergebruik bewijs dat nog geldt. Onderzoek alleen wat over de wijziging onzeker is. Reproduceer bij herstel de fout op de geraakte routes. Laat ook tijdens ander werk de standaardcontroles over aan PromptManager. |
 | PromptManager | Draai de volledige backendsuite met PostgreSQL, de typecontrole en de architectuurcontrole op de te beoordelen inhoud. Een eigen groene controle van de bouwer geeft geen vrijstelling. |
-| Review en acceptatie | Beoordeel de uitkomst op relevante brongegevens. Een bedrag, schattingsmerk of eerdere beslissing die ongemerkt kan veranderen verdient de kleinste afdoende bescherming volgens het [testbeleid](../../../CLAUDE.md#automatische-tests). |
-| Release | Behoud het [bestaande bewijs](../../../scripts/release.sh#L58). Ontbreekt passend geldig bewijs voor de vrij te geven inhoud, dan controleert de release opnieuw. |
+| Review en acceptatie | Beoordeel de uitkomst op relevante brongegevens. Een bedrag, schattingsmerk of eerdere beslissing die ongemerkt kan veranderen verdient de kleinste afdoende bescherming volgens het [testbeleid](../../../../CLAUDE.md#automatische-tests). |
+| Release | Behoud het [bestaande bewijs](../../../../scripts/release.sh#L58). Ontbreekt passend geldig bewijs voor de vrij te geven inhoud, dan controleert de release opnieuw. |
 
 De vaste verwerking van alle geselecteerde leveringen vervalt in de proef, ook bij gewijzigd werk in
 Normalisatie of Analyse. Een nieuwe levering wordt bij verwerking beoordeeld en houdt een losstaande
-schermverbetering niet tegen. De [veiligheidsafspraak](../.archive/betrouwbare-cijfers-bij-verwerkingsfouten/spec.md)
+schermverbetering niet tegen. De [veiligheidsafspraak](../betrouwbare-cijfers-bij-verwerkingsfouten/spec.md)
 geldt ook dan. Een uitzonderlijke levering of tegenstrijdige koppeling kan daardoor pas na livegang
 opvallen. Bij onzekerheid over de onderneming blijft de bestaande weigering van kracht.
 
 ## Omvang en volgorde
 
 - Neem voor **één nieuwe lus** de opslagcontrole weg uit de standaardopdrachten van
-  [`.ai/loop.json`](../../loop.json). Behoud [het script](../../../scripts/opslagcontrole.sh) en
-  [de Python-code](../../../scripts/opslagcontrole.py) voor gericht onderzoek. Werk de
-  [README](../../../README.md#testen-in-de-worktree) bij. Deze proef wijzigt alleen de vaste
-  bouwcontrole uit [09i](../.archive/09i-proef-op-opgeslagen-leveringen/spec.md) en
-  [09l](../.archive/09l-een-broncache/spec.md). De gedeelde broncache en het klaarzetten blijven.
+  [`.ai/loop.json`](../../../loop.json). Behoud [het script](../../../../scripts/opslagcontrole.sh) en
+  [de Python-code](../../../../scripts/opslagcontrole.py) voor gericht onderzoek. Werk de
+  [README](../../../../README.md#testen-in-de-worktree) bij. Deze proef wijzigt alleen de vaste
+  bouwcontrole uit [09i](../09i-proef-op-opgeslagen-leveringen/spec.md) en
+  [09l](../09l-een-broncache/spec.md). De gedeelde broncache en het klaarzetten blijven.
 - Laat de taakverdeling in PromptManager-opdracht **#288** staan. Verduidelijk bij **#313** dat
   de bouwer de reparatie op de relevante routes bewijst en de server de standaardcontroles doet.
   Voer de proef bij voorkeur met een schermbugfix uit. Laat lopende lussen ongemoeid. Kan de
