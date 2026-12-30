@@ -271,7 +271,7 @@ belegger raakt of de volgende stap blokkeert.
   (telling audit 29 december; de eerdere 20 van de 36 is niet te bevestigen).
   De productiecode staat in dezelfde spec (26 importregels en 8 lezingen); de tests blijven bewust buiten de stap.
 - Modelcode leidt de grondslag af uit het kanaal (`verslagperiode`), sinds 29 december ook in `winstposten.py`.
-- `banken.py` vangt vier fouttypen en meldt dan "geen bruikbare jaarcijfers".
+- `normalisatie/banken/__init__.py` vangt vier fouttypen en meldt dan "geen bruikbare jaarcijfers".
 - Waarschuwingen in de gespreksbasis komen uit het verzoek; een mislukte koersopvraag is nergens opgeslagen.
 - `scripts/vergelijk.py` speelt de volgorde van `verzamel` na met een eigen brontabel (sinds 23 december).
 
