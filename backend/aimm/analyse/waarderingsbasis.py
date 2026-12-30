@@ -8,7 +8,7 @@ bedragen in de eenheid van de invoer: miljoenen, en percentages in procenten.
 from decimal import Decimal
 
 from ..boekjaren import PRIJSJAREN
-from .prijs import kenmerk_van
+from .prijs import kenmerk_van, past_bij
 
 _POSTEN = ("omzet", "resultaat", "marge")
 _KASPOSTEN = ("investeringen", "afschrijvingen", "leases", "groepswinst")
@@ -16,7 +16,7 @@ _KASPOSTEN = ("investeringen", "afschrijvingen", "leases", "groepswinst")
 
 def waarderingsbasis(prijs, verdienkracht):
     """De grondslag, of de reden waarom deze notering geen waardering krijgt."""
-    if not prijs or not verdienkracht:
+    if not past_bij(prijs) or not verdienkracht:
         return {"reden": "Er is nog geen opgeslagen prijs met jaarcijfers om van uit te gaan."}
     if prijs["model"] != "onderneming":
         return {"reden": "Deze berekening past alleen bij gewone ondernemingen, niet bij een bank of verzekeraar."}

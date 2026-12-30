@@ -118,7 +118,7 @@ function Cel({ kant: { aandeel, analyse, prijsanalyse, prijs }, maatstaf: m }: {
   const eigen = adres(m.bron, aandeel.id);
   const open = (wat: ReactNode) => <>{ontbreekt}<div>{wat}</div></>;
   if (!analyse) return open(<Link href={adres("verdienkracht", aandeel.id)}>Open eerst Verdienkracht</Link>);
-  if (m.bron === "prijs" && !prijsanalyse) return open(prijs.fout ? "Prijs laden mislukt." : prijs.koers ? "Er is geen prijs bij deze jaarcijfers." : <Link href={eigen}>Open eerst Prijs</Link>);
+  if (m.bron === "prijs" && !prijsanalyse) return open(prijs.fout ? "Prijs laden mislukt." : <Link href={eigen}>Open eerst Prijs</Link>);
   if (m.bron === "verdienkracht" && !analyse.jaren.length) return open(analyse.reden);
   const inhoud = m.bron === "prijs" ? m.lees(prijsanalyse!) : m.lees(analyse);
   const doel = `${eigen}#${m.bron === "prijs" ? "prijsbedragen" : m.kaart}`;

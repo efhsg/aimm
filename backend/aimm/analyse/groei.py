@@ -39,7 +39,7 @@ def winstgroei(verdienkracht, reeks, aantal):
     boekjaar dat in de jaarcijfers ontbreekt, is geen begin of einde."""
     jaren = (verdienkracht.get("jaren") or ())[-aantal:]
     if not jaren or not all("jaar" in rij for rij in jaren):
-        return {"reden": verdienkracht.get("reden") or "Er zijn nog geen jaarcijfers met winst."}
+        return {"reden": verdienkracht.get("reden") or "Er zijn geen bruikbare jaarcijfers met winst."}
     gemist, winsten = gemiste_jaren(reeks.get("onbereikbaar") or ()), (reeks.get("per_aandeel") or {}).get("boekjaren", ())
     per_aandeel = _per_aandeel([rij["jaar"] for rij in jaren], winsten, gemist)
     punten = {rij["jaar"]: {"groepswinst": groepswinstpunt(rij, gemist), "per_aandeel": per_aandeel[rij["jaar"]]} for rij in jaren}

@@ -102,8 +102,11 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
           gestart = true;
           start(Date.now() - data.seconden * 1000);
         }
-        meld(data.fout ?? "");
-        noteer(data.opmerking ?? "");
+        // Een statuscontrole zegt niets over de getoonde cijfers: hun melding blijft staan tot zij zelf opnieuw zijn gelezen.
+        if (stap === "verversen") {
+          meld(data.fout ?? "");
+          noteer("");
+        }
         // Alleen bij het resultaat van een ophaalbeurt die op deze pagina afliep, net als `vorigeAnalyse`.
         bericht(vorige && data.verslagbericht ? data.verslagbericht : undefined);
         if (data.status !== "bezig") return;
@@ -122,8 +125,6 @@ export function useJaarcijfers({ id, code }: { id: number; code: string }, { all
   }, [id, code, handeling, mag]);
 
   function ververs() {
-    meld("");
-    noteer("");
     onthoud(undefined);
     bericht(undefined);
     start(undefined);

@@ -205,6 +205,9 @@ def test_een_opslagfout_houdt_de_vorige_analyse_met_waarschuwing_en_mengt_geen_v
     def normaliseer(*_):
         return json.loads(json.dumps(reeks(1, reden="Proef", versie=normalisatie.PUBLICATIEKEUZE), default=str))
 
+    def onleesbaar(*_):
+        raise Bronfout("Proef", "niet te lezen")
+
     def stand():
         with app.verbinding() as db:
             gelezen, basis = app._opgeslagen_verdienkracht(db, id, "A.US"), app._prijsbasis(db, id)[0]
@@ -237,6 +240,14 @@ def test_een_opslagfout_houdt_de_vorige_analyse_met_waarschuwing_en_mengt_geen_v
             assert open_met() == (nu, False, nu)
             monkeypatch.setattr(normalisatie, "PUBLICATIEKEUZE", nu + 1)
             assert open_met("bewaar_reeks") == (nu, True, nu)
+            with monkeypatch.context() as m:                             # een leesfout slaat het mislukte werk over
+                m.setattr(Jaarcijfers, "levering", onleesbaar)
+                app.open_verdienkracht(id, "A.US")
+            assert stand() == (nu, True, nu)                             # weer leesbaar, nog niet verwerkt
+            with app.verbinding() as db:                                 # een opvraag die nog loopt, herstelt niets
+                Ophaalacties(db).begin(id, "A.US")
+                assert app._opgeslagen_verdienkracht(db, id, "A.US")["fout"]
+                db.rollback()
             assert open_met("bewaar_uitkomst") == (nu, True, None)       # de jaarcijfers lopen voor op de analyse
             assert open_met() == (nu + 1, False, nu + 1)
             monkeypatch.setattr(analyse, "ANALYSEVERSIE", analyse.ANALYSEVERSIE + 1)

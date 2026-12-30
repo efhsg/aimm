@@ -292,7 +292,7 @@ def werk_bij(db, sleutel):
     Is een bronbestand onleesbaar, dan blijven de opgeslagen cijfers van die levering staan. Geeft de reeksen, de
     gekozen levering en per onleesbare levering de Bronfout.
 
-    Mislukt een stap, dan vervalt alleen zij. Dat ligt vast tot het bijwerken weer slaagt, zodat ook wie alleen leest het
+    Mislukt een stap, dan vervalt alleen zij. Dat ligt vast tot het bijwerken weer slaagt zonder iets over te slaan dat ertoe doet, zodat ook wie alleen leest het
     ziet, en de aanroeper krijgt een `Bijwerkfout`.
     """
     db.commit()
@@ -331,7 +331,9 @@ def _werk_stap_bij(db, opslag, sleutel, onleesbaar):
     if wisselt:
         opslag.kies(sleutel, actueel)
     volg_besluiten(db, sleutel, opslag.uitkomst(actueel, "verdienkracht") if actueel else None)
-    opslag.meld_bijwerken(sleutel, mislukt=False)
+    # Een leesfout kan juist het mislukte werk overslaan. Zolang zij de cijfers of Prijs raakt, blijft een eerdere mislukking staan.
+    if not (_raakt_jaarcijfers(opslag, reeksen, actueel, onleesbaar) or normalisatie.raakt_prijs(reeksen, actueel, onleesbaar)):
+        opslag.meld_bijwerken(sleutel, mislukt=False)
     return reeksen, actueel
 
 
@@ -518,8 +520,9 @@ def _opgeslagen_reeksen(opslag, sleutel, kern=False):
 
 
 def _met_melding(opslag, reeksen, actueel, onleesbaar, stand, verwerking):
-    """De stand met als fout wat er nu mis is met de getoonde jaarcijfers of hun verversing (`melding`)."""
-    return stand if stand.bezig else stand._replace(fout=melding(opslag, reeksen, actueel, stand.fout, stand.begonnen_op, onleesbaar, verwerking))
+    """De stand met als fout wat er nu mis is met de getoonde jaarcijfers of hun verversing (`melding`).
+    Een lopende opvraag vervangt de vorige, maar niet de mislukte `verwerking` van wat er nog staat."""
+    return stand._replace(fout=verwerking) if stand.bezig else stand._replace(fout=melding(opslag, reeksen, actueel, stand.fout, stand.begonnen_op, onleesbaar, verwerking))
 
 
 def _verdienkracht(opslag, id, code, reeksen, actueel, onleesbaar, stand):
@@ -561,7 +564,11 @@ def open_verdienkracht(id: int, code: str, ververs: bool = False, klik: UUID | N
         # Ook een klik die aansluit bij een lopende taak kan opnieuw binnenkomen.
         if nieuw and klik is not None:
             ophaalacties.voeg_klik_toe(id, code, klik)
-        antwoord = opvraagstatus(stand) if ververs else _verdienkracht(opslag, id, code, reeksen, actueel, onleesbaar, stand)
+        if ververs:
+            bewaard = _bewaarde_analyse(opslag, opslag.actuele_levering(opslag.onderneming(id)), kern=True)
+            antwoord = {"fout": _verwerkingsmelding(opslag, id, *bewaard), **opvraagstatus(stand)}
+        else:
+            antwoord = _verdienkracht(opslag, id, code, reeksen, actueel, onleesbaar, stand)
 
     # Eerst de opvraag en klik vastleggen, pas daarna werk starten.
     if starten:
@@ -584,7 +591,7 @@ def _opgeslagen_prijs(db, id, code, kern=False):
 
 def _hoort_bij_analyse(uitkomst, reeks, verdienkracht):
     """Of deze prijs blijft gelden omdat hij rust op de jaarcijfers van de getoonde analyse, terwijl die er zelf niet meer zijn."""
-    return reeks is None and bool(verdienkracht) and analyse.prijs_past(uitkomst, verdienkracht) and analyse.leesbaar(verdienkracht, uitkomst)
+    return reeks is None and bool(verdienkracht) and bool(analyse.prijs_past_bij(uitkomst)) and analyse.prijs_past(uitkomst, verdienkracht) and analyse.leesbaar(verdienkracht, uitkomst)
 
 
 @app.get("/api/v1/aandelen/{id}/prijs")

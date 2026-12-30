@@ -42,7 +42,7 @@ export type Prijsanalyse = Aandeeldeel & {
 };
 export type Prijsuitkomst = Prijsanalyse | Boekanalyse;
 type Antwoord = { analyse: Prijsuitkomst | null; versie?: string | null; fouten: Record<string, string> };
-/** `past_bij`: het kenmerk van de jaarcijfers waar deze prijs volgens de server bij past. */
+/** `past_bij`: het kenmerk van de jaarcijfers waar deze prijs volgens de server bij past, of null als zij er geen gebruikt. */
 type Gelezen = Antwoord & { past_bij: string | null };
 
 const ontbreekt = <span className={styles.ontbreekt}>Ontbreekt</span>;
@@ -63,7 +63,7 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
   // Werkt Verdienkracht de jaarcijfers bij het openen bij, dan volgt met hun nieuwe kenmerk een nieuwe berekening.
   const gereed = cijfers.gelezen, opent = cijfers.status === "controleren";
   const stand = cijfers.kenmerk;
-  const passend: Omit<Antwoord, "fouten"> | undefined = antwoord?.analyse && antwoord.past_bij === cijfers.kenmerk ? antwoord : undefined;
+  const passend: Omit<Antwoord, "fouten"> & Partial<Pick<Gelezen, "past_bij">> | undefined = antwoord?.analyse && (antwoord.past_bij === null || antwoord.past_bij === cijfers.kenmerk) ? antwoord : undefined;
 
   // Een net gelezen prijs die niet past, rust op nieuwere jaarcijfers dan het scherm toont, bijvoorbeeld na verversen in een ander venster.
   useEffect(() => { if (antwoord?.analyse && !passend && !cijfers.bezig && !opent) cijfers.herlees(); }, [antwoord, opent]);
@@ -111,7 +111,7 @@ export function usePrijs({ id, code }: { id: number; code: string }, cijfers: Ja
   return { fout: fout?.tekst ?? "", werkt, opnieuw: () => opnieuw(n => n + 1),
     /** Of de opgeslagen prijs bij deze jaarcijfers is opgevraagd. */
     gelezen: gereed && gelezen === stand,
-    /** De prijs die volgens de server bij precies deze jaarcijfers past. Alles wat op jaarcijfers rust, komt hieruit. */
+    /** De prijs die volgens de server op precies deze jaarcijfers rust, of op geen: dan is alles open wat jaarcijfers vraagt. */
     passend,
     /** De laatst gelezen koers. Die rust niet op jaarcijfers en blijft dus staan als er geen passende prijs is. */
     koers: antwoord?.analyse as Koersdeel | undefined,
@@ -144,7 +144,7 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fou
     </div></div>}
     {koers && <>
       {bezig && <Melding soort="info" kop="Jaarcijfers ophalen…">De winst per aandeel volgt daarna vanzelf.</Melding>}
-      <Ophaalmelding cijfers={cijfers} getroffen={!a ? "Verdienkracht rekent" : `${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
+      <Ophaalmelding cijfers={cijfers} getroffen={!a || !passend.past_bij ? "Verdienkracht rekent" : `${"boekwaarde" in a ? "Koers / boekwaarde, rendement op boekwaarde en koers / winst" : "Koers / winst, beurswaarde, kasrendement en uitkering"} rekenen`}
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
       <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
       {a && <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
