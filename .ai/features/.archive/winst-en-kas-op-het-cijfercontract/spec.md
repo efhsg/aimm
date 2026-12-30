@@ -1,9 +1,9 @@
 # Winst en kas en Brug van winst naar kas op het cijfercontract
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 eerste groep van Verdienkracht op het contract uit
-[Eén vorm voor een getoond cijfer](../.archive/een-vorm-voor-een-cijfer/spec.md) ·
-schermen volgens [design.md](../../../docs/ontwerp/design.md)
+[Eén vorm voor een getoond cijfer](../een-vorm-voor-een-cijfer/spec.md) ·
+schermen volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -15,7 +15,7 @@ losse velden van de uitkomst. Winst en kas vertaalt de conclusie en haar reden n
 bij een grens en stelt de status samen. De brugkaart leidt haar conclusie af uit het teken van het verschil.
 De cijferlijst van het gesprek leest de kaarten uit.
 
-Straks levert Analyse elk cijfer van deze kaarten in de vorm uit [cijfer.py](../../../backend/aimm/analyse/cijfer.py),
+Straks levert Analyse elk cijfer van deze kaarten in de vorm uit [cijfer.py](../../../../backend/aimm/analyse/cijfer.py),
 zoals bij Herinvestering en de kaarten op Prijs. Kaart, grafiek, cijferpakket, gesprek en openingsvraag lezen dat
 ene cijfer.
 
@@ -96,14 +96,14 @@ De volledige [bronproef](bronproef.md) van 30 december 2026 leest de twaalf aand
 | Hoe volledig zijn de velden? | operationele kasstroom 54 van 55, groepswinst 50, kas na leases en rente 49 (14 een grens); leases 29 en betaalde rente 44 van 55 |
 | Wat ontbreekt nu? | 36 open posten van de brug hebben in de cijferlijst geen reden. De kaart toont daar alleen `—`. |
 
-De [brugtabel](../../../backend/aimm/analyse/kasbrug.py) bevat alleen jaren met een sluitende brug. Bij een
+De [brugtabel](../../../../backend/aimm/analyse/kasbrug.py) bevat alleen jaren met een sluitende brug. Bij een
 verslagpost kan een streepje dus betekenen dat het gebruikte verslag die post voor dat jaar niet afzonderlijk
 in de brug noemt. De brug sluit dan zonder die post. De bronproef heeft de 36 gevallen niet afzonderlijk getoetst.
 
-[Analyse](../../../backend/aimm/analyse/kasstroom.py) geeft bij begrensde bruto investeringen “minstens” en
+[Analyse](../../../../backend/aimm/analyse/kasstroom.py) geeft bij begrensde bruto investeringen “minstens” en
 bij de bijbehorende kas na leases en rente “hoogstens”. Hogere investeringen laten minder kas over.
 
-De telling omvat alleen de bestaande cijferlijst. Bij [Sligro](../.archive/brug-van-winst-naar-kas/report.md)
+De telling omvat alleen de bestaande cijferlijst. Bij [Sligro](../brug-van-winst-naar-kas/report.md)
 toont de brug zonder tabel wel de groepswinst, het verschil en de operationele kasstroom (89 / +314 / 403
 miljoen EUR over 2021–2024).
 
@@ -156,7 +156,7 @@ gedeelde broncache. Elke versie rekent Verdienkracht zelf opnieuw uit de opgesla
 ## Buiten deze stap
 
 - **De sluitzin bij een som** ("Door afronding …", "Door een verschil in de bron …") uit `verdienkracht/optelsom.tsx`.
-  Die blijft volgens [design.md](../../../docs/ontwerp/design.md) bij dat gedeelde onderdeel en telt niet mee in de
+  Die blijft volgens [design.md](../../../../docs/ontwerp/design.md) bij dat gedeelde onderdeel en telt niet mee in de
   richting *weg*. Welke posten in de sommen van deze kaarten tellen, bepaalt Analyse.
 - **Weerbaarheid, Rendement op kapitaal, Klant en concurrentie** en **de vijf kaarten over groei en winst.** Elk in een
   eigen groep, met dezelfde meting en proef.

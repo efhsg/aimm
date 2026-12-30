@@ -35,7 +35,7 @@ De tweede review vond twee plekken waar dezelfde aanname nog gold:
 
 ### Ontbrekende conclusienaam
 
-De aanname was: *de naamstap vult elke ontbrekende naam aan.* `metNamen` in [namen.ts](../../../frontend/app/verdienkracht/namen.ts) deed dat voor reeksen,
+De aanname was: *de naamstap vult elke ontbrekende naam aan.* `metNamen` in [namen.ts](../../../../frontend/app/verdienkracht/namen.ts) deed dat voor reeksen,
 totalen en posten, maar sloeg de conclusies over. De wegproef verborg dit: zij maakte namen leeg in plaats van ze te verwijderen.
 
 | Waar de aanname besliste | Zonder naam, vorige versie | Nu |
@@ -63,8 +63,8 @@ Zonder vastgelegde naam noemt de reden de bronreferentie.
 
 ## Hoe het werkt
 
-- [kaskaart.py](../../../backend/aimm/analyse/kaskaart.py) en [brugkaart.py](../../../backend/aimm/analyse/brugkaart.py) zetten de bestaande uitkomsten
-  in de vorm van [cijfer.py](../../../backend/aimm/analyse/cijfer.py). De bedragen en hun samenstelling komen uit `kerncijfers.py` en `kasbrug.py`. Analyse kiest nu ook de conclusie van de brug
+- [kaskaart.py](../../../../backend/aimm/analyse/kaskaart.py) en [brugkaart.py](../../../../backend/aimm/analyse/brugkaart.py) zetten de bestaande uitkomsten
+  in de vorm van [cijfer.py](../../../../backend/aimm/analyse/cijfer.py). De bedragen en hun samenstelling komen uit `kerncijfers.py` en `kasbrug.py`. Analyse kiest nu ook de conclusie van de brug
   (minder, meer of evenveel) en de woorden van Winst en kas.
 - De kaarten kiezen opmaak, volgorde, grafiekvorm en afronding, en groeperen jaren met dezelfde reden.
 - **De vorm heeft vier nieuwe velden.** `kort` is de uitkomst of het voorbehoud in enkele woorden, `inbegrepen` zegt in welk ander bedrag een post al
@@ -73,7 +73,7 @@ Zonder vastgelegde naam noemt de reden de bronreferentie.
   en `uitleg`, voor de bronregels onder Bekijk bedragen.
 - Analyseversie 55: Verdienkracht en Prijs worden opnieuw berekend. Een ouder gesprek krijgt de bestaande melding; Verdienkracht is leesbaar vanaf versie 54,
   Prijs vanaf versie 50.
-- Beide bestanden zijn uit `nog_zelf` in [regels.toml](../../../scripts/architectuur/regels.toml) gehaald. Verder is daar niets gewijzigd. Het bestand is
+- Beide bestanden zijn uit `nog_zelf` in [regels.toml](../../../../scripts/architectuur/regels.toml) gehaald. Verder is daar niets gewijzigd. Het bestand is
   beschermd; de spec vraagt hiervoor een besluit van de eigenaar.
 
 ## Samenvoeging met `main`

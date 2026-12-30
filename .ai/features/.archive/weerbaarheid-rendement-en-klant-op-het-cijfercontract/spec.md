@@ -3,7 +3,7 @@
 **Status:** gebouwd op 30 december 2026 · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 tweede groep van Verdienkracht op het contract uit
 [Eén vorm voor een getoond cijfer](../een-vorm-voor-een-cijfer/spec.md),
-na [Winst en kas](../../winst-en-kas-op-het-cijfercontract/spec.md) ·
+na [Winst en kas](../winst-en-kas-op-het-cijfercontract/spec.md) ·
 schermen volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat

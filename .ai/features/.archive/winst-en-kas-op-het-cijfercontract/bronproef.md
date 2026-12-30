@@ -7,8 +7,8 @@ antwoord van `/api/gesprekspakket` voor de twaalf aandelen in de app, op een weg
 
 | Kaart | Schermcode | Cijfers over 5 jaar | Soorten | Aandelen met de kaart |
 |---|---|---|---|---|
-| Winst en kas ("Wordt de winst ook kas?") | [winstkwaliteit.tsx](../../../frontend/app/verdienkracht/winstkwaliteit.tsx), [kasmaat.ts](../../../frontend/app/verdienkracht/kasmaat.ts) | 715 | 14 | 11 |
-| Brug van winst naar kas ("Waardoor verschilt de kas van de winst?") | [kasbrug.tsx](../../../frontend/app/verdienkracht/kasbrug.tsx) | 645 | 98 | 9 |
+| Winst en kas ("Wordt de winst ook kas?") | [winstkwaliteit.tsx](../../../../frontend/app/verdienkracht/winstkwaliteit.tsx), [kasmaat.ts](../../../../frontend/app/verdienkracht/kasmaat.ts) | 715 | 14 | 11 |
+| Brug van winst naar kas ("Waardoor verschilt de kas van de winst?") | [kasbrug.tsx](../../../../frontend/app/verdienkracht/kasbrug.tsx) | 645 | 98 | 9 |
 
 Bank of America heeft geen van beide. Over 10 jaar heeft Ahold Delhaize 78 en 84 cijfers in plaats van 65 en 70:
 deze kaarten volgen de gekozen periode.
