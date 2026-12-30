@@ -1,6 +1,6 @@
 # Een vaste vorm tussen Normalisatie en Analyse
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen)
+**Status:** niet gebouwd (besluit Erwin, 30 december 2026: zo laten) · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen)
 
 ## Resultaat
 
