@@ -87,7 +87,7 @@ De volledige [bronproef](bronproef.md) van 30 december 2026 leest de twaalf aand
 
 | Vraag | Uitkomst |
 |---|---|
-| Welke telling is bruikbaar? | 36 soorten, waarvan zeven alleen bij een bank. De groepen tellen op tot 397 in plaats van 396 en de redentabel verklaart 9 van de 12 open cijfers bij kas en uitkering. Vergelijk daarom per cijfer met de startversie. |
+| Welke telling is bruikbaar? | 396 cijfers in 36 soorten op 30 december 2026, waarvan zeven soorten alleen bij een bank. De groepen in de bronproef tellen daartoe op en de 12 open cijfers bij kas en uitkering hebben elk hun reden. De vergelijking per cijfer met de startversie beslist, niet dit aantal. |
 | Welke gevallen hadden de eerdere kaarten niet? | een cijfer uit een andere bron dan de publicatie, controlecijfers, een tegel met meer waarden, een tussentijdse periode, een terugval op een eerdere dag, een bank |
 | Waar staat de bron bij naam? | Analyse kiest bij het aantal op EODHD, SEC en ESEF, de kaart op EODHD en SEC. De kaart noemt ook ESMA FIRDS bij de verhandelde eenheid. |
 | Waar komt het aantal aandelen vandaan? | Zes keer van het voorblad of het jaarverslag, één keer afgeleid, drie keer van de koersleverancier zonder peildatum, twee keer open. |
