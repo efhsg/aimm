@@ -28,6 +28,8 @@ export const isOpen = (c: Pick<Uitkomstcijfer, "waarde" | "bereik" | "woorden">)
 
 /** Het woord vóór een bedrag dat een grens is. */
 export const grenswoord = ({ grens }: Pick<Uitkomstcijfer, "grens">) => grens ? `${grens} ` : "";
+/** Hetzelfde als teken, voor in een grafiek. */
+export const GRENSTEKEN: Record<string, string> = { minstens: "≥ ", hoogstens: "≤ " };
 /** Een bedrag in miljoenen met zijn eenheid. De kaart kiest alleen hoeveel cijfers zij toont. */
 export const inMiljoenen = (bedrag: string, { eenheid, per }: Pick<Uitkomstcijfer, "eenheid" | "per">) =>
   `${bedrag} miljoen ${eenheid}${per ? ` per ${per}` : ""}`;

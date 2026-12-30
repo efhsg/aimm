@@ -66,7 +66,7 @@ type Standen = { begin?: string; eind?: string; gemiddeld?: string;
   /** Per balans de begrippen achter de uitsplitsing en wat de kortlopende verplichtingen omvatten. */
   toelichting?: Partial<Record<"begin" | "eind", { uitsplitsing?: string; kortlopend?: string }>> };
 /** De plaats van een gedeeld jaarcijfer in de jaarrij; daar staan ook zijn `jaargrenzen`. */
-export type Jaarveld = Post | "kostprijs" | "kostprijs_per_100" | "brutowinst" | "marge" | "rente" | "overig" | "kosten" | "ratio" | `verdeling.${"kostprijs" | "overig" | "verschil"}` | `kapitaal.${Maat | Standveld}` | `kapitaal.omloopbasis.${Standveld}`;
+export type Jaarveld = Post | "kostprijs" | "kostprijs_per_100" | "brutowinst" | "marge" | "rente" | "overig" | "kosten" | "ratio" | `verdeling.${"kostprijs" | "overig" | "verschil"}` | `kapitaal.${Maat | Standveld}` | `kapitaal.omloopbasis.${Standveld}` | `kapitaal.zonder_kas.${"kas_begin" | "kas_eind" | "gemiddeld" | "rendement"}`;
 type Standveld = "begin" | "eind" | "gemiddeld";
 export type Jaar = Partial<Record<Post, string | null>> & MetHerkomst & {
   kas?: MetHerkomst & {
@@ -372,6 +372,12 @@ export type Weerbaarjaar = {
   cijfers: Record<Weerbaarveld, Uitkomstcijfer>; zin: string; merk?: string;
   kasdekking: { oordeel?: "tekort" | "onzeker" | "genoeg" | "overschot" | "niets"; laag?: string | null; hoog?: string | null; reden?: string; status?: string };
 };
+/** Of extra kapitaal zonder kas evenveel opleverde, over de laatste vijf boekjaren en los van de gekozen periode. */
+export type ZonderKas = {
+  conclusie: Uitkomstcijfer;
+  zinnen: { /** Alleen als het rendement aantoonbaar daalde of steeg. */ kop?: string; tekst?: string; let_op?: string;
+    /** Anders de ene regel onder de grafiek. */ onder?: string; /** Wat zonder kas betekent. */ uitleg: string };
+};
 /** Over alle beschikbare jaren, los van de gekozen periode. `zonder`: de jaren die in een vergelijking ontbreken. */
 export type Weerbaarheid = {
   jaren: Weerbaarjaar[]; zonder: Record<"dekking" | "resultaat", number[]>;
@@ -385,6 +391,7 @@ export type Weerbaarheid = {
 };
 export type Uitkomst = { analyse: {
   weerbaarheid?: Weerbaarheid | null;
+  /** Alleen bij een onderneming. Een oudere vastgelegde uitkomst heeft haar niet. */ zonder_kas?: ZonderKas;
   /** Hoe de maat van Klant en concurrentie heet en wat zij deelt. */
   klant?: { uitleg: string };
   kasbrug?: { perioden: Record<number, Kasbrug> } | null;

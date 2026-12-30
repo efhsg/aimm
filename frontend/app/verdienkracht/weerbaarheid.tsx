@@ -1,22 +1,21 @@
 import { Fragment, type ReactNode } from "react";
 import type { Jaar, Weerbaarheid, Weerbaarjaar, Weerbaarveld } from "./model";
 import { dag, groot, jarenreeks, klein, miljoen, ongeveer, percentage, opmaker } from "./notatie";
-import { Herkomst, herkomstVan, toelichting } from "./herkomst";
+import { Herkomst, Postgroepen, groepregels, herkomstVan, toelichting } from "./herkomst";
 import { useBreedte } from "./grafieken";
 import { Grenzen } from "./bronverantwoording";
 import { ontbreekt, Tegel } from "./kerncijfers";
 import { Dekkingstaven } from "./minigrafiek";
-import { Winstbron, feitregel, miljoenbedrag } from "../prijstabel";
+import { miljoenbedrag } from "../prijstabel";
 import { Bespreek, KAARTEN } from "../dialoog/kaarten";
 import type { Lijstcijfer } from "../dialoog/cijfers";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
-import { grenswoord, isOpen, metStatus, type Uitkomstcijfer } from "../cijfer";
+import { GRENSTEKEN, grenswoord, isOpen, metStatus, type Uitkomstcijfer } from "../cijfer";
 import { beeld, jaargrens, plaats, voorbehoudregels, type Jaargrenzen } from "../cijferkenmerk";
 import styles from "../verdienkracht.module.css";
 import eigen from "../weerbaarheid.module.css";
 
 const VERVALT = "wat binnen een jaar vervalt";
-const GRENSTEKEN: Record<string, string> = { minstens: "≥ ", hoogstens: "≤ " };
 /** Een grens of schatting als teken, voor in de grafiek. */
 const teken = (c: Uitkomstcijfer) => c.grens ? GRENSTEKEN[c.grens] ?? "" : ongeveer(c);
 
@@ -62,8 +61,7 @@ export function weerbaarheidscijfers({ jaren, cijfers }: Weerbaarheid, grenzen?:
       tekst: open ? "open" : metStatus([metOordeel(veld, c), !c.woorden && c.basis].filter(Boolean).join(" · "), c),
       vooraan: open && c.reden ? [c.reden] : undefined, uit: UIT[veld]?.map(v => ["weerbaarheid", v, jaar] as const),
       toelichting: [...!open && c.reden ? [groot(c.reden)] : [], ...veld === "resultaat" && h && !open ? toelichting({ jaar } as Jaar, h, c.begrip) : [],
-        ...c.herkomst?.regels ?? [], ...c.herkomst?.groepen?.flatMap(g => [...new Set(g.posten.flatMap(p => p.zinnen)), `${g.kop ?? "Bronposten"}: ${
-          g.posten.flatMap(p => p.feiten.map(f => [f.rol, feitregel(f)].filter(Boolean).join(" · "))).join("; ")}`]) ?? [],
+        ...veld !== "resultaat" && c.herkomst ? groepregels(c.herkomst) : [],
         ...jaargrens({ grenzen }, veld, jaar)?.split("\n").filter(Boolean).map(zin => `Voorbehoud · ${zin}`) ?? []] };
   }))];
 }
@@ -361,12 +359,7 @@ function Boekjaar({ j: { jaar, eind, cijfers } }: { j: Weerbaarjaar }) {
       return <li key={veld} {...plaats(plek(jaar, veld), waarde ?? "open")}>
         <span data-naam="">{c.begrip} · </span>{waarde ?? "open"}{bij && ` · ${bij}`}
         {veld === "resultaat" ? <Herkomst rij={{ jaar } as Jaar} bron={h && herkomstVan(c)} naam={`${klein(c.begrip)} ${jaar}`} uitkomst={c.waarde}/>
-          : h?.groepen && <Bron naam={`${klein(c.begrip)} ${jaar}`}>
-            {h.regels?.map(regel => <p key={regel}>{regel}</p>)}
-            {h.groepen.map((g, i) => <Fragment key={i}>{g.kop && <p><strong>{g.kop}</strong></p>}
-              {g.posten.map((p, n) => <div key={n}>{p.zinnen.map(zin => <p key={zin}>{zin}</p>)}
-                {p.feiten.map((f, m) => <Fragment key={m}>{f.rol && <p><strong>{f.rol}</strong></p>}<Winstbron feit={f}/></Fragment>)}</div>)}</Fragment>)}
-          </Bron>}</li>;
+          : h?.groepen && <Bron naam={`${klein(c.begrip)} ${jaar}`}><Postgroepen h={h}/></Bron>}</li>;
     })}</ul>
   </section>;
 }

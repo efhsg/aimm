@@ -14,7 +14,7 @@ import { jaarcijferlijst } from "../verdienkracht/jaarkaart";
 import { kerncijferlijst } from "../verdienkracht/kerncijfers";
 import { KLANTKAART } from "../verdienkracht/klant";
 import { margekaart } from "../verdienkracht/rapport";
-import { rendementkaart } from "../verdienkracht/rendement";
+import { rendementcijfers } from "../verdienkracht/rendement";
 import { aandeelcijferlijst } from "../verdienkracht/kapitaalallocatie";
 import { weerbaarheidscijfers } from "../verdienkracht/weerbaarheid";
 import { winstbruglijst } from "../verdienkracht/winstbrug";
@@ -72,7 +72,7 @@ const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]
   groei: ({ analyse, periode }) => analyse ? groeicijfers(analyse, periode) : [],
   herinvestering: ({ analyse, periode }) => analyse ? herinvesteringscijfers(analyse, periode) : [],
   marge: ({ analyse }) => analyse ? jaarcijferlijst(analyse, margekaart(analyse)) : [],
-  rendement: ({ analyse }) => analyse?.kapitaal ? jaarcijferlijst(analyse, rendementkaart(analyse.kapitaal)) : [],
+  rendement: ({ analyse }) => analyse?.kapitaal ? rendementcijfers(analyse, analyse.kapitaal) : [],
   klant: ({ analyse }) => analyse ? jaarcijferlijst(analyse, KLANTKAART) : [],
   weerbaarheid: ({ analyse }) => analyse?.weerbaarheid ? weerbaarheidscijfers(analyse.weerbaarheid, analyse.grenzen) : [],
   winstbrug: ({ analyse, periode }) => analyse ? winstbruglijst(analyse, periode) : [],

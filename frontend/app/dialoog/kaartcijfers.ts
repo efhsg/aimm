@@ -79,12 +79,13 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   },
   rendement(bron) {
     const { analyse } = bron;
-    const r = analyse?.jaren.at(-1);
-    return (analyse?.kapitaal?.maten ?? [["rendement", "Rendement", "%"] as const]).map(([veld, naam, eenheid]) => {
+    const r = analyse?.jaren.at(-1), zonder = r?.cijfers?.["kapitaal.zonder_kas.rendement"], conclusie = analyse?.zonder_kas?.conclusie;
+    return [...(analyse?.kapitaal?.maten ?? [["rendement", "Rendement", "%"] as const]).map(([veld, naam, eenheid]): Cijfer => {
       const maat = r?.kapitaal?.[veld];
       return [`${klein(naam)} ${r?.jaar ?? ""}`, met(maat?.waarde && punt(maat.waarde) + eenheid, resultaatstatus(analyse, veld === "omloop" ? undefined : r?.jaar),
         maat?.voorbehoud ? "met voorbehoud" : veld === "rendement" && rendementstatus(bron, r?.jaar))];
-    });
+    }), ...zonder ? [[`${klein(zonder.begrip)} ${r!.jaar}`, zonder.waarde && `${grenswoord(zonder)}${punt(zonder.waarde)}%`] as Cijfer] : [],
+      ...conclusie ? [[`${klein(conclusie.begrip)} ${conclusie.periode.van!.jaar}–${conclusie.periode.tot!.jaar}`, conclusie.betekenis?.replace(/\.$/, "") ?? `open, ${conclusie.reden!.replace(/\.$/, "")}`] as Cijfer] : []];
   },
   kas({ analyse, periode }) {
     const p = analyse?.kaskaart?.perioden[periode];

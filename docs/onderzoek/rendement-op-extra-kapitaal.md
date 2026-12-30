@@ -1,7 +1,7 @@
 # Wat levert herinvestering op?
 
 Onderzoek van 30 december 2026 op 21 reguliere ondernemingen, met de code op `main` en de leveringen in de gedeelde broncache.
-Het vervolg staat in de [spec](../../.ai/features/rendement-zonder-kas/spec.md); er is niets gebouwd. Aanvulling op [Groei en herinvestering](groei-en-herinvestering.md), dat alleen toont hoeveel er wordt geïnvesteerd.
+Het vervolg staat in de [spec](../../.ai/features/rendement-zonder-kas/spec.md). Aanvulling op [Groei en herinvestering](groei-en-herinvestering.md), dat alleen toont hoeveel er wordt geïnvesteerd.
 
 ## Antwoord
 

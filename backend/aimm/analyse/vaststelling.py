@@ -295,6 +295,7 @@ _VERDIENKRACHT = (
     ("kapitaalallocatie/perioden/*/jaren/*/maat", _vast(BEREKEND)),
     ("weerbaarheid/jaren/*/rente", _rente),
     ("weerbaarheid/jaren/*/kas", _kas),
+    ("weerbaarheid/ervoor/kas", _kas),
     ("weerbaarheid/jaren/*/kort", _verplichting),
     ("weerbaarheid/jaren/*/totaal", _verplichting),
     ("weerbaarheid/jaren/*/dekking", _dekking),

@@ -162,12 +162,27 @@ def _grensreden(jaar):
     return _GRENSREDEN["onbewezen" if rente.get("onbewezen") else rente["soort"] if rente["soort"] in _SOORT else "onderdeel"]
 
 
-def _cijfers(jaar, resultaatnaam):
-    periode, valuta = {"jaar": jaar["jaar"], **({"eind": jaar["eind"]} if "eind" in jaar else {})}, jaar.get("valuta")
-    resultaat, rente, kas, dekking, kasdekking = (jaar[k] for k in ("resultaat", "rente", "kas", "dekking", "kasdekking"))
+def _periode(jaar):
+    return {"jaar": jaar["jaar"], **({"eind": jaar["eind"]} if "eind" in jaar else {})}
+
+
+def _balans(jaar):
+    """Uit welk verslag de standen van dit boekjaar komen."""
     vergelijkend = (f", als vergelijkend cijfer per {_dag(jaar['eind'])}. Een ander verslag kan voor deze datum een ander bedrag melden"
                     if jaar.get("vergelijkend") else "")
-    balans = f"Volgens {jaar.get('verslag')}{vergelijkend}."
+    return f"Volgens {jaar.get('verslag')}{vergelijkend}."
+
+
+def _kascijfer(jaar):
+    kas = jaar["kas"]
+    return cijfer(begrip=_NAMEN["kas"], periode=_periode(jaar), waarde=kas.get("waarde"), eenheid=jaar.get("valuta"), grens=kas.get("grens"),
+                  status=None if "reden" in kas else kas.get("status"), reden=kas.get("reden"),
+                  herkomst=_herkomst(kas, "kas", [_balans(jaar), _KASMAXIMUM if kas.get("grens") else None]))
+
+
+def _cijfers(jaar, resultaatnaam):
+    periode, valuta, balans = _periode(jaar), jaar.get("valuta"), _balans(jaar)
+    resultaat, rente, dekking, kasdekking = (jaar[k] for k in ("resultaat", "rente", "dekking", "kasdekking"))
 
     def maak(veld, deel, **bij):
         open_ = "reden" in deel
@@ -195,8 +210,7 @@ def _cijfers(jaar, resultaatnaam):
                         basis=_NA_RENTE if "verlies" in dekking and jaar.get("per_onderdeel") else None,
                         grens=_grens(dekking).strip() or None, toets={"woorden": "tekort"} if tekort else None,
                         reden=dekking.get("reden") or _grensreden(jaar)),
-        "kas": maak("kas", kas, waarde=kas.get("waarde"), eenheid=valuta, grens=kas.get("grens"),
-                    herkomst=_herkomst(kas, "kas", [balans, _KASMAXIMUM if kas.get("grens") else None])),
+        "kas": _kascijfer(jaar),
         "kort": verplichting("kort"),
         "kasdekking": maak("kasdekking", kasdekking, eenheid="keer", **{"woorden": _NIETS, "toets": {"woorden": "niets vervalt"}} if kasoordeel == "niets"
                            else {**_tussen(kasdekking["laag"], kasdekking["hoog"]), "toets": {"woorden": kasoordeel}} if kasoordeel else {}),
@@ -395,6 +409,8 @@ def met_weerbaarheidscijfers(analyse):
         if jaar["jaar"] in krapste["jaren"]:
             jaar["merk"] = _MERK[krapste["soort"]]
         jaar["zin"] = _jaarzin(jaar, w["jaren"][-1].get("valuta"))
+    if ervoor := w.get("ervoor"):
+        ervoor["cijfers"] = {"kas": _kascijfer(ervoor)}
     w["zinnen"] = {"opening": [_rentezin(w), _kaszin(w["jaren"][-1])], "stel": _stelzin(w, naam), "open": _open_redenen(w["jaren"]),
                    "regels": _regels(w, analyse.get("grondslag"), naam)}
     w["cijfers"] = {k: c for k, c in (("krapste", _krapste(w)), ("stel", _stel(w))) if c}
