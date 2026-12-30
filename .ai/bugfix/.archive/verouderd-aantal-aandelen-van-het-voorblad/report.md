@@ -1,6 +1,6 @@
 # Een aantal aandelen van elf jaar oud staat als het aantal van nu
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** concept · [roadmap](../../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 gevonden op 30 december 2026 bij de meting voor de kaart Prijsmaatstaven · akkoord Erwin op 30 december · lus #324
 is gestopt omdat dit rapport de oudere koers onnauwkeurig beschreef; die zin is hieronder verbeterd
 
@@ -22,13 +22,13 @@ totaal, Nike tot 2015 wel. Bij de andere tien aandelen is de peildatum van 2025 
 ## Oorzaak
 
 Normalisatie leest van het SEC-voorblad de laatste vier totalen zonder uitsplitsing en geeft ze als opgaven mee
-([per_aandeel.py](../../../backend/aimm/normalisatie/per_aandeel.py), `_voorblad`). Zij stelt in dezelfde functie
+([per_aandeel.py](../../../../backend/aimm/normalisatie/per_aandeel.py), `_voorblad`). Zij stelt in dezelfde functie
 vast dat het voorblad van het laatste 10-K het aantal per soort meldt, en ook of het nieuwste verslag nog een totaal
 heeft. Die vaststellingen gaan alleen naar het bewijs voor één soort aandelen. De opgaven zelf blijven staan, hoe
 oud ook.
 
 Analyse kiest daarna de nieuwste opgave tot en met de koersdatum
-([prijs.py](../../../backend/aimm/analyse/prijs.py), `_aantal`). Zij weet niet dat die reeks is gestopt.
+([prijs.py](../../../../backend/aimm/analyse/prijs.py), `_aantal`). Zij weet niet dat die reeks is gestopt.
 
 De soort: een gegeven uit een eerdere publicatie blijft gelden nadat de onderneming het is gaan uitsplitsen of niet
 meer meldt. Niemand beslist dat het is vervallen.
@@ -80,11 +80,11 @@ daardoor het nieuwste totaal tot en met de koersdatum, hoe lang de reeks ook was
 
 **Herstel.**
 
-- Normalisatie ([per_aandeel.py](../../../backend/aimm/normalisatie/per_aandeel.py), `_voorblad`) geeft een gestopt totaal
+- Normalisatie ([per_aandeel.py](../../../../backend/aimm/normalisatie/per_aandeel.py), `_voorblad`) geeft een gestopt totaal
   `vervalt` mee: de indieningsdag van het eerste latere verslag zonder totaal, met de reden. Meldt het laatste 10-K per soort,
   dan geldt het totaal uiterlijk tot dat 10-K, ook als een later verslag weer een totaal noemt. De redenen zijn dezelfde
   zinnen als bij het bewijs voor één soort aandelen.
-- Analyse ([prijs.py](../../../backend/aimm/analyse/prijs.py), `_aantal`) laat het aantal open zodra de koersdatum op of na die
+- Analyse ([prijs.py](../../../../backend/aimm/analyse/prijs.py), `_aantal`) laat het aantal open zodra de koersdatum op of na die
   dag ligt.
 - Er is geen leeftijdsgrens. `PUBLICATIEKEUZE` (165) en `PRIJSVERSIE` (42) zijn verhoogd, zodat opgeslagen uitkomsten
   opnieuw worden berekend.
@@ -134,3 +134,59 @@ Alphabet meldde nooit een totaal. ESEF en EODHD kennen geen reeks van het voorbl
 gelijk. Het scherm toonde ze op de startversie al niet. Dat is niet gewijzigd.
 
 **Grens.** De regel ziet alleen verslagen die in het SEC-bestand Companyfacts staan. Een nieuwer verslag dat daar nog ontbreekt, beëindigt de reeks niet.
+
+<!-- promptmanager-loop-run-trace run=920 -->
+### Runspoor AIMM #325
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #325 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #325
+- Keten: `Bugfix`
+- Branch: `delivery/run-920-verouderd-aantal-aandelen-van-het-voorblad` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `d21df9729305`, spec `0689c9a49fae`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-30 05:18:51 na een positieve acceptatieproef (item #15905).
+- Releasecommit: `1245bb0a10fb`
+- Mergecommit: `3aeb51ab7ad3`
+- Gedeployde commit: `3aeb51ab7ad3`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run:
+  - 2026-12-30 04:47:58: PromptManager accepteerde de release
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d21df9729305`, spec `0689c9a49fae`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d21df9729305`, spec `0689c9a49fae`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d21df9729305`, spec `0689c9a49fae`
+- Eerdere controlerondes: 2
+
+#### Hoofdbranch
+
+- Hoofdbranch `532e74d6680d` samengevoegd na de acceptatie: merge `4d9a52acb19d`
+- Controles op het samengevoegde resultaat (item #15886): uitkomst invalid
+- Hoofdbranch `78e8e47a53ce` samengevoegd vóór de review: merge `1245bb0a10fb`
+- Controles op het samengevoegde resultaat (item #15897): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `040a92b51f7b`, spec `0689c9a49fae`, bevindingen: 1
+  - hoog: Bij een nagebootste leesfout tijdens de overgang van publicatiekeuze 164 naar 165 rekent Prijs met de oude Nike-reeks zonder vervaldatum en presenteert zowel de kaart als de gespreksbasis opnieuw 855.351.589 als gerapporteerd, zonder foutmelding bij Prijs, waardoor de belegger en specialist dit ach…
+  - Tegelijk met de controles (item #15864): controles green in 299 s, review in 139 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `d21df9729305`, spec `0689c9a49fae`, bevindingen: 1
+  - middel: Bij de nagebootste onderbreking in Microns echte 10-K van 9 oktober 2026 krijgt een koers van 11 december alweer 1.130.655.076 aandelen uit het pas op 18 december ingediende 10-Q, doordat de hervatting de peildatum volgt terwijl het vervallen de indieningsdatum volgt, waardoor de belegger bij een h…
+  - Tegelijk met de controles (item #15897): controles green in 255 s, review in 99 s
+
+#### Acceptatieproeven
+
+- Versie `1515dccd103c`: AKKOORD
+- Versie `1245bb0a10fb`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- 2026-12-30 05:05:46: beschermde paden geaccepteerd: `scripts/architectuur/voorbeelden/schoon/backend/aimm/normalisatie/banken.py`
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
