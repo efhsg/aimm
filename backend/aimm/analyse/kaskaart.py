@@ -30,8 +30,8 @@ _UITLEG = ("Wat al in de {operationeel} zit, telt niet opnieuw mee. Ontbreekt ee
 
 def kaskaart(analyse):
     """Per periode: `volgorde` (de velden zoals de kaart ze toont), `reeksen` (wat voor een bedrag in elk jaar geldt), `jaren`, `waterval`, `totalen`, `buiten` (wat niet in de som telt),
-    `verdeling`, `verhouding` en `conclusie`. `samenstelling`: de `posten` tussen de operationele kasstroom en wat overblijft en, met een verdeling, de `delen` die
-    samen 100 zijn en de `bijtelling` die bij de operationele kasstroom is opgeteld. `uitleg`: hoe de bedragen zijn berekend en wat niet meetelt.
+    `verdeling`, `verhouding` en `conclusie`. `samenstelling`: de `posten` tussen de operationele kasstroom en wat overblijft, de
+    `bijtelling` die bij de operationele kasstroom is opgeteld en de `delen` waarin beide samen uiteenvallen. `uitleg`: hoe de bedragen zijn berekend en wat niet meetelt.
     `beantwoord`: of minstens één jaar zegt of de winst ook kas wordt. `eenheid`: de valuta van de vergelijkbare jaren. `toelichting`: welke
     jaren niet in de som tellen."""
     kwaliteit, grenzen = analyse["winstkwaliteit"], analyse["jaargrenzen"]
@@ -197,7 +197,7 @@ def _som(dekking, rijen, namen):
                                                         *((namen[v], ["totalen", v]) for v in dict.fromkeys([veld, *basis]))))
 
     verdeling = dekking.get("verdeling")
-    basis, tekens = (dekking.get("verdeling_opbouw", {}).get(k, []) for k in ("basis", "tekens"))
+    basis, tekens = (dekking["verdeling_opbouw"][k] for k in ("basis", "tekens"))
     volgorde = [v for v in namen if v in totalen or v in _POSTEN]
     los = ontvangsten(maat, valuta)
     waarom = {"meer": "; die conclusie houdt stand: als ze meetellen, is de kas alleen hoger",
@@ -205,6 +205,7 @@ def _som(dekking, rijen, namen):
     telt = "verhouding" in dekking
     uit = {
         "totalen": {veld: bedrag(veld) for veld in volgorde},
+        "samenstelling": {"posten": list(_DELEN), "bijtelling": [v for v in _DELEN if v in basis], "delen": ["vrij", *(v for v in _DELEN if v not in basis)]},
         "verhouding": cijfer(begrip=naam, periode=periode, waarde=dekking.get("verhouding"), eenheid="%", grens=dekking["grens"]["soort"] if "grens" in dekking else None,
                              reden=dekking.get("reden") or begrensd, status=BEREKEND if telt else None, kort=voor, **(vast if telt else {}),
                              herkomst=formule(f"{klein(namen['vrij'])} ÷ {klein(namen['groepswinst'])} × 100%", *((namen[v], ["totalen", v]) for v in ("vrij", "groepswinst")))),
@@ -216,9 +217,8 @@ def _som(dekking, rijen, namen):
     if per_jaar := dekking.get("per_jaar"):
         uit["per_jaar"] = ", ".join(f"{tekst} in {jarenreeks(per_jaar[k])}" for k, tekst in _PER_JAAR if k in per_jaar)
     if not verdeling:
-        return {**uit, "samenstelling": {"posten": list(_DELEN)}, "geen_verdeling": dekking["verdeling_reden"]}
-    return {**uit, "samenstelling": {"posten": list(_DELEN), "bijtelling": [v for v in _DELEN if v in basis], "delen": ["vrij", *(v for v in _DELEN if v not in basis)]},
-            "verdeling": {veld: aandeel(veld) if veld in verdeling else cijfer(begrip=namen[veld], periode=periode, eenheid="%", **_stand(maat, veld, namen))
+        return {**uit, "geen_verdeling": dekking["verdeling_reden"]}
+    return {**uit, "verdeling": {veld: aandeel(veld) if veld in verdeling else cijfer(begrip=namen[veld], periode=periode, eenheid="%", **_stand(maat, veld, namen))
                           for veld in ("vrij", *_DELEN, "groepswinst")}}
 
 

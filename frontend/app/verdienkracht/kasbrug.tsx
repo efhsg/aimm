@@ -33,8 +33,8 @@ const Merk = ({ post: { soort, reeks: { status } } }: { post: Brugpost }) => sta
 const metNaam = (sleutels: string[], { posten }: Metbrug) => sleutels.map(sleutel => ({ sleutel, post: posten[sleutel]!, naam: posten[sleutel]!.reeks.begrip }));
 const regelsVan = (brug: Metbrug) => metNaam(brug.grafiek, brug);
 const tabelposten = (brug: Metbrug) => metNaam(brug.volgorde, brug);
-/** De posten die volgens de uitkomst in de som van de plussen of de minnen van dit jaar tellen. */
-const postenIn = ({ per_jaar }: Metbrug, jaar: number, kant: "meer" | "minder") => per_jaar[jaar]![kant].herkomst?.invoer?.map(({ pad }) => pad[1]!) ?? [];
+/** De posten die volgens de uitkomst in de som van de plussen of de minnen van dit jaar tellen, of niets als zij dat niet zegt. */
+const postenIn = ({ per_jaar }: Metbrug, jaar: number, kant: "meer" | "minder") => per_jaar[jaar]![kant].herkomst?.invoer?.map(({ pad }) => pad[1]!);
 
 const sleutelVan = (veld: string, jaar: number | "periode") => `kasbrug|${veld}|${jaar}`;
 const PERIODE = "periode", TOTAAL = "totaal", VAST = ["groepswinst", "operationeel"] as const;
@@ -129,7 +129,10 @@ function sommen(brug: Brug) {
     const { verschil, meer, minder } = brug.per_jaar[jaar]!;
     const posten = regels.flatMap(r => r.jaren[jaar]?.waarde == null ? [] : [r.jaren[jaar]!]);
     return [som(verschil, [meer, minder]), som(verschil, posten),
-      ...([["meer", meer], ["minder", minder]] as const).map(([kant, c]) => som(c, postenIn(brug, jaar, kant).map(sleutel => brug.posten[sleutel]!.jaren[jaar]!)))];
+      ...([["meer", meer], ["minder", minder]] as const).flatMap(([kant, c]) => {
+        const sleutels = postenIn(brug, jaar, kant);
+        return sleutels ? [som(c, sleutels.map(sleutel => brug.posten[sleutel]!.jaren[jaar]!))] : [];
+      })];
   })];
 }
 
@@ -249,11 +252,12 @@ function Jaren({ brug, wijs }: { brug: Metbrug; wijs: Wijs }) {
   const hoogte = nul + minder * schaal + regels.length;
   const kolommen = jaren.map(jaar => {
     const delen = regels.map((regel, i) => ({ regel, nr: i + 1, waarde: Number(regel.post.jaren[jaar]?.waarde ?? 0) }));
-    // Wat in de som van de plussen telt, staat boven de lijn en wat in die van de minnen telt eronder.
+    // Wat in de som van de plussen telt, staat boven de lijn en wat in die van de minnen telt eronder. Noemt de uitkomst die posten niet,
+    // dan staat elk bedrag aan zijn eigen kant van nul.
     const stapel = (kant: "meer" | "minder") => {
       let stand = 1;
       const sleutels = postenIn(brug, jaar, kant);
-      return delen.filter(d => sleutels.includes(d.regel.sleutel)).sort((a, b) => Math.abs(b.waarde) - Math.abs(a.waarde)).map(d => {
+      return delen.filter(d => sleutels?.includes(d.regel.sleutel) ?? (kant === "meer" ? d.waarde > 0 : d.waarde < 0)).sort((a, b) => Math.abs(b.waarde) - Math.abs(a.waarde)).map(d => {
         const lengte = Math.max(1, Math.abs(d.waarde) * schaal - 1);
         const top = kant === "meer" ? nul - stand - lengte : nul + stand;
         stand += lengte + 1;

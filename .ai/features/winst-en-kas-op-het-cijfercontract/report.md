@@ -26,6 +26,13 @@ Zij besliste op deze plekken en doet dat daar niet meer:
 | R1-F4 | De kaart koos `winstbron`, las bronposten en uitleg uit losse kasvelden en maakte een postnaam uit het begrip. `brugkaart.py` ontleedde de ESEF-referentie | Elk jaarbedrag draagt zijn verslag, posten en uitleg. Normalisatie legt bij de brug de naam van het gebruikte verslag vast. Een ontbrekende naam heet "Onbenoemd bedrag" |
 | R1-F5 | "Overige posten" had per jaar geen berekening, en de plussen en minnen noemden hun posten niet | Elk jaarbedrag verwijst naar de posten die dat jaar meetellen. In de plussen en minnen staat "Overige posten (10), gesaldeerd" |
 
+De tweede review vond twee plekken waar dezelfde aanname nog gold:
+
+| Bevinding | Waar de aanname besliste | Nu |
+|---|---|---|
+| R2-F1 | `kerncijfers.py` gaf alleen bij een verdelingsbalk door welk saldo is opgeteld | De opbouw hoort bij de totalen, met of zonder balk. De kop noemt de bijtelling altijd |
+| R2-F2 | De kaarten rekenden erop dat herkomst er altijd is. Zonder herkomst brak de bronregel af; daarnaast vielen de staven van de brug weg en vergeleek de sluitingscontrole met een lege som | Zonder herkomst vervallen alleen de bronregel en de controle van die som. Een staaf van de brug staat dan aan haar eigen kant van nul. Een stap of vergelijking zonder uitleg toont geen "undefined" of "NaN" |
+
 De formules in de cijferlijst:
 
 | Cijfer | Formule | Bedragen, miljoen EUR |
@@ -47,7 +54,8 @@ Zonder vastgelegde naam noemt de reden de bronreferentie.
   zit, `buiten` wijst aan wat niet in de waarde telt en `vergelijking` bevat wat de vergelijking met andere jaren begrenst.
 - `herkomst` mag ook een `pad` zijn naar de herkomst die al in de jaarcijfers staat. Bij een jaarbedrag van Winst en kas staan daarnaast `verslag`, `posten`
   en `uitleg`, voor de bronregels onder Bekijk bedragen.
-- Analyseversie 51: Verdienkracht wordt opnieuw berekend. Een ouder gesprek krijgt de bestaande melding; Prijs blijft leesbaar vanaf versie 50.
+- Analyseversie 54: Verdienkracht wordt opnieuw berekend. Een ouder gesprek krijgt de bestaande melding; Prijs blijft leesbaar vanaf versie 50. `main` staat
+  inmiddels op 53, vandaar het hogere nummer. Bij het samenvoegen botst die regel: houd 54 aan, met 54 als leesgrens voor Verdienkracht en die van `main` voor Prijs.
 - Beide bestanden zijn uit `nog_zelf` in [regels.toml](../../../scripts/architectuur/regels.toml) gehaald. Verder is daar niets gewijzigd. Het bestand is
   beschermd; de spec vraagt hiervoor een besluit van de eigenaar.
 
@@ -176,51 +184,71 @@ van "700 miljoen EUR aan ontvangsten is niet in te delen".
 
 ## Bewijs
 
-Beide versies rekenden Verdienkracht opnieuw uit dezelfde opgeslagen leveringen, voor twaalf aandelen over 5 en 10 jaar. De herstelde versie gebruikt
-jaarcijfers die Normalisatie opnieuw uit de broncache maakte. "Vorige" is de versie vóór het herstel; die was al gelijk aan de startversie, op de
-toevoegingen hierboven na.
+De startversie (`b2682ab`), de vorige versie (vóór het laatste herstel) en de herstelde versie rekenden Verdienkracht opnieuw uit dezelfde leveringen, voor twaalf
+aandelen over 5 en 10 jaar. De laatste twee gebruiken jaarcijfers die Normalisatie opnieuw uit de broncache maakte; die verschillen alleen in de
+verslagnaam bij de brug.
 
 | Controle op de herstelde versie | Uitkomst |
 |---|---|
-| Alle kaarten tegenover de vorige | tekst en opbouw gelijk, op de genoemde spatie na |
-| Pakkettekst en openingsvraag tegenover de vorige | gelijk |
-| Cijferlijst tegenover de vorige | 18.433 cijfers, zelfde volgorde, tekst en merk. De toelichting verschilt alleen bij de percentages van de balk, "Overige posten" en de plussen en minnen |
-| Beide kaarten tegenover de cijferlijst | 4.888 cijfers; elk heeft een plek op de kaart met dezelfde waarde |
-| 36 open posten (ASML 14, Genuine Parts 12, Nike 10) | elke reden op de kaart, vooraan in de lijst en in het pakket. De brug sluit in die jaren. Shell noemt over 10 jaar "Het jaarverslag over …" |
-| Genuine Parts, "Overige posten" −364,642 miljoen USD | tien posten over de periode; per jaar alleen de posten van dat jaar, in 2023 negen |
+| Alle kaarten, pakkettekst, openingsvraag en cijferlijst tegenover de vorige versie | gelijk: 378 kaarten en 18.443 cijfers met volgorde, tekst en merk |
+| 36 open posten (ASML 14, Genuine Parts 12, Nike 10) | elke reden op de kaart, vooraan in de lijst en in het pakket |
 | Architectuurcontrole, TypeScript, backendtests | geen schendingen; geen fouten; 505 geslaagd |
 
-**Nagebootste gevallen**, gemaakt uit de jaarcijfers van Genuine Parts. In de vorige versie braken beide af met de gemelde fout.
+### In de browser
 
-- *Negatieve kas:* twee jaren met operationele kasstroom 100, investeringen 110 en een open leasebetaling. Het pakket werkt. De kaart zegt "−20 kas na leases
-  en rente na 220 bruto investeringen, aflossing van financiële leases ontbreekt …" en de lijst "open · Geen bedrag in 2024–2025."
-- *Nulsaldo:* "Overige posten" precies nul in 2024 en 2025. Het pakket werkt en noemt de posten.
-- Zonder enige aanwijsbare plek op de kaarten geven beide dezelfde cijferlijst.
+ASML in de draaiende app van deze worktree, met een aangepaste uitkomst in de eigen testdatabase; die is daarna teruggezet. Telkens is Verdienkracht geopend,
+Bekijk bedragen uitgeklapt en een gesprek vanaf Winst en kas gestart. Geen van de pagina's gaf een fout.
 
-**Proef in drie richtingen** op de herstelde versie, over kaart, grafiek met beschrijving, pakkettekst, cijferlijst en openingsvraag. Micron heeft over
-5 jaar geen brug; die kaart is over 10 jaar getoetst, nu ook op de keuze.
-
-| Cijfers per richting | Winst en kas | Brug |
+| Toestand | Verdienkracht | Gesprekspakket |
 |---|---|---|
-| Ahold Delhaize | 85 | 107 |
-| ASML | 83 | 137 |
-| Micron | 66 | 89 |
-| Shell | 85 | 125 |
+| Groepswinst zonder herkomstblok, elk jaar en totaal op beide kaarten | alle kaarten; groepswinst 6.134,6 tot 10.213,0 leesbaar, alleen haar bronregels ontbreken | werkt, 445 cijfers |
+| Investeringen nagebootst op 14.000 in 2024 en 2025 | "26.196 miljoen EUR plus 546 saldo van rente en dividend", −1.258 kas na leases en rente, "Geen balk" | werkt, 441 cijfers |
+| Uitkomst van versie 50, bronbestanden leesbaar | wordt bij openen opnieuw berekend naar versie 54 | werkt, 445 cijfers |
+| Uitkomst van versie 50, een bronbestand ontbreekt | de bestaande melding dat de bewaarde analyse te oud is; de pagina breekt niet af | niet te openen |
 
-- *Weg:* 2.711 teksten verwijderd uit de uitkomst. Wat blijft, zijn formules bij de bronposten in de jaarcijfers, het woord "gerapporteerd" in die herkomst en
-  dezelfde zin op een andere kaart. Een verwijderde postnaam komt niet meer terug.
-- *Losse kasvelden weg:* zonder bronposten, uitleg, `winstbron` en verslagnamen in de jaarcijfers blijven beide kaarten letterlijk gelijk.
-- *Erbij:* elke tekst een eigen merkteken. Naam, conclusie, voorbehoud, uitleg, posten en verslag verschijnen waar de kaart ze toont. Niet apart getoond worden
-  de naam van een invoer (die staat in de formule), de activiteiten per bedrag (die staan boven het jaar) en de reden van een grens die al als voorbehoud staat.
-- *Keuze, bedragen gelijk:* conclusie, uitleg, verslag en waterval volgen op de kaart. Telt Analyse het saldo bij ASML niet meer op, dan verdwijnen de bijtelling uit
-  titel en balk en het plusteken, en meldt de sluitingscontrole 2 procentpunt verschil. Verplaatst Analyse een brugpost van de plussen naar de minnen, dan volgt
-  de grafiek, ook bij de brug van Micron over 10 jaar.
+De vorige versie brak op het ontbrekende herkomstblok af met "Cannot destructure property 'posten'". De kop zonder balk is gelijk aan de startversie, ook
+bij 200 operationele kasstroom, 220 investeringen en 10 saldo: "200 miljoen EUR plus 10", −10 kas na leases en rente.
 
-**Hergebruikt van de vorige versie**, omdat de getoonde tekst en opbouw gelijk bleven: de opnamen op 375 pixels van Ahold Delhaize en ASML (losse kaarten met de stijl
-van AIMM, niet de draaiende app), de acceptatiewaarden 1 tot en met 6, de gelijkheid met Kerncijfers en de leesbaarheid van oudere uitkomsten.
+### Proef in drie richtingen
+
+Over kaart, grafiek met beschrijving, pakkettekst, cijferlijst en openingsvraag, over 5 jaar. Micron heeft over 5 jaar geen brug; die kaart is over 10 jaar
+getoetst.
+
+| | Cijfers per richting | *Weg:* teksten + herkomstblokken | *Erbij:* merktekens | waarvan zichtbaar | *Keuze:* gewijzigde cijfers in de lijst |
+|---|---|---|---|---|---|
+| Ahold Delhaize, Winst en kas | 85 | 435 + 85 | 435 | 296 | 7 |
+| Ahold Delhaize, Brug | 107 | 281 + 107 | 281 | 173 | 3 |
+| ASML, Winst en kas | 83 | 446 + 82 | 446 | 297 | 6 |
+| ASML, Brug | 137 | 347 + 137 | 347 | 218 | 3 |
+| Micron, Winst en kas | 66 | 378 + 65 | 378 | 270 | 0 |
+| Micron, Brug | 89 | 245 + 89 | 245 | 163 | 3 |
+| Shell, Winst en kas | 85 | 421 + 85 | 421 | 292 | 7 |
+| Shell, Brug | 125 | 328 + 125 | 328 | 200 | 3 |
+| **Samen** | **777** | **2.881 + 775** | **2.881** | **1.909** | **32** |
+
+- *Weg:* alle 777 bedragen blijven leesbaar. Op de kaart zelf blijft geen verwijderde tekst staan, op het vaste woord "ontbreekt" na. In het pakket staan
+  dezelfde woorden en bronreferenties nog bij andere kaarten.
+- *Erbij, de 972 merktekens zonder eigen plek*, vergeleken met de startversie:
+
+  | Kenmerk | Aantal | Waar de tekst wel staat |
+  |---|---|---|
+  | naam van een gebruikt bedrag | 398 | in de formule en bij dat bedrag zelf |
+  | activiteiten per bedrag | 220 | eenmaal boven het jaar, zoals op de startversie |
+  | status in een formuleblok | 190 | de status van het cijfer zelf |
+  | verslag en publicatiedag per bedrag | 128 | eenmaal boven het jaar, zoals op de startversie |
+  | reden van een grens | 16 | als voorbehoud bij hetzelfde bedrag of bij de investeringen |
+  | formule, kort voorbehoud, naam, opbouw | 19 | bij het jaarbedrag, het deel van de balk of de verhouding |
+  | reden van het open leasetotaal bij ASML | 1 | nieuw in de uitkomst; de startversie toonde haar niet. Bij het deel van de balk staat dezelfde reden |
+
+  Geen tekst van de startversie en geen toevoeging hierboven ontbreekt.
+- *Keuze, bedragen gelijk:* conclusie, reden, ontbrekende betaling, uitleg en verslag volgen op de kaart, en waar zij die tonen ook in grafiek, pakket, lijst en
+  openingsvraag. Micron heeft geen vergelijkbare jaren, dus daar wijzigen alleen kaart en pakket.
+
+**Hergebruikt**, omdat tekst en opbouw gelijk bleven: de opnamen op 375 pixels van Ahold Delhaize en ASML, de acceptatiewaarden 1 tot en met 6, de gelijkheid met
+Kerncijfers, de 4.888 cijfers met een eigen plek op de kaart en de eerder nagebootste gevallen met negatieve kas en een nulsaldo.
 
 ## Wat openblijft
 
-- De draaiende app is niet in een browser bekeken.
+- De browserproef las alleen het cijferpakket; er is geen vraag naar een model verstuurd.
 - Er is geen test bijgekomen; de nagebootste gevallen zijn met tijdelijke scripts getoetst.
-- De cijferlijst in het gesprek groeit door de genoemde posten met ongeveer 10%.
+- De cijferlijst in het gesprek is door de genoemde posten ongeveer 10% langer dan vóór het eerste herstel.
