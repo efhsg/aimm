@@ -1,7 +1,9 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type RefCallback } from "react";
+import { createPortal } from "react-dom";
 import { Kopiemelding, useKopie } from "../kopieren";
 import { Melding } from "../melding";
 import { Antwoord, duid, leesAntwoord, Teken, Zin, type Betekenis, type Omgeving } from "./antwoord";
+import { boekjaren } from "./basis";
 import { cijfernaam, noemtWaarde, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht, berichtregel } from "./editor";
 import type { Beurt as Gegevens } from "./gegevens";
@@ -45,34 +47,52 @@ function kortMoment(moment: string) {
   return dag(toen) === dag(nu) ? toen.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) : dag(toen);
 }
 
-/** Of de vraag meer is dan de tekst die al boven de ronde staat. */
-const isRijk = ({ inhoud, kaarten }: Gegevens) => kaarten.length > 0 || inhoud.content?.length !== 1 || inhoud.content[0]!.type !== "paragraph"
+const duurtekst = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+/** De tijd sinds mijn klik, en na de eindstatus hoelang de beurt duurde. Zonder bekend begin of eind blijft zij weg. */
+function Klok({ begin, eind, loopt }: { begin?: number; eind?: number; loopt: boolean }) {
+  const [nu, zet] = useState(Date.now);
+  useEffect(() => {
+    if (!loopt) return;
+    const timer = setInterval(() => zet(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [loopt]);
+  const tot = loopt ? nu : eind;
+  return begin === undefined || tot === undefined ? null : <span className={styles.klok} role="timer" title={loopt ? "Tijd sinds versturen" : "Duur van deze beurt"}>{duurtekst(tot - begin)}</span>;
+}
+
+/** Of de vraag meer is dan de regel die er boven staat: met opmaak, een citaat of te lang voor een regel die in beeld blijft. */
+const isRijk = ({ inhoud }: Gegevens) => inhoud.content?.length !== 1 || inhoud.content[0]!.type !== "paragraph"
   || !!inhoud.content[0]!.content?.some(deel => deel.type !== "text" || deel.marks?.length) || berichtregel(inhoud).length > 90;
 
 /** Eén ronde: mijn vraag met het antwoord dat erbij hoort, onder een rij die haar samenvat en bij een lang antwoord in beeld blijft. Ingeklapt
-    blijft alles staan, zodat ik eruit kan citeren. */
-export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvraag, open, uitgeklapt, klap, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
-  gesprek: string; beurt: Gegevens; keuze: Keuze; dienst: string; /** Vergroot is er plaats voor kolommen en voor de jaarreeksen naast het antwoord. */ ruim: boolean;
+    blijft alles staan, zodat ik eruit kan citeren. De nieuwste ronde krijgt met `boven` het actieve vlak: daar staan haar voortgang en daarna haar
+    antwoord, tot ik haar rij openklap. Het antwoord staat zo altijd op één plek. */
+export function Beurt({ gesprek, beurt: b, begin: begonnen, ontvangst, boven, meet, keuze, dienst, ruim, geopend, tegenvraag, pogingVan, open, uitgeklapt, klap, kies, toonCijfers, toonBeurt, opnieuw, stop, verbonden }: {
+  gesprek: string; beurt: Gegevens; /** Vanaf wanneer haar klok loopt. */ begin?: number; /** Zolang AIMM deze verzending nog niet aannam. */ ontvangst?: "wacht" | "onbekend";
+  boven?: HTMLElement | null; /** Volgt de hoogte van het actieve vlak. */ meet?: RefCallback<HTMLElement>; keuze: Keuze; dienst: string; /** Vergroot is er plaats voor kolommen en voor de jaarreeksen naast het antwoord. */ ruim: boolean;
   /** De pagina's die in dit gesprek tot en met deze beurt zijn geopend. */ geopend: Geopend;
-  /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string;
+  /** De vraag van de specialist waarop dit bericht antwoordt. */ tegenvraag?: string; /** Het nummer van de eerdere poging. */ pogingVan?: number;
   /** Of de tegenvraag van dit antwoord nog openstaat. */ open: boolean;
-  uitgeklapt: boolean; /** Ontbreekt zolang de beurt open moet blijven. */ klap?: () => void;
+  uitgeklapt: boolean; klap: (vanBoven?: boolean) => void;
   kies: (optie: string) => void; toonCijfers: (kaart?: string, cijfer?: Cijferverwijzing) => void; toonBeurt: (beurt: string) => void;
   /** Alleen waar een nieuwe poging kan, met het model en de denktijd die zij krijgt. */ opnieuw?: { met: string; doe: () => void; /** Zet de vraag in mijn volgende bericht. */ neemOver: () => void };
   stop: () => void; verbonden: boolean;
 }) {
   const actief = loopt(b.status);
+  /** Het bewijs hoort bij het gelezen einde. Tot dan controleer ik niets en keur ik ook niets af. */
+  const voorlopig = actief || !!b.onvolledigGelezen;
   /** De ingang Kwaliteitsoordeel toont zelf geen cijfers. */
   const kaarten = b.kaarten.filter(k => k.id !== "kwaliteit");
   const bron = { toonCijfer: (cijfer: Cijferverwijzing) => toonCijfers(undefined, cijfer), toonBeurt, past: () => true };
+  const [onderzoek, toonOnderzoek] = useState(false);
   /** Welk deel onder het antwoord openstaat. */
   const [overzicht, zetOverzicht] = useState<"bronnen" | "twijfels">();
   const bronknop = useRef<HTMLButtonElement>(null), twijfelknop = useRef<HTMLButtonElement>(null);
   const wissel = (deel: "bronnen" | "twijfels") => zetOverzicht(overzicht === deel ? undefined : deel);
   const { inhoud, vindplaatsen, links, begin, alsMarkdown } = useMemo(() => leesAntwoord(b.antwoord), [b.antwoord]);
-  const verwijst = vindplaatsen.length > 0, beantwoord = !actief && !!(b.antwoord || b.tegenvraag);
+  const verwijst = vindplaatsen.length > 0, beantwoord = !voorlopig && !!(b.antwoord || b.tegenvraag);
   const { vast, fout, opnieuw: laadOpnieuw } = useVast(gesprek, b, beantwoord);
-  const uitslagen = useMemo(() => new Map(vast && !actief ? vindplaatsen.map(v => [v.plek, controleer(v, vindplaatsen, b, vast)]) : []), [vast, actief, vindplaatsen, b.verwijzingen]);
+  const uitslagen = useMemo(() => new Map(vast && !voorlopig ? vindplaatsen.map(v => [v.plek, controleer(v, vindplaatsen, b, vast)]) : []), [vast, voorlopig, vindplaatsen, b.verwijzingen]);
   /** Elk gegeven eenmaal, in leesvolgorde, met zijn eerste plek. */
   const doelen = useMemo(() => [...new Map([...uitslagen].flatMap(([plek, { doel }]) => doel ? [{ doel, plek }] : []).reverse()
     .map(d => [d.doel.cijfer.id, d])).values()].sort((x, y) => x.plek - y.plek), [uitslagen]);
@@ -81,7 +101,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvr
   const controle: Controle | undefined = doel && vast && { nummer: b.nummer, periode: b.periode, vast, doel, doelen: doelen.map(d => d.doel),
     kies: id => keuze.kies(doelen.find(d => d.doel.cijfer.id === id)!.plek), sluit: keuze.sluit, toonAlles: toonCijfers };
   const onvolledig = (b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && !!b.antwoord;
-  const betekenis: Betekenis = { kaarten, geopend, passages: actief ? undefined : b.passages,
+  const betekenis: Betekenis = { kaarten, geopend, passages: voorlopig ? undefined : b.passages,
     cijfer: plek => { const u = uitslagen.get(plek); return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); } };
   /** Elke mislukte verwijzing in leesvolgorde. Alleen deze krijgen het teken; zij staan pas vast als de controle niet meer loopt. */
   const twijfels = useMemo(() => beantwoord && (vast || fout || !verwijst) ? links.flatMap(link => {
@@ -110,58 +130,41 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvr
       return reeks && bevestigd.every(d => reeksVan(d) === reeks) ? { reeks, jaren: bevestigd.map(d => d.cijfer.jaar) } : undefined;
     },
   };
-  const toontVraag = isRijk(b) || !!tegenvraag;
-  const stand = b.stoppen && actief ? "Stopt…" : STAND[b.status];
+  const rijk = isRijk(b);
   const aantal = !beantwoord ? "" : fout || vast?.fout ? "cijfers niet te lezen" : verwijst && !vast ? "getallen controleren…"
     : doelen.length ? `${doelen.length} ${doelen.length === 1 ? "gebruikt cijfer" : "gebruikte cijfers"}` : "geen bevestigde cijfers";
-  const rijstand = actief ? "Bezig" : STAND[b.status] || open && "Wacht op jou";
+  const rijstand = ontvangst === "onbekend" ? "Ontvangst onbekend" : actief ? "Bezig" : STAND[b.status] || open && "Wacht op jou";
   const ongelezen = b.raadpleging?.ongelezen?.length ?? 0;
-  const stopknop = actief && <button type="button" disabled={b.stoppen} onClick={stop}>Stop</button>;
-  return <article className={styles.beurt} data-beurt={b.id} tabIndex={-1} aria-label={`Vraag ${b.nummer}`}>
-    <button type="button" className={styles.rij} aria-expanded={uitgeklapt} aria-disabled={!klap}
-      title={klap ? undefined : "Blijft open zolang deze beurt loopt of op jou wacht"} onClick={klap}>
-      <span className={styles.rijnummer}>{b.nummer}<span className="visually-hidden">.</span></span>
-      <span className={styles.rijtekst}>
-        <span className={styles.rijvraag} data-heel={uitgeklapt && !toontVraag ? "" : undefined}>{berichtregel(b.inhoud)}</span>
-        {!uitgeklapt && !actief && begin.length > 0 && <span className={styles.rijzin}><Zin delen={begin} omgeving={omgeving}/></span>}
-        <span className={styles.rijbij}>{[!ruim && b.rol, !uitgeklapt && aantal, twijfels.length > 0 && `${twijfels.length} niet te controleren`, rijstand && <b>{rijstand}</b>]
-          .filter(Boolean).map((deel, i) => <Fragment key={i}>{i > 0 && " · "}{deel}</Fragment>)}</span>
-      </span>
-      {ruim && <><span className={styles.rijrol}>{b.rol}</span><span className={styles.rijmodel}>{b.model ?? b.gevraagd_model ?? dienst}</span></>}
-      <span className={styles.rijtijd}>{kortMoment(b.gewijzigd_op)}</span>
-      <Pijl/>
-    </button>
-    <div className={styles.inhoud} hidden={!uitgeklapt}>
+  const zoekt = voorlopig && !isLeeg(b.raadpleging), mededeling = actief && !b.antwoord ? b.mededeling : null;
+  const verbinding = actief && !ontvangst && !verbonden && "Geen verbinding. We proberen het opnieuw.";
+  /** Wat de specialist doet en daarna haar antwoord. */
+  const vlak = <div className={styles.inhoud}>
     <div className={styles.tekstkolom}>
-      {b.poging_van && <p className="muted">Nieuwe poging op dezelfde vraag</p>}
-      {toontVraag && <div className={styles.vraag}>
-        <p className={styles.van}><strong>Jij</strong>{tegenvraag && <> · antwoord op “{tegenvraag}”</>}</p>
-        <Verwijzingsbron value={bron}><Bericht inhoud={b.inhoud}/></Verwijzingsbron>
-        {b.kaarten.length > 0 && <p className="muted">Kaarten: {b.kaarten.map(k => k.naam).join(", ")}</p>}
-      </div>}
-      <p className={styles.van}><strong>{b.rol}</strong> · AI-rol via {dienst}</p>
-      <div className={actief ? styles.lopend : undefined}><p className={styles.stand} role="status">{stand && <strong>{stand}</strong>}
-        {actief && !verbonden ? " · Geen verbinding. We proberen het opnieuw." : b.status === "bezig" && !b.antwoord && !b.stoppen && (isLeeg(b.raadpleging) ? " · De specialist leest de cijfers…" : " · De specialist zoekt en leest op het web…")}
-        {onvolledig && " · Dit antwoord is niet volledig."}</p>{stopknop}</div>
-      {b.antwoord && <Antwoord inhoud={inhoud} omgeving={omgeving} citeerbaar={actief ? undefined : b.id}/>}
+      {/* Blijft staan zolang de beurt loopt, zodat een schermlezer elke nieuwe mededeling hoort. */}
+      {actief && <p className={styles.mededeling} aria-live="polite">{mededeling}</p>}
+      {verbinding && <p className={styles.stand} role="status"><strong>{verbinding}</strong></p>}
+      {!actief && STAND[b.status] && <p className={styles.stand}><strong>{STAND[b.status]}</strong>{onvolledig && " · Dit antwoord is niet volledig."}</p>}
+      {zoekt && <div className={styles.onderzoek}><button type="button" className={styles.uitklap} aria-expanded={onderzoek} onClick={() => toonOnderzoek(!onderzoek)}>Onderzoek<Pijl/></button>
+        {onderzoek && <Bronnen raadpleging={b.raadpleging!} actief={actief}/>}</div>}
+      {b.antwoord && <Antwoord inhoud={inhoud} omgeving={omgeving} citeerbaar={voorlopig ? undefined : b.id}/>}
       {b.fout && <Melding soort="fout" kop={b.status === "onderbroken" ? "Het antwoord werd onderbroken." : "Er kwam geen volledig antwoord."}>{b.fout}</Melding>}
       {b.tegenvraag && <div className={styles.tegenvraag}>
         <p><strong>{open ? "De specialist wacht op jou" : "Tegenvraag"}</strong><br/>{b.tegenvraag.vraag}</p>
         {open ? <>
           {b.tegenvraag.opties.length > 0 && <div className={styles.opties}>{b.tegenvraag.opties.map(o =>
             <button key={o} type="button" onClick={() => kies(o)}>{o}</button>)}</div>}
-          <p className="muted">{b.tegenvraag.opties.length > 0 ? "Een keuze komt in je bericht. " : ""}Schrijf bovenaan je antwoord en verstuur het zelf.</p>
+          <p className="muted">{b.tegenvraag.opties.length > 0 ? "Een keuze komt in je bericht. " : ""}Verstuur je antwoord zelf.</p>
         </> : b.tegenvraag.opties.length > 0 && <p className="muted">Mogelijke antwoorden: {b.tegenvraag.opties.join(" · ")}</p>}
       </div>}
       {opnieuw && <div className={styles.acties}><button type="button" onClick={opnieuw.doe}>Opnieuw proberen</button>
         <button type="button" onClick={opnieuw.neemOver}>Vraag overnemen</button>
         <small className="muted">Opnieuw proberen gaat met {opnieuw.met}. Voor een ander model of een andere denktijd neem je de vraag over.</small></div>}
-      {actief && b.raadpleging && <Bronnen raadpleging={b.raadpleging} actief/>}
-      {!actief && b.antwoord && <p className={styles.uitleg}>Een AI-antwoord kan fouten bevatten. Een getal met een <span className={styles.voorbeeldgetal}>stippellijn</span> klopt met de cijfers. Een vermelding
+      {!actief && voorlopig && <p className={styles.klein} role="status">De controle van dit antwoord wordt nog geladen.</p>}
+      {!voorlopig && b.antwoord && <p className={styles.uitleg}>Een AI-antwoord kan fouten bevatten. Een getal met een <span className={styles.voorbeeldgetal}>stippellijn</span> klopt met de cijfers. Een vermelding
         met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd, ook niet in een link naar een webpagina (↗) of naar een passage of kaart (›). De uitleg keurt AIMM niet.</p>}
       {beantwoord && !vast && (verwijst || fout) && <p className={styles.klein} role="status">{fout
         ? <>{verwijst ? "De getallen zijn nog niet te controleren." : "De herkomst van dit antwoord is nog niet te lezen."} {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}
-      {!actief && <div className={styles.bronregel}>
+      {!voorlopig && <div className={styles.bronregel}>
         <button ref={bronknop} type="button" aria-expanded={overzicht === "bronnen"} onClick={() => wissel("bronnen")}>Cijfers en bronnen<Pijl/></button>
         {twijfels.length > 0 && <button ref={twijfelknop} type="button" aria-expanded={overzicht === "twijfels"} onClick={() => wissel("twijfels")}><b>{twijfels.length} niet te controleren</b><Pijl/></button>}
         {ongelezen > 0 && <span>{ongelezen} {ongelezen === 1 ? "pagina" : "pagina's"} niet gelezen</span>}
@@ -172,7 +175,7 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvr
           <button type="button" className={`${styles.verwijzing} ${styles.onbevestigd}`} title="Toon de reden" aria-pressed={plek === gekozen}
             onClick={() => keuze.kies(plek, twijfelknop.current!)}><span className={styles.twijfel}>{tekst}</span><Teken/></button>: {reden}</li>)}</ol>
       </div>}
-      {!actief && overzicht === "bronnen" && <div className={styles.overzicht}>
+      {!voorlopig && overzicht === "bronnen" && <div className={styles.overzicht}>
         <p>{uitvoering(b, dienst)}</p>
         {doelen.length > 0 ? <><h4>Gebruikte cijfers · {doelen.length}</h4><ol aria-label={`Gebruikte cijfers bij vraag ${b.nummer}`}>{doelen.map(({ doel: { cijfer }, plek }) => <li key={cijfer.id}>
           <button type="button" className={styles.verwijzing} aria-pressed={doel?.cijfer.id === cijfer.id}
@@ -189,8 +192,43 @@ export function Beurt({ gesprek, beurt: b, keuze, dienst, ruim, geopend, tegenvr
       {[...reeksen.values()].map(reeks => <div key={reeks.sleutel} className={styles.reekskaart} data-gekozen={reeksVan(doel) === reeks ? "" : undefined}>
         <Jaarreeks reeks={reeks} gekozen={reeksVan(doel) === reeks ? doel!.cijfer.jaar : undefined}/></div>)}
     </aside>}
-    </div>
-  </article>;
+  </div>;
+  const bovenaan = !!boven && (actief || !uitgeklapt);
+  const poging = pogingVan !== undefined && `Nieuwe poging bij vraag ${pogingVan}`;
+  return <>
+    <article className={styles.beurt} data-beurt={b.id} tabIndex={-1} aria-label={ontvangst ? "Je nieuwe vraag" : `Vraag ${b.nummer}`}>
+      {/* De tweede klik van een dubbelklik op Verstuur kan hier terechtkomen. */}
+      <button type="button" className={styles.rij} aria-expanded={uitgeklapt} onClick={event => { if (event.detail < 2) klap(); }}>
+        <span className={styles.rijnummer}>{ontvangst ? "…" : <>{b.nummer}<span className="visually-hidden">.</span></>}</span>
+        <span className={styles.rijtekst}>
+          {/* Een vraag met opmaak staat geopend voluit hieronder; dan herhaalt de rij haar niet. */}
+          <span className={styles.rijvraag} data-heel={uitgeklapt ? "" : undefined}>{uitgeklapt && rijk ? ontvangst ? "Je nieuwe vraag" : `Vraag ${b.nummer}` : berichtregel(b.inhoud)}</span>
+          {!uitgeklapt && !actief && begin.length > 0 && <span className={styles.rijzin}><Zin delen={begin} omgeving={omgeving}/></span>}
+          <span className={styles.rijbij}>{[!ruim && b.rol, poging, !uitgeklapt && aantal, twijfels.length > 0 && `${twijfels.length} niet te controleren`, rijstand && <b>{rijstand}</b>]
+            .filter(Boolean).map((deel, i) => <Fragment key={i}>{i > 0 && " · "}{deel}</Fragment>)}</span>
+        </span>
+        {ruim && <><span className={styles.rijrol}>{b.rol}</span><span className={styles.rijmodel}>{b.model ?? b.gevraagd_model ?? dienst}</span></>}
+        <span className={styles.rijtijd}>{kortMoment(b.gewijzigd_op)}</span>
+        <Pijl/>
+      </button>
+      <div className={styles.paar} hidden={!uitgeklapt}>
+        {rijk && <div className={styles.vraag}><Verwijzingsbron value={bron}><Bericht inhoud={b.inhoud}/></Verwijzingsbron></div>}
+        <p className={styles.klein}>{[`AI-rol via ${dienst}`, vast?.basis && boekjaren(vast.basis.inhoud, b.periode) || `${b.periode} jaar`, b.kaarten.length > 0 && `kaarten: ${b.kaarten.map(k => k.naam).join(", ")}`,
+          tegenvraag && `antwoord op “${tegenvraag}”`].filter(Boolean).join(" · ")}</p>
+        {bovenaan ? actief && <p className={styles.klein}>{ontvangst ? "AIMM heeft je vraag nog niet bevestigd." : "De voortgang staat bovenaan."}</p> : vlak}
+      </div>
+    </article>
+    {boven && createPortal(<>
+      <div className={styles.actiefkop} data-loopt={actief ? "" : undefined}>
+        <strong>{b.rol}{!ontvangst && ` · ${b.nummer}`}</strong>
+        {actief && ontvangst !== "onbekend" && <span className={styles.stippen} aria-hidden="true"><i/><i/><i/></span>}
+        {ontvangst !== "onbekend" && <Klok begin={begonnen} eind={b.eind} loopt={actief}/>}
+        {actief ? <button type="button" className={styles.stop} disabled={!!ontvangst || b.stoppen} onClick={stop}>{b.stoppen ? "Stopt…" : "Stop"}</button>
+          : <button type="button" className={styles.uitklap} aria-expanded={!uitgeklapt} onClick={() => klap(true)}>{uitgeklapt ? "Antwoord hier lezen" : `Bekijk vraag ${b.nummer}`}</button>}
+      </div>
+      {bovenaan && <div ref={meet} className={styles.actiefvlak} aria-busy={actief} data-leeg={actief && !mededeling && !verbinding && !zoekt && !b.antwoord ? "" : undefined}>{vlak}</div>}
+    </>, boven)}
+  </>;
 }
 
 /** De uitslag blijft staan tot ik opnieuw kopieer, ook als intussen de herkomst binnenkomt: ik moet de tekst zelf kunnen overnemen. */

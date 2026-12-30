@@ -35,7 +35,6 @@ export function geopendAdres(href: string, geopend: Geopend) {
 
 /** Onder het antwoord: wie de specialist las, en waarop zij zocht. */
 export function Bronnen({ raadpleging: { zoekopdrachten, paginas, ongelezen = [] }, actief }: { raadpleging: Raadpleging; actief: boolean }) {
-  if (actief && !zoekopdrachten.length && !paginas.length) return null;
   return <section className={styles.bronnen} aria-label="Geraadpleegde bronnen">
     <h4>Geopende webpagina&apos;s{paginas.length > 0 && ` · ${paginas.length}`}</h4>
     {paginas.length ? <ol>{paginas.map(p => <li key={p.url}>
@@ -43,7 +42,7 @@ export function Bronnen({ raadpleging: { zoekopdrachten, paginas, ongelezen = []
       <a className={styles.naarWeb} href={p.url} target="_blank" rel="noreferrer">{titelVan(p)}</a> <span className="muted">{domein(p.url)} · geopend {ophaaldatum(p.geopend_op, "short")}</span>{gelezenVan(p) && <> · <b>{gelezenVan(p)}</b></>}
     </li>)}</ol> : <p className="muted">{actief ? "Nog geen." : "Geen. Dit antwoord rust niet op een pagina die voor deze vraag is geopend."}</p>}
     {paginas.length > 0 && !actief && <p className="muted">Van wie een pagina is, noemt de specialist. AIMM controleert niet of klopt wat erop staat.{paginas.some(p => p.uittreksel) && ` ${UITTREKSEL}`}</p>}
-    {ongelezen.length > 0 && !actief && <>
+    {ongelezen.length > 0 && <>
       <h4>Opgevraagd, maar niet gelezen · {ongelezen.length}</h4>
       <ul>{ongelezen.map(o => <li key={o.url}><a className={styles.naarWeb} href={o.url} target="_blank" rel="noreferrer">{o.url}</a>{o.deel && <> · <b>bladzijde {o.deel}</b></>}</li>)}</ul>
     </>}

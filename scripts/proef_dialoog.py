@@ -11,7 +11,8 @@ noemt het antwoord een koersverandering. Onder elk antwoord staan drie vervolgvr
 ook naar twee passages en naar een plaats die niet bestaat. Alleen bij Claude: met "bronnen" zoekt zij en opent zij echte webpagina's, waaronder een
 die niet bestaat, een pdf waarvan zij de eerste bladzijden krijgt en een waarvan zij het gevraagde deel niet kan lezen; met "bladzijde 7" of "bladzijde 1-20" vraagt zij
 daarna in hetzelfde gesprek eerst vergeefs 1-30 van de pdf, leest zij dat deel en neemt zij een andere bron; met "middenin" weigert zij na de eerste regels; met "limiet" is de
-limiet bereikt en met "aanmelding" is het token ongeldig. `nieuwe-versie` vervangt de levering van
+limiet bereikt en met "aanmelding" is het token ongeldig. Alleen bij Codex: met "onderzoek" meldt zij tweemaal waar zij mee bezig is
+en zoekt zij vijfmaal zonder een pagina te openen. `nieuwe-versie` vervangt de levering van
 Ahold Delhaize door een herkenbaar afwijkende en verwijdert de oude met haar uitkomsten uit de proefdatabase. De
 broncache blijft ongemoeid.
 """
@@ -219,12 +220,25 @@ class Dienst(BaseHTTPRequestHandler):
             "x-codex-primary-used-percent": "6", "x-codex-primary-window-minutes": "10080", "x-codex-primary-reset-at": opnieuw_vanaf(vraag)})
         bericht = {"type": "message", "role": "assistant", "id": "proef", "content": []}
         self.meld("response.created", response={"id": "proef"})
+        if "onderzoek" in vraag:
+            for stap, melding in enumerate(("Ik bekijk eerst wat de belastingpost op de winstbrug voorstelt.",
+                                            "Ik ga na of de sectorgenoten hun belastingdruk over dezelfde winst berekenen.")):
+                self.stap({"type": "message", "role": "assistant", "id": f"melding{stap}", "phase": "commentary", "content": [{"type": "output_text", "text": melding, "annotations": []}]})
+                time.sleep(3)
+                for i in range(2 + stap):
+                    self.stap({"type": "web_search_call", "id": f"zoek{stap}{i}", "status": "completed", "action": {"type": "search", "query": f"belastingdruk sectorgenoten {stap + 1}.{i + 1}"}})
+                time.sleep(2)
         self.meld("response.output_item.added", output_index=0, item=bericht)
         self.schrijf(tekst, wacht, 1, lambda d: self.meld("response.output_text.delta", item_id="proef", output_index=0, content_index=0, delta=d))
         bericht["content"] = [{"type": "output_text", "text": tekst, "annotations": []}]
         self.meld("response.output_item.done", output_index=0, item=bericht)
         self.meld("response.completed", response={"id": "proef", "usage": {
             "input_tokens": 69000, "output_tokens": 1137, "total_tokens": 70137, "input_tokens_details": None, "output_tokens_details": None}})
+
+    def stap(self, item):
+        """Een onderdeel van Codex dat in één keer binnenkomt."""
+        self.meld("response.output_item.added", output_index=0, item=item)
+        self.meld("response.output_item.done", output_index=0, item=item)
 
     def meld(self, soort, **gegevens):
         self.wfile.write(f"event: {soort}\ndata: {json.dumps({'type': soort, **gegevens})}\n\n".encode())

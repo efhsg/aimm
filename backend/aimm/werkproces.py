@@ -37,7 +37,8 @@ def voer_uit(gesprekken, beurt):
                                     begonnen=lambda sessie, model, denktijd: gesprekken.koppel_sessie(id_, sessie, model, denktijd),
                                     omgeleid=lambda model: gesprekken.leg_model_vast(id_, model),
                                     deel=lambda tekst: gesprekken.vul_aan(id_, tekst),
-                                    geraadpleegd=lambda stand: gesprekken.leg_raadpleging_vast(id_, stand))
+                                    geraadpleegd=lambda stand: gesprekken.leg_raadpleging_vast(id_, stand),
+                                    gemeld=lambda tekst: gesprekken.leg_mededeling_vast(id_, tekst))
     except psycopg.Error:
         raise
     except Exception as fout:  # noqa: BLE001 - de belegger ziet de fout bij de beurt

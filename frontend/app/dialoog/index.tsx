@@ -4,12 +4,12 @@ import type { Editor } from "@tiptap/react";
 import { useDuiding } from "../duiding";
 import { Melding } from "../melding";
 import { groot, opsomming } from "../verdienkracht/notatie";
-import { afwijking, bestek, noteringstekst, wijktAf } from "./basis";
+import { afwijking, bestek, boekjaren, noteringstekst, wijktAf } from "./basis";
 import { Beurt } from "./beurt";
 import { Bewijs } from "./bewijs";
 import { cijfernaam, type Cijferverwijzing, type Gesprekspakket } from "./cijfers";
 import { Bericht, berichtregel, Schrijfvlak } from "./editor";
-import { loopt, reden, useGesprek, usePaneel, vraag, Weigering, type Basis, type Beurt as Ronde, type Vervolgvraag, type Concept, type Gesprek, type Meegestuurd, type Scherm } from "./gegevens";
+import { loopt, reden, useGesprek, usePaneel, vraag, Weigering, type Basis, type Beurt as Ronde, type Bericht as Verzoek, type Vervolgvraag, type Concept, type Gesprek, type Meegestuurd, type Onderweg, type Scherm } from "./gegevens";
 import { gelijk, type Gekozen } from "./kaarten";
 import { kaartvraag } from "./kaartcijfers";
 import { conceptnaam, Lijst } from "./lijst";
@@ -39,6 +39,9 @@ const NAGAAN = "Kijk je tekst na: getallen die er al stonden, kunnen bij de eerd
 export type Oproep = { kaarten?: Gekozen[]; weg?: boolean; oordeel?: Gekozen[]; loopt?: boolean };
 type Wens = { kaarten: Gekozen[]; weg?: boolean };
 
+/** Waar het open gesprek over gaat. */
+type Kop = { onderwerp: string; jaren?: string };
+
 type Toon = (kaart: Gekozen | undefined, periode: number) => void;
 
 /** De dialoog bij één notering. Een gesprek begint met precies de cijfers van het `scherm`. `toon` brengt een kaart in beeld,
@@ -57,7 +60,7 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
   const [vergroot, zetVergroot] = useState(false);
   const [wens, zetWens] = useState<Wens>();
   const [verschil, meldVerschil] = useState("");
-  const [onderwerp, meldOnderwerp] = useState("");
+  const [kop, meldKop] = useState<Kop>();
   const venster = useRef<HTMLDialogElement>(null);
   /** Sluit eerst wat in het gesprek openstaat; onwaar als er niets open is. */
   const terugstap = useRef<() => boolean>(undefined);
@@ -125,14 +128,14 @@ export function Dialoog({ aandeel, scherm, oproep, toon, herlees, meldOpen, meld
       <header className={styles.paneelkop}>
         <div className={styles.titel}>
           <h2 id="dialoogtitel">{lijst && !paneel.gesprek ? "Gesprekken" : <button type="button" aria-expanded={lijst} onClick={() => wijzig({ lijst: !lijst })}>
-            {lijst ? "Gesprekken" : <><span className="visually-hidden">Gesprekken, nu: </span><span>{onderwerp || "Gesprek"}</span></>}<Pijl/></button>}</h2>
-          <span>{aandeel.naam} · {scherm.inhoud.aandeel.beursnaam ?? aandeel.code}</span>
+            {lijst ? "Gesprekken" : <><span className="visually-hidden">Gesprekken, nu: </span><span>{kop?.onderwerp || "Gesprek"}</span></>}<Pijl/></button>}</h2>
+          <span>{aandeel.naam} · {scherm.inhoud.aandeel.beursnaam ?? aandeel.code}{kop?.jaren && ` · ${kop.jaren}`}</span>
         </div>
         {breed && <button type="button" onClick={() => zetVergroot(!vergroot)}>{vergroot ? "Naast de cijfers" : "Vergroten"}</button>}
         <button type="button" onClick={sluit}>Sluiten</button>
       </header>
       {lijst ? <Lijst pad={`/api/v1/aandelen/${aandeel.id}/gesprekken${query}`} concepten={paneel.concepten} huidig={paneel.gesprek} kies={kies} nieuw={() => begin()}/>
-        : <Gespreksvlak key={paneel.gesprek} aandeel={aandeel} query={query} paneel={paneel} scherm={scherm} herlees={herlees} meldVerschil={meldVerschil} meldOnderwerp={meldOnderwerp} meldKaarten={meldKaarten}
+        : <Gespreksvlak key={paneel.gesprek} aandeel={aandeel} query={query} paneel={paneel} scherm={scherm} herlees={herlees} meldVerschil={meldVerschil} meldKop={meldKop} meldKaarten={meldKaarten}
             naast={!groot} ruim={vergroot && breed} meldControle={meldControle} terugstap={terugstap} kies={kies} eigenKeuze={eigenKeuze}
             wens={wens} vervuld={() => zetWens(undefined)} opnieuwBeginnen={begin}
             toon={(kaart, periode) => {
@@ -153,30 +156,29 @@ function Terug({ verschil, terug }: { verschil: string; terug: () => void }) {
   </div>;
 }
 
-function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, meldOnderwerp, meldKaarten, naast, ruim, meldControle, terugstap, kies, eigenKeuze, wens, vervuld, opnieuwBeginnen, toon }: {
+function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, meldKop, meldKaarten, naast, ruim, meldControle, terugstap, kies, eigenKeuze, wens, vervuld, opnieuwBeginnen, toon }: {
   aandeel: { id: number }; query: string; paneel: ReturnType<typeof usePaneel>; scherm: Scherm; herlees: () => void;
-  meldVerschil: (tekst: string) => void; meldOnderwerp: (tekst: string) => void; meldKaarten: (kaarten: Gekozen[]) => void; wens?: Wens; vervuld: () => void; opnieuwBeginnen: () => void; toon: Toon;
+  meldVerschil: (tekst: string) => void; meldKop: (kop?: Kop) => void; meldKaarten: (kaarten: Gekozen[]) => void; wens?: Wens; vervuld: () => void; opnieuwBeginnen: () => void; toon: Toon;
   /** De analyse staat naast het gesprek. */ naast: boolean; /** Vergroot op een breed scherm. */ ruim: boolean; meldControle: (getoond?: Controle) => void; terugstap: RefObject<(() => boolean) | undefined>;
   kies: ReturnType<typeof usePaneel>["ga"]; eigenKeuze: RefObject<boolean>;
 }) {
   const schermperiode = scherm.periode;
   const { gesprek: id, nieuw, concepten, schrijf, wijzig } = paneel;
   const duiding = useDuiding();
-  const { gesprek, fout, verbonden, laad, neemOver } = useGesprek(id, !nieuw);
+  /** Ik kreeg op mijn verzending geen antwoord en vond haar nog niet in het gesprek. Zij kan nog aankomen. */
+  const [onzeker, zetOnzeker] = useState(false);
+  const { gesprek, fout, verbonden, laad, neemOver } = useGesprek(id, !nieuw || onzeker);
   /** De cijfers die voor dit concept zijn vastgelegd. */
   const [vastgelegd, zetVastgelegd] = useState<Basis>();
   /** Waarom de server deze stand van het scherm niet vastlegde. */
   const [weigering, zetWeigering] = useState<{ stand: string; reden: string; verouderd: boolean }>();
-  const [vaste, zetVaste] = useState<Meegestuurd & { nummer: number }>();
+  const [vaste, zetVaste] = useState<Pick<Meegestuurd, "basis" | "fout"> & { nummer: number }>();
   const [laadfout, meldLaadfout] = useState("");
   const [melding, meld] = useState("");
   const [geweigerd, weiger] = useState<{ kaarten: Gekozen[]; reden: string }>();
-  const [verstuurt, zetVerstuurt] = useState(false);
   const [bewijs, toonBewijs] = useState<{ beurt?: string; kaart?: string; cijfer?: Cijferverwijzing }>();
   const [toonInvoer, zetToonInvoer] = useState(false);
   const [balkOpen, zetBalkOpen] = useState(false);
-  /** Een nieuw gesprek begint met schrijven, een bestaand met lezen. */
-  const [schrijft, zetSchrijft] = useState(nieuw);
   const [groot, zetGroot] = useState(false);
   const [poging, probeer] = useState(0);
   const editor = useRef<Editor | null>(null);
@@ -185,39 +187,46 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     editor.current = e;
     if (!e || !eigenKeuze.current) return;
     eigenKeuze.current = false;
-    if (nieuw) e.view.focus();
+    if (schrijft) e.view.focus();
     else verloop.current!.focus({ preventScroll: true });
   }, []);
   const bron = `/api/v1/aandelen/${aandeel.id}`;
 
   const concept = concepten[id]!;
+  /** Mijn verzending tot AIMM haar aanneemt. Tot dan ligt het concept vast. */
+  const onderweg = concept.onderweg;
+  /** Een nieuw gesprek begint met schrijven. Wat ik al verstuurde, lees ik, ook na herladen; tot de uitslag is mijn concept niet te wijzigen. */
+  const [schrijft, zetSchrijft] = useState(nieuw && !onderweg);
   const laatste = gesprek?.beurten.at(-1);
   const modelkeuze = useModelkeuze(`${laatste?.id}:${laatste?.status}`, concept.dienst ?? gesprek?.dienst);
   const { dienst, model, denktijd } = modelkeuze;
   /** Ik koos een andere dienst dan die van dit gesprek. Die kent dit gesprek niet, dus daarmee begint een nieuw. */
   const andereDienst = !!gesprek && dienst !== gesprek.dienst;
-  const actief = loopt(laatste?.status);
+  const actief = !!onderweg || loopt(laatste?.status);
+  /** Of de specialist iets terugvraagt, weet ik pas als het einde is gelezen. */
+  const nalezen = !!laatste?.onvolledigGelezen;
 
   const wachtend = gesprek?.open_tegenvraag;
   /** De specialist stelt ze bij zijn laatste antwoord. Tijdens een volgende vraag, na een tegenvraag of zonder volledig antwoord zijn er geen. */
   const vervolg = laatste?.status === "klaar" && !laatste.tegenvraag && !gesprek!.sessie_verloren ? laatste.vervolg ?? [] : [];
 
-  // Bij het openen staat alleen de laatste beurt open. Wat er daarna bij komt, begint open; verder geldt mijn eigen keuze. Een lopende
-  // beurt en een beurt met een open tegenvraag blijven open zolang dat duurt.
-  const eerder = useRef<string[]>(undefined);
-  eerder.current ??= gesprek?.beurten.slice(0, -1).map(b => b.id).filter(b => b !== wachtend);
-  const [geklapt, zetGeklapt] = useState<Record<string, boolean>>({});
-  const blijftOpen = (b: Ronde) => loopt(b.status) || b.id === wachtend;
-  const isOpen = (b: Ronde) => blijftOpen(b) || (geklapt[b.id] ?? !eerder.current?.includes(b.id));
-  const klap = (beurt: string, open: boolean) => {
-    if (!open && controle?.beurt === beurt) sluitControle(true);
-    flushSync(() => zetGeklapt(g => ({ ...g, [beurt]: open })));
-    // Sluit ik een lang antwoord vanaf zijn blijvende rij, dan blijft die rij in beeld.
-    if (!open) verloop.current!.querySelector(`[data-beurt="${beurt}"]`)?.scrollIntoView({ block: "nearest" });
+  // Elk paar begint dicht. Wat ik tijdens de uitvoering openklap, gaat na afloop dicht: het antwoord blijft waar ik de voortgang volgde.
+  const [geklapt, zetGeklapt] = useState<Record<string, "open" | "lopend">>({});
+  const isOpen = (b: Ronde) => geklapt[b.id] === "open" || geklapt[b.id] === "lopend" && loopt(b.status);
+  const klap = (b: Ronde, open: boolean) => {
+    // Het antwoord van de laatste beurt verhuist met haar geopende cijfer mee; bij een eerdere verdwijnt het.
+    if (!open && b !== laatste && controle?.beurt === b.id) sluitControle(true);
+    zetGeklapt(({ [b.id]: _, ...rest }) => open ? { ...rest, [b.id]: loopt(b.status) ? "lopend" : "open" } : rest);
+  };
+  /** Open of sluit vanuit de rij; die blijft op haar plaats, ook als het antwoord erboven verschijnt of verdwijnt. */
+  const klapRij = (b: Ronde) => {
+    const top = () => verloop.current!.querySelector(`[data-beurt="${b.id}"] > button`)!.getBoundingClientRect().top, vooraf = top();
+    flushSync(() => klap(b, !isOpen(b)));
+    schuifvak().scrollTop += top() - vooraf;
   };
   function klapAlles() {
-    sluitControle(true);
-    zetGeklapt(Object.fromEntries(gesprek!.beurten.map(b => [b.id, false])));
+    if (controle && controle.beurt !== laatste?.id) sluitControle(true);
+    zetGeklapt({});
   }
 
   const verloop = useRef<HTMLDivElement>(null);
@@ -244,7 +253,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     const vak = verloop.current!, schuif = schuifvak();
     const zelfdePlek = () => { if (punt.knop.isConnected) schuif.scrollTop += punt.knop.getBoundingClientRect().top - punt.top; };
     if (controle) {
-      const getal = vak.querySelector<HTMLElement>(`[data-beurt="${controle.beurt}"] [data-plek="${controle.plek}"]`);
+      const getal = vak.querySelector<HTMLElement>(`[data-antwoord="${controle.beurt}"] [data-plek="${controle.plek}"]`);
       if (soort === "blijf") zelfdePlek();
       else getal?.scrollIntoView({ block: "nearest", behavior: "instant" });
       // Staat de onderbouwing eronder, dan komt zij in beeld zolang het getal zelf zichtbaar blijft.
@@ -316,11 +325,25 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const rol = concept.rol ?? laatste?.rol;
   const kaarten = useMemo(() => concept.kaarten ?? laatste?.kaarten ?? [], [concept.kaarten, laatste?.kaarten]);
   const verslag = basis?.inhoud.verslagtekst;
+  /** Alle beurten, met een onbevestigde verzending al op haar plaats. */
+  const rondes = useMemo(() => {
+    const beurten = gesprek?.beurten ?? [];
+    if (!onderweg || beurten.some(b => b.id === onderweg.id)) return beurten;
+    // Bij een nieuwe poging staat de vraag in het gesprek. Tot dat is gelezen, blijft haar regel weg; mijn concept is een ander bericht.
+    const vraag = onderweg.van ? beurten.find(b => b.id === onderweg.van) : { ...onderweg.bericht!, gevraagd_model: onderweg.bericht!.model, vraag: "", antwoord_op: wachtend ?? null };
+    if (!vraag) return beurten;
+    const gemaakt_op = new Date(onderweg.op).toISOString();
+    const nieuwe: Ronde = {
+      ...vraag, basis: 0, basiskenmerk: "", id: onderweg.id, nummer: beurten.length + 1, poging_van: onderweg.van ?? null,
+      status: "wacht", stoppen: false, model: null, gevraagde_denktijd: null, antwoord: "", lengte: 0, tegenvraag: null, vervolg: null, context: null, fout: null,
+      mededeling: null, raadpleging: null, verwijzingen: {}, passages: {}, gemaakt_op, gewijzigd_op: gemaakt_op };
+    return [...beurten, nieuwe];
+  }, [gesprek, onderweg, wachtend]);
   const rolgegevens = duiding.rollen.find(r => r.naam === rol);
 
   const pas = useCallback((deel: Partial<typeof concept>) => {
     meld("");
-    schrijf(id, c => ({ ...c, ...deel }));
+    schrijf(id, c => c.onderweg ? c : { ...c, ...deel });
   }, [schrijf, id]);
 
   const gelezen = useMemo(() => {
@@ -347,11 +370,12 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const verschiltekst = verschil ? [verschil.periode && `Het gesprek gaat over ${periode} jaar, de kaart over ${schermperiode} jaar.`,
     verschil.versie && "Het scherm toont andere cijfers of waarschuwingen dan het gesprek."].filter(Boolean).join(" ") : "";
   useEffect(() => meldVerschil(verschiltekst), [meldVerschil, verschiltekst]);
+  const jaren = gelezen && boekjaren(basis!.inhoud, periode);
   const onderwerp = nieuw ? conceptnaam(concept) : gesprek?.onderwerp ?? "";
   useLayoutEffect(() => {
-    meldOnderwerp(onderwerp);
-    return () => meldOnderwerp("");
-  }, [meldOnderwerp, onderwerp]);
+    meldKop({ onderwerp, jaren });
+    return () => meldKop(undefined);
+  }, [meldKop, onderwerp, jaren]);
   // Een kaart draagt alleen een vink als zij op het scherm precies zo bij de volgende vraag hoort.
   const opScherm = JSON.stringify(basis && !gesprek?.sessie_verloren ? kaarten.filter(k => !afwijking(k, basis, periode, scherm)) : []);
   useEffect(() => meldKaarten(JSON.parse(opScherm)), [meldKaarten, opScherm]);
@@ -383,6 +407,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
 
   // Wat ik koos komt erbij zodra bekend is op welke cijfers het gesprek rust.
   useEffect(() => {
+    if (onderweg) return;
     if (wens?.weg) {
       vervuld();
       return pas({ kaarten: kaarten.filter(k => !wens.kaarten.some(w => gelijk(k, w))) });
@@ -397,8 +422,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     }
     weiger(undefined);
     pas({ kaarten: met(wens.kaarten) });
-    zetSchrijft(true);
-    requestAnimationFrame(() => editor.current?.view.focus());
+    requestAnimationFrame(() => { if (leeft.current) opent.current(); });
   });
 
   /** Zonder kaart de vaste vraag; bij een kaart hoort een rol, en de eerste kaart is leidend. */
@@ -411,30 +435,79 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
   const { vervallen } = verrijking;
 
   /** Open het schrijfvlak met de cursor erin. Meteen, zodat wat daarna wordt ingevoegd de focus kan krijgen. */
-  function open() {
-    flushSync(() => zetSchrijft(true));
+  function open(opGroot = groot) {
+    if (onderweg) return;
+    // Het laatste antwoord komt leesbaar onder de editor.
+    flushSync(() => { if (laatste && !actief) klap(laatste, false); zetSchrijft(true); zetGroot(opGroot); });
+    schrijfdeel.current!.scrollIntoView({ block: actief ? "nearest" : "start" });
     editor.current?.view.focus();
   }
+  /** Voor wie later opent: dan geldt de stand van dat moment. */
+  const opent = useRef(open);
+  opent.current = open;
   /** Terug naar lezen; het concept blijft staan. */
   function sluitSchrijfvlak() {
     verrijking.laatVallen();
     flushSync(() => { zetSchrijft(false); zetGroot(false); });
-    schrijfregel.current?.focus();
+    if (laatste && !actief) naarBoven();
+    else schrijfregel.current?.focus();
   }
-  function maakGroot(naar: boolean) {
-    flushSync(() => { zetSchrijft(true); zetGroot(naar); });
-    editor.current?.view.focus();
+  /** Lees verder bij het actieve vlak. */
+  function naarBoven() {
+    schuifvak().scrollTop = 0;
+    verloop.current!.focus({ preventScroll: true });
   }
   function kiesVraag({ vraag, rol }: Vervolgvraag) {
     voegAchteraanIn(editor.current!, vraag);
     if (rol) pas({ rol });
   }
   const balk = useRef<HTMLDivElement>(null), schrijfdeel = useRef<HTMLDivElement>(null);
+  const [boven, zetBoven] = useState<HTMLElement | null>(null);
+  /** Wie aan zet is, staat bovenaan: de specialist, of ik zodra ik na het antwoord schrijf. */
+  const schrijfBoven = schrijft && !actief, bovenste = rondes.at(-1)?.id;
+  const stond = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    const stand = `${schrijfBoven} ${bovenste}`, wisselt = stond.current !== undefined && stond.current !== stand;
+    stond.current = stand;
+    if (!wisselt || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const vlak of schrijfBoven ? [schrijfdeel.current!] : [...boven?.children ?? []])
+      vlak.animate([{ transform: "translateY(-16px)", opacity: 0.55 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "ease-out" });
+  }, [schrijfBoven, bovenste, boven]);
+  // Loopt een antwoord af terwijl ik schrijf, dan komt de editor erboven en blijft hij in beeld. Lees ik al verderop in dat antwoord, dan blijft die regel staan.
+  // De suggesties in de editor komen pas als het einde is gelezen; ook dan telt alleen wat er boven die regel bij kwam.
+  const schrijfhoogte = useRef(0);
+  useLayoutEffect(() => {
+    const deel = schrijfdeel.current!, vorige = schrijfhoogte.current;
+    schrijfhoogte.current = schrijfBoven ? deel.offsetHeight : 0;
+    if (!schrijfBoven) return;
+    const schuif = schuifvak();
+    if (deel.contains(document.activeElement)) deel.scrollIntoView({ block: "nearest" });
+    else if (schuif.scrollTop > 0 && (boven?.lastElementChild?.getBoundingClientRect().bottom ?? 0) > schuif.getBoundingClientRect().top) schuif.scrollTop += deel.offsetHeight - vorige;
+  }, [schrijfBoven, boven, nalezen]);
+  /** Groeit het actieve vlak terwijl ik eronder schrijf of een eerder paar lees, dan blijft staan wat ik zie. */
+  const meet = useCallback((vlak: HTMLElement | null) => {
+    if (!vlak) return;
+    let hoogte = vlak.offsetHeight;
+    const volger = new ResizeObserver(() => {
+      const erbij = vlak.offsetHeight - hoogte;
+      hoogte += erbij;
+      if (!erbij || vlak.parentElement!.contains(document.activeElement)) return;
+      const schuif = schuifvak(), rand = schuif.getBoundingClientRect(), schrijf = schrijfdeel.current!;
+      const eronder = !!(vlak.compareDocumentPosition(schrijf) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const leest = [...verloop.current!.querySelectorAll('[data-beurt] > button[aria-expanded="true"]')].some(rij => {
+        const paar = rij.parentElement!.getBoundingClientRect();
+        return paar.top - erbij < rand.bottom && paar.bottom - erbij > rand.top;
+      });
+      if (leest || eronder && schrijf.contains(document.activeElement) || vlak.getBoundingClientRect().bottom - erbij <= rand.top) schuif.scrollTop += erbij;
+    });
+    volger.observe(vlak);
+    return () => volger.disconnect();
+  }, []);
   /** Sluit één ding dat openstaat: dat met de focus, en anders het eerste van cijfer, statusbalk en schrijfvlak. */
   function sluitEerste() {
     const heeftFocus = (vak: Element | null | undefined) => !!vak?.contains(document.activeElement);
     const lagen = [
-      controle && { focus: heeftFocus(verloop.current), sluit: () => sluitControle() },
+      controle && { focus: heeftFocus(verloop.current) && !heeftFocus(schrijfdeel.current), sluit: () => sluitControle() },
       balkOpen && { focus: heeftFocus(balk.current), sluit: () => { zetBalkOpen(false); balk.current!.querySelector("button")!.focus(); } },
       schrijft && { focus: heeftFocus(schrijfdeel.current), sluit: sluitSchrijfvlak },
     ].filter(l => !!l);
@@ -450,7 +523,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     if (sneltoets && (event.code === "KeyR" || event.code === "KeyF") && !gesprek?.sessie_verloren) {
       event.preventDefault();
       if (event.code === "KeyR") open();
-      else maakGroot(!groot);
+      else open(!groot);
     // In een venster komt Escape binnen als verzoek om dat te sluiten. Naast de cijfers sluit de toets uit zichzelf niets.
     } else if (event.key === "Escape" && !dialoog.matches(":modal") && (controle || dialoog.contains(document.activeElement)) && sluitEerste()) event.preventDefault();
   };
@@ -464,60 +537,105 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     };
   }, [terugstap]);
   const toonBeurt = (beurt: string) => {
-    flushSync(() => klap(beurt, true));
+    flushSync(() => klap(rondes.find(b => b.id === beurt)!, true));
     const element = verloop.current!.querySelector<HTMLElement>(`[data-beurt="${beurt}"]`);
     element?.scrollIntoView({ block: "start" });
     element?.focus({ preventScroll: true });
   };
 
-  const body = useMemo(() => basis && pakket && rol && concept.inhoud && !vervallen && dienst && !andereDienst && !modelkeuze.weg ? {
+  const body = useMemo((): Verzoek | undefined => basis && pakket && rol && concept.inhoud && !vervallen && dienst && !andereDienst && !modelkeuze.weg ? {
     id: concept.id, nummer: (gesprek?.beurten.length ?? 0) + 1, rol, inhoud: concept.inhoud,
     kaarten, basis: basis.kenmerk, periode, dienst, model, denktijd,
   } : undefined, [dienst, andereDienst, vervallen, basis, pakket, rol, concept.id, concept.inhoud, gesprek?.beurten.length, kaarten, periode, model, denktijd, modelkeuze.weg]);
   const wachtOp = gesprek?.sessie_verloren || andereDienst ? "" : weigering && !basis || pakketfout || eigen?.fout && volgtVast ? "" : !pakket ? "Cijfers laden…" : actief ? "Je kunt alvast schrijven. Versturen kan na dit antwoord."
-    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer."
+    : !concept.inhoud ? "Schrijf een vraag om te versturen." : !rol ? "Kies een specialist om te versturen." : vervallen ? "Herstel eerst het vervallen cijfer." : nalezen ? "Het einde van het antwoord wordt nog geladen."
       : !dienst ? "Diensten laden…" : modelkeuze.weg ? "Kies een ander model om te versturen." : "";
-  const mag = !!body && !actief && !verstuurt && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
+  const mag = !!body && !actief && !nalezen && !gesprek?.sessie_verloren && (nieuw || !!gesprek);
 
-  /** Het bericht `verzonden` staat vast. Wat ik sindsdien schreef, blijft als nieuw concept staan. */
-  function rondAf(nieuwe: Gesprek, verzonden?: typeof concept) {
-    zetToonInvoer(false);
-    zetBalkOpen(false);
-    // Mijn vraag en haar antwoord staan nu bovenaan; daar lees ik verder.
-    zetSchrijft(false);
-    zetGroot(false);
-    verloop.current!.scrollTop = 0;
-    verloop.current!.focus({ preventScroll: true });
-    neemOver(nieuwe);
+  const leeft = useRef(true);
+  useEffect(() => {
+    leeft.current = true;
+    // Ik verliet dit gesprek of herlaadde de pagina voordat de bevestiging er was.
+    if (onderweg) controleerOntvangst(onderweg);
+    return () => { leeft.current = false; };
+  }, []);
+
+  // AIMM nam een beurt aan zodra zij in het gesprek staat, hoe dat ook bekend werd: door het antwoord op mijn verzending of door een latere lezing.
+  useLayoutEffect(() => {
+    const beurt = gesprek?.beurten.find(b => b.id === onderweg?.id || b.id === concept.id);
+    if (!beurt) return;
+    zetOnzeker(false);
     wijzig({ nieuw: false });
-    schrijf(id, c => ({ id: crypto.randomUUID(), rol: c.rol, inhoud: verzonden && c.inhoud === verzonden.inhoud ? undefined : c.inhoud }));
-  }
+    const begonnen = onderweg ? { id: onderweg.id, op: onderweg.op } : concept.begonnen;
+    // Rust de beurt aantoonbaar op de cijfers die ik hier heb, dan hoef ik die niet opnieuw te lezen. Een ander venster kan met dezelfde beurt andere cijfers hebben verstuurd.
+    if (vastgelegd?.kenmerk === beurt.basiskenmerk) zetVaste({ basis: vastgelegd, fout: null, nummer: beurt.basis });
+    if (beurt.id !== concept.id) return schrijf(id, c => ({ ...c, onderweg: undefined, begonnen }));
+    // Wat ik sinds een onbevestigde verzending veranderde, is nog niet verstuurd.
+    const rest = concept.inhoud && vorm(concept.inhoud) !== vorm(beurt.inhoud) ? concept.inhoud : undefined;
+    schrijf(id, c => ({ id: crypto.randomUUID(), rol: c.rol, inhoud: rest, begonnen }));
+    if (!rest) return;
+    meld("Je vorige bericht is al verstuurd. Dit gewijzigde bericht is nog niet verstuurd.");
+    zetSchrijft(true);
+  }, [gesprek, onderweg, vastgelegd, concept, id, schrijf, wijzig]);
 
-  async function verstuur() {
-    if (!mag) return;
-    const verzonden = concept;
-    zetVerstuurt(true);
-    meld("");
-    modelkeuze.leg();
+  /** Laat mijn handeling meteen zien en verstuur daarna. Het verzoek draagt het kenmerk van de beurt: twee keer aankomen geeft er één. */
+  async function verzend(nieuwe: Onderweg) {
+    const herhaald = onzeker;
+    flushSync(() => {
+      zetOnzeker(false);
+      schrijf(id, c => ({ ...c, onderweg: nieuwe }));
+      meld("");
+      sluitControle(true);
+      zetToonInvoer(false);
+      zetBalkOpen(false);
+      zetSchrijft(false);
+      zetGroot(false);
+      zetGeklapt({});
+    });
+    naarBoven();
     try {
-      rondAf(await vraag<Gesprek>(`${bron}/gesprekken/${id}/beurten${query}`, body), verzonden);
+      neemOver(await vraag<Gesprek>(nieuwe.url, nieuwe.bericht ?? {}));
     } catch (f) {
-      meld(`${reden(f)}${f instanceof Weigering ? "" : " Je vraag staat er nog."}`);
-      // Het verzoek kan zijn aangekomen terwijl het antwoord wegviel, of een ander venster was eerder.
-      const nu = await laad();
-      if (nu?.beurten.some(b => b.id === verzonden.id)) {
-        rondAf(nu, f instanceof Weigering ? undefined : verzonden);
-        if (!(f instanceof Weigering)) meld("");
-      }
-      probeer(n => n + 1);
+      // Een weigering is een antwoord van AIMM zelf. Kan AIMM een herhaald verzoek nu niet opstellen, dan zegt dat niets over het eerste.
+      const geweigerd = f instanceof Weigering && (f.status < 500 || f.status === 503 && !herhaald);
+      if (leeft.current) await controleerOntvangst(nieuwe, geweigerd ? f.message : undefined);
     }
-    zetVerstuurt(false);
   }
 
-  async function doe(pad: string) {
+  /** Ga na of AIMM deze verzending aannam. Staat zij niet in het gesprek, dan bewijst alleen een `weigering` dat zij niet meer komt: AIMM kan de vraag nog
+      aan het vastleggen zijn. AIMM verstuurt nooit vanzelf opnieuw. */
+  async function controleerOntvangst(verzonden: Onderweg, weigering?: string) {
+    zetOnzeker(false);
+    for (const wacht of weigering ? [0] : [0, 2000, 4000]) {
+      if (wacht) await new Promise(klaar => setTimeout(klaar, wacht));
+      if (!leeft.current) return;
+      if ((await laad())?.beurten.some(b => b.id === verzonden.id)) return;
+    }
+    if (!leeft.current) return;
+    if (!weigering) return zetOnzeker(true);
+    schrijf(id, c => ({ ...c, onderweg: undefined }));
+    // Mijn vraag staat weer klaar, met de cursor erin.
+    if (!verzonden.van) requestAnimationFrame(() => { if (leeft.current) opent.current(); });
+    meld(weigering);
+    probeer(n => n + 1);
+  }
+  useEffect(() => {
+    if (!onzeker) return;
+    const timer = setInterval(laad, 5000);
+    return () => clearInterval(timer);
+  }, [onzeker, laad]);
+
+  function verstuur() {
+    if (!mag) return;
+    modelkeuze.leg();
+    verzend({ id: concept.id, op: Date.now(), url: `${bron}/gesprekken/${id}/beurten${query}`, bericht: body! });
+  }
+
+  async function stop(beurt: string) {
     meld("");
+    verloop.current!.focus({ preventScroll: true }); // de knop verdwijnt
     try {
-      neemOver(await vraag<Gesprek>(`/api/v1/gesprekken/${id}/beurten/${pad}`, {}));
+      neemOver(await vraag<Gesprek>(`/api/v1/gesprekken/${id}/beurten/${beurt}/stop`, {}));
     } catch (f) {
       meld(reden(f));
       laad();
@@ -529,54 +647,32 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
     <button type="button" className={styles.verwijzing} title="Toon cijfers" onClick={() => toon(k, periode)}>{k.naam}</button>
     <button type="button" className={styles.weg} aria-label={`${k.naam} weghalen`} onClick={() => pas({ kaarten: kaarten.filter(a => a.id !== k.id) })}>×</button>
   </li>)}</ul>;
-  const teksten = new Map(gesprek?.beurten.map(b => [b.id, b.tegenvraag?.vraag]));
+  const teksten = new Map(rondes.map(b => [b.id, b.tegenvraag?.vraag])), nummers = new Map(rondes.map(b => [b.id, b.nummer]));
   const bewijsbeurt = gesprek?.beurten.find(b => b.id === bewijs?.beurt);
-  const nummer = gesprek?.beurten.length ?? 0;
+  const nummer = rondes.length;
   const suggesties = vervolg.length > 0 && !verrijking.lijst && <section className={styles.doorvragen} aria-label="Vraag door">
     <h3>Vraag door</h3>
     {vervolg.map(v => <button key={v.vraag} type="button" onClick={() => kiesVraag(v)}>
       <span><span>{v.vraag}</span>{(v.reden || v.rol && v.rol !== rol) && <small>{v.rol && v.rol !== rol && <strong>{v.rol}</strong>}{v.rol && v.rol !== rol && v.reden && " · "}{v.reden}</small>}</span>
       <span aria-hidden="true">+</span></button>)}
   </section>;
-  /** Wat de regel van een dicht schrijfvlak zegt: mijn concept, of waartoe zij uitnodigt. */
-  const uitnodiging = concept.inhoud ? <><strong>Concept</strong> · {berichtregel(concept.inhoud)}</> : wachtend ? "Beantwoord de vraag van de specialist"
+  /** Wat de regel van een dicht schrijfvlak zegt: mijn concept, of waartoe zij uitnodigt. Wat ik net verstuurde, staat al in de lijst en is geen concept
+      meer; bij een nieuwe poging is wat hier staat wel een ander bericht. */
+  const uitnodiging = onderweg && !onderweg.van ? "Stel een vervolgvraag" : concept.inhoud ? <><strong>Concept</strong> · {berichtregel(concept.inhoud)}</> : wachtend ? "Beantwoord de vraag van de specialist"
     : nieuw ? "Stel je eerste vraag" : vervolg.length ? `Stel een vraag, of kies uit ${vervolg.length === 1 ? "1 suggestie" : `${vervolg.length} suggesties`}` : "Stel een vraag";
-  return <>
-    <div ref={balk} className={styles.balk}>
-      <Statusbalk keuze={modelkeuze} kiesDienst={kiesDienst} nieuw={andereDienst || !gesprek?.beurten.some(b => !loopt(b.status))} open={balkOpen} zetOpen={zetBalkOpen}
-        context={andereDienst ? undefined : gesprek?.beurten.findLast(b => !loopt(b.status))?.context}>
-        {!gesprek?.sessie_verloren && <>
-          <button type="button" className={styles.verwijzing} aria-expanded={toonInvoer} onClick={() => zetToonInvoer(!toonInvoer)}>Wat stuur ik mee?</button>
-          {toonInvoer && <Voorvertoning url={`${bron}/gesprekken/${id}/opdracht${query}`} body={body} pakket={pakket}
-            vraag={concept.inhoud ? <Bericht inhoud={concept.inhoud}/> : "nog leeg"} feiten={[["Rol", rolgegevens ? `${rolgegevens.naam}, kijkt naar ${rolgegevens.focus.join(" · ")}` : "nog niet gekozen"],
-              ["Kaarten", kaarten.map(k => k.naam).join(", ") || "geen"],
-              ["Cijfers", !pakket ? "nog niet beschikbaar" : `het hele cijferpakket van ${basis!.inhoud.aandeel.naam}${kaarten.length ? ", ook buiten de gekozen kaarten" : ", ook zonder gekozen kaart"}`],
-              ...(basis && metVerslagtekst(kaarten) ? [["Verslagtekst", meegaand(verslag)] as [string, ReactNode]] : []),
-              ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
-              ["Dienst", dienst ? `${dienst}, via je eigen abonnement` : "nog niet geladen"],
-              ["Model", modelnaam(model, dienst)],
-              ["Denktijd", `${denktijd}; de dienst bevestigt model en denktijd niet, dus bij het antwoord staan zij als aangevraagd`],
-              ["Web", "de specialist zoekt en leest zelf; een zoekopdracht kan delen van je vraag bevatten"],
-              ["Eerder", `${nieuw || andereDienst ? "niets, dit wordt een nieuwe sessie" : `${gesprek?.dienst ?? "de dienst"} kent ook de eerdere beurten van dit gesprek`}${
-                overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
-        </>}
-      </Statusbalk>
-    </div>
-    <div ref={schrijfdeel} className={styles.schrijfdeel} data-groot={schrijft && groot ? "" : undefined} data-ruim={ruim ? "" : undefined}>
+  const bericht = rondes.at(-1);
+  const schrijfblok = <div key="schrijf" ref={schrijfdeel} className={styles.schrijfdeel} data-groot={schrijft && groot ? "" : undefined} data-ruim={ruim ? "" : undefined}>
       {/* Wat het versturen tegenhoudt, staat er ook als het schrijfvlak dicht is. */}
-      {gesprek?.sessie_verloren && <Melding soort="fout" kop="Dit gesprek kan niet verder." knop={<button type="button" onClick={() => opnieuwBeginnen()}>Nieuw gesprek</button>}>
-        De sessie bij {gesprek.dienst} bestaat niet meer. Je kunt alles nog teruglezen.</Melding>}
       {weigering?.stand === stand && <Melding soort="fout" kop={basis ? "Overstappen kan nog niet." : "Versturen kan nog niet."}
         knop={weigering.verouderd && <button type="button" onClick={herlees}>Scherm bijwerken</button>}>{weigering.reden}</Melding>}
       {(pakketfout || volgtVast && eigen?.fout) && <Melding soort="fout" kop="De cijfers van dit gesprek zijn niet te lezen."
         knop={<button type="button" onClick={() => stapOver()}>Overstappen</button>}>{pakketfout || eigen?.fout}</Melding>}
-      {melding && <Melding soort="fout" kop="Niet gelukt.">{melding}</Melding>}
       {vervallen && <div className={styles.regel} role="alert">
         <p><strong>{cijfernaam(vervallen)}</strong> hoort niet bij de cijfers en periode van je volgende bericht. Kies het opnieuw of verwijder het.</p>
         <button type="button" onClick={() => verrijking.kiesOpnieuw(vervallen)}>Kies opnieuw</button>
         <button type="button" onClick={() => verrijking.verwijder(vervallen)}>Verwijder</button></div>}
       {!gesprek?.sessie_verloren && <>
-        {andereDienst && <div className={styles.dienstwissel} role="status">
+        {andereDienst && !onderweg && <div className={styles.dienstwissel} role="status">
           <p><strong>Met {dienst} begint een nieuw gesprek.</strong> Je bericht, rol en kaarten gaan mee, met de vastgelegde cijfers over {periode} jaar.
             Eerdere vragen en antwoorden niet; dit gesprek met {gesprek.dienst} blijft staan.</p>
           {citaten.length > 0 && <>
@@ -591,7 +687,7 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
         </div>}
         {(schrijft || modelkeuze.weg || modelkeuze.fout) && <Modelmelding keuze={modelkeuze}/>}
         {verrijking.selectie}
-        {!schrijft && <button ref={schrijfregel} type="button" className={styles.schrijfregel} aria-keyshortcuts="Alt+R" onClick={open}><span>{uitnodiging}</span><kbd>Alt + R</kbd></button>}
+        {!schrijft && <button ref={schrijfregel} type="button" className={styles.schrijfregel} aria-keyshortcuts="Alt+R" disabled={!!onderweg} onClick={() => open()}><span>{uitnodiging}</span><kbd>Alt + R</kbd></button>}
         {/* Dicht blijft de editor bestaan, zodat mijn concept en de plek van de cursor blijven staan. */}
         <div hidden={!schrijft}>
           {geweigerd ? <Melding soort="info" kop={`${opsomming.format(geweigerd.kaarten.map(k => k.naam))} ${geweigerd.kaarten.length > 1 ? "zijn" : "is"} niet toegevoegd.`} knop={<span className={styles.acties}>
@@ -609,12 +705,12 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
                 <Schrijfvlak key={concept.id} begin={concept.inhoud} klaar={zetEditor} typ={verrijking.typ} toets={verrijking.toets} opmaak={groot || ruim}
                   label={wachtend ? "Je antwoord op de tegenvraag" : "Je vraag"} wijzig={inhoud => pas({ inhoud })} verstuur={verstuur} terug={sluitEerste}
                   boven={<span className={styles.schrijfknoppen}>
-                    <button type="button" aria-pressed={groot} aria-keyshortcuts="Alt+F" aria-label="Groot schrijfvlak (Alt+F)" title="Groot schrijfvlak (Alt+F)" onClick={() => maakGroot(!groot)}>{groot ? "⤡" : "⤢"}</button>
+                    <button type="button" aria-pressed={groot} aria-keyshortcuts="Alt+F" aria-label="Groot schrijfvlak (Alt+F)" title="Groot schrijfvlak (Alt+F)" onClick={() => open(!groot)}>{groot ? "⤡" : "⤢"}</button>
                     <button type="button" aria-label="Terug naar lezen (Esc)" title="Terug naar lezen (Esc)" onClick={sluitSchrijfvlak}>×</button></span>}
                   onder={<>{verrijking.knoppen}
                     <button type="button" className="btn-primary" disabled={!mag} title="Ctrl/⌘ + Enter" onClick={verstuur}>Verstuur</button></>}/>
               </Verwijzingsbron>
-              <p className={styles.wachtOp} role="status">{verstuurt ? "Versturen…" : wachtOp}</p>
+              <p className={styles.wachtOp} role="status">{wachtOp}</p>
               {kaarten.length > 3 ? <details key={String(nieuw)} open={nieuw} className={styles.kaartenvak}>
                 <summary>{leidend!.naam} en {kaarten.length - 1} andere kaarten</summary>{kaartenlijst}</details> : kaarten.length > 0 && kaartenlijst}
               {basis && metVerslagtekst(kaarten) && <Regel knop="Bekijk" doe={() => toonBewijs({ kaart: VERSLAGPLEK })}>
@@ -626,35 +722,76 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
                   <p>{noteringstekst(basis.inhoud.aandeel)}{gelezen && ` · ${gelezen.peildata}`}</p>
                   {verschil && verschil.versie && <p>Op het scherm: {Object.values(bestek(scherm.inhoud, schermperiode)).join(" · ")}</p>}
                 </details>
-                <button type="button" onClick={() => toon(kaarten.at(-1), periode)}>Toon cijfers</button></div>}
+              </div>}
+              <button type="button" className={styles.verwijzing} aria-expanded={toonInvoer} onClick={() => zetToonInvoer(!toonInvoer)}>Wat stuur ik mee?</button>
+              {toonInvoer && <Voorvertoning url={`${bron}/gesprekken/${id}/opdracht${query}`} body={body} pakket={pakket}
+                vraag={concept.inhoud ? <Bericht inhoud={concept.inhoud}/> : "nog leeg"} feiten={[["Rol", rolgegevens ? `${rolgegevens.naam}, kijkt naar ${rolgegevens.focus.join(" · ")}` : "nog niet gekozen"],
+                  ["Kaarten", kaarten.map(k => k.naam).join(", ") || "geen"],
+                  ["Cijfers", !pakket ? "nog niet beschikbaar" : `het hele cijferpakket van ${basis!.inhoud.aandeel.naam}${kaarten.length ? ", ook buiten de gekozen kaarten" : ", ook zonder gekozen kaart"}`],
+                  ...(basis && metVerslagtekst(kaarten) ? [["Verslagtekst", meegaand(verslag)] as [string, ReactNode]] : []),
+                  ["Periode", gelezen?.periode ?? "nog niet vastgelegd"], ["Peildata", gelezen?.peildata ?? "nog niet vastgelegd"],
+                  ["Dienst", dienst ? `${dienst}, via je eigen abonnement` : "nog niet geladen"],
+                  ["Model", modelnaam(model, dienst)],
+                  ["Denktijd", `${denktijd}; de dienst bevestigt model en denktijd niet, dus bij het antwoord staan zij als aangevraagd`],
+                  ["Web", "de specialist zoekt en leest zelf; een zoekopdracht kan delen van je vraag bevatten"],
+                  ["Eerder", `${nieuw || andereDienst ? "niets, dit wordt een nieuwe sessie" : `${gesprek?.dienst ?? "de dienst"} kent ook de eerdere beurten van dit gesprek`}${
+                    overgestapt ? "; eerdere cijfers gelden alleen als historie" : ""}`]]}/>}
             </div>
             {(verrijking.lijst || suggesties) && <div className={styles.zijkolom}>{verrijking.lijst}{suggesties}</div>}
           </div>
         </div>
       </>}
+  </div>;
+  const actiefvlak = <div key="boven" ref={zetBoven} role="group" aria-label={actief ? "Voortgang" : "Laatste antwoord"} className={styles.boven} hidden={!nummer || schrijfBoven && groot}/>;
+  return <>
+    <div ref={balk} className={styles.balk}>
+      <Statusbalk keuze={modelkeuze} kiesDienst={onderweg ? undefined : kiesDienst} nieuw={andereDienst || !gesprek?.beurten.some(b => !loopt(b.status))} open={balkOpen} zetOpen={zetBalkOpen}
+        context={andereDienst ? undefined : gesprek?.beurten.findLast(b => !loopt(b.status) && !b.onvolledigGelezen)?.context}
+        knop={basis && <button type="button" onClick={() => toon(kaarten.at(-1), periode)}>Toon cijfers</button>}/>
     </div>
-    <div className={styles.verloop} hidden={schrijft && groot} ref={verloop} tabIndex={0} role="region" aria-label="Verloop van het gesprek">
-      {(fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}</Melding>}
-      {nummer > 0 && <div className={styles.verloopkop}><span>{nummer === 1 ? "1 ronde" : `${nummer} rondes · nieuwste eerst`}</span>
-        <button type="button" className={styles.verwijzing} onClick={klapAlles}>Alles inklappen</button></div>}
-      {ruim && nummer > 0 && <div className={styles.kolomkop} aria-hidden="true"><span>#</span><span>Vraag</span><span>AI-rol</span><span>Model</span><span>Tijd</span></div>}
-      {gesprek?.beurten.map((b, i, alle) => <Fragment key={b.id}>
-        <Beurt gesprek={id} beurt={b} ruim={ruim}
-          keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, scherm, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} geopend={geopendePaginas(alle.slice(0, i + 1))} dienst={gesprek.dienst} verbonden={verbonden}
-          tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} open={wachtend === b.id}
-          uitgeklapt={isOpen(b)} klap={blijftOpen(b) ? undefined : () => klap(b.id, !isOpen(b))}
-          kies={optie => { open(); voegVraagIn(editor.current!, optie); }} toonBeurt={toonBeurt}
-          toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
-          opnieuw={b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek.sessie_verloren
-            ? {
-              met: `${modelnaam(b.gevraagd_model, gesprek.dienst)}, denktijd ${b.gevraagde_denktijd ?? duiding.denktijd}`,
-              doe: () => doe(`${b.id}/opnieuw?nieuw=${crypto.randomUUID()}`),
-              neemOver: () => { open(); voegBlokkenIn(editor.current!, b.inhoud.content!); },
-            } : undefined}
-          stop={() => doe(`${b.id}/stop`)}/>
-        <Overstap alle={alle} i={i}/>
-      </Fragment>).reverse()}
-      {nieuw && <p className="muted">AIMM stuurt pas iets naar de specialist als je op Verstuur drukt.</p>}
+    {/* Wat een schermlezer van de overgang hoort; de lopende tijd valt erbuiten. */}
+    <p className="visually-hidden" role="status">{!bericht || onzeker ? "" : actief ? `${bericht.rol} werkt aan je vraag.`
+      : { klaar: "Het antwoord staat er.", gestopt: "Gestopt.", mislukt: "Er kwam geen volledig antwoord.", onderbroken: "Het antwoord werd onderbroken." }[bericht.status as string]}</p>
+    <div className={styles.verloop} ref={verloop} tabIndex={0} role="region" aria-label="Verloop van het gesprek" data-loopt={actief ? "" : undefined}>
+      {gesprek?.sessie_verloren && <Melding soort="fout" kop="Dit gesprek kan niet verder." knop={<button type="button" onClick={() => opnieuwBeginnen()}>Nieuw gesprek</button>}>
+        De sessie bij {gesprek.dienst} bestaat niet meer. Je kunt alles nog teruglezen.</Melding>}
+      {melding && <Melding soort="fout" kop="Niet gelukt.">{melding}</Melding>}
+      {onzeker && onderweg && <Melding soort="fout" kop="Het is nog onbekend of je vraag is aangekomen." knop={<span className={styles.acties}>
+        <button type="button" onClick={() => { naarBoven(); controleerOntvangst(onderweg); }}>Opnieuw controleren</button>
+        <button type="button" onClick={() => verzend(onderweg)}>Opnieuw versturen</button></span>}>
+        AIMM blijft dit nagaan en verstuurt haar niet vanzelf opnieuw. Je vraag, rol en kaarten blijven bewaard. Verstuur je haar zelf opnieuw, dan komt zij hooguit één keer in het gesprek.</Melding>}
+      {!onderweg && (fout || laadfout) && <Melding soort="fout" kop="Laden mislukt." knop={<button type="button" onClick={() => { laad(); meldLaadfout(""); probeer(n => n + 1); }}>Opnieuw laden</button>}>{fout || laadfout}
+        {nummer > 0 && " Je leest de vorige stand."}</Melding>}
+      {/* React verplaatst alleen het actieve vlak; de editor houdt bij het einde van een antwoord zijn cursor en selectie. */}
+      {schrijfBoven ? [schrijfblok, actiefvlak] : [actiefvlak, schrijfblok]}
+      {nummer > 0 && <section aria-label="Vraag en antwoord" hidden={schrijft && groot}>
+        <div className={styles.verloopkop}><h3>Vraag en antwoord</h3>{nummer > 1 && <span>nieuwste eerst</span>}
+          {rondes.some(isOpen) && <button type="button" className={styles.verwijzing} onClick={klapAlles}>Alles inklappen</button>}</div>
+        {ruim && <div className={styles.kolomkop} aria-hidden="true"><span>#</span><span>Vraag</span><span>AI-rol</span><span>Model</span><span>Tijd</span></div>}
+        {rondes.map((b, i, alle) => <Fragment key={b.id}>
+          <Beurt gesprek={id} beurt={b} ruim={ruim} boven={i === alle.length - 1 ? boven : undefined} meet={meet} ontvangst={b.id !== onderweg?.id ? undefined : onzeker ? "onbekend" : "wacht"}
+            begin={b.id === onderweg?.id ? onderweg.op : b.begin && b.id === concept.begonnen?.id ? concept.begonnen.op : b.begin}
+            keuze={{ plek: controle?.beurt === b.id ? controle.plek : undefined, naast, scherm, kies: (...keuze) => controleer(b.id, ...keuze), sluit: sluitControle, meld: meldControle }} geopend={geopendePaginas(alle.slice(0, i + 1))}
+            dienst={gesprek?.dienst ?? dienst ?? ""} verbonden={verbonden}
+            tegenvraag={b.antwoord_op ? teksten.get(b.antwoord_op) : undefined} pogingVan={b.poging_van ? nummers.get(b.poging_van) : undefined} open={wachtend === b.id && !onderweg}
+            uitgeklapt={isOpen(b)} klap={vanBoven => {
+              if (!vanBoven) klapRij(b);
+              else if (isOpen(b)) klap(b, false);
+              else toonBeurt(b.id);
+            }}
+            kies={optie => { open(); voegVraagIn(editor.current!, optie); }} toonBeurt={toonBeurt}
+            toonCijfers={(kaart, cijfer) => toonBewijs({ beurt: b.id, kaart, cijfer })}
+            opnieuw={!onderweg && b === laatste && ["gestopt", "mislukt", "onderbroken"].includes(b.status) && !gesprek!.sessie_verloren
+              ? {
+                met: `${modelnaam(b.gevraagd_model, gesprek!.dienst)}, denktijd ${b.gevraagde_denktijd ?? duiding.denktijd}`,
+                doe: () => { const nieuw = crypto.randomUUID(); verzend({ id: nieuw, op: Date.now(), van: b.id, url: `/api/v1/gesprekken/${id}/beurten/${b.id}/opnieuw?nieuw=${nieuw}` }); },
+                neemOver: () => { open(); voegBlokkenIn(editor.current!, b.inhoud.content!); },
+              } : undefined}
+            stop={() => stop(b.id)}/>
+          {b.id !== onderweg?.id && <Overstap alle={gesprek!.beurten} i={i}/>}
+        </Fragment>).reverse()}
+      </section>}
+      {nieuw && !nummer && <p className="muted">AIMM stuurt pas iets naar de specialist als je op Verstuur drukt.</p>}
     </div>
     {bewijs && (bewijsbeurt || basis) && <Bewijs gesprek={id} beurt={bewijsbeurt} concept={bewijsbeurt || !basis ? undefined
       : !bewijs.cijfer || bewijs.cijfer.basis === basis.kenmerk && bewijs.cijfer.periode === periode ? { basis, periode, kaarten }
@@ -662,6 +799,10 @@ function Gespreksvlak({ aandeel, query, paneel, scherm, herlees, meldVerschil, m
       kaart={bewijs.kaart} cijfer={bewijs.cijfer} sluit={() => toonBewijs(undefined)}/>}
   </>;
 }
+
+/** Een bericht in vaste volgorde van velden: de database zet die anders terug dan de editor haar maakte. */
+const vorm = (bericht: unknown) => JSON.stringify(bericht, (_, waarde) => waarde && typeof waarde === "object" && !Array.isArray(waarde)
+  ? Object.fromEntries(Object.entries(waarde).sort(([a], [b]) => a < b ? -1 : 1)) : waarde);
 
 const zelfdeCijfers = (a?: Ronde, b?: Ronde) => !!a && !!b && a.basis === b.basis && a.periode === b.periode;
 /** De grens boven en onder ronde `i` als de vorige op andere cijfers rust. Elke kant noemt precies de aaneengesloten rondes waarvoor haar periode geldt.

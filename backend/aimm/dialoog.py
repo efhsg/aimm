@@ -6,6 +6,7 @@ werkproces voert haar uit. Geen route hier vraagt een financiële bron of een mo
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Annotated, Literal
 from urllib.error import HTTPError
@@ -165,10 +166,11 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
             raise HTTPException(404, "Dit gesprek bestaat niet.")
         beurten = gesprekken.beurten(gid)
         vraag = open_tegenvraag(beurten)
-        velden = ("id", "nummer", "poging_van", "antwoord_op", "inhoud", "vraag", "schemaversie", "rol", "kaarten", "basis", "periode",
-                  "status", "stoppen", "model", "gevraagd_model", "gevraagde_denktijd", "antwoord", "tegenvraag", "vervolg", "context", "raadpleging", "fout", "gemaakt_op", "gewijzigd_op")
+        velden = ("id", "nummer", "poging_van", "antwoord_op", "inhoud", "vraag", "schemaversie", "rol", "kaarten", "basis", "basiskenmerk", "periode",
+                  "status", "stoppen", "model", "gevraagd_model", "gevraagde_denktijd", "antwoord", "tegenvraag", "vervolg", "context", "mededeling", "raadpleging", "fout", "gemaakt_op", "gewijzigd_op")
         return {"id": gid, "onderwerp": gesprek["onderwerp"], "dienst": gesprek["dienst"], "sessie_verloren": gesprek["sessie_verloren"],
                 "open_tegenvraag": vraag and vraag["id"],
+                "nu": datetime.now(UTC),  # zo rekent het scherm de duur van een beurt uit zonder de klok van het apparaat te vertrouwen
                 "beurten": [{**{v: b[v] for v in velden}, "lengte": len(b["antwoord"]),
                              **duiding.aangewezen(b["antwoord"], b["verwijzingen"])} for b in beurten]}
 
@@ -312,7 +314,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.get("/api/v1/gesprekken/{gid}/beurten/{bid}/voortgang")
     async def voortgang(gid: UUID, bid: UUID, vanaf: int = 0, last_event_id: Annotated[int | None, Header()] = None):
-        """Het antwoord vanaf teken `vanaf` met wat de specialist raadpleegde, of vanaf de laatst ontvangen gebeurtenis na een verbroken verbinding."""
+        """Het antwoord vanaf teken `vanaf` met wat de specialist meldde en raadpleegde, of vanaf de laatst ontvangen gebeurtenis na een verbroken verbinding."""
         def stand(plek):
             with verbinding() as db:
                 gesprekken = Gesprekken(db)
@@ -320,12 +322,13 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
                 return gesprekken.voortgang(bid, plek)
 
         async def stroom(plek):
-            stil, vorige, geraadpleegd = 0, None, None
+            stil, vorige = 0, None
             while (nu := await run_in_threadpool(stand, plek)) is not None:
-                if nu["tekst"] or (nu["status"], nu["raadpleging"]) != (vorige, geraadpleegd):
-                    gegevens = json.dumps({"vanaf": plek, "tekst": nu["tekst"], "status": nu["status"], "raadpleging": nu["raadpleging"]})
-                    plek, vorige, geraadpleegd, stil = max(plek, nu["lengte"]), nu["status"], nu["raadpleging"], 0
-                    soort = "deel" if vorige in ACTIEF else "einde"
+                stand_nu = {v: nu[v] for v in ("status", "mededeling", "raadpleging")}
+                if nu["tekst"] or stand_nu != vorige:
+                    gegevens = json.dumps({"vanaf": plek, "tekst": nu["tekst"], **stand_nu})
+                    plek, vorige, stil = max(plek, nu["lengte"]), stand_nu, 0
+                    soort = "deel" if nu["status"] in ACTIEF else "einde"
                     yield f"id: {plek}\nevent: {soort}\ndata: {gegevens}\n\n"
                     if soort == "einde":
                         return

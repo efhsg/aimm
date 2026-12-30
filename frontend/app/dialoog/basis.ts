@@ -5,14 +5,20 @@ import { achterstand } from "../verslagmelding";
 import type { Basis, Scherm } from "./gegevens";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 
+/** De boekjaren die deze cijfers over de gekozen periode tonen, of niets als er geen zijn. */
+export function boekjaren(inhoud: Basisinhoud, periode: number) {
+  const { volledig } = uitBasis(inhoud, periode).cijfers;
+  const jaren = volledig ? overPeriode(volledig, periode).jaren.map(r => r.jaar) : [];
+  return jaren.length ? `boekjaren ${bereik(jaren)}` : undefined;
+}
+
 /** Waaraan ik de cijfers van een gesprek herken: de periode met haar boekjaren en een ontbrekend jaarverslag, en apart
     de peildatums. */
 export function bestek(inhoud: Basisinhoud, periode: number) {
-  const { cijfers: { volledig }, prijs } = uitBasis(inhoud, periode);
-  const jaren = volledig ? overPeriode(volledig, periode).jaren.map(r => r.jaar) : [];
+  const { cijfers: { volledig }, prijs } = uitBasis(inhoud, periode), jaren = boekjaren(inhoud, periode);
   const koers = prijs.passend?.analyse?.koers;
   return {
-    periode: samen(`${periode} jaar`, jaren.length ? `boekjaren ${bereik(jaren)}` : "geen jaarcijfers", achterstand(volledig?.jaarverslag)?.replace(/\.$/, "")),
+    periode: samen(`${periode} jaar`, jaren ?? "geen jaarcijfers", achterstand(volledig?.jaarverslag)?.replace(/\.$/, "")),
     peildata: samen(ophaalmoment(inhoud), koers?.datum ? `koers van ${dag(koers.datum)} in ${koers.valuta ?? inhoud.aandeel.valuta}` : "geen prijsgegevens"),
   };
 }

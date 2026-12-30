@@ -1595,6 +1595,8 @@ class Gesprekken:
                 -- Leeg als de dienst ze niet gaf, zoals bij elke beurt van vóór de vernieuwde dialoog.
                 ALTER TABLE beurten ADD COLUMN IF NOT EXISTS vervolg jsonb;
                 ALTER TABLE beurten ADD COLUMN IF NOT EXISTS context jsonb;
+                -- Wat de specialist het laatst over haar onderzoek meldde. Geen deel van het antwoord; leeg als de dienst dat niet apart geeft.
+                ALTER TABLE beurten ADD COLUMN IF NOT EXISTS mededeling text;
                 -- De laatst gemelde stand van het abonnement per dienst: per duur van een limiet het gebruik, het herstartmoment en het meetmoment.
                 CREATE TABLE IF NOT EXISTS dienstverbruik (dienst text PRIMARY KEY, limieten jsonb NOT NULL);
                 CREATE UNIQUE INDEX IF NOT EXISTS een_actieve_beurt ON beurten (gesprek) WHERE status IN ('wacht', 'bezig');
@@ -1650,7 +1652,10 @@ class Gesprekken:
         """, (id, isin, code, onderwerp, dienst))
 
     def beurten(self, gesprek):
-        return self.db.execute("SELECT * FROM beurten WHERE gesprek = %s ORDER BY nummer", (gesprek,)).fetchall()
+        """De beurten op volgorde. `basiskenmerk` wijst precies de vastgelegde cijfers aan waarop een beurt rust."""
+        return self.db.execute("""
+            SELECT b.*, g.sha256 AS basiskenmerk FROM beurten b JOIN gespreksbases g ON g.id = b.basis WHERE b.gesprek = %s ORDER BY b.nummer
+        """, (gesprek,)).fetchall()
 
     def voeg_toe(self, **velden):
         """Een nieuwe beurt in de wachtrij. De aanroeper houdt het gesprek vergrendeld."""
@@ -1666,9 +1671,9 @@ class Gesprekken:
         """, (id,))
 
     def voortgang(self, id, vanaf):
-        """De stand van de beurt, haar antwoord na teken `vanaf` en wat zij raadpleegde."""
+        """De stand van de beurt, haar antwoord na teken `vanaf`, de laatste mededeling en wat zij raadpleegde."""
         return self.db.execute("""
-            SELECT status, length(antwoord) AS lengte, substr(antwoord, %s + 1) AS tekst, raadpleging FROM beurten WHERE id = %s
+            SELECT status, length(antwoord) AS lengte, substr(antwoord, %s + 1) AS tekst, mededeling, raadpleging FROM beurten WHERE id = %s
         """, (vanaf, id)).fetchone()
 
     def modellen(self, dienst):
@@ -1725,6 +1730,10 @@ class Gesprekken:
     def leg_raadpleging_vast(self, beurt, raadpleging):
         """Alles wat de specialist tot nu toe zocht en opende, zodat het ook bij een afgebroken beurt blijft staan."""
         self.db.execute("UPDATE beurten SET raadpleging = %s WHERE id = %s AND status = 'bezig'", (Jsonb(raadpleging), beurt))
+
+    def leg_mededeling_vast(self, beurt, mededeling):
+        """De nieuwste mededeling vervangt de vorige."""
+        self.db.execute("UPDATE beurten SET mededeling = %s WHERE id = %s AND status = 'bezig'", (mededeling, beurt))
 
     def rond_af(self, beurt, status, *, fout=None, tegenvraag=None, sessie_verloren=False, vervolg=None, context=None):
         self.db.execute("""
