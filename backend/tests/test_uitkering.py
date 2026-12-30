@@ -38,7 +38,7 @@ def test_ontbrekend_dividend_is_alleen_nul_als_geen_andere_post_het_kan_bevatten
 ])
 def test_een_grens_bewijst_alleen_wat_aan_haar_kant_ligt(kas, dividend, verschil, bewijst, aandeel):
     vrij = {"bedragen": {"vrij": "100"}} if kas == "bedrag" else {"grenzen": {"vrij": {"bedrag": "100", "reden": "Bovengrens."}}}
-    uit = _jaar({"jaar": 2025, "kas": {**vrij, "valuta": "EUR", "kasmaat": {}}}, {"dividend": dividend, "inkoop": {"waarde": "60"}})
+    uit = _jaar({"jaar": 2025, "kas": {**vrij, "valuta": "EUR", "kasmaat": {}}}, {"dividend": dividend, "inkoop": {"waarde": "60"}}, {})
     assert [(u.get("waarde") and f"{Decimal(u['waarde']):.0f}", u.get("grens")) for u in (uit["verschil"], uit["van_de_kas"])] == [verschil, aandeel]
     assert uit["verschil"].get("bewijst") == bewijst
 

@@ -8,7 +8,8 @@ import { formuleVan, kasnamen, kasPerWinstnaam, type Kasnamen } from "./namen";
 import { Sluiting, bedragsom, procentsom, type Optelsom } from "./optelsom";
 import { AlleenScherm, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
-import { cijfer } from "../cijferkenmerk";
+import { cijfer, voorbehoudregels, jaargrens } from "../cijferkenmerk";
+import { Grenzen } from "./bronverantwoording";
 import styles from "../verdienkracht.module.css";
 
 export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: number }) {
@@ -46,7 +47,10 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
       <Periode dekking={dekking} namen={namen}/>
       <Sluiting sommen={[...nieuwste ? watervalsommen(nieuwste.kas) : [], ...periodesommen(dekking)]}/>
       <Begrenzing reeks={reeks} getoond={getoond} dekking={dekking} namen={namen}/></>}
-      {perTekst(Object.entries(selectie.uitgesloten)).map(([jaar, reden]) =>
+      <Grenzen regels={[...reeks.flatMap(r => kaszinnen(r).filter(zin => !selectie.grensjaren?.[r.jaar] || zin !== grenszin(r)).map((zin): [number, string] => [r.jaar, zin])),
+        ...voorbehoudregels(analyse, reeks.map(r => r.jaar), regels.map(([veld]) => `kas.${veld}`))]}/>
+      {/* Bij een jaar met een kasbedrag geeft de analyse deze reden al als grens van dat bedrag. */}
+      {perTekst(Object.entries(selectie.uitgesloten).filter(([jaar]) => !analyse.grenzen || kasbedrag(reeks.find(r => r.jaar === Number(jaar))?.kas, "vrij") == null)).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Telt niet mee in de som · {reden}</p>)}
       {perTekst(Object.entries(selectie.grensjaren ?? {})).map(([jaar, reden]) =>
         <p key={reden}>{jaar} · Apart, telt niet mee in de som · {reden}.</p>)}
@@ -76,7 +80,8 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         <tbody>{regels.map(([veld, naam]) => <tr key={veld} className={veld === "vrij" ? styles.vrij : undefined}>
           <th scope="row">{naam}</th>
           {reeks.map(r => <td className="num" key={r.jaar} {...cijfer(naam, r.jaar, { status: vaststelling(r.kas, veld), geschat: geschat(markeringen(r.kas, veld)),
-            voorbehoud: veld === "vrij" && [...voorbehoud(r.kas?.kasmaat, r.kas?.valuta), r.kas?.grenzen?.vrij?.reden].filter(Boolean).join(" · ") })}>{kasgrens(r.kas, veld) && <><small>{kasgrens(r.kas, veld)}</small><br/></>}{bedrag(kasbedrag(r.kas, veld))}
+            uitleg: veld === "vrij" && Number(r.kas?.kasmaat?.ontvangsten ?? 0) > 0 && `Niet in te delen ontvangsten: ${ontvangsten(r.kas!.kasmaat!, r.kas?.valuta)}.`,
+            voorbehoud: [...veld === "vrij" ? kaszinnen(r) : [], jaargrens(analyse, `kas.${veld}`, r.jaar)].filter(Boolean).join("\n") })}>{kasgrens(r.kas, veld) && <><small>{kasgrens(r.kas, veld)}</small><br/></>}{bedrag(kasbedrag(r.kas, veld))}
             {r.kas?.verwerkt?.includes(veld) && <small className="muted"> al in {klein(namen.operationeel)}</small>}
             {veld === "groepswinst" && winstvaluta(r.kas) !== r.kas?.valuta && ` ${winstvaluta(r.kas)}`}
             <Status tekst={vaststelling(r.kas, veld)}/>
@@ -108,6 +113,14 @@ export function Winstkwaliteit({ analyse, periode }: Uitkomst & { periode: numbe
         </section>)}</div>
     </details>
   </div>;
+}
+
+const grenszin = ({ kas }: Jaar) => kas?.grenzen?.vrij && `Alleen een bovengrens bekend. ${groot(kas.grenzen.vrij.reden)}.`;
+/** Wat de kas na leases en rente van één jaar begrenst, elk als eigen zin. */
+function kaszinnen(r: Jaar) {
+  const maat = r.kas?.kasmaat;
+  return [maat?.voor.length && `Vóór ${opsomming.format(maat.voor)}: niet bekend en niet afgetrokken.`, ...maat?.onzeker.map(t => `${groot(t)}.`) ?? [],
+    Number(maat?.ontvangsten ?? 0) > 0 && "Een deel van de ontvangsten is niet in te delen.", grenszin(r)].filter((t): t is string => !!t);
 }
 
 /** Hoe een post of het saldo volgens de uitkomst is vastgesteld. */
@@ -171,10 +184,6 @@ function Begrenzing({ reeks, getoond, dekking, namen }: {
         som === tekst && `over ${periode} opgeteld`].filter(Boolean).join(" en ")}: {tekst}{bedragen.length > 0 && ` (${opsomming.format(bedragen)})`}.</p>;
     })}
     {opgetelde && <p>{opgetelde}</p>}
-    {perJaar(r => r.kas!.kasmaat!.voor.length ? [opsomming.format(r.kas!.kasmaat!.voor)] : []).map(([bij, naam]) =>
-      <p key={naam}>Vóór {naam} in {bij}: niet bekend en niet afgetrokken.</p>)}
-    {perJaar(r => r.kas?.grenzen?.vrij && !dekking.grensjaren?.[r.jaar] ? [klein(r.kas.grenzen.vrij.reden)] : []).map(([bij, tekst]) =>
-      <p key={tekst}>Hoogstens in {bij}: {tekst}.</p>)}
   </>;
 }
 

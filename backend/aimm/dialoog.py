@@ -166,7 +166,7 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
         beurten = gesprekken.beurten(gid)
         vraag = open_tegenvraag(beurten)
         velden = ("id", "nummer", "poging_van", "antwoord_op", "inhoud", "vraag", "schemaversie", "rol", "kaarten", "basis", "periode",
-                  "status", "stoppen", "model", "gevraagd_model", "gevraagde_denktijd", "antwoord", "tegenvraag", "raadpleging", "fout", "gemaakt_op", "gewijzigd_op")
+                  "status", "stoppen", "model", "gevraagd_model", "gevraagde_denktijd", "antwoord", "tegenvraag", "vervolg", "context", "raadpleging", "fout", "gemaakt_op", "gewijzigd_op")
         return {"id": gid, "onderwerp": gesprek["onderwerp"], "dienst": gesprek["dienst"], "sessie_verloren": gesprek["sessie_verloren"],
                 "open_tegenvraag": vraag and vraag["id"],
                 "beurten": [{**{v: b[v] for v in velden}, "lengte": len(b["antwoord"]),
@@ -207,10 +207,11 @@ def verbind(app: FastAPI, verbinding, notering, lees_basis):
 
     @app.get("/api/v1/gespreksmodellen")
     def modellen():
-        """Waaruit de belegger kiest: elke dienst met haar modellen, zoals het werkproces die ophaalde."""
+        """Waaruit de belegger kiest: elke dienst met haar modellen, zoals het werkproces die ophaalde, en het verbruik dat zij het laatst meldde."""
         with verbinding() as db:
             gesprekken = Gesprekken(db)
-            return [{"dienst": dienst, **(gesprekken.modellen(dienst) or {"modellen": None, "fout": "AIMM heeft haar nog niet opgehaald."})}
+            return [{"dienst": dienst, **(gesprekken.modellen(dienst) or {"modellen": None, "fout": "AIMM heeft haar nog niet opgehaald."}),
+                     "verbruik": duiding.geldend(gesprekken.verbruik(dienst))}
                     for dienst in duiding.DIENSTEN]
 
     @app.get("/api/v1/aandelen/{id}/gesprekken")

@@ -1,13 +1,13 @@
 import type { Jaar, Kaart, Maat, Periodecijfers, Post, Uitkomst } from "./model";
 import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
-import { Bedragen, Breuken, postkolom, type Kolom } from "./bronverantwoording";
+import { Bedragen, Grenzen, kolompaden, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status, vind } from "./herkomst";
 import { invoernaam, maatnaam, maatregel, postnamen } from "./namen";
 import { Sluiting, procentsom } from "./optelsom";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";
 import { AlleenScherm, AlleenTekst, openTekst, reeksregel, useTekstvorm } from "../tekstvorm";
 import { Bespreek } from "../dialoog/kaarten";
-import { BEWIJS } from "../cijferkenmerk";
+import { BEWIJS, voorbehoudregels } from "../cijferkenmerk";
 import { Staaf } from "./kasbrug";
 import brug from "../kasbrug.module.css";
 import styles from "../verdienkracht.module.css";
@@ -91,7 +91,7 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
   // Met een ontleding staan deze bedragen al per jaar bij de marge.
   const kolommen: Kolom[] = posten.map(([veld, naam]) => {
     const [kop, cel, tekst] = postkolom(veld, naam, bedrag, inkomsten);
-    return ontleding ? [kop, cel] : [kop, cel, tekst];
+    return [kop, cel, ontleding ? undefined : tekst, veld];
   });
   kolommen.push(
     [standnaam.begin, r => <>{balans(r, "begin")}{r.omloopbasis && balans(r, "begin", true)}</>],
@@ -107,10 +107,10 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
       const waarde = r.kapitaal?.[veld].waarde;
       // De reden staat per maat en jaar al één keer boven de tabel; de cel verwijst ernaar.
       return <>{waarde != null ? <strong>{percentage(Number(waarde), 2)}{eenheid}</strong>
-        : r.kapitaal?.[veld].reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small>reden hierboven</small></> : "—"}
+        : r.kapitaal?.[veld].reden ? <><span className={styles.ontbreekt}>Ontbreekt</span><small {...BEWIJS}>reden hierboven</small></> : "—"}
         {r.kapitaal?.[veld].voorbehoud && <Status tekst="met voorbehoud, zie hierboven"/>}
         <Herkomst rij={r} pad={["kapitaal", veld]} naam={naam} eenheid={eenheid || "per 100"}/></>;
-    }]);
+    }, undefined, `kapitaal.${veld}`]);
   }
   const valuta = reeks.findLast(r => r.valuta)?.valuta;
   return <div className="card" id="rendement">
@@ -131,10 +131,10 @@ export function Rendement({ analyse, kaart, ontleding, voorbehoud }: Uitkomst & 
         return <div key={veld}>
           <h3>{naam}</h3>
           {staven.some(s => s.waarde != null) && <Staven staven={staven}/>}
-          <Breuken reeks={reeks.map(r => ({ jaar: r.jaar, breuk: r.kapitaal?.[veld].breuk }))}/>
           {redenen.map(([jaren, tekst]) => <p key={tekst}>{jaren} · {tekst}</p>)}
         </div>;
       })}</>}
+      <Grenzen regels={voorbehoudregels(analyse, reeks.map(r => r.jaar), kolompaden(kolommen))} genoemd={[voorbehoud, ontleding?.voorbehoud?.tekst]}/>
     </div>
     <Bedragen analyse={analyse} reeks={reeks} kolommen={kolommen}
       uitleg={"posten" in kaart ? kaart.uitleg : [...([[gemiddeldnaam, "gemiddeld"], [maatnaam(analyse, "rendement"), "rendement"]] as const).flatMap(([naam, veld]) => {
@@ -302,8 +302,6 @@ function Verloop({ reeks, ontleding, kaart, valuta, voorbehoud }: {
       `${KORT[m].toLowerCase()} ${getal(m, eindjaar) == null ? "ontbreekt" : waarde(m, getal(m, eindjaar)!)}`).join(" · ")}. {klein && "Rendement en marge in procenten. "}Gestippelde lijn bij de omloop: 100.</p>}
     <p>Rendement = marge × omloop / 100.</p>
     {[...beperkingen].map(([regel, ms]) => <p key={regel}>{namen(ms)} · {regel}</p>)}
-    {waarschuwingen.map(({ maat, van, tot, uitleg }) =>
-      <p key={`${maat}-${tot}`} className={styles.breukuitleg}><strong>{naam(maat)} · {van}–{tot}</strong> · {uitleg}</p>)}
     {ontleding.voorbehoud && <p><strong>Voorbehoud bij marge en omloop</strong> · {jarenreeks(ontleding.voorbehoud.jaren)} · {ontleding.voorbehoud.tekst}.</p>}
     <Bijdrage ontleding={ontleding}/>
     <p><strong>Zonder maatstaf.</strong> Er is nog geen kapitaalkostenvoet om

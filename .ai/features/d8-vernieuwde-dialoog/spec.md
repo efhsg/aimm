@@ -142,9 +142,10 @@ Voeg alleen een automatische test toe als de bouwer een ernstig risico ziet dat 
 
 Na de livegang, in mijn eigen AIMM. Dit kost twee beurten van mijn abonnementen.
 
-1. Open bij Shell het gesprek *Shell PLC in het algemeen*. Klik op de groepswinst van 2025. Ik zie 20.630, 42.874, 19.636, 16.521 en 18.119 miljoen USD
-   en kan de bron openen.
-2. Stel daar aan Codex een vervolgvraag. Ik krijg hooguit drie vragen die ik begrijp na het lezen van het antwoord. Een klik zet er een in het schrijfvlak.
+1. Open bij Shell het gesprek *Shell PLC in het algemeen*. Meldt AIMM dat de cijfers van dit gesprek niet te lezen zijn, kies dan *Overstappen*.
+   Stel daar aan Codex de vervolgvraag "Wat zegt de groepswinst van 2025 uit de groeikaart over het herstel sinds 2022? Noem het bedrag van 2025."
+   Klik in het antwoord op de groepswinst van 2025. Ik zie 20.630, 42.874, 19.636, 16.521 en 18.119 miljoen USD en kan de bron openen.
+2. Bij datzelfde antwoord krijg ik hooguit drie vragen die ik begrijp na het lezen van het antwoord. Een klik zet er een in het schrijfvlak.
    De balk toont week en context.
 3. Begin bij Ahold Delhaize een gesprek met Claude en vraag: "Hoe doet de concurrentie het?" Vóór het antwoord staat er wat AIMM van het verbruik weet, met het tijdstip.
    Na het antwoord is dat bijgewerkt.

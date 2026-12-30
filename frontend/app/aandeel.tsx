@@ -8,7 +8,7 @@ import { Dialoog, type Oproep } from "./dialoog";
 import { afwijking } from "./dialoog/basis";
 import type { Scherm } from "./dialoog/gegevens";
 import { Besprekingsbron, KAARTEN, toonKaart, type Gekozen, type Kaart } from "./dialoog/kaarten";
-import { Markering, Reden, VasteKaart, type Afwijzing, type Controle } from "./dialoog/onderbouwing";
+import { Markering, VasteKaart, type Controle } from "./dialoog/onderbouwing";
 import { koersperiode as koersperiodeVan } from "./koerscijfers";
 import { KOERSBEGIN } from "./koersgrafiek";
 import { Prijs, usePrijs } from "./prijs";
@@ -17,7 +17,6 @@ import { useJaarcijfers } from "./verdienkracht/jaarcijfers";
 import { Vergelijkkeuze } from "./vergelijkkeuze";
 import { useWaardering } from "./waardering/gegevens";
 import styles from "./aandeel.module.css";
-import dialoogstijl from "./dialoog/dialoog.module.css";
 
 const tabbladen = { verdienkracht: "Verdienkracht", prijs: "Prijs", beslissing: "Beslissing" };
 export type Tabblad = keyof typeof tabbladen;
@@ -67,20 +66,19 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
     inhoud: { aandeel, verdienkracht: cijfers.volledig ?? null, prijs: prijs.passend?.analyse ?? null, prijs_past: !!prijs.passend, status: cijfers.status,
       fout: cijfers.fout, opmerking: cijfers.opmerking, prijsfout: prijs.fout, fouten: prijs.fouten } };
 
-  /** Het cijfer uit een antwoord dat hier tijdelijk wordt aangewezen, of de vermelding die AIMM niet bevestigt, en waar ik toen was. */
-  const [getoond, zetGetoond] = useState<Controle | Afwijzing>();
-  const [controle, afwijzing] = getoond && "reden" in getoond ? [undefined, getoond] : [getoond, undefined];
+  /** Het cijfer uit een antwoord dat hier tijdelijk wordt aangewezen, en waar ik toen was. */
+  const [controle, zetControle] = useState<Controle>();
   const analyse = useRef<HTMLDivElement>(null);
   const terug = useRef<{ tabblad: Tabblad; plek: number }>(undefined);
   const keerTerug = useRef<number>(undefined);
   const nu = useRef({ tabblad, open: false });
   nu.current.tabblad = tabblad;
-  const meldControle = useCallback((nieuw?: Controle | Afwijzing) => {
+  const meldControle = useCallback((nieuw?: Controle) => {
     if (nieuw && !nu.current.open) terug.current = { tabblad: nu.current.tabblad, plek: scrollY };
     const naar = nieuw ? undefined : terug.current;
     nu.current.open = !!nieuw;
     keerTerug.current = undefined;
-    zetGetoond(nieuw);
+    zetControle(nieuw);
     if (!naar) return;
     terug.current = undefined;
     if (naar.tabblad !== nu.current.tabblad) {
@@ -92,10 +90,10 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
   }, [router, aandeel.id]);
   // Pas als het getoonde weg is, klopt de hoogte van de pagina weer.
   useEffect(() => {
-    if (getoond || keerTerug.current === undefined) return;
+    if (controle || keerTerug.current === undefined) return;
     naarPlek(keerTerug.current);
     keerTerug.current = undefined;
-  }, [getoond]);
+  }, [controle]);
   // Alleen als het scherm precies de kaart van die beurt toont, wijst AIMM haar daar aan. Tijdens een wisseling van tabblad geldt het laatste oordeel.
   const kaart = controle?.doel.gegeven?.kaart;
   const paste = useRef(false);
@@ -108,10 +106,12 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
     zetAlleenLezen(doeltab === "prijs");
     router.replace(adres(doeltab, aandeel.id), { scroll: false });
   }, [huidig, doeltab, router, aandeel.id]);
+  /** Toont het scherm iets anders, dan staat de kaart van toen er tijdelijk voor in de plaats. */
+  const vastekaart = !!controle?.vast.basis && !!kaart && !huidig;
   /** Kies ik zelf een ander beeld, dan is de controle klaar en blijf ik daar. */
   function laatLos() {
     terug.current = undefined;
-    getoond?.sluit(true);
+    controle?.sluit(true);
   }
 
   /** Breng de besproken kaart in beeld, met de periode van het gesprek. */
@@ -157,14 +157,13 @@ export function Aandeelpagina({ aandeel, tabblad, lijst }: { aandeel: Aandeel; t
           onClick={laatLos} aria-current={naam === tabblad ? "page" : undefined}>{tabbladen[naam]}</Link>)}
       </nav>
     </header>
-    {afwijzing && <div className={dialoogstijl.naastAnalyse}><Reden afwijzing={afwijzing} scherm={scherm}/></div>}
-    {controle && !huidig && <VasteKaart key={controle.nummer} controle={controle} scherm={scherm}/>}
-    <div ref={analyse} hidden={!!controle && !huidig}><Besprekingsbron value={bespreking}>{tabblad === "prijs"
+    {vastekaart && <VasteKaart key={controle.nummer} controle={controle} scherm={scherm}/>}
+    <div ref={analyse} hidden={vastekaart}><Besprekingsbron value={bespreking}>{tabblad === "prijs"
       ? <Prijs aandeel={aandeel} cijfers={cijfers} prijs={prijs} waardering={waardering} alleenLezen={alleenLezen} koersperiode={[koersperiode[0], keuze => { laatLos(); koersperiode[1](keuze); }]}
           werkBij={() => { zetAlleenLezen(false); prijs.opnieuw(); }} verdienkracht={adres("verdienkracht", aandeel.id)}/>
       : tabblad === "beslissing" ? <Beslissing aandeel={aandeel} b={beslissing} cijfers={cijfers} verdienkracht={adres("verdienkracht", aandeel.id)}/>
       : <Verdienkracht cijfers={cijfers} periode={periode} kiesPeriode={jaren => { laatLos(); kiesPeriode(jaren); }}/>}</Besprekingsbron></div>
-    {controle && huidig && <Markering wortel={analyse} controle={controle} onderbouwing/>}
+    {controle && huidig && <Markering wortel={analyse} controle={controle} brengt/>}
     <Dialoog aandeel={aandeel} oproep={oproep} toon={toon} herlees={herlees} meldOpen={meldGesprek} meldKaarten={meldKaarten} meldControle={meldControle} scherm={scherm}/>
     {pakket && <Cijferpakket aandeel={aandeel} cijfers={cijfers} prijs={prijs} periode={periode} sluit={() => toonPakket(false)}/>}
   </>;

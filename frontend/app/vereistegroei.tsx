@@ -134,7 +134,7 @@ function Tabel({ v, lijst }: { v: VereisteGroei; lijst: Rij[] }) {
       <th scope="row">{r.naam}{r.regels.map(t => <small key={t} className="muted">{t}</small>)}
         {overal && <small><strong>Bij elk percentage:</strong> {klein(TOETS[overal])}</small>}</th>
       {r.regel.cellen ? r.regel.cellen.map(c => <td key={c.eis} {...cijfer(`Vereiste groei per jaar bij een eis van ${c.eis}%, ${r.naam.replace(/ \d.*$/, "")}`, bereik(r.jaren), {
-        tekst: [celtekst(r, c.waarde), c.status, c.toets && klein(TOETS[c.toets])].filter(Boolean).join(" · "), uit: r.uit, geschat: r.regel.geschat, voorbehoud: r.regels.join("; ") })}>
+        tekst: [celtekst(r, c.waarde), c.status, c.toets && klein(TOETS[c.toets])].filter(Boolean).join(" · "), uit: r.uit, geschat: r.regel.geschat, voorbehoud: r.regels.join("\n") })}>
         <strong>{celtekst(r, c.waarde)}</strong>{c.toets && !overal && <small>{TOETS[c.toets]}</small>}</td>)
         : <td colSpan={v.eisen.length}><strong>Open</strong><small>{r.regel.reden}</small></td>}
     </tr>;
@@ -150,7 +150,7 @@ function EigenGroei({ eigen: e }: { eigen: VereisteGroei["eigen"] }) {
       const g = e[veld]!;
       const status = groeistatus(g, van, tot);
       return <li key={veld} {...cijfer(`Eigen groei per jaar van de ${klein(naam)}`, `${van}–${tot}`, { uit: [["groei", naam, van], ["groei", naam, tot]],
-        tekst: [groeitekst(g) ?? "open", g.status].filter(Boolean).join(" · "), geschat: g.geschat, voorbehoud: status.join("; ") })}>
+        tekst: [groeitekst(g) ?? "open", g.status].filter(Boolean).join(" · "), geschat: g.geschat, voorbehoud: status.join("\n") })}>
         <span>{naam}</span> <strong>{groeitekst(g) ?? "open"}</strong>{status.map(t => <small key={t} className="muted">{t}</small>)}</li>;
     })}</ul>}
     {!!e.buiten?.length && <p className="muted">{opsomming.format(e.buiten.map(String))} ontbreekt in de jaarcijfers.</p>}
