@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>D9 · De actieve beurt bovenaan · AIMM</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 12px;
+        background: light-dark(#f0f4f5, #0d1a1f);
+      }
+      @media (max-width: 500px) {
+        body {
+          margin: 8px auto;
+          padding: 0;
+        }
+      }
+
+      #aimm-d9 {
+        --ink: light-dark(#1a3540, #e8eef0);
+        --sub: light-dark(#4d6c79, #b5c8cf);
+        --sea: light-dark(#1a4a55, #8fd0e2);
+        --on: light-dark(#fff, #0d1a1f);
+        --paper: light-dark(#fff, #152328);
+        --line: light-dark(#d0dce0, #36535d);
+        --soft: light-dark(#f4f8f9, #1a3038);
+        --hint: light-dark(#e6f0f2, #20434e);
+        --ochre: light-dark(#805906, #edcb79);
+        --cream: light-dark(#fdf6e3, #342d19);
+        --green: light-dark(#316b56, #94d5b9);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        container-type: inline-size;
+        overflow-wrap: anywhere;
+      }
+      #aimm-d9 * {
+        box-sizing: border-box;
+      }
+      #aimm-d9 [hidden] {
+        display: none !important;
+      }
+      #aimm-d9 :is(button, input, select, textarea) {
+        font: inherit;
+        color: inherit;
+        max-width: 100%;
+      }
+      #aimm-d9 :is(button, select, summary) {
+        cursor: pointer;
+      }
+      #aimm-d9 :is(button, select) {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        min-height: 34px;
+        padding: 5px 10px;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+      }
+      #aimm-d9 button:hover,
+      #aimm-d9 summary:hover {
+        background: var(--hint);
+      }
+      #aimm-d9 button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #aimm-d9 .main {
+        background: var(--sea);
+        color: var(--on);
+        border-color: var(--sea);
+      }
+      #aimm-d9 .plain {
+        background: transparent;
+        border: 0;
+        color: var(--sea);
+        padding: 3px 4px;
+      }
+      #aimm-d9 .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #aimm-d9 .apart {
+        justify-content: space-between;
+      }
+      #aimm-d9 .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      #aimm-d9 .bar {
+        margin: 0 0 12px;
+        gap: 4px;
+      }
+      #aimm-d9 :is(h1, h2, h3, p, ol, ul) {
+        margin: 0;
+        color: inherit;
+      }
+      #aimm-d9 h1 {
+        font-size: 21px;
+        letter-spacing: -0.4px;
+        line-height: 1.28;
+        font-weight: 650;
+      }
+      #aimm-d9 h2 {
+        font-size: 16px;
+        line-height: 1.35;
+        letter-spacing: -0.2px;
+        font-weight: 650;
+      }
+      #aimm-d9 h3 {
+        font-size: 14px;
+        line-height: 1.4;
+        font-weight: 650;
+      }
+      #aimm-d9 .sub {
+        font-size: 12px;
+        color: var(--sub);
+        line-height: 1.5;
+      }
+      #aimm-d9 .stage {
+        padding: 18px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+      }
+      #aimm-d9 .window {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        max-width: 565px;
+        margin: auto;
+        box-shadow: 0 5px 20px #1637400d;
+        overflow: hidden;
+      }
+      #aimm-d9 .window.small {
+        max-width: 375px;
+      }
+      #aimm-d9 .block {
+        padding: 16px 19px;
+      }
+      #aimm-d9 .head {
+        padding: 14px 19px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      #aimm-d9 .head h2 {
+        margin-bottom: 3px;
+      }
+      #aimm-d9 .head .sub {
+        font-size: 13px;
+      }
+      #aimm-d9 .foot {
+        border-top: 1px solid var(--line);
+        padding: 12px 18px;
+        background: var(--soft);
+      }
+      #aimm-d9 .question {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.45;
+        letter-spacing: -0.15px;
+        margin-bottom: 16px;
+        white-space: pre-wrap;
+      }
+      #aimm-d9 .flow > * + * {
+        margin-top: 11px;
+      }
+      #aimm-d9 .by {
+        color: var(--sea);
+        font-weight: 650;
+        font-size: 13px;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      #aimm-d9 .by:before {
+        content: "";
+        width: 13px;
+        height: 13px;
+        background: var(--sea);
+        clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+      }
+      #aimm-d9 .money {
+        border: 0;
+        border-bottom: 2px dotted var(--sea);
+        font-size: inherit;
+        font-weight: 650;
+        color: var(--sea);
+        border-radius: 0;
+        min-height: 0;
+        padding: 0;
+        line-height: 1.2;
+      }
+      #aimm-d9 .note {
+        border-left: 3px solid var(--ochre);
+        background: var(--cream);
+        padding: 10px 12px;
+        border-radius: 0 7px 7px 0;
+      }
+      #aimm-d9 .note strong {
+        color: var(--ochre);
+      }
+      #aimm-d9 .box {
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 12px;
+      }
+      #aimm-d9 summary {
+        color: var(--sea);
+        font-size: 13px;
+        line-height: 1.5;
+        font-weight: 550;
+        padding: 5px 0;
+      }
+      #aimm-d9 details[open] > summary {
+        margin-bottom: 6px;
+      }
+      #aimm-d9 .numbers {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        font-variant-numeric: tabular-nums;
+        margin: 10px 0;
+      }
+      #aimm-d9 .numbers div {
+        text-align: center;
+        background: var(--paper);
+        border-radius: 5px;
+        padding: 7px 1px;
+        font-size: 12px;
+      }
+      #aimm-d9 .numbers div:last-child {
+        background: var(--hint);
+        font-weight: 650;
+      }
+      #aimm-d9 .numbers span {
+        display: block;
+        color: var(--sub);
+        font-size: 11px;
+      }
+      #aimm-d9 .draft {
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--paper);
+      }
+      #aimm-d9 textarea {
+        width: 100%;
+        border: 0;
+        resize: vertical;
+        min-height: 74px;
+        padding: 5px 2px;
+        background: var(--paper);
+      }
+      #aimm-d9 .ask {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        color: var(--sub);
+        padding: 10px 12px;
+        font-size: 14px;
+        gap: 8px;
+      }
+      #aimm-d9 .ask span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #aimm-d9 .suggest {
+        text-align: left;
+        margin-top: 8px;
+        width: 100%;
+        padding: 10px 12px;
+      }
+      #aimm-d9 .live {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border: 2px solid var(--sea);
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: aimm-turn 1s linear infinite;
+      }
+      @keyframes aimm-turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #aimm-d9 .live {
+          animation: none;
+        }
+      }
+      #aimm-d9 ol,
+      #aimm-d9 ul {
+        padding-left: 20px;
+      }
+      #aimm-d9 li + li {
+        margin-top: 5px;
+      }
+      #aimm-d9 .key {
+        white-space: nowrap;
+        font-size: 12px;
+        font-family: monospace;
+      }
+      #aimm-d9 .viewpick {
+        margin-left: auto;
+      }
+      #aimm-d9 .endline {
+        padding: 10px 2px 0;
+      }
+      #aimm-d9 .tiny {
+        font-size: 12px;
+      }
+      @container (max-width:500px) {
+        #aimm-d9 .stage {
+          padding: 6px 0;
+          border: none;
+        }
+        #aimm-d9 .block,
+        #aimm-d9 .head,
+        #aimm-d9 .foot {
+          padding: 12px;
+        }
+        #aimm-d9 .viewpick {
+          margin-left: 0;
+        }
+        #aimm-d9 .numbers {
+          gap: 2px;
+        }
+        #aimm-d9 .numbers div {
+          font-size: 11px;
+        }
+        #aimm-d9 .box {
+          padding: 9px;
+        }
+        #aimm-d9 .draft {
+          padding: 8px;
+        }
+        #aimm-d9 .key {
+          display: none;
+        }
+      }
+      @media (pointer: coarse) {
+        #aimm-d9 :is(button:not(.money), select, summary) {
+          min-height: 44px;
+        }
+        #aimm-d9 textarea {
+          font-size: 16px;
+        }
+      }
+      #aimm-d9 .window {
+        max-width: 640px;
+        container-type: inline-size;
+      }
+      #aimm-d9 .head {
+        padding: 13px 15px;
+      }
+      #aimm-d9 .head .sub {
+        font-size: 12px;
+      }
+      #aimm-d9 .head .meta {
+        flex: 1 1 270px;
+      }
+      #aimm-d9 .now {
+        margin: 14px;
+        border: 1px solid var(--sea);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      #aimm-d9 .topline {
+        background: var(--soft);
+        border-bottom: 1px solid var(--line);
+        padding: 6px 12px;
+        color: var(--sea);
+        gap: 7px;
+        font-size: 13px;
+      }
+      #aimm-d9 .now .body {
+        padding: 14px;
+      }
+      #aimm-d9 .statusline {
+        font-size: 14px;
+        line-height: 1.55;
+        font-style: italic;
+        min-height: 3.1em;
+      }
+      #aimm-d9 .stop {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: light-dark(#a5443f, #ffa8a4);
+        min-height: 29px;
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      #aimm-d9 .stop:before {
+        content: "";
+        height: 8px;
+        width: 8px;
+        background: currentColor;
+        border-radius: 1px;
+      }
+      #aimm-d9 .index {
+        padding: 10px 14px 14px;
+      }
+      #aimm-d9 .index h3 {
+        margin-bottom: 8px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      #aimm-d9 .index .pair {
+        margin-top: 7px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      #aimm-d9 .pair > .pairtitle {
+        background: var(--soft);
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) auto 12px;
+        gap: 8px;
+        align-items: center;
+        padding: 11px;
+        width: 100%;
+        border: 0;
+        text-align: left;
+        border-radius: 0;
+      }
+      #aimm-d9 .pairtitle:hover {
+        background: var(--hint);
+      }
+      #aimm-d9 .pairtitle[aria-expanded="true"] {
+        background: var(--hint);
+      }
+      #aimm-d9 .pairtitle small {
+        display: block;
+        color: var(--sub);
+        font-size: 12px;
+        margin-top: 3px;
+        font-weight: 400;
+      }
+      #aimm-d9 .pairtitle .arrow {
+        font-size: 17px;
+      }
+      #aimm-d9 .index .full {
+        padding: 14px;
+      }
+      #aimm-d9 .pairtitle[aria-expanded="true"] .arrow {
+        transform: rotate(180deg);
+      }
+      #aimm-d9 .duration {
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      #aimm-d9 .foot {
+        background: var(--paper);
+        border: 0;
+        padding: 0 14px 6px;
+      }
+      #aimm-d9 .foot .ask {
+        background: var(--soft);
+      }
+      #aimm-d9 .pairtitle b {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+      #aimm-d9 .now .topline .jump {
+        font-weight: 650;
+        font-size: 13px;
+      }
+      #aimm-d9 .topline .plain {
+        min-height: 28px;
+      }
+      #aimm-d9 .topline .fold {
+        font-size: 17px;
+      }
+      #aimm-d9 .expandedmeta {
+        color: var(--sub);
+        font-size: 12px;
+        margin-bottom: 12px;
+      }
+      #aimm-d9 .pairtitle[aria-expanded="true"] small {
+        display: none;
+      }
+      #aimm-d9 .head [data-basis],
+      #aimm-d9 .head [data-settings] {
+        margin-top: 9px;
+      }
+      #aimm-d9 .now:has(.body[hidden]) {
+        border-color: var(--line);
+      }
+      #aimm-d9 .now:has(.body[hidden]) .topline {
+        border-bottom: 0;
+      }
+      @container (max-width:410px) {
+        #aimm-d9 .now {
+          margin: 10px;
+        }
+        #aimm-d9 .index,
+        #aimm-d9 .foot {
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+        #aimm-d9 .topline {
+          padding: 6px 8px;
+          gap: 5px;
+        }
+        #aimm-d9 .pair > .pairtitle {
+          gap: 4px;
+          grid-template-columns: 16px minmax(0, 1fr) auto 12px;
+          padding: 9px;
+        }
+        #aimm-d9 .topline .jump {
+          font-size: 12px;
+        }
+        #aimm-d9 .topline .grow {
+          display: none;
+        }
+        #aimm-d9 .topline .duration {
+          margin-left: auto;
+        }
+        #aimm-d9 .now .body {
+          padding: 12px;
+        }
+      }
+      #aimm-d9 .pulses {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        vertical-align: middle;
+        min-width: 26px;
+        height: 20px;
+      }
+      #aimm-d9 .pulses i {
+        background: var(--sea);
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        animation: d9pulse 1.15s ease-in-out infinite both;
+      }
+      #aimm-d9 .pulses i:nth-child(2) {
+        animation-delay: 0.17s;
+      }
+      #aimm-d9 .pulses i:last-child {
+        animation-delay: 0.34s;
+      }
+      #aimm-d9 .now.working {
+        border-left-width: 3px;
+      }
+      #aimm-d9 .working .topline {
+        position: relative;
+      }
+      #aimm-d9 .now.working .body:has(.statusline:empty) {
+        padding: 0;
+      }
+      #aimm-d9 .statusline:empty {
+        min-height: 0;
+      }
+      #aimm-d9 .working .topline .jump {
+        cursor: default;
+      }
+      #aimm-d9 .tinybtn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 30px;
+      }
+      #aimm-d9 .tinybtn svg {
+        width: 15px;
+        height: 15px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.6;
+      }
+      @keyframes d9pulse {
+        0%,
+        75%,
+        100% {
+          opacity: 0.3;
+          transform: translateY(0);
+        }
+        35% {
+          opacity: 1;
+          transform: translateY(-3px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #aimm-d9 .pulses i {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="aimm-d9">
+      <div class="row bar">
+        <strong>D9 · Klikproef</strong>
+        <div class="viewpick row" id="d9-controls">
+          <select id="d9-scene" aria-label="Moment in de dialoog">
+            <option value="write">Vraag stellen</option>
+            <option value="sending">Direct na Verstuur</option>
+            <option value="reject">Verzending geweigerd</option>
+            <option value="busy">Tijdens onderzoek</option>
+            <option value="answer">Antwoord</option>
+            <option value="compose">Vervolgvraag schrijven</option>
+            <option value="running">Tweede vraag loopt</option>
+            <option value="follow">Twee antwoorden</option>
+            <option value="failed">Mislukte vervolgvraag</option>
+            <option value="offline">Laden mislukt</option>
+            <option value="stopped">Gestopt</option>
+          </select>
+          <button id="d9-phone" aria-pressed="false">375 px</button>
+        </div>
+      </div>
+      <div id="d9-demo">
+        <div class="stage"><div class="window" id="d9-window" aria-label="Dialoog over de winst van Shell"></div></div>
+        <div class="row apart sub endline">
+          <span>Vaste voorbeeldantwoorden · geen verzending</span><span>Shell · jaarverslagen 2021–2025</span>
+        </div>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const root = document.getElementById("aimm-d9"),
+          get = (id) => root.querySelector("#d9-" + id),
+          panel = get("window"),
+          scene = get("scene");
+        const question = "Waarom betaalt Shell zoveel belasting? Betalen ze meer dan sectorgenoten?";
+        const next = "Hoeveel winstbelasting heeft Shell in 2025 daadwerkelijk betaald?";
+        const queries = [
+          "Shell 2025 taxation note 23",
+          "Shell 2025 cash flow taxes paid",
+          "Shell effective tax rate 2024 2025",
+          "BP annual report 2025 taxation",
+          "TotalEnergies effective tax rate 2025",
+        ];
+        const esc = (s) =>
+          String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+        let mobile = false,
+          mode = "busy",
+          draft = "",
+          role = "Sectorkenner",
+          editor = false,
+          rounds = [],
+          opened = new Set(),
+          pending = null,
+          local = false,
+          declined = false;
+        const valid = (v) => Array.from(scene.options).some((o) => o.value === v);
+        const current = () => rounds[rounds.length - 1];
+        const running = () => current()?.state === "busy";
+        const record = (q, kind, state = "ok", duration = 65) => ({
+          q,
+          kind,
+          state,
+          duration,
+          role,
+          started: Date.now() - duration * 1000,
+        });
+        // De keuzelijst toont vaste momenten. Verstuur doorloopt de overgang met lokale tijden.
+        function preset(v) {
+          mode = valid(v) ? v : "busy";
+          pending = null;
+          declined = mode === "reject";
+          opened.clear();
+          local = false;
+          role = "Sectorkenner";
+          draft = ["write", "reject", "sending"].includes(mode)
+            ? question
+            : mode === "compose"
+              ? next
+              : mode === "offline"
+                ? "Welke kosten zijn eenmalig?"
+                : "";
+          editor = ["write", "reject", "compose"].includes(mode);
+          rounds = ["write", "sending", "reject"].includes(mode)
+            ? []
+            : [
+                record(
+                  question,
+                  "tax",
+                  mode === "busy" ? "busy" : mode === "stopped" ? "stopped" : "ok",
+                  mode === "busy" ? 32 : 65,
+                ),
+              ];
+
+          if (["follow", "failed", "running"].includes(mode))
+            rounds.push(
+              record(
+                next,
+                "cash",
+                mode === "failed" ? "failed" : mode === "running" ? "busy" : "ok",
+                mode === "follow" ? 39 : 12,
+              ),
+            );
+        }
+        const pick = (act, label, c = "plain") =>
+          '<button class="' + c + '" data-act="' + act + '">' + label + "</button>";
+        const taxPost = {
+          card: "Van bedrijfsresultaat naar groepswinst",
+          title: "Winstbelasting · bijdrage aan groepswinst",
+          series: ["−9.199", "−21.941", "−12.991", "−13.401", "−11.637"],
+          explanation:
+            "In 2025 verlaagt de gerapporteerde belastinglast van 11.637 miljoen USD de groepswinst. Daarom staat de bijdrage met een minteken op de kaart.",
+          origin: "Geconsolideerde winst-en-verliesrekening · Taxation charge",
+          fact: "ifrs-full:IncomeTaxExpenseContinuingOperations · f-40 · 11.637.000.000 USD",
+        };
+        const cashPost = {
+          card: "Brug van winst naar kas",
+          title: "Betaalde winstbelasting · kasuitstroom",
+          series: ["−5.476", "−13.120", "−13.712", "−12.002", "−11.638"],
+          explanation:
+            "Shell betaalde 11.638 miljoen USD in 2025. De kasbrug toont deze betaling als uitgaande kasstroom. Het bedrag komt uit het meegestuurde cijferpakket.",
+          origin: "Geconsolideerd kasstroomoverzicht · Income taxes paid",
+          fact: "ifrs-full:IncomeTaxesPaidClassifiedAsOperatingActivities · f-402 · 11.638.000.000 USD",
+        };
+        const amount = (post) =>
+          '<button class="money" data-act="proof" aria-expanded="false">' + post.series.at(-1) + "</button>";
+        function series(post) {
+          return (
+            "<h3>" +
+            post.title +
+            '</h3><div class="sub">' +
+            post.card +
+            ' · Shell PLC · miljoenen USD · boekjaren 2021–2025</div><div class="numbers">' +
+            post.series.map((v, i) => "<div><span>" + (2021 + i) + "</span>" + v + "</div>").join("") +
+            "</div><p>" +
+            post.explanation +
+            "</p><details><summary>Herkomst van dit bedrag</summary><p>Shell PLC · ESEF NL 2025 · " +
+            post.origin +
+            '</p><p class="sub">' +
+            post.fact +
+            '</p><p class="sub">1 januari t/m 31 december 2025 · gerapporteerd</p></details>'
+          );
+        }
+        const basis = (post) => '<div class="box flow" hidden data-basis>' + series(post) + "</div>";
+        const answer = () =>
+          '<div class="flow"><p><b>Shell rapporteert een belastingdruk van 39% in 2025.</b> Dat hangt onder meer af van waar Shell winst maakt. De wettelijke tarieven in die landen kwamen voor Shell gewogen uit op 43%. Verkopen van bedrijfsonderdelen verlaagden de belastinglast.</p>' +
+          "<p>Op de winstbrug staat " +
+          amount(taxPost) +
+          " miljoen USD. Dat is het effect van de belastinglast op de winst. Wat Shell aan belasting heeft overgemaakt, staat in de kasstroom.</p>" +
+          basis(taxPost) +
+          '<details><summary>Hoe verhoudt dit zich tot 2024?</summary><p>De effectieve druk daalde van 45% naar 39%. Volgens Shell kwam een groter deel van de winst uit landen met lagere tarieven. De invloed van verkopen kan per jaar sterk verschillen.</p><div class="sub">Shell Annual Report 2025 · noot 23, p. 283 · Taxation</div></details>' +
+          '<div class="note"><strong>Vergelijking nog open</strong><br>Voor een oordeel over de sector ontbreken hier gelijksoortige cijfers van andere ondernemingen over dezelfde jaren.</div>' +
+          '<div class="sub">AI-uitleg · Een stippellijn markeert een cijfer dat overeenkomt met de kaart. Overige getallen en de uitleg zijn niet door AIMM gecontroleerd.</div>' +
+          '<details><summary>Cijfers en bronnen</summary><div class="box flow"><h3>Van bedrijfsresultaat naar groepswinst</h3><p>Boekjaar 2025 · winstbelasting · −11.637 miljoen USD</p>' +
+          pick("proof", "Bekijk jaarreeks en herkomst") +
+          '<h3>Shell Annual Report 2025</h3><p>Noot 23, p. 283 · Tabel over de aansluiting van wettelijke tarieven op de belastinglast. De 43% gebruikt winst exclusief het aandeel in joint ventures en deelnemingen. De 39% gebruikt de hele winst vóór belasting. Het verschil is dus niet alleen een effect van verkopen.</p><p class="sub">Aanvullende bron · staat los van de controle op de winstbrug</p></div></details></div>';
+        const cash = () =>
+          '<div class="flow"><p><b>Shell betaalde in 2025 11.638 miljoen USD aan winstbelasting.</b> Op de kasbrug staat die betaling als ' +
+          amount(cashPost) +
+          " miljoen USD. De belastinglast in de winst-en-verliesrekening was 11.637 miljoen USD.</p>" +
+          basis(cashPost) +
+          "<p>In 2024 was het verschil duidelijker. Shell betaalde 12.002 miljoen USD en boekte een last van 13.401 miljoen USD.</p>" +
+          '<div class="sub">AI-uitleg · Een stippellijn markeert een cijfer dat overeenkomt met de kaart. Overige getallen en de uitleg zijn niet door AIMM gecontroleerd.</div>' +
+          '<details><summary>Cijfers en bronnen</summary><div class="box flow"><h3>Brug van winst naar kas</h3><p>Boekjaar 2025 · kasuitstroom · −11.638 miljoen USD</p>' +
+          pick("proof", "Bekijk jaarreeks en herkomst") +
+          "<p>Shell PLC · ESEF NL 2025 · Income taxes paid · kasstroomoverzicht · f-402 en f-403. Taxation charge · winst-en-verliesrekening · f-40 en f-41.</p></div></details></div>";
+        function makeEditor() {
+          const start = !current() && !pending,
+            active = running();
+          if (pending)
+            return '<button class="ask" disabled><span>Stel een vervolgvraag</span><span class="key">Alt + R</span></button>';
+          if (!editor)
+            return pick(
+              "open",
+              "<span>✎ &nbsp;" + esc(draft || "Stel een vervolgvraag") + '</span><span class="key">Alt + R</span>',
+              "ask",
+            );
+          return (
+            '<div class="draft"><div class="row apart"><label for="d9-text" class="sub">' +
+            (start ? "Je vraag" : "Je vervolgvraag") +
+            "</label>" +
+            (start ? "" : pick("hide", "Inklappen")) +
+            '</div><textarea id="d9-text" maxlength="800" placeholder="Schrijf je vraag…">' +
+            esc(draft) +
+            '</textarea><div class="row"><select id="d9-role" aria-label="Specialist">' +
+            ["Sectorkenner", "Fundamentele belegger", "Tegenstem", "Forensisch accountant", "Geopolitiek duider"]
+              .map((s) => "<option " + (role === s ? "selected" : "") + ">" + s + "</option>")
+              .join("") +
+            "</select>" +
+            pick("insert", "+ Invoegen") +
+            '<div class="grow"></div><button class="main" data-act="send" ' +
+            (active || !draft.trim() ? "disabled" : "") +
+            '>Verstuur</button></div><div hidden data-insert class="sub">' +
+            pick("number", "Winstbelasting 2025 · −11.637 miljoen USD") +
+            "</div></div>" +
+            (current()?.kind === "tax" && current()?.state === "ok"
+              ? pick(
+                  "suggest",
+                  next + '<div class="sub">Vergelijk de belastinglast met de kasbetaling.</div>',
+                  "suggest",
+                )
+              : "")
+          );
+        }
+        const dots = '<span class="pulses" aria-hidden="true"><i></i><i></i><i></i></span>';
+        const duration = (sec) => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+        const elapsed = (r) => Math.max(0, Math.floor((Date.now() - r.started) / 1000));
+        function message(r) {
+          if (pending || elapsed(r) < 2) return "";
+          if (r.kind === "cash")
+            return "Ik zoek de betaling in het kasstroomoverzicht van Shell en leg die naast de belastinglast in de winst-en-verliesrekening.";
+          if (local && elapsed(r) < 6)
+            return "Ik bekijk eerst wat de belastingpost op de winstbrug van Shell precies voorstelt.";
+          return "Ik ga na of Shell en zijn sectorgenoten hun belastingdruk over dezelfde winst berekenen.";
+        }
+        function detailsBtn() {
+          return '<button class="plain tinybtn" data-act="more" aria-label="Onderzoeksdetails" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5M14 2 9 7M7 14H2V9m0 5 5-5"/></svg></button>';
+        }
+        function work(r) {
+          return (
+            '<section class="now working" aria-busy="true" aria-label="Onderzoek loopt"><div class="row topline"><b class="jump">' +
+            esc(r.role) +
+            (pending ? "" : " · " + rounds.length) +
+            "</b>" +
+            dots +
+            '<span class="grow"></span><span class="duration" id="d9-time" aria-label="Tijd sinds versturen"></span><button class="stop" data-act="stop" ' +
+            (pending ? "disabled" : "") +
+            ">Stop</button>" +
+            (pending ? "" : detailsBtn()) +
+            '</div><div class="body"><div id="d9-message" class="statusline" aria-live="polite"></div></div><div hidden class="block" id="d9-log"></div></section>'
+          );
+        }
+        function clock() {
+          const r = pending || current();
+          if (!r || !get("time")) return;
+          const sec = elapsed(r);
+          get("time").textContent = duration(sec);
+          const m = message(r);
+          if (get("message").textContent !== m) get("message").textContent = m;
+          if (get("log") && !pending) {
+            const list = r.kind === "cash" ? queries.slice(0, 2) : queries;
+            const n = Math.min(list.length, Math.floor(sec / 2));
+            if (get("log").dataset.n !== String(n)) {
+              get("log").dataset.n = String(n);
+              get("log").innerHTML =
+                '<div class="sub">Shell PLC · 2021–2025 · Winstbrug</div>' +
+                (n
+                  ? '<h3 style="margin:8px 0">Zoekopdrachten · ' +
+                    n +
+                    "</h3><ol>" +
+                    list
+                      .slice(0, n)
+                      .map((q) => "<li>" + q + "</li>")
+                      .join("") +
+                    "</ol>"
+                  : "");
+            }
+          }
+        }
+        function result(r, last) {
+          if (r.state === "busy") return '<div class="sub" role="status">' + dots + "</div>";
+          if (r.state !== "ok")
+            return (
+              '<div class="flow"><div class="note"><strong>' +
+              (r.state === "failed" ? "De verbinding viel weg." : "Gestopt op jouw verzoek.") +
+              "</strong><br>Er is geen volledig antwoord.</div>" +
+              (last
+                ? '<div class="row">' +
+                  pick("retry", "Opnieuw proberen", "main") +
+                  pick("reuse", "Vraag overnemen", "secondary") +
+                  "</div>"
+                : "") +
+              "</div>"
+            );
+          return r.kind === "cash" ? cash() : answer();
+        }
+        function row(r, i, waiting = false) {
+          const active = r.state === "busy",
+            open = opened.has(i) && !waiting;
+          const short = r.q.length > 112 ? r.q.slice(0, 109) + "…" : r.q;
+          const brief =
+            r.state === "failed"
+              ? "Onderbroken"
+              : r.state === "stopped"
+                ? "Gestopt"
+                : active
+                  ? ""
+                  : r.kind === "cash"
+                    ? "Shell betaalde in 2025 11.638 miljoen USD aan winstbelasting."
+                    : "Shell rapporteert een belastingdruk van 39% in 2025.";
+          return (
+            '<div class="pair" data-round><button class="pairtitle" data-index="' +
+            i +
+            '" aria-expanded="' +
+            open +
+            '" ' +
+            (waiting ? "disabled" : 'aria-controls="d9-pair-' + i + '"') +
+            '><span class="sub">' +
+            (waiting ? "…" : i + 1) +
+            "</span><span><b>" +
+            esc(open ? r.q : short) +
+            "</b>" +
+            (brief ? "<small>" + brief + "</small>" : "") +
+            '</span><span class="duration">' +
+            (active ? "" : duration(r.duration)) +
+            '</span><span class="arrow">' +
+            (waiting ? "" : "⌄") +
+            '</span></button><div class="full" id="d9-pair-' +
+            i +
+            '" ' +
+            (open ? "" : "hidden") +
+            '><div class="expandedmeta">' +
+            esc(r.role) +
+            " · Shell PLC · Euronext Amsterdam · 2021–2025" +
+            (r.retry ? " · Nieuwe poging bij vraag " + Number(r.retry) : "") +
+            "</div>" +
+            (open ? result(r, i === rounds.length - 1) : "") +
+            "</div></div>"
+          );
+        }
+        function top() {
+          if (pending || running()) return work(pending || current());
+          if (!current()) return "";
+          const i = rounds.length - 1,
+            r = current(),
+            shown = !opened.has(i);
+          return (
+            '<section class="now" data-round><div class="row topline"><span class="by" style="margin:0">' +
+            esc(r.role) +
+            '</span><span class="grow"></span><button class="plain jump" data-index="' +
+            i +
+            '" aria-expanded="' +
+            !shown +
+            '" aria-controls="d9-pair-' +
+            i +
+            '">' +
+            (shown ? "Vraag " + (i + 1) + " bekijken ↓" : "Antwoord " + (i + 1) + " hier lezen ↑") +
+            '</button></div><div class="body" ' +
+            (shown ? "" : "hidden") +
+            ">" +
+            (shown ? result(r, true) : "") +
+            "</div></section>"
+          );
+        }
+        function index() {
+          const n = rounds.length + (pending ? 1 : 0);
+          if (!n) return "";
+          return (
+            '<div class="index"><h3>Vraag en antwoord' +
+            (n > 1 ? '<span class="sub">Nieuwste eerst</span>' : "") +
+            "</h3>" +
+            (pending ? row(pending, rounds.length, true) : "") +
+            rounds
+              .map((r, i) => row(r, i))
+              .reverse()
+              .join("") +
+            "</div>"
+          );
+        }
+        // De editor en het antwoord wisselen van plaats. Dit houdt de tabvolgorde gelijk aan de leesvolgorde.
+        function layout() {
+          const editbox = get("editor"),
+            now = get("top");
+          if (editor && !running() && !pending) {
+            if (editbox.nextElementSibling !== now) panel.insertBefore(now, get("index"));
+          } else if (now.nextElementSibling !== editbox) panel.insertBefore(now, editbox);
+          editbox.className = editor ? "block" : "foot";
+        }
+        // Net als PM wisselt de volgorde direct. Alleen het bovenste vlak schuift kort in.
+        function slide(el) {
+          if (!el.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          el.animate(
+            [
+              { transform: "translateY(-16px)", opacity: 0.55 },
+              { transform: "translateY(0)", opacity: 1 },
+            ],
+            { duration: 320, easing: "ease-out" },
+          );
+        }
+        function render() {
+          get("phone").setAttribute("aria-pressed", String(mobile));
+          panel.classList.toggle("small", mobile);
+          scene.value = mode;
+          const start = !current() && !pending;
+          panel.innerHTML =
+            '<header class="head"><div class="row apart"><div class="meta"><h2>Van bedrijfsresultaat naar groepswinst</h2><div class="sub">Shell PLC · Euronext Amsterdam · 2021–2025</div></div><div class="row"><button class="plain" data-act="settings" aria-expanded="false">Codex ⌄</button><button data-act="show" aria-expanded="false">' +
+            (start ? "Bekijk cijfers" : "Cijfers") +
+            ' ⌄</button></div></div><div hidden data-settings class="box flow"><h3>Codex · gpt-6.3-astra · high</h3><p>Weekverbruik · 5%</p><p>Gespreksgeheugen · nog geen meting</p></div>' +
+            '<div class="box flow" hidden data-basis><h3>Meegestuurde cijfers · selectie uit het pakket</h3>' +
+            [taxPost, cashPost]
+              .map((post) => "<details><summary>" + post.card + "</summary>" + series(post) + "</details>")
+              .join("") +
+            "</div>" +
+            "</header>" +
+            (mode === "offline"
+              ? '<div class="note" role="alert"><strong>Bijwerken mislukt</strong><br>Je leest de vorige versie van het gesprek. ' +
+                pick("reload", "Opnieuw laden") +
+                "</div>"
+              : "") +
+            (declined
+              ? '<div class="note" role="alert">Versturen mislukt. De specialist is niet bereikbaar.</div>'
+              : "") +
+            '<div id="d9-top">' +
+            top() +
+            '</div><div id="d9-editor">' +
+            makeEditor() +
+            '</div><div id="d9-index">' +
+            index() +
+            "</div>";
+          layout();
+          clock();
+        }
+        function edit(focus = true) {
+          const box = get("editor"),
+            now = get("top"),
+            wasOpen = !!get("text");
+          if (editor && !wasOpen && !running() && current() && opened.has(rounds.length - 1)) {
+            const i = rounds.length - 1;
+            opened.delete(i);
+            get("pair-" + i).parentElement.outerHTML = row(current(), i);
+            now.innerHTML = top();
+          }
+          box.innerHTML = makeEditor();
+          layout();
+          if (wasOpen !== editor) {
+            if (!running()) slide(editor ? box : now);
+            if (editor) box.scrollIntoView({ block: running() ? "nearest" : "start" });
+          }
+          if (focus && get("text")) {
+            get("text").focus({ preventScroll: true });
+            get("text").setSelectionRange(draft.length, draft.length);
+          }
+        }
+        // De antwoordteksten zijn voorbeelden bij de twee Shell-vragen. Er is geen netwerkverkeer.
+        function send(retry = false) {
+          if (pending || running() || (!retry && !draft.trim())) return;
+          const r = retry
+            ? { ...current(), retry: rounds.length, state: "busy", started: Date.now(), duration: 0 }
+            : record(draft.trim(), draft.trim() === question ? "tax" : current() ? "cash" : "tax", "busy", 0);
+
+          pending = r;
+          opened.clear();
+          editor = false;
+          declined = false;
+          local = true;
+          mode = "sending";
+          render();
+          slide(get("top"));
+          panel.scrollIntoView({ block: "start" });
+          setTimeout(() => {
+            if (pending !== r) return;
+            pending = null;
+            rounds.push(r);
+            if (!retry) draft = "";
+            mode = rounds.length === 1 ? "busy" : "running";
+            render();
+          }, 850);
+        }
+        function end(state) {
+          if (!running() || pending) return;
+          const r = current();
+          r.duration = elapsed(r);
+          r.state = state;
+          local = false;
+          mode = state === "stopped" ? "stopped" : rounds.length > 1 ? "follow" : "answer";
+          const key = rounds.length - 1;
+          get("top").innerHTML = top();
+          const old = get("index").querySelector(".pair");
+          if (old) old.outerHTML = row(r, key);
+          if (editor) {
+            layout();
+            slide(get("editor"));
+          }
+          if (!editor) edit(false);
+          else {
+            const sendButton = get("editor").querySelector("[data-act=send]");
+            if (sendButton) sendButton.disabled = !draft.trim();
+          }
+          scene.value = mode;
+        }
+        function append(t) {
+          draft = [draft.trimEnd(), t].filter(Boolean).join(" ").slice(0, 800);
+          editor = true;
+          edit();
+        }
+        root.addEventListener("input", (e) => {
+          if (e.target.id !== "d9-text") return;
+          draft = e.target.value;
+          panel.querySelector("[data-act=send]").disabled = running() || !!pending || !draft.trim();
+        });
+        root.addEventListener("change", (e) => {
+          if (e.target === scene) {
+            if (scene.value === "sending") {
+              preset("write");
+              render();
+              send();
+              return;
+            }
+            preset(scene.value);
+            render();
+          }
+          if (e.target.id === "d9-role") role = e.target.value;
+        });
+        root.addEventListener("keydown", (e) => {
+          if (pending) return;
+          if (e.altKey && e.key.toLowerCase() === "r") {
+            e.preventDefault();
+            editor = true;
+            edit();
+          }
+          if (e.key === "Escape" && editor && current()) {
+            editor = false;
+            edit(false);
+          }
+          if (e.target === get("text") && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            send();
+          }
+        });
+        root.addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b || b.disabled) return;
+          const a = b.dataset.act;
+          if (b === get("phone")) {
+            mobile = !mobile;
+            panel.classList.toggle("small", mobile);
+            b.setAttribute("aria-pressed", String(mobile));
+          }
+          if (b.hasAttribute("data-index")) {
+            const i = Number(b.dataset.index);
+            if (opened.has(i)) opened.delete(i);
+            else opened.add(i);
+            const pair = get("pair-" + i).parentElement;
+            pair.outerHTML = row(rounds[i], i);
+            if (!pending && !running() && i === rounds.length - 1) get("top").innerHTML = top();
+            const target =
+              b.classList.contains("jump") && !opened.has(i)
+                ? get("top").querySelector(".jump")
+                : get("pair-" + i).previousElementSibling;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "nearest" });
+          }
+          if (a === "more") {
+            const detail = get("log");
+            detail.hidden = !detail.hidden;
+            b.setAttribute("aria-expanded", String(!detail.hidden));
+          }
+          if (a === "settings" || a === "show" || a === "proof" || a === "insert") {
+            const parent =
+              a === "proof"
+                ? b.closest("[data-round]")
+                : a === "insert"
+                  ? get("editor")
+                  : panel.querySelector("header");
+            const box = parent.querySelector(
+              a === "settings" ? "[data-settings]" : a === "insert" ? "[data-insert]" : "[data-basis]",
+            );
+            box.hidden = a === "proof" && !b.classList.contains("money") ? false : !box.hidden;
+            (parent.querySelector(".money") || b).setAttribute("aria-expanded", String(!box.hidden));
+            if (!box.hidden && a === "proof") box.scrollIntoView({ block: "nearest" });
+          }
+          if (a === "open" || a === "hide") {
+            editor = a === "open";
+            edit();
+          }
+          if (a === "number") append("Winstbelasting 2025 (−11.637 miljoen USD)");
+          if (a === "suggest") append(next);
+          if (a === "reuse") append(current().q);
+          if (a === "send") send();
+          if (a === "stop") end("stopped");
+          if (a === "retry") send(true);
+          if (a === "reload") {
+            mode = "answer";
+            render();
+          }
+        });
+        setInterval(() => {
+          if (!root.isConnected || (!running() && !pending)) return;
+          clock();
+          if (local && !pending && elapsed(current()) >= 12) end("ok");
+        }, 250);
+        preset("write");
+        render();
+      })();
+    </script>
+  </body>
+</html>
