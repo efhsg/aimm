@@ -20,7 +20,7 @@ from .verplichtingen import AFTREK, MET_LENING, MOGELIJK, TOT_RENTELAST, UITGESL
 _TABELLEN = {True: koppeltabellen.ifrs("ondernemingen")["weerbaarheid"],
              False: koppeltabellen.us_gaap("ondernemingen")["weerbaarheid"]}
 _BEGRIPPEN = {ifrs: Begrippen(tabel) for ifrs, tabel in _TABELLEN.items()}
-# Een gelabelde toelichting op leases bewijst dat er leases zijn. AIMM leest haar tekst hier niet.
+# Een gelabelde toelichting op leases bewijst dat er op de verslagdatum leases zijn. AIMM leest haar tekst hier niet.
 LEASETOELICHTINGEN = tuple(koppeltabellen.ifrs("ondernemingen")["vervanging"]["toelichting_leases"])
 LEASEPLAATSEN = tuple(_TABELLEN[False]["leaseplaatsen"])
 _GEEN_JAAR = "Geen verslag meldt dit boekjaar."
@@ -37,7 +37,7 @@ class Verslag(NamedTuple):
     ankers: object       # (breder, smaller)
     plaatsen: object     # () -> (begrip, einddatum) -> balansposten waarnaar het verslag verwijst
     onderdelen: object   # () -> (einddatum, valuta, begrip) -> bedrijfsonderdeel -> bedrag
-    leasetoelichting: bool = False  # het verslag labelt een toelichting op leases
+    leasedatums: frozenset = frozenset()  # de verslagdatums waarover een verslag een toelichting op leases labelt
 
 
 def _lid(leden, stroom):
@@ -204,7 +204,7 @@ def _uit_verslag(verslag, stand, weerlegd, bron, rentelast):
         return {} if None in delen.values() else delen
 
     plaatsen = {begrip: posten for (begrip, eind), posten in verslag.plaatsen().items() if eind == stand[1]}
-    leasebewijs = verslag.leasetoelichting or any((posten.get(t, (None,))[0] or 0) > 0 for (_, eind, valuta), posten in verslag.perioden.items()
+    leasebewijs = stand[1] in verslag.leasedatums or any((posten.get(t, (None,))[0] or 0) > 0 for (_, eind, valuta), posten in verslag.perioden.items()
                       if (eind, valuta) == stand[1:]
                       for t in (*begrippen.leases, *begrippen.tabel["leaserente"], begrippen.tabel.get("leaseaflossing")))
     for veld in ("totaal", "kort"):

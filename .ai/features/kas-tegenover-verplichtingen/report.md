@@ -25,7 +25,7 @@ over 2019 en 2024 een tekort en is over 2020–2023 onzeker, met 1,69 keer als h
 | Dekking en oordeel | `_kasdekking` in `analyse/weerbaarheid.py` |
 | Toelichting voor kaart, Herkomst en Prijs | `analyse/weerbaarheidscijfers.py`; `balansregels` ook via `waarderingsbasis.py` |
 
-`PUBLICATIEKEUZE` is 169 en `ANALYSEVERSIE` 59. AIMM rekent opgeslagen aandelen daardoor zelf opnieuw door, zonder bronvraag.
+`PUBLICATIEKEUZE` is 170 en `ANALYSEVERSIE` 60. AIMM rekent opgeslagen aandelen daardoor zelf opnieuw door, zonder bronvraag.
 
 Keuzes binnen de regels:
 
@@ -42,7 +42,7 @@ Keuzes binnen de regels:
 - **Genuine Parts 2019 en 2020** kregen ook een kasmaximum. De spec noemt die jaren niet.
 - **Shell meldt geen leasebedrag in XBRL.** Zonder extra bewijs verscheen de gevraagde vermelding over leases in de leningen niet. Shell
   labelt vanaf het verslag over 2022 wel een toelichting op leases (`ifrs-full:DisclosureOfLeasesExplanatory`). Dat die toelichting bestaat, telt nu als
-  bewijs dat er leases zijn. AIMM leest haar tekst daarvoor niet en neemt er geen bedrag uit. De vermelding staat bij 2022–2025; over 2020 en 2021
+  bewijs dat er op de verslagdatum leases zijn, niet op eerdere balansdatums in hetzelfde verslag. AIMM leest haar tekst daarvoor niet en neemt er geen bedrag uit. De vermelding staat bij 2022–2025; over 2020 en 2021
   ontbreekt het bewijs. Bij de andere negen IFRS-ondernemingen verandert hierdoor niets.
 
 ## Bewijs
@@ -56,6 +56,22 @@ Keuzes binnen de regels:
 - **Cijferpakket.** De aanname bij Shell en het kasmaximum bij Genuine Parts staan erin.
 - **Tests.** Twee kleine tests in `test_weerbaarheid.py`: de rentegrens met haar uitzonderingen, waaronder het bedachte geval van punt 7, en het
   kasmaximum dat nooit een overschot geeft. `check.sh` en `architectuur.sh` zijn groen.
+
+## Herstel na de review
+
+| Bevinding | Onjuiste aanname | Waar zij besliste | Herstel |
+|---|---|---|---|
+| R1-F1 | De rentelast die de bovengrens bepaalt, is altijd het volledige bedrag | De zin bij de post in Herkomst, ook als de post onder de rentelast blijft, en de aanname op de kaart, in het cijferpakket, het gesprek en op Prijs | Analyse gebruikt overal de grens die de rente zelf al heeft (`_rentegrens`). `balansregels` leest de aanname per jaar in plaats van haar opnieuw te kiezen |
+| R1-F2 | Een leasetoelichting geldt voor elke balans in het verslag | Het leasebewijs, en daarmee de zin over leases in de leningen en een bovengrens die openvalt | Normalisatie legt de verslagdatums met een gelabelde toelichting vast (`leasedatums`). Alleen een balans op zo'n datum krijgt dit bewijs, ook als een later verslag haar levert. Leasebedragen tellen zoals eerder per balansdatum |
+
+Proef op de broncache:
+
+- **Sligro 2019 en 2021:** Herkomst noemt "de rentelast van dit boekjaar, hoogstens 7 miljoen EUR". De aanname noemt "het maximum van de rentelast". De grenzen zijn gelijk gebleven.
+- **Shell:** de leasevermelding staat bij 2022–2025 en de bedragen zijn gelijk.
+- **Vergelijkende balans:** in het verslag van Shell over 2022 krijgt de balans van 31 december 2021 geen leasebewijs meer. Met de eerdere koppeling kreeg zij dat wel.
+- **Heineken en Ahold Delhaize:** bedragen, oordelen en leasevermelding zijn gelijk. De andere IFRS-ondernemingen zijn niet opnieuw gedraaid: daar
+  veranderde ook het ruimere leasebewijs eerder niets.
+- Het scherm is na dit herstel niet opnieuw bekeken. Alleen teksten uit Analyse zijn gewijzigd.
 
 ## Grenzen
 
