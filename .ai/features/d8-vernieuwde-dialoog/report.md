@@ -93,6 +93,14 @@ Een andere limiet die nog geldt, blijft staan. Sinds de derde review beslist Dui
 Het derde herstel voegde die keuze toe om bijna gelijke zinnen op de kaart te vermijden. Zij is weg: de functie geeft weer het voorbehoud dat Analyse bij de gekozen periode levert, zoals op `main`.
 De jaarbedragen houden hun eigen jaargrenzen uit Analyse. Noemen de zin over de periode en die bij een jaarbedrag verschillende jaren, dan zijn beide waar en staan beide op de kaart.
 
+## Herstel van de overlap in de tegel
+
+| Aanname | Waar zij besliste |
+|---|---|
+| Een tegel heeft hooguit één regel met de vorm van een status | De gedeelde `Tegel` in [kerncijfers.tsx](../../../frontend/app/verdienkracht/kerncijfers.tsx). Het derde herstel gaf ook het voorbehoud de klasse `tegelstatus`. In de brede tegel wijst die klasse één rastervak aan, dus vielen beide teksten over elkaar. Een smalle tegel stapelt haar regels en had de fout niet |
+
+De tegel heeft nu één vak met de statusregel en het voorbehoud onder elkaar. Het voorbehoud houdt zijn eigen markering en blijft zo buiten de uitgelezen waarde. Alleen de tegel *Kas na leases en rente / groepswinst* (*Kas per winst*) geeft nu een voorbehoud mee. Elke andere tegel die dat later doet, krijgt dezelfde indeling.
+
 ## Bewijs
 
 Op 29 december 2026 in de testomgeving, met de testdienst en de leveringen van Ahold Delhaize en Shell uit de gedeelde broncache. Codex en Claude Code zijn de echte programma's; het model is nagebootst.
@@ -189,6 +197,17 @@ Shell in de browser, met de vastgelegde jaarcijfers en met een nagebootste, beve
 | Vergelijking met Ahold Delhaize, vijf jaar | 2021–2025 | 2021–2025 |
 
 Elke zin uit `data-voorbehoud` op de kaart Rendement staat ook zichtbaar op die kaart. De typecontrole slaagde. De eerdere proeven en de backendtests zijn niet herhaald: er is één functie in Rapportage gewijzigd.
+
+### Na het herstel van de overlap, 30 december 2026
+
+Shell in de browser, tegel *Kas na leases en rente / groepswinst*. Gemeten is of tekstregels in de tegel elkaar raken of buiten de tegel vallen.
+
+| Breedte, bij 5 en 10 jaar | Vóór het herstel | Na het herstel |
+|---|---|---|
+| 1280 en 1600 px | Statusregel en voorbehoud over elkaar | Beide volledig leesbaar, onder elkaar |
+| 390 px | Geen overlap | Geen overlap, de pagina schuift niet zijwaarts |
+
+De andere vijf kerncijfers hadden en hebben geen overlap. Beide teksten zijn gelijk gebleven. De waarde is voor en na het herstel met de leesregel van de dialoog bepaald en in alle zes standen gelijk, zonder het voorbehoud. De webbouw met typecontrole slaagde. Er is geen test bijgekomen.
 
 ## Grenzen
 
