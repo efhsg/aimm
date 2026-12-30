@@ -1,10 +1,11 @@
-import { inMiljoenen } from "../cijfer";
+import { inMiljoenen, type Uitkomstcijfer } from "../cijfer";
 import { uitBasis, type Basisinhoud } from "../cijferpakket";
 import { stelKaartvraag, type Duiding, type Rol } from "../duiding";
 import { bijzin, metWinst } from "../koerscijfers";
 import { KOERSBEGIN } from "../koersgrafiek";
 import { geenOordeel } from "../koerswinst";
 import type { Prijsuitkomst } from "../prijs";
+import { nogmaals } from "../prijshistorie";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
@@ -137,18 +138,18 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       k?.terugval && `berekend op ${dag(k.datum!)}`, afleiding(k?.kasmaat?.markeringen), ...voorbehoud(k?.kasmaat, k?.valuta))]];
   },
   uitkering({ a }) {
-    const u = a && "uitkering" in a && a.uitkering.reden === undefined ? a.uitkering : undefined;
-    const p = u?.periode;
-    const maat = p?.kas?.kasmaat;
-    return [[`dividend en inkoop als deel van de kas na leases en rente ${p ? jarenreeks(p.jaren) : ""}`, met(p?.waarde != null ? vanDeKas(p) : undefined,
-      afleiding(maat?.markeringen), ...voorbehoud(maat, p?.kas?.valuta))]];
+    const p = a && "uitkering" in a ? a.uitkering.periode : undefined;
+    if (!p) return [["uitkering en kas"]];
+    const { van_de_kas: deel, kas } = p;
+    return [[`${klein(deel.voluit!)} ${jarenreeks(deel.periode.jaren ?? [])}`,
+      met(deel.waarde != null ? vanDeKas(deel) : undefined, typeof kas?.opbouw === "string" && kas.opbouw, ...kas?.voorbehoud ?? [])]];
   },
-  vereistegroei: ({ a }) => a && "vereiste_groei" in a ? vereistecijfers(a) : [["vereiste groei per jaar"]],
+  vereistegroei: ({ a }) => a && "vereiste_groei" in a ? vereistecijfers(a.vereiste_groei) : [["vereiste groei per jaar"]],
   prijshistorie({ a }) {
-    const h = a && "historie" in a && a.historie.reden === undefined ? a.historie : undefined;
-    const midden = (w?: string) => w && percentage(Number(w));
-    return [koersWinst(a), ["middelste waarde aan het eind van de boekjaren op de winst van het jaar zelf", midden(h?.mediaan)],
-      ["op die van het jaar ervoor", midden(h?.voor.mediaan)]];
+    if (!a || !("historie" in a)) return [koersWinst(a)];
+    const { zelf: { middelste: zelf }, ervoor: { middelste: ervoor } } = a.historie.spreiding;
+    const midden = (c: Uitkomstcijfer) => c.waarde && percentage(Number(c.waarde));
+    return [koersWinst(a), [`${klein(zelf.voluit!)} ${zelf.basis}`, midden(zelf)], [nogmaals(ervoor.basis!), midden(ervoor)]];
   },
 };
 
@@ -165,7 +166,8 @@ const VOORBEHOUD: Partial<Record<Kaart, (bron: Bron) => Bij[]>> = {
     const v = a?.verloop.perioden[keuze ?? KOERSBEGIN];
     return v ? [v.cijfers.leeszin?.reden, v.leeftijd, geenOordeel] : [];
   },
-  prijshistorie: ({ a }) => [a?.begin.soort === "onbevestigd" && "Het begin van deze notering is niet bevestigd; oudere koersen kunnen bij een voorganger horen."],
+  // Zonder historie blijft staan wat de koerslijn begrenst.
+  prijshistorie: ({ a }) => (a && "historie" in a && a.historie.reden === undefined ? a.historie : a?.verloop.koers)?.voorbehoud ?? [],
 };
 
 const verhoudingstekst = (v: { waarde?: string; grens?: string; niet_zinvol?: boolean }, eenheid = "") =>

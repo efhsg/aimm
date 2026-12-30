@@ -4,7 +4,7 @@ Een pad wijst in dezelfde jaarrij naar het onderdeel met de herkomst; het laatst
 sleutel binnen `herkomst`. Zo verwijst `("eind", "activa")` naar `rij["eind"]["herkomst"]["activa"]`.
 Een pad kan ook naar een cijfer (`cijfer.py`) met een eigen herkomst wijzen. Bij een reeks wijst het naar een andere
 reeks van dezelfde kaart; daar telt het punt van dezelfde dag of het punt dat dan geldt. `jaar` noemt de jaarrij als dat niet dezelfde is.
-Bij een `saldo` heeft elke invoer een `teken`: samen tellen zij op tot de uitkomst.
+Bij een `saldo` heeft elke invoer een `teken`: samen tellen zij op tot de uitkomst. Bij teken 0 telt het bedrag niet mee.
 De herkomst van de jaarcijfers gaat ongewijzigd mee.
 
 `stappen`: de berekening uitgeschreven met haar bedragen, een regel per stap. `bronnen`: wie een gegeven leverde en wanneer (`bron`).

@@ -10,6 +10,21 @@ def getal(waarde, hoogstens, minstens=0):
     return heel.translate(str.maketrans(",-", ".−")) + (f",{deel}" if deel else "")
 
 
+def miljoen(waarde):
+    """Een bedrag in miljoenen, zo kort als de kaart het toont: onder de honderd met hoogstens één decimaal."""
+    deel = Decimal(waarde) / 10**6
+    return getal(deel, 1 if abs(deel) < 100 else 0)
+
+
+def klein(tekst):
+    """De eerste letter klein, voor een zin binnen een zin."""
+    return tekst[:1].lower() + tekst[1:]
+
+
+def zonder_punt(tekst):
+    return tekst.removesuffix(".")
+
+
 def per_aandeel(waarde, valuta, hoogstens=2):
     return f"{getal(waarde, hoogstens, 2)} {valuta}"
 
@@ -33,3 +48,11 @@ def jarenreeks(jaren):
         else:
             delen.append([jaar, jaar])
     return opsomming(str(a) if a == b else f"{a}–{b}" for a, b in delen)
+
+
+def per_tekst(regels):
+    """Jaren met dezelfde tekst samen: (jarenreeks, tekst), in de volgorde van de teksten."""
+    groepen = {}
+    for jaar, tekst in regels:
+        groepen.setdefault(tekst, []).append(int(jaar))
+    return [(jarenreeks(jaren), tekst) for tekst, jaren in groepen.items()]

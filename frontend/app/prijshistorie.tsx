@@ -1,30 +1,27 @@
 import { rondeStap, useBreedte } from "./verdienkracht/grafieken";
-import { getalOfDeel, dag, jarenreeks, klein, miljoenen, ongeveer, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { getalOfDeel, dag, groot, jarenreeks, klein, miljoenen, ongeveer, opsomming, perAandeel, percentage, perTekst } from "./verdienkracht/notatie";
+import { bronregels } from "./bronnen";
+import type { Uitkomstcijfer } from "./cijfer";
+import { lijstcijfer, voorbehoudregel, type Cijferregel } from "./cijferregel";
 import type { Band } from "./winstschaal";
 import styles from "./verdienkracht.module.css";
 
 /** `terug`: zit al in de koers en nog niet in de winst, dus de koers gaat terug naar de oude aandelenbasis. */
 export type Splitsing = { datum: string; nieuw: string; oud: string; terug?: boolean };
-/** De slotkoers aan het eind van een boekjaar gedeeld door een jaarwinst per aandeel, of waarom dat niet kan. */
-export type Verhouding<Feit = unknown> = {
-  winst?: { waarde: string | null; valuta?: string; voortgezet?: boolean; verslag?: number; feit?: Feit; reden?: string };
-  /** Wat de winst begrenst waarop de verhouding rust. */ voorbehoud?: string[];
-  wisselkoers?: { van: string; naar: string; waarde: string };
-  /** Waarvoor de koers is omgerekend. */
-  splitsingen?: Splitsing[];
-  waarde?: string; status?: string; reden?: string; niet_zinvol?: boolean;
-};
-/** De verhouding op de winst van het jaar zelf, met in `voor` die op de winst van het jaar ervoor. */
-export type Boekjaar<Feit = unknown> = Verhouding<Feit> & {
-  jaar: number; eind?: string;
-  koers?: { datum: string; waarde: string; valuta: string };
-  voor?: Verhouding<Feit> & { jaar: number };
+type Grondslag = "zelf" | "ervoor";
+/** Een boekjaareinde: koers / winst op de winst van het jaar zelf en van het jaar ervoor, en de bedragen waaruit zij volgt. */
+export type Boekjaar = {
+  jaar: number; eind?: string; zelf: Uitkomstcijfer; ervoor?: Uitkomstcijfer;
+  invoer: Partial<Record<"slotkoers" | `winst_${Grondslag}` | `wisselkoers_${Grondslag}`, Uitkomstcijfer>>;
   /** Splitsingen die deze winst per aandeel wel bevat en die van het jaar ervoor niet. */
-  overgang?: Splitsing[];
+  overgang?: string[];
 };
-export type Spreiding = { laagste?: string; mediaan?: string; hoogste?: string };
-export type Historie<Feit = unknown> = { reden: string } | (Spreiding & { reden?: undefined; jaren: Boekjaar<Feit>[]; voor: Spreiding });
-type Bekend = Exclude<Historie, { reden: string }>;
+const WAARDEN = ["laagste", "middelste", "hoogste"] as const;
+/** De drie waarden op één grondslag over de jaren die meetellen, of waarom zij ontbreken. */
+type Spreiding = { basis: string; jaren: number[]; reden?: string } & Record<typeof WAARDEN[number], Uitkomstcijfer>;
+/** De uitkomst van de kaart; `backend/aimm/analyse/historiekaart.py` vult haar. */
+export type Historie = { reden: string; spreiding: Record<Grondslag, Spreiding> } | { reden?: undefined; jaren: Boekjaar[]; spreiding: Record<Grondslag, Spreiding>; /** Geldt voor elke berekende uitkomst. */ voorbehoud?: string[] };
+type Bekend = Extract<Historie, { jaren: unknown }>;
 type Laatste = { waarde: string; winst: string; valuta: string; leeftijd: number };
 /** De laatste koers / winst op de jaarwinst en op de laatste twaalf maanden, met de dag van haar slotkoers: die kan ouder zijn dan vandaag. */
 export type Actueel = { datum: string;
@@ -37,10 +34,12 @@ export const verhouding = (s: Splitsing) => `${getalOfDeel(s.nieuw)} voor ${geta
 /** Hoe een splitsing een bedrag per aandeel omrekent. */
 export const splitsstappen = (splitsingen: Splitsing[] = []) => splitsingen.map(s =>
   `${s.terug ? "×" : "÷"} ${miljoenen.format(Number(s.nieuw) / Number(s.oud))} voor de splitsing ${verhouding(s)} op ${dag(s.datum)}`);
-export const berekend = (reeks: (Verhouding | undefined)[]) => reeks.some(v => v?.waarde != null);
+export const berekend = (reeks: (Uitkomstcijfer | undefined)[]) => reeks.some(c => c?.waarde != null);
+/** De tweede grondslag in een zin die de winst al noemt. */
+export const nogmaals = (basis: string) => basis.replace("op de winst", "op die");
 const getal = (w: string | number) => percentage(Number(w));
-const eps = (v?: Verhouding) => v?.winst?.waarde == null ? "\u2014" : perAandeel(v.winst.waarde, "").trim();
-const stand = (v?: Verhouding) => !v?.niet_zinvol ? "open" : Number(v.winst!.waarde) < 0 ? "verlies" : "geen winst";
+const eps = (winst?: Uitkomstcijfer) => winst?.waarde == null ? "\u2014" : perAandeel(winst.waarde, "").trim();
+const stand = (c?: Uitkomstcijfer) => c?.woorden ?? "open";
 const OUDER = "ouder dan in beide reeksen";
 
 /** De leeftijd van een winst in hele maanden. */
@@ -51,16 +50,16 @@ const [BOVEN, PLOT, REGEL, STRAAL] = [16, 190, 16, 6];
 
 /** Koers / winst aan het eind van elk boekjaar op twee winsten, en de laatste. Liggend, met een regel per jaar, zodra
     twee waarden en hun winst niet naast elkaar in een kolom passen. */
-export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Bekend; actueel?: Actueel }) {
+export function Historiegrafiek({ historie: { jaren, spreiding }, actueel }: { historie: Bekend; actueel?: Actueel }) {
   const [svg, breed] = useBreedte(640);
   const { jaarwinst, twaalf } = actueel ?? {};
   const rijen = [
-    ...jaren.map(j => ({ kop: String(j.jaar), nu: false, geschat: false, open: j.voor?.waarde, dicht: j.waarde, leeg: stand(j), regels: [
-      `${eps(j.voor)} \u2192 ${eps(j)}`,
+    ...jaren.map(j => ({ kop: String(j.jaar), nu: false, geschat: false, open: j.ervoor?.waarde, dicht: j.zelf.waarde, leeg: stand(j.zelf), regels: [
+      `${eps(j.invoer.winst_ervoor)} \u2192 ${eps(j.invoer.winst_zelf)}`,
       // Ontbreken beide punten om dezelfde reden, dan zegt het grijze vlak dat al.
-      ...j.voor?.waarde == null && (j.waarde != null || stand(j.voor) !== stand(j)) ? [`jaar ervoor: ${stand(j.voor)}`] : [],
-      ...j.waarde == null && j.voor?.waarde != null ? [`jaar zelf: ${stand(j)}`] : [],
-      ...j.overgang?.map(s => `splitsing ${verhouding(s)}`) ?? []] })),
+      ...j.ervoor?.waarde == null && (j.zelf.waarde != null || stand(j.ervoor) !== stand(j.zelf)) ? [`jaar ervoor: ${stand(j.ervoor)}`] : [],
+      ...j.zelf.waarde == null && j.ervoor?.waarde != null ? [`jaar zelf: ${stand(j.zelf)}`] : [],
+      ...j.overgang?.map(s => `splitsing ${s}`) ?? []] })),
     ...actueel ? [{ kop: kort(actueel.datum), nu: true, geschat: !!twaalf?.geschat, open: jaarwinst?.waarde, dicht: twaalf?.waarde, leeg: "", regels: [
       ...jaarwinst ? [`${perAandeel(jaarwinst.winst, "").trim()} \u00b7 ${oud(jaarwinst.leeftijd, "mnd")}`] : [], ...jaarwinst?.ouder ? [OUDER] : [],
       ...twaalf ? [`${ongeveer({ geschat: twaalf.winst_geschat })}${perAandeel(twaalf.winst, "").trim()} \u00b7 ${oud(twaalf.leeftijd, "mnd")}`, `t/m ${kort(twaalf.eind)}`] : []] }] : [],
@@ -81,13 +80,13 @@ export function Historiegrafiek({ historie: { jaren }, actueel }: { historie: Be
   const begin = (i: number) => ligt ? 20 + hoog.slice(0, i).reduce((a, b) => a + b, 0) : links + i * kolom;
   const maat = (i: number) => ligt ? hoog[i]! : rijen[i]!.nu ? laatste : kolom;
   const hoogte = ligt ? begin(rijen.length) : BOVEN + PLOT + 32 + REGEL * Math.max(...rijen.map(r => r.regels.length)) + 8;
-  const winst = (v?: Verhouding) => v?.winst?.waarde == null ? "" : `, verwaterde winst per aandeel ${perAandeel(v.winst.waarde, v.winst.valuta!)}`;
+  const winst = (c?: Uitkomstcijfer) => c?.waarde == null ? "" : `, ${klein(c.begrip)} ${perAandeel(c.waarde, c.eenheid!)}`;
 
   return <svg ref={svg} viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
-    aria-label={`Koers / winst aan het eind van elk boekjaar. ${jaren.map(j => `${j.jaar}: op de winst van het jaar ervoor ${
-      j.voor?.waarde ? getal(j.voor.waarde) : stand(j.voor)}${winst(j.voor)}; op die van het jaar zelf ${
-      j.waarde ? getal(j.waarde) : stand(j)}${winst(j)}${
-      j.overgang ? `; splitsing ${opsomming.format(j.overgang.map(verhouding))}` : ""}`).join(". ")}.${
+    aria-label={`Koers / winst aan het eind van elk boekjaar. ${jaren.map(j => `${j.jaar}: ${spreiding.ervoor.basis} ${
+      j.ervoor?.waarde ? getal(j.ervoor.waarde) : stand(j.ervoor)}${winst(j.invoer.winst_ervoor)}; ${nogmaals(spreiding.zelf.basis)} ${
+      j.zelf.waarde ? getal(j.zelf.waarde) : stand(j.zelf)}${winst(j.invoer.winst_zelf)}${
+      j.overgang ? `; splitsing ${opsomming.format(j.overgang)}` : ""}`).join(". ")}.${
       actueel ? ` ${dag(actueel.datum)}: ${[
         jaarwinst && `${getal(jaarwinst.waarde)}, verwaterde winst per aandeel ${perAandeel(jaarwinst.winst, jaarwinst.valuta)} over ${
           jaarwinst.jaar}, ${oud(jaarwinst.leeftijd)}${jaarwinst.ouder ? `, ${OUDER}` : ""}`,
@@ -150,49 +149,67 @@ function Pijl({ van: [x1, y1], naar: [x2, y2], schatting }: { van: readonly [num
 const kort = (datum: string) =>
   new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${datum}T00:00:00Z`));
 
-/** De twee reeksen met de jaren die meetellen. */
-const reeksenVan = (h: Bekend) => ([["de winst van het jaar ervoor", h.voor, h.jaren.filter(j => j.voor?.waarde)],
-  ["de winst van het jaar zelf", h, h.jaren.filter(j => j.waarde)]] as const).map(([wat, spreiding, jaren]) => ({ wat, spreiding, jaren: jaren.map(j => j.jaar) }));
-
-const teWeinig = (wat: string, jaren: string) => jaren
-  ? `Op ${wat} is koers / winst alleen te berekenen voor ${jaren}, te weinig voor een laagste, middelste en hoogste waarde`
-  : `Op ${wat} is koers / winst voor geen van deze boekjaren te berekenen`;
-
 /** Beide reeksen als band voor de tegel. Heeft er maar één genoeg jaren, dan zegt `reden` waarom de andere ontbreekt. */
 export function historiebanden(h: Historie): { banden: Band[]; reden?: string } {
   if (h.reden !== undefined) return { banden: [] };
-  const reeksen = reeksenVan(h).toReversed();
-  const banden = reeksen.flatMap(({ wat, spreiding: s, jaren }) => s.mediaan
-    ? [{ naam: `Op ${wat}`, laagste: s.laagste!, mediaan: s.mediaan, hoogste: s.hoogste!, jaren }] : []);
-  const mist = banden.length === 1 && reeksen.find(r => !r.spreiding.mediaan);
-  return { banden, reden: mist ? teWeinig(mist.wat, jarenreeks(mist.jaren)) : undefined };
+  const reeksen = [h.spreiding.zelf, h.spreiding.ervoor];
+  const banden = reeksen.flatMap(({ basis, jaren, laagste, middelste, hoogste }) => laagste.waarde && middelste.waarde && hoogste.waarde
+    ? [{ naam: groot(basis), laagste: laagste.waarde, mediaan: middelste.waarde, hoogste: hoogste.waarde, jaren }] : []);
+  return { banden, reden: banden.length === 1 ? reeksen.find(r => r.reden)?.reden : undefined };
 }
 
 /** Wat de grafiek laat zien, in één zin, zonder een van beide reeksen te kiezen. */
-export function historiezin(h: Bekend) {
-  const reeksen = reeksenVan(h).map(({ wat, spreiding, jaren }) => ({
-    wat, jaren: jarenreeks(jaren),
-    tussen: spreiding.mediaan && `tussen ${getal(spreiding.laagste!)} en ${getal(spreiding.hoogste!)}, met ongeveer ${getal(spreiding.mediaan)} in het midden` }));
-  const [voor, zelf] = reeksen as [typeof reeksen[0], typeof reeksen[0]];
-  if (voor.tussen && zelf.tussen && voor.jaren === zelf.jaren)
-    return `Aan het eind van de boekjaren ${voor.jaren} lag koers / winst op ${voor.wat} ${voor.tussen}; op ${zelf.wat} ${zelf.tussen}.`;
-  const delen = reeksen.map(r => r.tussen ? `Op ${r.wat} lag koers / winst aan het eind van de boekjaren ${r.jaren} ${r.tussen}`
-    : teWeinig(r.wat, r.jaren));
-  return `${delen[0]}; ${klein(delen[1]!)}.`;
+export function historiezin({ spreiding }: Bekend) {
+  const [ervoor, zelf] = [spreiding.ervoor, spreiding.zelf].map(({ basis, jaren, reden, laagste, middelste, hoogste }) => ({ basis, reden, jaren: jarenreeks(jaren),
+    tussen: laagste.waarde && middelste.waarde && hoogste.waarde && `tussen ${getal(laagste.waarde)} en ${getal(hoogste.waarde)}, met ongeveer ${getal(middelste.waarde)} in het midden` })) as [Zindeel, Zindeel];
+  if (ervoor.tussen && zelf.tussen && ervoor.jaren === zelf.jaren)
+    return `Aan het eind van de boekjaren ${ervoor.jaren} lag koers / winst ${ervoor.basis} ${ervoor.tussen}; ${zelf.basis} ${zelf.tussen}.`;
+  const deel = (r: Zindeel) => r.tussen ? `${groot(r.basis)} lag koers / winst aan het eind van de boekjaren ${r.jaren} ${r.tussen}` : r.reden ?? "";
+  return `${deel(ervoor)}; ${klein(deel(zelf))}.`;
 }
+type Zindeel = { basis: string; reden?: string; jaren: string; tussen?: string };
 
 /** De jaren met een ontbrekend punt, per reden. Vervallen beide punten om dezelfde reden, dan staat die er één keer. */
 export function zonderPunt(jaren: Boekjaar[]) {
-  const regel = (v: Verhouding | undefined, wat: string) => v?.reden
-    ? [`op de winst van ${wat}${v.winst?.waarde != null ? ` (${perAandeel(v.winst.waarde, v.winst.valuta!)})` : ""}: ${klein(v.reden)}`] : [];
-  return perTekst(jaren.flatMap(j => (!j.voor || !j.niet_zinvol && j.voor.reden === j.reden ? j.reden ? [j.reden] : []
-    : [...regel(j.voor, "het jaar ervoor"), ...regel(j, "het jaar zelf")]).map((tekst): [string, string] => [String(j.jaar), tekst])));
+  const regel = (c: Uitkomstcijfer | undefined, winst?: Uitkomstcijfer) => c?.reden
+    ? [`${c.basis}${winst?.waarde != null ? ` (${perAandeel(winst.waarde, winst.eenheid!)})` : ""}: ${klein(c.reden)}`] : [];
+  return perTekst(jaren.flatMap(({ jaar, zelf, ervoor, invoer }) => (!ervoor || !zelf.woorden && ervoor.reden === zelf.reden ? zelf.reden ? [zelf.reden] : []
+    : [...regel(ervoor, invoer.winst_ervoor), ...regel(zelf, invoer.winst_zelf)]).map((tekst): [string, string] => [String(jaar), tekst])));
+}
+/** De jaarwinsten die niet over alle activiteiten gaan; op het scherm staat dat bij de bedragen. */
+export const winstbasis = (jaren: Boekjaar[]) => perTekst([...new Map(jaren.flatMap(({ invoer }) => [invoer.winst_ervoor, invoer.winst_zelf])
+  .flatMap(c => c?.basis ? [[String(c.periode.jaar), c.basis] as [string, string]] : []))]);
+
+/** De naam van de winst per aandeel met de valuta van het verslag; wisselt die, dan staat zij per jaar erbij. */
+export function winstvaluta(jaren: Boekjaar[]) {
+  const winsten = jaren.flatMap(({ invoer }) => [invoer.winst_ervoor, invoer.winst_zelf]);
+  const munten = new Map(winsten.flatMap(c => c?.eenheid ? [[c.periode.jaar!, c.eenheid] as const] : []));
+  const per = perTekst([...munten].map(([jaar, valuta]) => [String(jaar), valuta]));
+  const valuta = per.length > 1 ? per.map(([reeks, munt]) => `${munt} (${reeks})`).join(", ") : per[0]?.[1];
+  return valuta && `${klein(winsten.find(c => c?.eenheid)!.begrip)} in ${valuta}`;
 }
 
-/** De winst per aandeel staat in de valuta van het verslag; wisselt die, dan staat zij per jaar erbij. */
-export function winstvaluta(jaren: Boekjaar[]) {
-  const munten = new Map(jaren.flatMap(j => [...j.voor ? [[j.voor.jaar, j.voor.winst?.valuta] as const] : [], [j.jaar, j.winst?.valuta] as const])
-    .filter(([, valuta]) => valuta));
-  const per = perTekst([...munten].map(([jaar, valuta]) => [String(jaar), valuta!]));
-  return per.length > 1 ? per.map(([reeks, valuta]) => `${valuta} (${reeks})`).join(", ") : per[0]?.[1];
+// ---------------------------------------------------------------- de bedragen
+
+/** Een regel van de tabel met de jaarwinst waarvan zij de herkomst uitklapt. */
+export type Historieregel = Cijferregel & { winst?: Uitkomstcijfer };
+
+/** Elk cijfer in de volgorde van de tabel: per boekjaar op beide winsten en daarna de spreiding. */
+export function historieregels({ jaren, spreiding, voorbehoud }: Bekend): Historieregel[] {
+  return [
+    ...jaren.toReversed().flatMap(({ jaar, eind, invoer, ...v }) => (["zelf", "ervoor"] as const).flatMap((grondslag): Historieregel[] => {
+      const c = v[grondslag], winst = invoer[`winst_${grondslag}`];
+      return c ? [{ id: `prijshistorie|${grondslag}|${jaar}`, naam: c.begrip, cijfer: c, bij: eind && `boekjaar tot en met ${dag(eind)}`, winst,
+        bedrag: c.waarde == null ? undefined : getal(c.waarde), regels: [...c.reden ? [c.reden] : [], ...c.herkomst?.stappen ?? []],
+        uitleg: [...bronregels(winst?.herkomst), ...voorbehoudregel(c.voorbehoud), ...c.waarde == null ? [] : voorbehoudregel(voorbehoud)] }] : [];
+    })),
+    ...([["zelf", spreiding.zelf], ["ervoor", spreiding.ervoor]] as const).flatMap(([grondslag, s]): Historieregel[] => {
+      const delen = WAARDEN.map(w => s[w]).filter(c => c.waarde != null);
+      const bedragen = delen.map(c => percentage(Number(c.waarde), 2));
+      // De status van de drie staat bij elk cijfer in de uitkomst; de regel noemt haar niet.
+      return delen.length ? [{ id: `prijshistorie|spreiding|${grondslag}`, naam: groot(opsomming.format(delen.map(c => klein(c.begrip)))), cijfer: {}, bij: s.basis,
+        bedrag: bedragen.join(" · "), bedragen, regels: [], uitleg: voorbehoudregel(voorbehoud) }] : [];
+    })];
 }
+/** De cijfers van de kaart in woorden, voor het gesprek. */
+export const historiecijfers = (h: Historie) => h.reden !== undefined ? [] : historieregels(h).map(r => lijstcijfer("prijshistorie", r));

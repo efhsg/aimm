@@ -23,9 +23,10 @@ export type Herkomst = {
   status?: string; rechtstreeks?: true; opbouw?: string; merk?: string; uit_posten?: string;
   reden?: string; strategie?: string | null; feiten?: Feit[]; bevestigd?: string[]; uitleg?: string;
   tegenproef?: { uitkomst: string; feiten: Feit[] };
+  /** Feiten die het bedrag bevestigen, en posten waarin een niet gemelde betaling kan zitten. */ bevestiging?: Feit[]; mogelijk?: Feit[];
   /** Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de gemelde posten die niet meetellen. */
   voorbehoud?: { tekst: string; posten: string[] }; onderdelen?: Feit[]; niet_gebruikt?: Feit[];
-  formule?: string; /** `jaar`: de jaarrij van het pad, als dat niet dezelfde is. `teken`: 1 of -1 als de invoer optelt tot de uitkomst. */ invoer?: { naam: string; pad: string[]; jaar?: number; teken?: number }[];
+  formule?: string; /** `jaar`: de jaarrij van het pad, als dat niet dezelfde is. `teken`: 1 of -1 als de invoer optelt tot de uitkomst, 0 als het bedrag daarin niet meetelt. */ invoer?: { naam: string; pad: string[]; jaar?: number; teken?: number }[];
   /** De berekening uitgeschreven met haar bedragen, en wie een gegeven leverde. */
   stappen?: string[]; bronnen?: Bron[];
   /** Wat het verslag meldt, als dat bedrag niet telt. */ gemeld?: Punt;

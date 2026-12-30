@@ -7,6 +7,7 @@ export type Periode = { jaar?: number; start?: string; eind?: string; jaren?: nu
 export type Uitkomstcijfer = {
   begrip: string; voluit?: string; periode: Periode; peildatum?: string; basis?: string;
   waarde?: string; eenheid?: string; per?: string; woorden?: string; grens?: string; reden?: string;
+  /** De rendementseis in procenten waarbij de waarde geldt. */ eis?: number; /** Wat vaststaat als de waarde naast een andere ligt. */ toets?: { woorden: string; uitleg?: string };
   status?: string; geschat?: string; opbouw?: string | true; betekenis?: string; herkomst?: Herkomst; voorbehoud?: string[];
 };
 /** Wat voor elk punt van een reeks geldt. `status` gaat over de reeks als geheel en `reden` zegt waarom zij geen punten heeft. */

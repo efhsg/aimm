@@ -251,7 +251,9 @@ def test_een_opslagfout_houdt_de_vorige_analyse_met_waarschuwing_en_mengt_geen_v
             assert open_met("bewaar_uitkomst") == (nu, True, None)       # de jaarcijfers lopen voor op de analyse
             assert open_met() == (nu + 1, False, nu + 1)
             monkeypatch.setattr(analyse, "ANALYSEVERSIE", analyse.ANALYSEVERSIE + 1)
-            monkeypatch.setattr(analyse, "_LEESBAAR_VANAF", analyse.ANALYSEVERSIE)
+            monkeypatch.setitem(analyse._LEESBAAR_VANAF, "prijs", analyse.ANALYSEVERSIE)
+            assert open_met("bewaar_uitkomst") == (nu + 1, True, nu + 1)  # een nieuwe vorm van Prijs laat Verdienkracht en haar jaarcijfers gelden
+            monkeypatch.setitem(analyse._LEESBAAR_VANAF, "verdienkracht", analyse.ANALYSEVERSIE)
             assert open_met("bewaar_uitkomst") == (None, True, None)     # een analyse van vóór de leesbaarheidsgrens
         finally:
             beheer.execute(f"DROP SCHEMA {schema} CASCADE")

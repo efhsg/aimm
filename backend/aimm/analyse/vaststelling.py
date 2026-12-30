@@ -123,9 +123,9 @@ def _herkomst(blok):
 # ---------------------------------------------------------------- de regel per getoond bedrag
 
 
-def _vast(status, *velden, **bij):
+def _vast(status, *velden):
     """Deze status zodra een van de velden een bedrag draagt."""
-    return lambda deel: {"status": status, **bij} if any(deel.get(v) is not None for v in velden or ("waarde",)) else {}
+    return lambda deel: {"status": status} if any(deel.get(v) is not None for v in velden or ("waarde",)) else {}
 
 
 def _schatting(deel):
@@ -250,11 +250,6 @@ def _uitkering(deel):
     return {**_vast(BEREKEND, "waarde", "beurswaarde")(deel), **({"geschat": True} if deel.get("waarde") is not None and "beurs_geschat" in deel else {})}
 
 
-def _uitkeringsjaar(jaar):
-    """Het verschil met de kas en het deel ervan zijn een schatting als de kas dat is."""
-    return {veld: _op_schatting(jaar[veld], rust_op_schatting(jaar.get("kas"))) for veld in ("verschil", "van_de_kas") if veld in jaar}
-
-
 def beurs_geschat(aantal):
     """`beurs_geschat`: waarom de beurswaarde met dit aantal aandelen, en dus elk rendement erop, een schatting is."""
     return {} if "peildatum" in aantal else {"beurs_geschat": "het aantal aandelen heeft geen peildatum"}
@@ -283,11 +278,6 @@ def _eigen_vermogen(deel):
 def _boekwaarde(deel):
     delen = (deel.get("eigen_vermogen") or {}).get("minderheid") or deel.get("aftrek")
     return {**_vast(BEREKEND)(deel), **({"opbouw": UIT_POSTEN} if delen else {})}
-
-
-def _eigen_groei(deel):
-    delen = [deel[kant].get("status") for kant in ("begin", "eind")]
-    return {**_vast(BEREKEND, "per_jaar")(deel), **({"opbouw": UIT_POSTEN} if UIT_POSTEN in delen else {})}
 
 
 # Per plaats in de uitkomst de regel; `*` is elk jaar, elke periode of elke regel.
@@ -330,19 +320,8 @@ _PRIJS = (
     ("gemiddelde_winst/aantal", _gemiddeld_aantal),
     ("gemiddelde_winst/verschil", _vast(BEREKEND)),
     ("gemiddelde_winst/koers_winst", _vast(BEREKEND)),
-    ("historie/jaren/*", _vast(BEREKEND)),
-    ("historie/jaren/*/voor", _vast(BEREKEND)),
     ("kasrendement", _kasrendement),
-    ("uitkering/jaren/*/dividend", _uit_feiten),
-    ("uitkering/jaren/*/inkoop", _uit_feiten),
-    *((f"uitkering/jaren/*/{deel}", _vast(BEREKEND)) for deel in ("som", "kas", "verschil", "van_de_kas")),
-    ("uitkering/jaren/*", _uitkeringsjaar),
-    ("uitkering/periode", lambda deel: _op_schatting(deel, rust_op_schatting(deel.get("kas")))),
     ("uitkering/rendement", _uitkering),
-    ("vereiste_groei/regels/*/cellen/*", _vast(BEREKEND)),
-    ("vereiste_groei/zonder_groei", _vast(BEREKEND, geschat=True)),
-    ("vereiste_groei/eigen/groepswinst", _eigen_groei),
-    ("vereiste_groei/eigen/per_aandeel", _eigen_groei),
     ("boekwaarde", _boekwaarde),
     ("boekwaarde/eigen_vermogen", _eigen_vermogen),
     ("boekwaarde/immaterieel", _uit_feiten),

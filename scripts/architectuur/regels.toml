@@ -84,5 +84,4 @@ nog_zelf = [
     "verdienkracht/weerbaarheid.tsx",
     "verdienkracht/winstbrug.tsx",
     "verdienkracht/winstkwaliteit.tsx",
-    "vereistegroei.tsx",
 ]

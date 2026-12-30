@@ -33,11 +33,12 @@ from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 
 
-ANALYSEVERSIE = 49
-# Vanaf deze versie staat elk cijfer van Herinvestering en van Koers en jaarwinst in de vorm van `cijfer.py` en noemt de uitkomst bij elk
-# jaarbedrag of de vergelijking begrensd is (`jaargrenzen`), los van de schermperiode. Een nieuwere versie verhoogt dit alleen als
-# Rapportage oudere uitkomsten niet meer kan tonen zoals zij toen waren.
-_LEESBAAR_VANAF = 49
+ANALYSEVERSIE = 50
+# Vanaf welke versie Rapportage elke uitkomst nog kan tonen zoals zij toen was. Een nieuwere versie verhoogt alleen de grens van de uitkomst waarvan de
+# vorm wijzigt: Prijs rekent bij een onleesbaar bronbestand met de jaarcijfers van de bewaarde Verdienkracht, en die blijft dan geldig.
+# Verdienkracht: `jaargrenzen` bij elk jaarbedrag, los van de schermperiode. Prijs: ook elk cijfer van Uitkering en kas, Vereiste groei en Prijs door
+# de jaren in de vorm van `cijfer.py`.
+_LEESBAAR_VANAF = {"verdienkracht": 49, "prijs": 50}
 # De verdeling naar model. Elk model noemt zelf zijn uitkomsten en waartegen Prijs de koers afzet.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
@@ -51,8 +52,8 @@ def verouderd(analyse, reeks):
 
 def leesbaar(verdienkracht: dict | None, uitkomst: dict | None) -> bool:
     """Of deze vastgelegde uitkomsten van Verdienkracht en Prijs alles dragen wat Rapportage erbij toont."""
-    versies = [verdienkracht and verdienkracht.get("analyseversie"), uitkomst and uitkomst["basis"].get("analyseversie")]
-    return all((versie or 0) >= _LEESBAAR_VANAF for versie, deel in zip(versies, (verdienkracht, uitkomst)) if deel)
+    versies = {"verdienkracht": verdienkracht, "prijs": uitkomst and uitkomst["basis"]}
+    return all((deel.get("analyseversie") or 0) >= _LEESBAAR_VANAF[naam] for naam, deel in versies.items() if deel)
 
 
 def prijs(reeks: dict | None, gegevens: dict) -> dict:
