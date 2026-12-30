@@ -29,6 +29,8 @@ export type Herkomst = {
   formule?: string; /** `jaar`: de jaarrij van het pad, als dat niet dezelfde is. `teken`: 1 of -1 als de invoer optelt tot de uitkomst, 0 als het bedrag daarin niet meetelt. */ invoer?: { naam: string; pad: string[]; jaar?: number; teken?: number }[];
   /** De berekening uitgeschreven met haar bedragen, en wie een gegeven leverde. */
   stappen?: string[]; bronnen?: Bron[];
+  /** Uit welk verslag de posten komen, en elke post met zijn rol en wat AIMM ermee deed. */
+  regels?: string[]; groepen?: { kop?: string; posten: { zinnen: string[]; feiten: (Aandeelfeit & { rol?: string })[] }[] }[];
   /** Wat het verslag meldt, als dat bedrag niet telt. */ gemeld?: Punt;
 };
 /** Een bron: `naam` en `opgehaald_op` om op te zoeken, `regels` om te lezen. Tussen accenten graves staat een technische naam. */
@@ -326,6 +328,7 @@ export type Verplichting = (Open & { zeker?: undefined }) | {
 };
 /** Resultaat gedeeld door rente. Een verlies heeft geen verhouding. */
 export type Rentedekking = { waarde?: string; grens?: "minstens" | "hoogstens" | "ongeveer"; verlies?: true; reden?: string; status?: string; geschat?: true };
+export type Weerbaarveld = "resultaat" | "rente" | "dekking" | "kas" | "kort" | "kasdekking" | "totaal";
 export type Weerbaarjaar = {
   jaar: number; eind?: string; valuta?: string; verslag?: string; vergelijkend?: true; verkoopgroep?: string;
   /** De schuld is per bedrijfsonderdeel gemeld; een deel van de rente kan dan in de bedrijfslasten zitten. */
@@ -338,6 +341,8 @@ export type Weerbaarjaar = {
   kas: { waarde?: string; status?: string; posten?: Balanspost[]; bevat?: Balanspost[]; niet_geteld?: Balanspost[]; reden?: string };
   kort: Verplichting; totaal: Verplichting;
   /** `laag` en `hoog`: de kas gedeeld door de hoogste en de laagste verplichting. `niets`: er vervalt niets. */
+  /** Elk getoond cijfer van dit jaar, het jaar in woorden, en wat het in de reeks bijzonder maakt. */
+  cijfers: Record<Weerbaarveld, Uitkomstcijfer>; zin: string; merk?: string;
   kasdekking: { oordeel?: "tekort" | "onzeker" | "genoeg" | "overschot" | "niets"; laag?: string | null; hoog?: string | null; reden?: string; status?: string };
 };
 /** Over alle beschikbare jaren, los van de gekozen periode. `zonder`: de jaren die in een vergelijking ontbreken. */
@@ -345,7 +350,11 @@ export type Weerbaarheid = {
   jaren: Weerbaarjaar[]; zonder: Record<"dekking" | "resultaat", number[]>;
   krapste: { jaren: number[]; soort: "verlies" | "vast" | "ondergrens" | "bovengrens" | "schatting" } | null;
   stel: { soort: "verlies"; jaren: number[] } | { soort: "nu_verlies" | "nu_open" | "te_kort" | "geen_daling" }
-    | { soort: "daling"; van: number; tot: number; percentage: string; resultaat: { waarde: string }; dekking: Rentedekking };
+    | { soort: "daling"; van: number; tot: number; percentage: string; resultaat: { waarde: string }; dekking: Rentedekking;
+      cijfers: Pick<Weerbaarjaar["cijfers"], "resultaat" | "rente" | "dekking"> };
+  cijfers: { krapste?: Uitkomstcijfer; stel: Uitkomstcijfer };
+  /** De conclusies in zinnen, per rij van `open` met de jaren waarvoor zij geldt. */
+  zinnen: { opening: string[]; stel: string; open: [jaren: string, tekst: string][]; regels: string[] };
 };
 export type Uitkomst = { analyse: {
   weerbaarheid?: Weerbaarheid | null;

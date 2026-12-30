@@ -1,4 +1,4 @@
-import { grenswoord, inMiljoenen, metStatus, type Uitkomstcijfer } from "../cijfer";
+import { grenswoord, inMiljoenen, isOpen, metStatus, type Uitkomstcijfer } from "../cijfer";
 import { jaargrens, plaats } from "../cijferkenmerk";
 import { KAARTEN, type Kaart } from "../dialoog/kaarten";
 import type { Lijstcijfer } from "../dialoog/cijfers";
@@ -9,7 +9,6 @@ import { bedragNotatie, percentage } from "./notatie";
 /** De jaarcijfers die een kaart toont. Naam, status, reden en herkomst staan in de uitkomst; de kaart kiest welke velden en de afronding. */
 export type Jaarkaart = { kaart: Kaart; velden: readonly Jaarveld[] };
 
-export const isOpen = (c: Uitkomstcijfer) => c.waarde == null && c.woorden == null;
 /** Een bedrag staat in de uitkomst in de valuta zelf, een maat in haar eigen eenheid. */
 const isBedrag = ({ eenheid = "" }: Uitkomstcijfer) => /^[A-Z]{3}$/.test(eenheid);
 const cijfersVan = (jaren: Jaar[], velden: readonly Jaarveld[]) => jaren.flatMap(r => velden.flatMap(veld => r.cijfers?.[veld] ?? []));

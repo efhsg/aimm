@@ -16,7 +16,7 @@ import { kostprijsnamen, per100 } from "../verdienkracht/klant";
 import type { Uitkomst } from "../verdienkracht/model";
 import { kasPerWinstnaam, kasnamen, maatnaam, postnamen } from "../verdienkracht/namen";
 import { bereik, dag, jarenreeks, klein, metTeken, miljoen, ongeveer, percentage, procent, punt, verschil } from "../verdienkracht/notatie";
-import { dekkingtekst, kasdekkingtekst, steltekst } from "../verdienkracht/weerbaarheid";
+import { dekkingtekst, kasdekkingtekst } from "../verdienkracht/weerbaarheid";
 import { brugcijfers, brugvoorbehoud } from "../verdienkracht/winstbrug";
 import { KAARTEN, type Gekozen, type Kaart } from "./kaarten";
 
@@ -110,10 +110,11 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
   weerbaarheid({ analyse }) {
     const w = analyse?.weerbaarheid;
     const nu = w?.jaren.at(-1);
+    if (!w || !nu) return [];
     return [
-      [`resultaat gedeeld door rente ${nu?.jaar ?? ""}`, nu && dekkingtekst(nu.dekking, nu.per_onderdeel)],
-      [`kas gedeeld door wat binnen een jaar vervalt ${nu?.jaar ?? ""}`, nu && kasdekkingtekst(nu.kasdekking)],
-      ...w ? [["stel", steltekst(w, postnamen(analyse).resultaat)] satisfies Cijfer] : [],
+      [`${klein(nu.cijfers.dekking.begrip)} ${nu.jaar}`, dekkingtekst(nu)],
+      [`${klein(nu.cijfers.kasdekking.begrip)} ${nu.jaar}`, kasdekkingtekst(nu)],
+      ["stel", w.zinnen.stel],
     ];
   },
   koers({ a, keuze }) {

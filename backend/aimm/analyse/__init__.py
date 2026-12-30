@@ -32,6 +32,7 @@ from .waardering import samenvatting as samenvatting
 from .waardering import waardeer as waardeer
 from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
+from .weerbaarheidscijfers import met_weerbaarheidscijfers
 
 
 ANALYSEVERSIE = 51
@@ -93,7 +94,8 @@ def analyseer(reeks: dict) -> dict:
                  for j in range(max(min(per_jaar), laatste + 1 - MAX_BOEKJAREN), laatste + 1)]
         reeks["jaren"] = jaren
     if model is ondernemingen:
-        return met_jaarcijfers(bij_verdienkracht(model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid)))
+        return met_weerbaarheidscijfers(met_jaarcijfers(bij_verdienkracht(
+            model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid))))
     if model:
         return met_jaarcijfers(bij_verdienkracht(model.analyseer(reeks)))
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}

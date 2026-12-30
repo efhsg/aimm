@@ -2,7 +2,8 @@ import type { Jaar, Jaarveld, Kaart, Maat, Periodecijfers, Post, Uitkomst } from
 import { bedragNotatie, groot, jarenreeks, metTeken, opsomming, perTekst, percentage, punt } from "./notatie";
 import { Bedragen, Bronpost, Grenzen, kolompaden, postkolom, type Kolom } from "./bronverantwoording";
 import { Herkomst, Status, herkomstVan, vind } from "./herkomst";
-import { getalnotatie, isOpen, plaatsVan, type Jaarkaart } from "./jaarkaart";
+import { isOpen } from "../cijfer";
+import { getalnotatie, plaatsVan, type Jaarkaart } from "./jaarkaart";
 import { ONBENOEMD, invoernaam, maatnaam, maatregel } from "./namen";
 import { Sluiting, procentsom } from "./optelsom";
 import { Staven, rondeStap, useBreedte, vrijePlek, type Punt, type Vak } from "./grafieken";

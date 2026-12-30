@@ -12,6 +12,7 @@ import { herinvesteringscijfers } from "../verdienkracht/herinvestering";
 import { jaarcijferlijst } from "../verdienkracht/jaarkaart";
 import { KLANTKAART } from "../verdienkracht/klant";
 import { rendementkaart } from "../verdienkracht/rendement";
+import { weerbaarheidscijfers } from "../verdienkracht/weerbaarheid";
 import type { Uitkomst } from "../verdienkracht/model";
 import { leesHtml } from "../tekstvorm";
 import { achterstand } from "../verslagmelding";
@@ -62,6 +63,7 @@ const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]
   herinvestering: ({ analyse, periode }) => analyse ? herinvesteringscijfers(analyse, periode) : [],
   rendement: ({ analyse }) => analyse?.kapitaal ? jaarcijferlijst(analyse, rendementkaart(analyse.kapitaal)) : [],
   klant: ({ analyse }) => analyse ? jaarcijferlijst(analyse, KLANTKAART) : [],
+  weerbaarheid: ({ analyse }) => analyse?.weerbaarheid ? weerbaarheidscijfers(analyse.weerbaarheid, analyse.grenzen) : [],
   koers: ({ a }) => a ? koerscijfers(a.verloop) : [],
   uitkering: ({ a }) => a && "uitkering" in a ? uitkeringscijfers(a.uitkering) : [],
   vereistegroei: ({ a }) => a && "vereiste_groei" in a && a.vereiste_groei ? vereistegroeicijfers(a.vereiste_groei) : [],
