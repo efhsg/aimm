@@ -28,12 +28,12 @@ De [audit](#architectuur-bekende-afwijkingen) bevat de proeven en de resterende 
 De aantallen hieronder komen uit afzonderlijke bronproeven. De
 [dekking over de hele broncache](../.ai/features/.archive/dekking-per-onderneming/bronproef.md) is op 30 december
 eenmaal geteld. Van 22 reguliere ondernemingen is in het laatste jaar bij 11 de vergelijking van kas met winst
-open en bij 10 die van kas met de verplichtingen. Marge en winst per aandeel staan bijna overal vast.
+open en was bij 10 die van kas met de verplichtingen open; dat zijn er nu 7. Marge en winst per aandeel staan bijna overal vast.
 
 | Open punt | Gevolg voor de belegger |
 |---|---|
 | Verversing en historie | De [liveproef](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md) bevestigt Shell. Voor Ahold Delhaize ontbreekt nog bevestiging van de liveverversing. Bij een later toegevoegde oudere notering kan historische koers/winst tot de volgende verversing ontbreken. |
-| [Kas en verplichtingen](#wat-de-normalisatie-nog-kan-verbeteren) | De indeling van ontvangsten kan bij Ahold het prijsoordeel veranderen. Bij Apple en Nike blijven leasebetalingen onzeker. In de [proef van stap 10](../.ai/features/.archive/10-weerbaarheid/report.md) bleef bij 5 van 15 ondernemingen de kasdekking in het laatste jaar onzeker. |
+| [Kas en verplichtingen](#wat-de-normalisatie-nog-kan-verbeteren) | De indeling van ontvangsten kan bij Ahold het prijsoordeel veranderen. Bij Apple en Nike blijven leasebetalingen onzeker. Bij 7 van 22 ondernemingen blijft de kasdekking in het laatste jaar open; het [onderzoek](onderzoek/kas-en-verplichtingen.md#wat-open-blijft) zegt waarom. |
 | [Omzet, bedrijfsresultaat en rendement](#andere-vragen-aan-de-normalisatie) | Verschillen tussen gepubliceerde totalen, herzieningen en afgestoten activiteiten beperken de vergelijking van marges en rendementen. |
 | [Beurswaarde](#wat-veronderstelt-de-koers) | In de [proef van 25 december](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) was de beurswaarde voor 18 van 22 ondernemingen beschikbaar. Zonder voldoende bewijs voor het aantal aandelen blijven afhankelijke prijsmaatstaven open. |
 | [Banken en verzekeraars](#afbakening) | Voor Nordea en Santander ontbreken vergelijkbare bankmaten in enkele jaren. Bij Tryg verschillen de [beschikbare publicaties](#stand-na-09e). |
@@ -44,19 +44,18 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-**Eerst de verplichtingen, daarna de ontvangsten van Ahold Delhaize.**
-Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Voor stap 1 staat een spec klaar.
+**Eerst de ontvangsten van Ahold Delhaize.**
+Dit is de voorgestelde volgorde. Erwin kiest per stap wat volgt. Er staat geen spec klaar.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
 Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu · [spec](../.ai/features/.archive/kas-tegenover-verplichtingen/spec.md) gereviewd, bouw gestart · [onderzoek](onderzoek/kas-en-verplichtingen.md) | Dekt de kas wat binnen een jaar vervalt? | Bij Shell, Heineken en Genuine Parts staat het antwoord over het laatste jaar vast. Bij de overige zeven open gevallen staat waarom het open blijft. |
-| 2 · Daarna | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
-| 3 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
-| 4 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
-| 5 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
-| 6 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
+| 1 · Nu | Welke investeringsontvangsten tellen mee in de vrije kasstroom? | Toets bij Ahold en een anders rapporterende onderneming of de publicatie een algemene indeling ondersteunt. Laat bij onvoldoende bewijs beide uitkomsten zien. |
+| 2 · Volgende uitbreiding | Wat levert [herinvestering](onderzoek/groei-en-herinvestering.md) op? | Zet de extra operationele winst in latere jaren naast de extra investeringen en het benodigde werkkapitaal. Laat zien welke jaren vergelijkbaar zijn. |
+| 3 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
+| 4 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
+| 5 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
 
 ### Waarom de ontvangsten van Ahold Delhaize onderzoeken?
 
@@ -428,7 +427,9 @@ De kolom Stand vermeldt per afwijking het herstel en wat nog openstaat.
 
 [10 · Weerbaarheid](../.ai/features/.archive/10-weerbaarheid/spec.md) staat live op **Verdienkracht**.
 In het laatste boekjaar van de 15 ondernemingen uit de bronproef bewijst de kas 6 keer een tekort en 4 keer een overschot.
-Bij Ahold Delhaize, Shell, Iberdrola, UnitedHealth en Philip Morris blijft de dekking onzeker.
+Bij Ahold Delhaize, Shell, Iberdrola, UnitedHealth en Philip Morris bleef de dekking onzeker.
+[Kas tegenover verplichtingen](../.ai/features/.archive/kas-tegenover-verplichtingen/spec.md) staat sinds 30 december 2026 live en geeft over 2025
+Shell en Heineken een overschot onder een aanname van AIMM, en Genuine Parts een bewezen tekort ([bouwverslag](../.ai/features/.archive/kas-tegenover-verplichtingen/report.md)).
 Het [bouwverslag](../.ai/features/.archive/10-weerbaarheid/report.md) verklaart de grenzen en open jaren.
 Bij [saldering](../.ai/bugfix/.archive/tekort-na-saldering/report.md) telt wat na aftrek zeker aan schuld overblijft.
 De testhulp onderscheidt een [gemelde nul in de bronproef](../.ai/bugfix/.archive/nulsaldo-in-bronproef/report.md) van een ontbrekende opgave.
