@@ -117,6 +117,9 @@ def test_een_leesfout_heet_alleen_zonder_gevolg_als_prijs_geen_bewijs_mist():
             ({1: met(1, 2024, 2025, **oud), 2: met(2, 2024)}, {1}, True),
             ({1: met(1, 2024, **oud), 2: met(2, 2024)}, {1}, False),
             ({1: None, 2: met(2, 2024)}, {1}, True),
+            # Een reeks van een versie die minder bewijs vastlegde, toont niet dat er geen is.
+            ({1: met(1, 2024, versie=normalisatie.BEWIJS_SINDS - 1), 2: met(2, 2024)}, {1}, True),
+            ({0: {**met(0, versie=1), "per_aandeel": {"tussentijds": {}}}, 1: met(1, 2024, **oud), 2: met(2, 2024)}, {1}, True),
             # Een andere leesbare levering bewijst hetzelfde.
             ({0: met(0, 2025), 1: met(1, 2025, **oud), 2: met(2, 2024)}, {1}, False),
             # Een onleesbare gekozen reeks krijgt ook uit leesbare leveringen geen aanvulling.

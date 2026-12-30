@@ -138,3 +138,33 @@ valse zekerheid valt anders niet op.
 **Grenzen.** Het voorbehoud geldt voor alle genoemde bestanden samen en wijst niet aan welk bestand het bewijs droeg. Een
 nieuwere, onleesbare levering met alleen een latere zoekopdracht naar tussentijdse berichten geeft ook een voorbehoud,
 want Prijs mist dan die latere controle. De teksten zijn aan de uitvoer van de API gecontroleerd, niet in een browser.
+
+### Herstel van R1-F1: oude reeksen die bewijs nog niet vastlegden
+
+**Oorzaak.** `raakt_prijs` nam aan dat elke verouderde reeks toont wat haar levering bewijst, met een losse controle op twee
+velden. Een reeks van een eerdere versie kan bewijs missen dat de huidige versie wel uit dezelfde bestanden haalt. Losse
+velden controleren volstaat niet: `zonder_winst` ontbreekt bij ESEF terecht, en een versie kan een veld ook smaller vullen.
+
+**Herstel.** Naast `PUBLICATIEKEUZE` staat nu `BEWIJS_SINDS = 157`: vanaf die versie legt een reeks het bewijs vast zoals nu.
+Ontbreekt de reeks van een onleesbare levering of is zij ouder, dan is de invloed onbekend en volgt het voorbehoud. Dat geldt
+ook voor de gekozen reeks, en voor een leesbare reeks die na een nieuwe versie nog op bijwerken wacht. Dit vervangt de veldcontrole en het opvangen van leesfouten in een oudere vorm uit de eerste bouw.
+
+**Bewijs.**
+
+- Netflix, levering 117, met Companyfacts zonder het 10-K 0001065280-26-000034 en de indieningenlijst met dat 10-K. De
+  echte code van publicatiekeuze 144 (`d068f63`) legt geen `zonder_winst` vast en kent geen verslag over 2025; herlezen
+  geeft 23-01-2026. Met die reeks als oudere, onleesbare levering geeft `raakt_prijs` nu een voorbehoud. Hetzelfde geldt
+  als zij de gekozen reeks is.
+- Dezelfde levering in de vorm van 163: voorbehoud als zij het 10-K als enige noemt, geen voorbehoud als zij niets
+  bijdraagt of als de gekozen levering de enige is. Hele reeks en kern geven steeds hetzelfde antwoord.
+- De grens: versie 157 (`890fa23`) en 164 verwerkten 42 leveringen, de 20 uit `loop-65` en de 22 uit het register (deels
+  dezelfde ondernemingen). Bevestiging, bekende jaarverslagen, SEC-bewijs van vóór ESEF en tussentijdse uitkomst zijn bij
+  alle 42 gelijk. Twee daarvan bevatten gelezen SEC-verslagen van vóór ESEF, dertien een gevonden tussentijds bericht.
+- `scripts/check.sh` (500 tests) en `scripts/architectuur.sh` slaagden. De bestaande test kreeg twee gevallen: een onleesbare
+  en een nog niet bijgewerkte reeks van vóór de grens.
+
+De twaalf aandelen staan op 164 en raken deze regel niet. De tekst en de route naar het scherm zijn niet gewijzigd; de
+schermproeven hierboven zijn daarom niet herhaald.
+
+**Grens.** Vindt een volgende versie meer of ander bewijs, dan moet `BEWIJS_SINDS` mee omhoog. Dat staat bij de constante;
+geen controle dwingt het af. Een onleesbare levering van vóór 157 krijgt altijd het voorbehoud, ook als zij niets bijdraagt.

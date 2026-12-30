@@ -198,6 +198,9 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
 PUBLICATIEKEUZE = 164
+# Vanaf deze publicatiekeuze legt een reeks het bewijs voor `prijsreeks` vast zoals nu. Vindt een nieuwe publicatiekeuze meer of ander bewijs,
+# zoals een extra soort of een ruimere herkenning van jaarverslagen, dan wordt zij hier de grens.
+BEWIJS_SINDS = 157
 
 
 def verouderd(reeks):
@@ -311,21 +314,18 @@ def raakt_jaarcijfers(reeksen, actueel, onleesbaar, opgehaald) -> bool:
 
 def raakt_prijs(reeksen, actueel, onleesbaar) -> bool:
     """Of `prijsreeks` door een leesfout bij deze leveringen een aanvulling op de gekozen reeks mist of kan missen. Hun verouderde reeksen
-    tonen wat zij bijdroegen: verandert Prijs als zij weer meetellen, dan mist er nu iets. Zegt een reeks dat niet, dan is het onzeker."""
-    aandeel = (reeksen.get(actueel) or {}).get("per_aandeel")
-    if not onleesbaar or not aandeel:
+    tonen wat zij bijdroegen: verandert Prijs als zij weer meetellen, dan mist er nu iets. Zonder reeks, of met een van vóór `BEWIJS_SINDS`,
+    is onbekend wat een levering bewijst."""
+    gekozen = reeksen.get(actueel)
+    if not onleesbaar or not heeft_jaarcijfers(gekozen) or actueel not in onleesbaar and not gekozen.get("per_aandeel"):
         return False
+    # Ook een leesbare reeks kan, tot `werk_bij` haar bijwerkt, nog zo oud zijn.
+    if any((r or {}).get("publicatiekeuze") not in range(BEWIJS_SINDS, PUBLICATIEKEUZE + 1) for r in reeksen.values()):
+        return True
     nu = {k: r and {**r, "publicatiekeuze": PUBLICATIEKEUZE} for k, r in reeksen.items()}
     # Een onleesbare gekozen reeks krijgt geen enkele aanvulling.
     zonder = {k: r for k, r in nu.items() if k == actueel or actueel not in onleesbaar and k not in onleesbaar}
-    try:
-        for r in (nu[k] for k in onleesbaar if k != actueel):
-            # Een eerdere versie bewaarde een soort bewijs soms nog niet.
-            if not r or r["bevestigd"] and r.get("per_aandeel") and {"voor_esef", "tussentijds"} & aandeel.keys() - r["per_aandeel"].keys():
-                return True
-        return prijsreeks(nu, actueel) != prijsreeks(zonder, actueel)
-    except (AttributeError, LookupError, TypeError, ValueError):
-        return True  # een reeks in de vorm van een eerdere versie
+    return prijsreeks(nu, actueel) != prijsreeks(zonder, actueel)
 
 
 def verslagbewijs(reeksen: dict, actueel) -> list[tuple]:
