@@ -1,6 +1,6 @@
 # Weerbaarheid, Rendement op kapitaal en Klant en concurrentie op het cijfercontract
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md#architectuur-bekende-afwijkingen) ·
 tweede groep van Verdienkracht op het contract uit
 [Eén vorm voor een getoond cijfer](../.archive/een-vorm-voor-een-cijfer/spec.md),
 na [Winst en kas](../winst-en-kas-op-het-cijfercontract/spec.md) ·
@@ -12,8 +12,8 @@ schermen volgens [design.md](../../../docs/ontwerp/design.md)
 aankan en wat er van elke 100 omzet naar de kostprijs gaat, met de twijfel erbij?**
 
 De kaarten **Weerbaarheid**, **Rendement op kapitaal** en **Klant en concurrentie** op Verdienkracht stellen hun cijfers en
-zinnen nu zelf samen. Weerbaarheid schrijft haar hele verhaal in de schermcode: het krapste jaar, het oordeel over de kas,
-de stel-berekening en waarom iets een grens is. De cijferlijst van het gesprek leest de kaarten uit.
+zinnen nu zelf samen. Analyse kiest al het krapste jaar en geeft het oordeel over de kas. Weerbaarheid schrijft zelf
+de zinnen daarover, over de stel-berekening en over waarom iets een grens is. De cijferlijst van het gesprek leest de kaarten uit.
 
 Straks levert Analyse elk cijfer van deze kaarten in de vorm uit [cijfer.py](../../../backend/aimm/analyse/cijfer.py). Kaart,
 grafiek, cijferpakket, gesprek en openingsvraag lezen dat ene cijfer, ook bij een bank.
@@ -40,8 +40,10 @@ Dit berust op de [bronproef](bronproef.md), met de toets aan de vier criteria: 1
 ## Afspraken
 
 - **Analyse is eigenaar van elk cijfer en elk oordeel op deze kaarten.** De kaart kiest indeling, volgorde, grafiekvorm en
-  afronding. Zij schrijft geen naam, formule, status, oordeel, reden of voorbehoud, geen rol van een bronpost en geen zin
-  die van een cijfer afhangt. Gelijke redenen over jaren of cijfers mag zij op één regel zetten, zolang elke reden, elk
+  afronding. Analyse levert naam, formule, grens, bereik, status, oordeel, reden, voorbehoud, bron en rol van een bronpost.
+  Ook het oordeel of de rentebalk een tekort toont komt van Analyse. Alleen vaste uitleg mag de kaart zelf schrijven.
+  Dat zijn zinnen en koppen die onafhankelijk zijn van cijfers, rekenmodel, grondslag en brontekst.
+  Gelijke redenen over jaren of cijfers mag zij op één regel zetten, zolang elke reden, elk
   cijfer en elk jaar uit de uitkomst komt.
 - **De vorm van de eerdere stappen geldt.** Past zij niet, zoals bij een bereik met twee grenzen, een oordeel over een hele
   reeks, de stel-berekening of een balansstand met onderdelen, dan breidt de bouwer de vorm uit en meldt hij het.
@@ -49,8 +51,9 @@ Dit berust op de [bronproef](bronproef.md), met de toets aan de vier criteria: 1
   het bereik zonder "onzeker" als Analyse dat zegt.
 - **De stel-berekening is geen verwachting.** De zin die dat zegt en de jaren waaruit de daling komt, horen bij het cijfer.
 - **Wat de kaart toont en niet in de cijferlijst staat, komt erin** (besluit 30 december 2026 onder het mandaat van Erwin,
-  zoals bij Uitkering en kas): het krapste jaar, het oordeel over de kas nu, de stel-berekening, de ontleding van het
-  rendement en elk ander cijfer dat alleen in een zin of grafiek staat. Het bouwverslag noemt elke toevoeging.
+  zoals bij Uitkering en kas): het krapste jaar, de stel-berekening, de ontleding van het rendement en elk ander cijfer
+  dat alleen in een zin of grafiek staat. Het oordeel over de kas nu blijft bij de kasdekking van het laatste jaar staan.
+  Het bouwverslag noemt elke toevoeging.
 - **Elk open cijfer heeft een reden uit de uitkomst.** Bij Disney, Shell en TotalEnergies geldt de reden van de maat ook voor
   de kostprijs zelf. Ontbreekt een boekjaar, dan zegt elk cijfer van dat jaar dat. De kaart verzint geen reden.
 - **Wat de bron onzeker laat, blijft zichtbaar en hoort bij het cijfer**: een rente die alleen als saldo of als totale
@@ -74,13 +77,17 @@ Dit berust op de [bronproef](bronproef.md), met de toets aan de vier criteria: 1
   bestand is beschermd: de lus vraagt daarvoor een besluit van de eigenaar.
 - **Bewijs met de proef in drie richtingen**, over kaart, grafiek met haar beschrijving, cijferpakket, cijferlijst en
   openingsvraag:
-  - *weg*: haal naam, formule, status, oordeel, reden, voorbehoud, rol van een bronpost en bron uit de uitkomst; dan toont
-    geen lezer ze nog, op vaste uitleg na;
-  - *erbij*: geef dezelfde kenmerken een herkenbare tekst; dan staat elk kenmerk overal waar de startversie het toont en
-    waar deze stap het toevoegt;
-  - *keuze*: wijzig bij gelijke bedragen een beslissing van Analyse: bij Weerbaarheid het krapste jaar en het oordeel over de
-    kas, bij Rendement of de ontleding vast te stellen is, bij Klant het voorbehoud van een jaar. Alle lezers volgen die.
-  De proef mislukt bij een bouw die alleen de cijferlijst uit de uitkomst vult en de kaart haar zinnen laat houden.
+  - *weg*: haal naam, formule, grens, bereik, status, oordeel, reden, voorbehoud, bron, rol van een bronpost, zin en kop
+    uit de uitkomst. Geen lezer toont ze nog. Alleen vaste uitleg mag blijven.
+  - *erbij*: geef dezelfde kenmerken herkenbare teksten of waarden. Elk kenmerk verschijnt overal waar de startversie
+    het toont en waar deze stap het toevoegt.
+  - *keuze*: wijzig bij gelijke bedragen wat Analyse zegt over het krapste jaar, de kas nu en een tekort bij de rente.
+    De arcering van de rentebalk volgt het oordeel. Wijzig bij Rendement of de ontleding vast te stellen is en bij
+    Bank of America in plaats daarvan de reden waarom gemiddeld eigen vermogen en rendement over 2023 en 2024 open zijn.
+    Wijzig bij Klant het voorbehoud van een jaar. Elke lezer volgt de keuze waar hij die toont.
+
+  Beproef bij *weg* en *erbij* ook de openingszin over het krapste jaar, de uitleg over operationele leases onder
+  US GAAP en de waarschuwing dat rendement op kapitaal en rendement op eigen vermogen van banken niet vergelijkbaar zijn.
 - Er komt geen regel per onderneming of per bron, en geen nieuwe test tenzij een ernstig risico anders onopgemerkt blijft.
   De bouwer beslist welke bewerking nodig is.
 
@@ -92,7 +99,7 @@ De volledige [bronproef](bronproef.md) van 30 december 2026 leest de twaalf aand
 |---|---|
 | Hoeveel cijfers telde de proef? | 1.289 over 5 jaar: Weerbaarheid 644 in 7 soorten, Rendement 480 in 14, Klant 165 in 3. |
 | Welke gevallen hadden de eerdere kaarten niet? | een bereik met twee grenzen, een oordeel naast een verhouding, een oordeel over de hele reeks, een stel-berekening, een balansstand met onderdelen, een ontleding, bronposten met een rol |
-| Wat beslist de kaart nu zelf? | Weerbaarheid schrijft alle zinnen, namen en koppen; Rendement de zinnen bij de ontleding; Klant de zin bij een open maat |
+| Wat beslist de kaart nu zelf? | Weerbaarheid schrijft zinnen, namen en koppen en bepaalt of de rentebalk een tekort toont. Rendement schrijft de zinnen bij de ontleding en de waarschuwing bij banken. Klant schrijft de zin bij een open maat. |
 | Hoe volledig zijn de velden? | rendement 53 van 55 en bij de bank 3 van 5; rentedekking 75 van 92; kasdekking 82 van 92, waarvan 70 een bereik; kostprijs per 100 omzet 39 van 55 |
 | Wat ontbreekt nu? | 19 open cijfers hebben in de cijferlijst geen reden: 17 bij Klant, 2 bij Rendement. |
 
@@ -123,8 +130,10 @@ gedeelde broncache. Elke versie rekent Verdienkracht zelf opnieuw uit de opgesla
    ontbreekt. Geen enkel open cijfer van deze drie kaarten heeft bij een van de twaalf aandelen een lege toelichting.
 8. Kopieer het cijferpakket van **Verdienkracht** van Ahold Delhaize, Nike, Shell, Sligro en Bank of America over 5 en 10
    jaar. Vergelijk met de startversie de tekst voor kopiëren en voor de specialist en daarnaast de cijferlijst per cijfer,
-   met getal, grens, bereik, status, merk en toelichting. Elk bestaand cijfer houdt die; alleen "— EUR" en "— USD" worden
-   "open". Vanuit de kaarten gerekend staat elk oordeel, de stel-berekening, de ontleding en elk cijfer dat alleen in een
+   met getal, grens, bereik, status, merk en toelichting. Elk bestaand cijfer houdt getal, grens, bereik, status en merk.
+   Alleen de weergave "— EUR" of "— USD" wordt "open". De toelichting behoudt haar inhoud en mag alleen worden aangevuld
+   met de afgesproken redenen, oordelen en voorbehouden. Bij een open cijfer staat de reden vooraan.
+   Vanuit de kaarten gerekend staat elk oordeel, de stel-berekening, de ontleding en elk cijfer dat alleen in een
    zin of grafiek staat precies eenmaal in de cijferlijst. Op de andere kaarten wijzigt geen getal, grens, status of merk.
 9. De tegels op Kerncijfers, de vergelijking van twee aandelen en Waardering tonen dezelfde tekst als op de startversie.
 10. Open een gesprek bij Ahold Delhaize met elk van de drie kaarten. De openingsvraag noemt dezelfde selectie van cijfers.
