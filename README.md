@@ -216,8 +216,11 @@ met de reden van Docker, zonder terug te vallen op de standaardcache. `scripts/c
 en geen eigen testomgeving heeft, want alleen de alleen-lezen koppeling houdt een worktree tegen. Ook de standaardlijst (`loop-65`
 met haar oorspronkelijke SHA-256) staat in `scripts/cachemap.sh`.
 
-- **Bouwcontrole.** `sh scripts/opslagcontrole.sh` draait in de Loop naast `check.sh` en
-  `architectuur.sh`. Ze normaliseert en analyseert elke levering van de standaardlijst, en daarnaast bij elk ISIN in het
+- **Bouwcontrole.** De Loop draait `check.sh`, `architectuur.sh` en `sh scripts/opslagcontrole.sh --bij-wijziging`.
+  De laatste slaat de jaarleveringen over als de wijzigingen sinds de inrichting van de werkmap
+  hun verwerking niet raken, bijvoorbeeld bij uitsluitend dividendcorrecties in de prijsnormalisatie.
+  Gedeelde code en latere merges tellen mee. Bij twijfel en zonder de optie draait de volledige controle.
+  Ze normaliseert en analyseert elke levering van de standaardlijst, en daarnaast bij elk ISIN in het
   register de levering die Normalisatie kiest, met dezelfde koppeling als bij hergebruik en de code
   van de werkmap, zonder netwerk en zonder database, en zet jaarcijfers en analyse streng om naar JSON
   zoals Opslag ze bewaart. Rood noemt per levering de notering, de fout en het pad naar de waarde,
