@@ -103,7 +103,7 @@ def controleer(soort, bestand, vorige, isin, code, valuta, bestanden):
         if not eerder:
             return
         tot = vorige.opgehaald_op.date().isoformat()
-        weg = _weggevallen(_per_dag(eerder, tot), _per_dag(nu, tot))
+        weg = _weggevallen(_per_dag(eerder, tot), _per_dag(nu, tot), koersbegin(bestanden) or "")
         if weg and (dag := _onbevestigd_weg(weg, nu, eerder, tot, bestanden, valuta)):
             raise ValueError(f"EODHD noemt een eerder geleverd dividend niet of niet volledig meer (ex-datum {dag}).")
     elif soort == "handel":
@@ -265,9 +265,11 @@ def _per_dag(geleverd, tot):
     return uit
 
 
-def _weggevallen(eerder, nu):
+def _weggevallen(eerder, nu, vanaf):
     """Per eerdere ex-datum waarvan een verversing een betaling mist (minder betalingen én samen een lager bedrag) de nieuwe ex-datum binnen
-    een maand die haar kan vervangen, of None. Of dat zo is, beslist de koers. Een samengevoegde of bijgestelde betaling is er nog."""
+    een maand die haar kan vervangen, of None. Of dat zo is, beslist de koers. Een samengevoegde of bijgestelde betaling is er nog.
+    Een betaling van vóór `vanaf`, de eerste slotkoers, telt niet mee en eist geen vervanging op: de koers kan haar niet toetsen en geen
+    enkele periode bevat haar."""
     def compleet(dag, nieuw):
         return len(nu[nieuw]) >= len(eerder[dag]) or sum(nu[nieuw]) >= sum(eerder[dag])
 
@@ -275,7 +277,7 @@ def _weggevallen(eerder, nu):
         return abs(date.fromisoformat(een) - date.fromisoformat(ander)).days
 
     weg, vrij = {}, sorted(nu.keys() - eerder.keys())
-    for dag in eerder:
+    for dag in (d for d in eerder if d >= vanaf):
         if dag in nu:
             if not compleet(dag, dag):
                 weg[dag] = None
@@ -290,16 +292,12 @@ def _weggevallen(eerder, nu):
 def _onbevestigd_weg(weg, geleverd, vorige, tot, bestanden, valuta):
     """De laatste van deze weggevallen ex-datums waarvan de koers de vorige betaling niet terzijde schuift, of None.
 
-    Een betaling van vóór de eerste geleverde slotkoers telt niet mee: de koers kan haar niet toetsen en geen enkele periode bevat haar.
     Zonder vervanging moet de koers de correctie bevestigen: de nieuwe reeks klopt vanaf de dag vóór de ex-datum, en met de verdwenen betaling
     erbij niet. Anders zou een betaling die kleiner is dan de afronding van de koers ongemerkt kunnen verdwijnen. Een verschoven betaling is
     er nog. Zij vervangt de vorige niet als de koers de vorige reeks bevestigt en de nieuwe tegenspreekt; kan de koers dat niet uitwijzen, dan
     verliest de belegger geen bevestigde periode. EODHD levert koers en dividend onder dezelfde code; het begin van de handel onder dit ISIN
     beperkt deze vergelijking daarom niet."""
     dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
-    weg = {dag: verschoven for dag, verschoven in weg.items() if dag >= min(dagen, default=dag)}
-    if not weg:
-        return None
     splits = _splitsingen(bestanden, dagen, geleverd)
     punten = koersreeks.vergelijkbaar(dagen, hoofdvaluta(valuta)[1], {"soort": "onbevestigd"}, splits)["punten"]
     if not punten:
