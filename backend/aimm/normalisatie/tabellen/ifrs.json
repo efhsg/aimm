@@ -546,6 +546,11 @@
       "winst_aandeelhouders",
       "minderheidswinst"
     ],
+    "verslagvaluta": {
+      "presentatie": "ifrs-full:DescriptionOfPresentationCurrency",
+      "omzet": "ifrs-full:Revenue",
+      "operationeel": "ifrs-full:CashFlowsFromUsedInOperatingActivities"
+    },
     "aandelenkapitaal": "ifrs-full:IssuedCapital",
     "agio": "ifrs-full:SharePremium",
     "per_aandeel": {

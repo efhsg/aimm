@@ -130,7 +130,8 @@ def test_alleen_een_aangewezen_onbestreden_teller_maakt_de_winst_precies(blokken
                    "toelichtingen": {toelichtingsbewijs.WINST: {pub: [("b", "en", html) for html in blokken]}}}
     boeken = {pub: {("ifrs-full:ProfitLossAttributableToOwnersOfParent", start, "2025-12-31", "EUR", None):
                     (Decimal("2252000000"), Decimal(500000), "f")}}
-    bron = SimpleNamespace(feit=lambda *_, **__: (None, None, None, None), naam=lambda *_: "", regel=lambda _: None)
+    bron = SimpleNamespace(feit=lambda *_, **__: (None, None, None, None), naam=lambda *_: "", regel=lambda _: None,
+                           valuta_uitleg=lambda *_: None)
     register = {"ESEF-register": SimpleNamespace(inhoud=b'{"data": []}')}
     uit = toelichtingsbewijs.winst([pub], verzameling, boeken, "2025-12-31", bron, register)
     assert (uit.waarde, bool(uit.reden)) == ((verwacht * 10**6, False) if verwacht else (None, True))

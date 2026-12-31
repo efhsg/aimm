@@ -7,16 +7,19 @@ from functools import cache
 
 from .lezers.xbrl import boekjaar, valuta as valutacode
 from .publicaties import actuele_opgaven, eerder, laatste
-from .xbrl import jaarperiode, verslagnaam
+from .xbrl import Onbeslist, jaarperiode, verslagnaam
 
 # Leesbare namen van velden in uitleg; andere velden staan er onder hun eigen naam.
 _LEESBAAR = {"voor_belasting": "voor belasting"}
 
 
-def _perioden(feiten, peildatum, resultaatposten, standen, overige=None):
+def _perioden(feiten, peildatum, resultaatposten, standen, onbeslist, overige=None):
     # Houd alle posten van een publicatie en periode bijeen.
     perioden = {}
     for publicatie, start, einde, valuta, tag, waarde in feiten:
+        if isinstance(valuta, Onbeslist):
+            onbeslist[date.fromisoformat(einde), publicatie] = valuta.reden
+            continue
         if not valutacode(valuta):
             continue
         eind = date.fromisoformat(einde)
@@ -53,12 +56,13 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
     standen = {}
     relevant = {}
     overige = {}
+    onbeslist = {}
     for _, feiten in leveringen:
-        relevant.update(_perioden(feiten, peildatum, resultaatposten, standen, overige if deelopgave else None))
-    if not relevant:
+        relevant.update(_perioden(feiten, peildatum, resultaatposten, standen, onbeslist, overige if deelopgave else None))
+    if not (relevant or onbeslist):
         return []
 
-    sluiting = max(eind for eind, *_ in relevant)
+    sluiting = max(eind for eind, *_ in (*relevant, *onbeslist))
     def verslagjaar(eind):
         return boekjaar(sluiting) - round((sluiting - eind).days / 365.25)
 
@@ -67,16 +71,24 @@ def jaarreeks(leveringen, peildatum, resultaatposten, maak_jaar, resultaat, bala
         jaar = verslagjaar(eind)
         opties = per_jaar[jaar].setdefault(publicatie, {})
         opties[start, eind.isoformat(), valuta] = posten
+    zonder_valuta = defaultdict(dict)
+    for (eind, publicatie), reden in onbeslist.items():
+        zonder_valuta[verslagjaar(eind)][publicatie] = reden
 
     # Losse bedragen kunnen een kaspost herzien zonder een nieuw verslagjaar te introduceren.
     for (eind, publicatie, start, valuta), posten in overige.items():
         jaar = verslagjaar(eind)
         if jaar in per_jaar:
             deelopgave(jaar, publicatie, (start, eind.isoformat(), valuta), posten)
-    return _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, afzonderlijke_posten)
+    # Meldt een actueel verslag het boekjaar zonder vaststaande valuta, dan vult een ouder verslag dat niet ongemerkt aan.
+    open_jaren = {}
+    for jaar, versies in zonder_valuta.items():
+        if redenen := [versies[p] for p in laatste({*versies, *per_jaar.get(jaar, ())}) if p in versies]:
+            open_jaren[jaar], per_jaar[jaar] = redenen[0], {}
+    return _kies_jaren(per_jaar, open_jaren, standen, maak_jaar, balans, resultaat, vereist, omzet, afzonderlijke_posten)
 
 
-def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet, afzonderlijke_posten):
+def _kies_jaren(per_jaar, open_jaren, standen, maak_jaar, balans, resultaat, vereist, omzet, afzonderlijke_posten):
     namen = {p.referentie: verslagnaam(p) for p in [*(p for opties in per_jaar.values() for p in opties),
                                                      *(p for p, _, _ in standen)]}
 
@@ -440,5 +452,9 @@ def _kies_jaren(per_jaar, standen, maak_jaar, balans, resultaat, vereist, omzet,
 
     jaren = []
     for jaar, opties in sorted(per_jaar.items()):
+        if jaar in open_jaren:
+            jaren.append(dict(jaar=jaar, bronposten={}, valutareden=open_jaren[jaar],
+                              onzeker=dict.fromkeys(filter(None, (omzet, resultaat)), open_jaren[jaar])))
+            continue
         jaren.append(kies(jaar, opties, jaren[-1] if jaren else None))
     return jaren

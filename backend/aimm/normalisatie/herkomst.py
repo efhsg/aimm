@@ -38,6 +38,9 @@ class _Bron:
     def regel(self, tag):
         return koppeltabellen.regel(self.tabel, self.groep, tag)
 
+    def valuta_uitleg(self, referentie, eind, valuta):
+        return None
+
     def bewijs(self, referentie, tag):
         """Voor een eigen begrip: de ankers en rekenrelaties uit de publicatie zelf."""
         if voorvoegsel(tag) in _STANDAARD:
@@ -58,6 +61,21 @@ class _Esef(_Bron):
         self.bestanden, self._taxonomie = bestanden or {}, {}
         # De labels per publicatie, alleen zolang deze levering wordt verwerkt.
         self._labels = {}
+
+    def _valutakeuze(self, referentie, eind):
+        """De keuze tussen parallelle valuta's bij dit boekjaar in dit verslag, of None als het er maar één geeft."""
+        plaats = self.vindplaatsen.get(referentie)
+        return next((k for k in plaats.valuta if k.eind == eind), None) if plaats else None
+
+    def valutareden(self, referentie, eind):
+        """Waarom de verslaggevingsvaluta van dit boekjaar in dit verslag niet vaststaat, of None."""
+        keuze = self._valutakeuze(referentie, eind)
+        return keuze.reden if keuze and keuze.valuta is None else None
+
+    def valuta_uitleg(self, referentie, eind, valuta):
+        """Waarom dit bedrag in deze valuta telt, of None als het verslag geen parallelle bedragen geeft."""
+        keuze = self._valutakeuze(referentie, eind)
+        return keuze.reden if keuze and keuze.valuta == valuta else None
 
     def _namen(self, referentie):
         if referentie not in self._labels:
@@ -199,6 +217,8 @@ def _bedrag(bron, ruw, referentie, publicatie, periode, bevestigd=(), reden=None
     for veld in ("uitleg", "status"):
         if ruw.get(veld):
             herkomst[veld] = ruw[veld]
+    if feiten and (valuta := bron.valuta_uitleg(feiten[0]["referentie"], feiten[0]["eind"], feiten[0]["valuta"])):
+        herkomst["uitleg"] = " ".join(filter(None, (herkomst.get("uitleg"), valuta)))
     # Een voorbehoud bij een gebruikt bedrag, de posten die er al in zitten en de posten die niet meetellen.
     if voorbehoud := ruw.get("voorbehoud"):
         herkomst["voorbehoud"] = voorbehoud

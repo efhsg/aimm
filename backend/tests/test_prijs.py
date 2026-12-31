@@ -227,6 +227,8 @@ class Bron:
 
     regel = naam
 
+    valutareden = valuta_uitleg = naam
+
 
 @pytest.mark.parametrize("herpublicatie, vorige", [
     ({2025: "3.00"}, "2.53"),  # zonder vergelijkingsbedrag: beide jaren uit de eerste indiening

@@ -1,6 +1,7 @@
 """Onderdelen van XBRL-begrippen, rollen, eenheden en perioden."""
 
 import re
+from datetime import date
 
 # Het voorvoegsel waaronder AIMM een standaardtaxonomie kent, en de namespaces die het bewijzen.
 IFRS = "ifrs-full"
@@ -111,6 +112,22 @@ def fasb_schema(schema):
 def boekjaar(eind):
     # Een wekenjaar dat in de eerste januariweek sluit hoort bij het voorgaande kalenderjaar.
     return eind.year - int(eind.month == 1 and eind.day <= 7)
+
+
+def jaarperiode(start, eind):
+    return (eind - date.fromisoformat(start)).days in (363, 364, 365, 370)
+
+
+# Hoe een verslag een valuta in woorden noemt. Een valutacode herkent AIMM altijd; een andere naam blijft onherkend.
+_VALUTANAMEN = {
+    "USD": r"US ?\$|\b(?:U\.?S\.?|United States|American|Amerikaanse)[ -]dollars?\b", "EUR": r"€|\beuro(?:s|'s|’s)?\b",
+    "GBP": r"£|\bpounds? sterling\b|\bsterling\b", "KRW": r"₩|\bwon\b", "JPY": r"\byen\b", "CNY": r"\brenminbi\b|\byuan\b",
+    "CHF": r"\bSwiss francs?\b|\bZwitserse frank(?:en)?\b"}
+
+
+def genoemde_valuta(tekst):
+    """De valutacodes die een korte omschrijving van een valuta noemt; leeg als AIMM er geen herkent."""
+    return set(re.findall(r"\b[A-Z]{3}\b", tekst)) | {code for code, naam in _VALUTANAMEN.items() if re.search(naam, tekst, re.I)}
 
 
 def zelfde_bedrag(bedrag, marge, ander, andere_marge):

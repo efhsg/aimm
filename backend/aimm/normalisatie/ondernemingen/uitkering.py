@@ -48,7 +48,7 @@ def uitkeringen(jaren, kas, ankers, leden, bron):
         # De uitkering staat tegenover de kas en betreft dus dezelfde periode en valuta.
         kern = next((r for r in (rij.get("kas", {}), rij) if "start" in r), None)
         if not kern:
-            uit.append({"jaar": rij["jaar"], **dict.fromkeys(("dividend", "inkoop"), {"reden": _GEEN_VERSLAG})})
+            uit.append({"jaar": rij["jaar"], **dict.fromkeys(("dividend", "inkoop"), {"reden": rij.get("valutareden", _GEEN_VERSLAG)})})
             continue
         periode = kern["start"], kern["datum"], kern["valuta"]
         opties = {pub: gegevens for (pub, sleutel), gegevens in kas[rij["jaar"]].items() if sleutel == periode}

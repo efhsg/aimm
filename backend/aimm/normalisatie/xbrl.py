@@ -6,9 +6,9 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from ..boekjaren import MAX_BOEKJAREN
-from . import grondslag
-from .lezers import esef as lezer
-from .lezers.xbrl import IFRS, boekjaar
+from . import grondslag, verslagvaluta
+from .lezers import esef as lezer, identificatie as leverancier
+from .lezers.xbrl import IFRS, boekjaar, jaarperiode
 
 
 class Publicatie(NamedTuple):
@@ -26,6 +26,21 @@ class Vindplaats(NamedTuple):
     namen: dict
     ids: dict            # het eerste feit per periode, valuta en begrip
     herhalingen: dict    # de volgende feiten onder dezelfde sleutel
+    valuta: tuple = ()   # de valutakeuze per boekjaar dat het verslag in parallelle valuta's geeft
+
+
+class Onbeslist(NamedTuple):
+    """Staat in een feit op de plaats van de valuta: het verslag geeft het boekjaar in parallelle valuta's en de keuze staat niet vast."""
+    reden: str
+
+
+class _Gelezen(NamedTuple):
+    """Eén verslag van de onderneming, zonder de tekstblokken die niemand vraagt."""
+    publicatie: Publicatie
+    viewer_url: str | None
+    pakket: object
+    namen: dict
+    feiten: list
 
 
 class GeenPakket(dict):
@@ -80,20 +95,27 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst).
     `per_aandeel` krijgt per publicatie de feiten in valuta per aandeel en in aandelen, ook met een uitsplitsing.
     `uitsplitsingen` krijgt per as die er al in staat en per publicatie de feiten die alleen naar die as zijn uitgesplitst,
-    en onder None die zonder uitsplitsing. Ook herhalingen van hetzelfde feit staan erin."""
+    en onder None die zonder uitsplitsing. Ook herhalingen van hetzelfde feit staan erin.
+    Geeft het verslag een jaarrekening in parallelle valuta's, dan komen alleen de feiten in de verslaggevingsvaluta verder
+    (`verslagvaluta`). Staat die niet vast, dan komt er voor dat boekjaar één `Onbeslist` in de plaats."""
     bestand = bestanden["ESEF-register"]
-    for (einde, _), versies in sorted(groepen(bestand).items(), key=lambda paar: paar[0][0], reverse=True):
-        yield einde, _feiten(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, onderbouwing,
-                             per_rol, vindplaatsen, toelichtingen or {}, per_aandeel, uitsplitsingen or {})
+    gelezen = [(einde, verslag) for (einde, _), versies in sorted(groepen(bestand).items(), key=lambda paar: paar[0][0], reverse=True)
+               if (verslag := _lees(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, toelichtingen or {}))]
+    per_einde = defaultdict(list)
+    for einde, verslag in gelezen:
+        per_einde[einde].append(verslag.feiten)
+    keuzes = verslagvaluta.keuzes(per_einde, lambda: leverancier.groepsbedragen(bestanden["EODHD"].inhoud) if "EODHD" in bestanden else {})
+    for einde, verslag in gelezen:
+        yield einde, _feiten(verslag, einde, keuzes[einde], publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen or {},
+                             per_aandeel, uitsplitsingen or {})
 
 
-def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onderbouwing, per_rol, vindplaatsen,
-            toelichtingen, per_aandeel, uitsplitsingen):
+def _lees(versies, bestanden, lei, einde_verslag, peildatum, publicaties, toelichtingen):
     # Het pakket onderbouwt afleidingen. Directe feiten blijven zelfstandig bruikbaar; wat op het pakket rust, houdt `GeenPakket` open.
     beschikbaar = [r for r in versies if r.get("json_url") in bestanden]
     bron = max(beschikbaar, key=lambda r: r.get("package_url") in bestanden, default=None)
     if bron is None:
-        return  # `onbereikbaar` meldt wat hierdoor ontbreekt
+        return None  # `onbereikbaar` meldt wat hierdoor ontbreekt
     # Een pakket met dezelfde hash onderbouwt de feiten ook als het via een andere indiening binnenkwam.
     rapport = next((bestanden[r["package_url"]] for r in (bron, *versies) if r.get("package_url") in bestanden), None)
     pad = bron["json_url"]
@@ -101,7 +123,6 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
     # Hetzelfde pakket kan in meerdere landen zijn ingediend.
     gedateerd = [r for r in versies if r.get("published")]
     p = min(gedateerd or versies, key=lezer.opgave)
-    namen = verslag.namen
     datum = p.get("published") or None
     # Houd beschikbaarheid los van de gedateerde indieningen van hetzelfde pakket.
     bekend = min(map(lezer.opgave, versies), key=lambda tijd: tijd.date())
@@ -117,7 +138,15 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
     publicaties[publicatie.referentie] = grondslag.publicatie(
         "ESEF", publicatie.referentie, publicatie.bekend_op, boekjaar(einde_verslag), taxonomieen)
     if taxonomieen != {IFRS}:
-        return
+        return None
+    # Een verslag kan tientallen megabytes aan tekst bevatten; bewaar alleen wat iemand leest.
+    feiten = [f for f in feiten if not f.tekstblok or f.begrip == verslagvaluta.PRESENTATIE or f.begrip in toelichtingen]
+    # De viewer van de vermelde indiening zelf; hetzelfde pakket geeft dezelfde feit-id's.
+    return _Gelezen(publicatie, p.get("viewer_url"), rapport, verslag.namen, feiten)
+
+
+def _feiten(verslag, einde_verslag, keuzes, publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen, per_aandeel, uitsplitsingen):
+    publicatie, viewer_url, rapport, namen, feiten = verslag
     marges = defaultdict(dict)
     if onderbouwing is not None:
         try:
@@ -128,10 +157,13 @@ def _feiten(versies, bestanden, lei, einde_verslag, peildatum, publicaties, onde
         onderbouwing[publicatie] = staten, ankers, marges
     ids, herhalingen = {}, defaultdict(list)
     if vindplaatsen is not None:
-        # De viewer van de vermelde indiening zelf; hetzelfde pakket geeft dezelfde feit-id's.
-        vindplaatsen[publicatie.referentie] = Vindplaats(
-            p.get("viewer_url"), rapport, namen, ids, herhalingen)
+        vindplaatsen[publicatie.referentie] = Vindplaats(viewer_url, rapport, namen, ids, herhalingen, tuple(keuzes))
+    for keuze in keuzes:
+        if keuze.valuta is None:
+            yield publicatie, keuze.start, keuze.eind, Onbeslist(keuze.reden), None, None
     for feit in feiten:
+        if not verslagvaluta.telt(keuzes, feit):
+            continue
         if feit.tekstblok:
             if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:
                 toelichtingen[feit.begrip].setdefault(publicatie, []).append((feit.id, feit.taal, feit.waarde))
@@ -181,10 +213,6 @@ def bereik(takken, wortels):
             gezien.add(post)
             stapel.extend(takken.get(post, ()))
     return gezien
-
-
-def jaarperiode(start, eind):
-    return (eind - date.fromisoformat(start)).days in (363, 364, 365, 370)
 
 
 def controleer_bedragen(staat, volgorde, posten, feiten):

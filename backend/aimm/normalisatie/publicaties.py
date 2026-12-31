@@ -4,14 +4,14 @@ from datetime import datetime
 
 
 def eerder(bron, ander):
+    # Bestond een ESEF-pakket al vóór afsluiting van het latere boekjaar, dan kan het verslag daarover niet eerder zijn verschenen,
+    # ook niet zonder publicatiedatum. De registratiedatum blijft gescheiden van de publicatiedatum.
+    if bron.verslagperiode and bron.verslagperiode <= bron.bekend_op[:10] < ander.verslagperiode:
+        return True
     # Een gedateerde kopie bewijst dat het pakket toen al bestond.
     # Bij een ongedateerde kopie kan het pakket ook eerder zijn verschenen.
-    if not ander.gepubliceerd or ander.ook_ongedateerd:
+    if not (bron.gepubliceerd and ander.gepubliceerd) or ander.ook_ongedateerd:
         return False
-    if not bron.gepubliceerd:
-        # Het ESEF-pakket bestond al vóór afsluiting van het latere boekjaar.
-        # De registratiedatum blijft gescheiden van de publicatiedatum.
-        return bool(bron.verslagperiode and bron.verslagperiode <= bron.bekend_op[:10] < ander.verslagperiode)
     links, rechts = map(datetime.fromisoformat, (bron.gepubliceerd, ander.gepubliceerd))
     if (links.tzinfo is None) != (rechts.tzinfo is None):
         return False

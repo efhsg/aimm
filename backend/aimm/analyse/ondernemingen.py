@@ -101,7 +101,7 @@ def _marge(rij, *, enkele_opgave=False):
     if rij.get("marge_reden"):
         return {**rij, "reden": rij["marge_reden"]}
     if rij.get("onzeker"):
-        return {**rij, "reden": " ".join(rij["onzeker"].values())}
+        return {**rij, "reden": " ".join(dict.fromkeys(rij["onzeker"].values()))}
     if rij.get("reden"):
         return dict(rij)
     redenen = []

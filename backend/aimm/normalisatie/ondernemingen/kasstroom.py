@@ -21,7 +21,9 @@ def kasopgaven(jaren, kas, ankers, segmentgegevens):
         return {} if publicatie.verslagperiode else segmentgegevens(publicatie)
 
     for rij in jaren:
-        if any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
+        if "valutareden" in rij:
+            rij["kas"] = {"reden": rij["valutareden"]}
+        elif any(f.keys() & KAS_EN_WINST for f, _, _ in kas[rij["jaar"]].values()):
             rij["kas"] = kasopgave(kas[rij["jaar"]], ankers, bron)
 
 

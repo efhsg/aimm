@@ -172,7 +172,7 @@ def boekjaren(jaren, winsten, bewijzen):
         pub = periode and (publicaties.get(aandeel["referentie"]) if aandeel else min(
             (p for p in publicaties.values() if p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
         uit.append({"jaar": rij["jaar"], **({**lees(pub, *periode), **_marge_per_aandeel(pub, aandeel)} if pub else {
-            "moederwinst": {"reden": "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
+            "moederwinst": {"reden": rij.get("valutareden") or "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
         if pub and _verslagjaar(pub) == rij["jaar"] and "waarde" in uit[-1]["teller"]:
             eigen.add(rij["jaar"])
     bekend = {j["jaar"]: j for j in uit}

@@ -112,6 +112,8 @@ def _feit(bron, referentie, publicatie, bekend_op, periode, begrip, waarde, eenh
             "bekend_op": bekend_op, "link": link, "link_reden": reden}
     if regel := bron.regel(begrip):
         feit["regel"] = regel
+    if keuze := bron.valuta_uitleg(referentie, eind, eenheid):
+        feit["valutakeuze"] = keuze
     return feit
 
 
@@ -126,7 +128,8 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     per_eind = {e: sorted((p for p in publicaties if p.verslagperiode == e), key=lambda p: p.referentie) for e in einden}
     recent = per_eind[eind]
     opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pubs in per_eind.values() for pub in pubs}
-    jaren = {pub: _jaren(o, pub.verslagperiode, _IFRS) for pub, o in opgaven.items()}
+    jaren = {pub: {"reden": reden} if (reden := bron.valutareden(pub.referentie, pub.verslagperiode))
+             else _jaren(o, pub.verslagperiode, _IFRS) for pub, o in opgaven.items()}
     winsten = [_winst(jaren[pub], eind, _controle(pub, eind, bestanden)) for pub in recent]
     verklaard = {pub: v for e, pubs in per_eind.items() for pub in pubs if (v := bron.verklaringen(pub.referentie, e))}
 
