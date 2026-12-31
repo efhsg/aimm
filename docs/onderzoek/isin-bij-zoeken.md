@@ -14,6 +14,20 @@ twee aandelenklassen van één bedrijf verschillende nummers houden.
 De beslissing werkt voor alle zoekresultaten. De beschikbare bronnen zullen niet ieder
 effect dekken. Bewaar in dat geval de treffer en vertel de belegger wat nog onzeker is.
 
+## Hoe anderen dit oplossen
+
+| Systeem | Aanpak | Betekenis voor AIMM |
+|---|---|---|
+| [Interactive Brokers](https://www.interactivebrokers.com/docs/tws-api/contracts/introduction) | Zoeken kan met symbool, effecttype, beurs en valuta. Voor volgende verzoeken adviseert IBKR het contractnummer en de beurs. | Bewaar de gekozen notering apart van het effect. |
+| [LSEG Tick History](https://developers.lseg.com/en/article-catalog/article/isin-ric-conversion-tick-history-rest-api) | Kan voor één ISIN meerdere beursgebonden codes teruggeven. De beurs maakt de selectie specifiek. | Controleer de daadwerkelijk gekozen code, ook als het aandeel elders zijn primaire notering heeft. |
+| [QuantConnect](https://www.quantconnect.com/docs/v2/writing-algorithms/key-concepts/security-identifiers) | Een interne identiteit blijft bruikbaar als de ticker verandert. | Laat een nieuw gebruik van een ticker de geschiedenis van een ander aandeel niet overschrijven. |
+| [OpenFIGI](https://www.openfigi.com/api/documentation) | Onderscheidt onder meer aandelenklasse en handelsplaats. De [API geeft geen beschermde identificaties van derden terug](https://www.openfigi.com/about/faq). | Een FIGI kan een koppeling helpen toetsen. De dienst levert het ontbrekende ISIN zelf niet. |
+| [yfinance](https://github.com/ranaroussi/yfinance/blob/main/yfinance/base.py#L3180-L3231) | De experimentele ISIN-functie raadpleegt de zoeksuggesties van Business Insider. | Dezelfde openbare route gaf in deze proef HTTP 404 voor Microsoft, Alphabet, ASML, Acuity en Arcutis. Ongeschikt als vaste afhankelijkheid. |
+
+De bruikbare overeenkomst is de scheiding tussen bedrijf, effect en notering. Voor
+AIMM volstaan hiervoor de bestaande bedrijfsidentificatie, het ISIN en de noteringscode.
+Een contractnummer van een broker zou pas helpen als AIMM ook diens gegevens gebruikt.
+
 ## Beslissing per notering
 
 | Wat weet AIMM? | Wat doet AIMM? | Wat kan de belegger? |
