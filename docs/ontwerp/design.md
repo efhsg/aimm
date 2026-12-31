@@ -119,10 +119,20 @@ er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenli
 [aandelenstand.tsx](../../frontend/app/aandelenstand.tsx) de velden van één aandeel.
 Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart weergave en sortering pas als de belegger er een kiest.
 
-- **Bovenrand.** Vanaf 1220 px op één regel: titel, zoekveld, het lijstfilter, het filter voor sector of industrie, de drie weergaven en “+ Aandeel”. De teller staat onder de titel, met “Filters wissen” ernaast
+- **Bovenrand.** Vanaf 1220 px op één regel: titel, zoekveld, de filters voor lijst, positie en sector of industrie, de drie weergaven en “+ Aandeel”. De teller staat onder de titel, met “Filters wissen” ernaast
   zodra een filter geldt. Bij nul treffers staat die knop in de melding. De gekozen weergave is gevuld en vet. Smaller loopt de bovenrand over meer regels.
 - **Filters** ([kiesknop.tsx](../../frontend/app/kiesknop.tsx)). De knop toont de keuze van nu. Een actieve keuze staat vet in `--brand` op `--info-bg`, en in het menu ook met een vinkje. Onderaan het lijstfilter staat “Lijsten beheren”.
-  Lijst, sector of industrie en zoekterm gelden samen, in elke weergave dezelfde. “Filters wissen” zet beide filters terug en behoudt de zoekterm.
+  Lijst, positie, sector of industrie en zoekterm gelden samen, in elke weergave dezelfde. “Filters wissen” zet de drie filters terug en behoudt de zoekterm.
+- **Positiefilter.** Standaard, In portefeuille met de brokers ingesprongen eronder, Niet in portefeuille en Eerder in portefeuille. Standaard verbergt een verkocht aandeel dat op geen lijst staat en niet wordt gevolgd.
+  Is van een aandeel de positie onbekend, dan staat het nooit bij Niet of Eerder. Boven de lijst staat in `--warn` welk aandeel dat is; een zeker deel telt wel bij In portefeuille en zijn broker.
+  Zijn de posities niet gelezen, dan heet het filter “Posities niet geladen”, staan alle aandelen er en noemt een melding dat.
+- **Positie** ([bezit.tsx](../../frontend/app/bezit.tsx)) is een eigen kolom in de lijst en een eigen regel onder in het vlak: “25 st. DEGIRO + ING”, “Verkocht” met de dag, of “Positie onbekend” in `--warn`.
+  Bij een gekozen broker staat er diens deel: “14 van 25 st.”. Zonder boekingen blijft de plek leeg. Een klik opent de transacties.
+- **Transacties** ([bezitvenster.tsx](../../frontend/app/bezitvenster.tsx)) is een venster van 720 px met bovenaan de gezamenlijke positie, een balk per broker, de stand per rekening en de bezitsperioden, en daaronder de boekingen
+  met hun mutatie en de stand erna. Een broker met meer rekeningen krijgt ook een regel “samen”. Wat onbekend is, heet “Onbekend” met de reden in `--warn`; een zeker deel staat ernaast.
+  Op de telefoon staat elke boeking onder elkaar in plaats van in kolommen.
+- **Boeken** ([boekingformulier.tsx](../../frontend/app/boekingformulier.tsx)) toont vóór het opslaan de gevolgen: samen, per rekening en de bezitsperiode, met dezelfde onzekerheid als in de historie. Opslaan kan pas als die berekend zijn; een tekort of andere weigering staat er met de reden.
+  Komt er geen antwoord, dan leest het venster de boekingen opnieuw en zegt het of er iets is gewijzigd. De invoer blijft staan als er niets is bewaard.
 - **Lijsten beheren** ([lijstvenster.tsx](../../frontend/app/lijstvenster.tsx)) maakt, hernoemt en verwijdert lijsten. Achter ⋮ → “Lijsten” staan de vinkjes per aandeel. Weigert de server een wijziging, dan blijft het venster open met de reden en de invoer.
   Komt er geen antwoord, dan staat er “Nog niet bevestigd.” en worden de lijsten opnieuw gelezen; bij een naam staan zij in de melding. Zijn de lijsten niet gelezen of gelden zij niet voor precies de getoonde aandelen, dan heet het filter “Lijsten niet geladen”, staan alle aandelen er en noemt een melding dat; zij heten nooit “Zonder lijst”.
 - **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is en er niets gemarkeerd is, “Enter” zodra er een markering is en niets zonder treffer. Op een aanraakscherm
@@ -140,14 +150,15 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
   schaal vanaf nul; een nullijn staat er alleen bij verlies. Een bedrag dat niet nul is, blijft minstens 1 px hoog; een jaar dat niet meetelt laat zijn plek open. Zonder reeks of zonder getal
   van koers / winst zijn er geen staafjes. Aanwijzen geeft de naam van de tegel met de bedragen; een klik opent Verdienkracht, zoals de rest van de rij. Er is geen drempel, kleur of waarschuwing.
 - **Beslissing in de lijst** is de keuze met haar stand in een paar woorden; zonder nieuw jaarverslag alleen de keuze.
-- **Telefoonweergave** geldt onder 1000 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij en met een keuzelijst voor de
-  sortering in de bovenrand. Op de telefoon staan beide filters naast elkaar onder het zoekveld, met de weergaven eronder.
+- **Telefoonweergave** geldt onder 1120 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij en met een keuzelijst voor de
+  sortering in de bovenrand. Op de telefoon staan de drie filters naast elkaar onder het zoekveld, met de weergaven eronder.
 
 In **Per sector** is elke GICS-sector een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
 in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoals de bron ze geeft.
 
 **Per groep** gebruikt dezelfde blokken en vlakken per persoonlijke lijst, in de volgorde van aanmaken, met het aantal treffers naast de naam en “Zonder lijst” onderaan. Een aandeel op twee lijsten
-staat er twee keer; de teller en de koersregel tellen het één keer. Lege blokken vervallen.
+staat er twee keer; de teller en de koersregel tellen het één keer. Lege blokken vervallen. Vóór de lijsten staat een automatisch blok **In portefeuille**, met de keuze Eerder in portefeuille een blok met die naam.
+AIMM vult het uit de boekingen; het staat niet bij Lijsten beheren.
 
 - **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers / winst met het boekjaar, “GOOGL · 27,1 × winst 2025”, met rechts de boekjaren van het rendement; passen die er niet naast, dan staan zij op een eigen regel. Alleen de beslissing heeft een eigen link.
 - **Koers / winst in het vlak** heeft een vet getal in `--text`; de rest van de regel staat in `--text-2`. Zonder getal staat er de status uit de lijst, waarbij “bijwerken…” de korte vorm is van
@@ -170,7 +181,7 @@ staat er twee keer; de teller en de koersregel tellen het één keer. Lege blokk
   boekjaar het rendement zonder en met deelnemingen en het gemiddelde van beide. Dat blijft zo als een waarschuwing voorgaat in de lijst.
 - **Details en beheer** staan bij elk aandeel achter de knop ⋮ ([aandeelmenu.tsx](../../frontend/app/aandeelmenu.tsx)), rechts in het vlak en altijd zichtbaar: ISIN, beurs, valuta, industrie,
   de slotkoers met haar dag, koers / winst op de laatste en de gemiddelde winst, de winst per jaar in de staven van de tegel op Prijs zonder streeplijn, met de zin over het verschil met het gemiddelde,
-  het gemiddelde naast het laatste boekjaar, redenen voluit met hun jaren, notering wijzigen en verwijderen. Een verwijzing erheen luidt “zie details”. Het vlak opent boven de knop als het eronder niet past.
+  het gemiddelde naast het laatste boekjaar, redenen voluit met hun jaren, transacties, lijsten, notering wijzigen en verwijderen. Een aandeel met boekingen is niet te verwijderen; is het verkocht, dan staat daar “Stoppen met volgen”. Een verwijzing erheen luidt “zie details”. Het vlak opent boven de knop als het eronder niet past.
 - **Herkomst per aandeel** staat onderaan ingeklapt: sector, industrie, ophaaldatum en koersdatum. Op de telefoon staan die onder elkaar.
 
 #### Licht rendement

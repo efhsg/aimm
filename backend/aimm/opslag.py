@@ -1128,6 +1128,110 @@ class Lijsten:
         """, (op, aandeel))
         return True
 
+    def haal_af(self, aandeel):
+        """Haal het aandeel van elke lijst."""
+        self.db.execute("DELETE FROM lidmaatschappen WHERE aandeel = %s", (aandeel,))
+
+
+class Bezit:
+    """De boekingen van de belegger per aandeel, zijn rekeningen en of hij een aandeel blijft volgen, met de uitkomst die Analyse
+    daaruit bepaalde. De boekingen houden een aandeel vast: zolang zij bestaan, is het niet te verwijderen."""
+
+    BROKERS = ("DEGIRO", "ING")
+    _VELDEN = ("soort", "datum", "volgorde", "rekening", "naar", "aantal", "deler", "bedrag", "valuta", "code")
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def initialiseer(self):
+        # Een aantal is `aantal` gedeeld door `deler`, zodat ook een derde stuk precies te boeken is. Bij een splitsing zijn het nieuw en oud.
+        # `versie` telt elke wijziging: zo komt een boeking zonder antwoord nooit ongemerkt een tweede keer binnen.
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS rekeningen (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, broker text NOT NULL, naam text NOT NULL);
+            CREATE TABLE IF NOT EXISTS bezit (
+                aandeel bigint PRIMARY KEY REFERENCES aandelen ON DELETE CASCADE, volgen boolean NOT NULL DEFAULT true, versie bigint NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS boekingen (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, aandeel bigint NOT NULL REFERENCES bezit,
+                soort text, datum date, volgorde int, rekening bigint REFERENCES rekeningen, naar bigint REFERENCES rekeningen,
+                aantal numeric, deler numeric, bedrag numeric, valuta text, code text
+            );
+            ALTER TABLE bezit ADD COLUMN IF NOT EXISTS uitkomst jsonb, ADD COLUMN IF NOT EXISTS grondslag text;
+            CREATE INDEX IF NOT EXISTS boekingen_aandeel ON boekingen (aandeel);
+        """)
+
+    def alle(self, aandeel=None):
+        """Per aandeel de volgkeuze, de versie, de boekingen en hun vastgelegde uitkomst. Zonder eigen keuze volgt de belegger het aandeel.
+        De uitkomst ontbreekt als zij niet bij precies deze boekingen hoort. Zij staat alleen in de eerste rij van een aandeel; één opdracht
+        houdt haar gelijk met de boekingen."""
+        rijen = self.db.execute("""
+            SELECT a.id AS van, coalesce(z.volgen, true) AS volgen, coalesce(z.versie, 0) AS versie, z.grondslag, b.*,
+                   CASE WHEN row_number() OVER (PARTITION BY a.id ORDER BY b.id) = 1 THEN z.uitkomst END AS uitkomst
+            FROM aandelen a LEFT JOIN bezit z ON z.aandeel = a.id LEFT JOIN boekingen b ON b.aandeel = a.id
+            WHERE a.id = coalesce(%s, a.id) ORDER BY a.id, b.id
+        """, (aandeel,)).fetchall()
+        uit = {}
+        for r in rijen:
+            deze = uit.setdefault(r["van"], {"volgen": r["volgen"], "versie": r["versie"], "boekingen": [], "uitkomst": r["uitkomst"], "grondslag": r["grondslag"]})
+            if r["id"] is not None:
+                deze["boekingen"].append({veld: r[veld] for veld in ("id", *self._VELDEN)})
+        for deze in uit.values():
+            if deze.pop("grondslag") != self._grondslag(deze["boekingen"]):
+                deze["uitkomst"] = None
+        return uit
+
+    @staticmethod
+    def _grondslag(boekingen):
+        return sha256(json.dumps(boekingen, default=str, sort_keys=True).encode()).hexdigest()
+
+    def leg_uitkomst_vast(self, aandeel, boekingen, uitkomst):
+        """Bewaar wat Analyse uit deze boekingen bepaalde, onder `vergrendel`."""
+        self.db.execute("UPDATE bezit SET uitkomst = %s, grondslag = %s WHERE aandeel = %s", (Jsonb(uitkomst), self._grondslag(boekingen), aandeel))
+
+    def rekeningen(self):
+        """Per nummer de broker en de naam."""
+        return {r["id"]: {"broker": r["broker"], "naam": r["naam"]} for r in self.db.execute("SELECT * FROM rekeningen ORDER BY broker, naam, id")}
+
+    def gebruikte_rekeningen(self):
+        """De nummers van de rekeningen waarop bij enig aandeel iets is geboekt."""
+        return {r["id"] for r in self.db.execute("SELECT rekening AS id FROM boekingen WHERE rekening IS NOT NULL UNION SELECT naar FROM boekingen WHERE naar IS NOT NULL")}
+
+    def vergrendel(self, aandeel):
+        """Houd elke andere wijziging van deze registratie tegen tot deze is vastgelegd. De versie, of None als het aandeel er niet meer is.
+        Een eigen rij, zodat boeken niet wacht op het verwerken van jaarcijfers, dat het aandeel zelf vasthoudt."""
+        self.db.execute("INSERT INTO bezit (aandeel) SELECT id FROM aandelen WHERE id = %s ON CONFLICT DO NOTHING", (aandeel,))
+        rij = self.db.execute("SELECT versie FROM bezit WHERE aandeel = %s FOR UPDATE", (aandeel,)).fetchone()
+        return rij and rij["versie"]
+
+    def rekening(self, broker, naam):
+        """Het nummer van de rekening, zo nodig nieuw. Hoofdletters en extra spaties maken geen verschil."""
+        naam = " ".join(normalize("NFC", naam).split())
+        if broker not in self.BROKERS:
+            raise ValueError("Kies DEGIRO of ING.")
+        if not naam:
+            raise ValueError("Geef de rekening een herkenbare naam.")
+        self.db.execute("LOCK TABLE rekeningen IN SHARE ROW EXCLUSIVE MODE")
+        for id, r in self.rekeningen().items():
+            if r["broker"] == broker and r["naam"].casefold() == naam.casefold():
+                return id
+        return self.db.execute("INSERT INTO rekeningen (broker, naam) VALUES (%s, %s) RETURNING id", (broker, naam)).fetchone()["id"]
+
+    def bewaar(self, aandeel, boekingen, volgen=None):
+        """Leg de hele reeks van een aandeel in één keer vast, onder `vergrendel`. Een boeking met nummer 0 is nieuw; wat ontbreekt, verdwijnt.
+        Zonder `volgen` blijft de volgkeuze zoals zij was."""
+        self.db.execute("DELETE FROM boekingen WHERE aandeel = %s AND id <> ALL(%s)", (aandeel, [b["id"] for b in boekingen]))
+        velden, plaatsen = ", ".join(self._VELDEN), ", ".join(["%s"] * len(self._VELDEN))
+        for b in boekingen:
+            waarden = [b[veld] for veld in self._VELDEN]
+            if b["id"]:
+                self.db.execute(f"UPDATE boekingen SET ({velden}) = ({plaatsen}) WHERE id = %s AND aandeel = %s", (*waarden, b["id"], aandeel))
+            else:
+                self.db.execute(f"INSERT INTO boekingen (aandeel, {velden}) VALUES (%s, {plaatsen})", (aandeel, *waarden))
+        self.db.execute("UPDATE bezit SET versie = versie + 1, volgen = coalesce(%s, volgen) WHERE aandeel = %s", (volgen, aandeel))
+
+    def volg(self, aandeel, volgen):
+        self.db.execute("UPDATE bezit SET volgen = %s WHERE aandeel = %s", (volgen, aandeel))
+
 
 class Prijzen:
     """Per notering de laatst geslaagde bestanden van haar prijsbronnen, de genormaliseerde gegevens en de uitkomst

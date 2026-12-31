@@ -37,12 +37,12 @@ export function Kiesknop({ naam, keuzes, keuze, kies, beheer }: {
 
   return <>
     <button ref={knop} type="button" popoverTarget={id} aria-label={`${naam}: ${keuze.naam}`} className={`${styles.kiesknop} ${keuze.sleutel ? styles.actief : ""}`}>
-      <span>{keuze.naam}</span>
+      <span>{keuze.knop ?? keuze.naam}</span>
     </button>
     <div ref={menu} id={id} popover="auto" role="group" aria-label={naam} className={styles.keuzes} onKeyDown={toets}
       onBeforeToggle={event => { if (event.newState === "open") requestAnimationFrame(plaats); }}>
       <small aria-hidden="true">{naam}</small>
-      {keuzes.map(k => <button key={k.sleutel} type="button" aria-current={k === keuze} className={k.industrie ? styles.industrie : undefined}
+      {keuzes.map(k => <button key={k.sleutel} type="button" aria-current={k === keuze} className={k.onder ? styles.onder : undefined}
         onClick={na(() => kies(k.sleutel))}>{k.naam}</button>)}
       {beheer && <button type="button" className={styles.beheer} onClick={na(beheer[1])}>{beheer[0]}</button>}
     </div>

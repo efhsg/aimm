@@ -5,13 +5,13 @@
   gap: var(--s2);
 }
 
-/* Titel met de teller eronder, zoeken, beide filters, de weergaven en toevoegen: vanaf 1220 px één regel. */
+/* Titel met de teller eronder, zoeken, de drie filters, de weergaven en toevoegen: vanaf 1220 px één regel. */
 .bovenrand {
   display: grid;
-  grid-template: "titel zoek lijst sector weergave toevoegen" "stand zoek lijst sector weergave toevoegen"
-    / 215px minmax(200px, 1.3fr) minmax(132px, 0.8fr) minmax(175px, 1fr) max-content max-content;
+  grid-template: "titel zoek lijst positie sector weergave toevoegen" "stand zoek lijst positie sector weergave toevoegen"
+    / 198px minmax(150px, 1.15fr) minmax(123px, 0.85fr) minmax(130px, 0.95fr) minmax(142px, 1fr) max-content max-content;
   align-items: center;
-  column-gap: var(--s3);
+  column-gap: 9px;
   margin-bottom: var(--s5);
 }
 
@@ -36,7 +36,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--s3);
+  gap: 0 var(--s2);
   min-height: 26px;
   color: var(--text-2);
   font-size: var(--fs-2);
@@ -103,6 +103,10 @@
 }
 
 .keuzes + .kiesknop {
+  grid-area: positie;
+}
+
+.keuzes ~ .keuzes + .kiesknop {
   grid-area: sector;
 }
 
@@ -166,7 +170,7 @@
   content: "✓";
 }
 
-.keuzes .industrie {
+.keuzes .onder {
   padding-left: 30px;
 }
 
@@ -242,8 +246,7 @@
 
 @media (max-width: 1219px) {
   .bovenrand {
-    grid-template: "titel weergave weergave toevoegen" "stand weergave weergave toevoegen" "zoek lijst sector sector"
-      / 1.35fr 1fr 1.35fr auto;
+    grid-template: "titel titel weergave toevoegen" "stand stand weergave toevoegen" "zoek lijst positie sector" / 1.2fr 1fr 1fr 1.15fr;
     column-gap: var(--s2);
   }
 
@@ -251,33 +254,30 @@
     margin-top: 10px;
   }
 
-  .schakelaar {
-    justify-self: end;
-  }
-}
-
-@media (max-width: 999px) {
-  .bovenrand {
-    grid-template: "titel weergave toevoegen" "stand weergave toevoegen" "zoek lijst sector" / 1.25fr 1fr 1.15fr;
-  }
-
-  .bovenrand > :last-child {
+  .schakelaar, .bovenrand > :last-child {
     justify-self: end;
   }
 
   .metVolgorde {
-    grid-template: "titel weergave weergave toevoegen" "stand weergave weergave toevoegen" "zoek lijst sector volgorde" / 1.4fr 1fr 1.2fr 1fr;
+    grid-template: "titel titel weergave weergave toevoegen" "stand stand weergave weergave toevoegen" "zoek lijst positie sector volgorde" / 1.1fr 1fr 1fr 1fr 1fr;
   }
 }
 
 @media (max-width: 760px) {
   .bovenrand {
-    grid-template: "titel toevoegen" "stand toevoegen" "zoek zoek" "lijst sector" "weergave weergave" / minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-areas: "titel titel titel titel toevoegen toevoegen" "stand stand stand stand toevoegen toevoegen" "zoek zoek zoek zoek zoek zoek"
+      "lijst lijst positie positie sector sector" "weergave weergave weergave weergave weergave weergave";
+    column-gap: 6px;
     margin-bottom: var(--s4);
   }
 
+  .bovenrand, .metVolgorde {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, 1.04fr)) repeat(2, minmax(0, 1.27fr));
+  }
+
   .metVolgorde {
-    grid-template-areas: "titel toevoegen" "stand toevoegen" "zoek volgorde" "lijst sector" "weergave weergave";
+    grid-template-areas: "titel titel titel titel toevoegen toevoegen" "stand stand stand stand toevoegen toevoegen" "zoek zoek zoek volgorde volgorde volgorde"
+      "lijst lijst positie positie sector sector" "weergave weergave weergave weergave weergave weergave";
   }
 
   /* Titel en teller mogen onder de knop door lopen; die staat rechts en laat genoeg ruimte. */
@@ -299,6 +299,11 @@
 
   .bovenrand > .kiesknop, .zoeken input {
     padding-inline: var(--s2);
+  }
+
+  .bovenrand > .kiesknop {
+    gap: var(--s1);
+    font-size: var(--fs-1);
   }
 
   .bovenrand > :last-child {
@@ -338,7 +343,7 @@
 }
 
 /* De lijst. Rendement, koers / winst, hun boekjaren, beslissing en ⋮ krijgen wat hun langste tekst nodig heeft, samen 623 px;
-   naam en industrie delen de rest. Zo past ook de langste industrie op 1280 px naast een schuifbalk. */
+   naam, positie en industrie delen de rest. Zo past ook de langste industrie op 1280 px naast een schuifbalk. */
 .lijst {
   margin-bottom: var(--s3);
   overflow: hidden;
@@ -353,13 +358,14 @@
   border-collapse: collapse;
 }
 
-.lijst col:nth-child(1) { width: min(295px, 50vw - 337px); }
-.lijst col:nth-child(3) { width: 77px; }
-.lijst col:nth-child(4) { width: 147px; }
-.lijst col:nth-child(5) { width: 64px; }
-.lijst col:nth-child(6) { width: 80px; }
-.lijst col:nth-child(7) { width: 209px; }
-.lijst col:nth-child(8) { width: 46px; }
+.lijst col:nth-child(1) { width: min(237px, 50vw - 403px); }
+.lijst col:nth-child(2) { width: 132px; }
+.lijst col:nth-child(4) { width: 77px; }
+.lijst col:nth-child(5) { width: 147px; }
+.lijst col:nth-child(6) { width: 64px; }
+.lijst col:nth-child(7) { width: 80px; }
+.lijst col:nth-child(8) { width: 209px; }
+.lijst col:nth-child(9) { width: 46px; }
 
 .lijst :is(th, td) {
   padding: 11px var(--s2) 12px;
@@ -614,6 +620,17 @@
   background: var(--muted);
   border-radius: 5px;
   font-size: var(--fs-1);
+}
+
+.kop .automatisch {
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+.dekking {
+  margin: 0 0 var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-2);
 }
 
 .blok ul {
@@ -934,6 +951,21 @@
 /* De browser zet zelf 4 px voor de tekst van een keuzelijst. */
 .venster form select {
   padding-left: var(--s2);
+}
+
+.metpositie {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.metpositie input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand);
 }
 
 .lijstjes {
