@@ -77,3 +77,51 @@ rood als deze fout terugkomt. De volledige opslagcontrole is in deze stap niet g
 - De vorm ‘verschillende activiteiten’ is uit de code beoordeeld en niet met een echte levering beproefd.
 - Onder ‘Wat blijft over na investeringen?’ staat alleen dat de bedragen ontbreken. De reden staat direct daaronder
   per jaar; die bestaande zin is niet gewijzigd.
+
+<!-- promptmanager-loop-run-trace run=950 -->
+### Runspoor AIMM #355
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #355 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #355
+- Keten: `Bugfix`
+- Branch: `delivery/run-950-kasopgave-zonder-periode` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `815ed5d8d7b2`, spec `dc4f279071b9`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-31 15:03:24 na een positieve acceptatieproef (item #16490).
+- Releasecommit: `707c505a84c9`
+- Mergecommit: `8e55041353fd`
+- Gedeployde commit: `8e55041353fd`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `815ed5d8d7b2`, spec `dc4f279071b9`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `815ed5d8d7b2`, spec `dc4f279071b9`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `815ed5d8d7b2`, spec `dc4f279071b9`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `0ed825f8934b` samengevoegd vóór de review: merge `707c505a84c9`
+- Controles op het samengevoegde resultaat (item #16481): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `815ed5d8d7b2`, spec `dc4f279071b9`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16481): controles green in 659 s, review in 23 s
+
+#### Acceptatieproeven
+
+- Versie `707c505a84c9`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
