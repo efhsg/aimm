@@ -17,6 +17,27 @@ alleen nog bij ING. Ook als ik de volgende maand een overlappende periode export
 blijven er samen 50. Had ik de verkoop al met de hand vastgelegd, dan kan ik de bron
 aan die boeking koppelen. Mijn eerdere correcties blijven herkenbaar.
 
+## Schermontwerp
+
+[Open de gezamenlijke klikproef](../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html)
+in een browser. DEGIRO en [ING](../mijn-aandelen-ing-csv/spec.md#schermontwerp) delen drie stappen.
+De proef gebruikt fictieve bestanden en één voorbeeldrekening per broker. Bij herladen
+vervallen mijn wijzigingen. De proef leest geen eigen CSV’s.
+
+1. **Bestanden**. Ik controleer de [rekening, bestanden en peildatum](../../../docs/ontwerp/mijn-aandelen-csv-import/bestanden.png).
+   Via **Bestanden kiezen → Betaalrekening.csv** zie ik [waarom dit bestand afvalt](../../../docs/ontwerp/mijn-aandelen-csv-import/geweigerd.png).
+2. **Controleren**. Van de 100 Shell bij DEGIRO heb ik al een verkoop van 50 geboekt.
+   Ik kies **Regels controleren** en vergelijk de [twee verkopen van 50](../../../docs/ontwerp/mijn-aandelen-csv-import/degiro.png)
+   met mijn invoer. Op de [telefoon](../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-verkoop.png)
+   tik ik op een regel voor dezelfde vergelijking. Bij één verkoop kies ik **Aan eigen invoer koppelen**.
+3. **Bevestigen**. Via **Voorstel bekijken** zie ik op [desktop](../../../docs/ontwerp/mijn-aandelen-csv-import/voorstel.png)
+   en [telefoon](../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-voorstel.png) dat alleen de tweede verkoop
+   mijn positie verlaagt. DEGIRO gaat van 50 naar 0, samen van 100 naar 50. De 50 bij ING blijven staan.
+
+Na **Import bevestigen** kan ik in het [verkorte overzicht](../../../docs/ontwerp/mijn-aandelen-csv-import/resultaat.png)
+via **Transacties** het bestand en het regelnummer terugvinden. Bij **Dezelfde bestanden opnieuw controleren**
+zie ik nul nieuwe boekingen.
+
 ## Van bestand naar boekingen
 
 Vanuit **Mijn aandelen** kan ik **CSV importeren → DEGIRO** kiezen, ook bij een leeg overzicht.

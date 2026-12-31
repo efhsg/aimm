@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV importeren · Mijn aandelen · AIMM</title>
+<style>
+/* Huisstijl van AIMM (naar aim_old, tokens v1.2.0). Kleuren staan alleen in de twee
+   tokenblokken hieronder; de rest van dit bestand gebruikt alleen custom properties. */
+
+/* Tokens: licht */
+:root {
+  color-scheme: light dark;
+  --brand: #1a4a55;
+  --brand-hover: #153d47;
+  --brand-dark: #0d2a32;
+  --on-brand: #fff;
+  --link: #1a4a55;
+  --link-hover: #0d2a32;
+  --logo-mark: #1a4a55;
+  --logo-accent: #4ab8d5;
+  --text: #1a3540;
+  --text-2: #4d6c79;
+  --page: #f0f4f5;
+  --surface: #fff;
+  --elevated: #f8fafa;
+  --muted: #e6eef0;
+  --border: #d0dce0;
+  --border-subtle: #e6eef0;
+  --border-strong: #748e98;
+  --warn-line: #c9a94e;
+  --err-line: #d9a5a1;
+  --ok: #3b755f;
+  --ok-bg: #e8f0ec;
+  --warn: #8a6508;
+  --warn-bg: #fdf6e3;
+  --err: #a5443f;
+  --err-bg: #f5e8e7;
+  --info: #1a4a55;
+  --info-bg: #e6eef0;
+  --focus: #1a7f9e;
+  --shadow: 0 1px 2px rgba(26, 53, 64, 0.05);
+  --backdrop: rgba(13, 42, 50, 0.4);
+}
+
+/* Tokens: donker (volgt het systeem). Links, het logo en de primaire knop gebruiken in
+   donker de lichte infokleur, met donkere tekst op de knop; anders halen ze het contrast
+   niet. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #8fd0e2;
+    --brand-hover: #b5e2ee;
+    --on-brand: #0d1a1f;
+    --link: #8fd0e2;
+    --link-hover: #e8eef0;
+    --logo-mark: #e8eef0;
+    --text: #e8eef0;
+    --text-2: #a0b4bc;
+    --page: #0d1a1f;
+    --surface: #152328;
+    --elevated: #1a3038;
+    --muted: #1a3540;
+    --border: #2a4a55;
+    --border-subtle: #1a3540;
+    --border-strong: #5f808b;
+    --warn-line: #7a6630;
+    --err-line: #6b3a37;
+    --ok: #6fb597;
+    --ok-bg: #1a2f28;
+    --warn: #d9b45a;
+    --warn-bg: #2c2614;
+    --err: #e08a84;
+    --err-bg: #2a1f1e;
+    --info: #8fd0e2;
+    --info-bg: #1a3540;
+    --focus: #8fd0e2;
+  }
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;min-width:0;accent-color:var(--brand)}
+button,select,input:not([type=checkbox],[type=radio]){min-height:44px;background:var(--surface);border:1px solid var(--border-strong);padding:8px 14px;border-radius:8px}
+button,select,summary,.pick{cursor:pointer}
+button{color:var(--brand);font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.35}
+button:hover,.pick:hover{background:var(--muted)}
+button.primary,.segment [aria-pressed=true]{color:var(--on-brand);border-color:var(--brand);background:var(--brand)}
+button.primary:hover{background:var(--brand-hover)}
+button:disabled{opacity:.5;cursor:default}
+button.link{border:none;background:none;padding:0 2px;font-size:13px;font-weight:550}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font-size:25px;line-height:1.25;letter-spacing:-.4px}
+h2{font-size:18px;line-height:1.35}
+h3{font-size:15px}
+small,.muted,footer{font-weight:400;font-size:13px;color:var(--text-2)}
+small{display:block}
+strong,b{font-weight:650}
+svg{width:18px;height:18px;flex:none;vertical-align:middle}
+.wrap{width:min(100%,1232px);padding:0 24px;margin:auto}
+header{background:var(--surface);border-bottom:1px solid var(--border)}
+header .wrap{min-height:57px}
+.logo{display:flex;align-items:center;gap:8px;font-size:16px}
+.logo svg{width:32px;height:32px;fill:var(--logo-mark)}
+header .muted{padding-left:14px;border-left:1px solid var(--border)}
+.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.spacer{margin-right:auto}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
+.smallgap{gap:9px}
+.heading{margin:24px 0 20px}
+.heading small{margin-top:5px}
+.steps{gap:8px;flex-wrap:nowrap}
+.steps span{display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:13px}
+.steps span[aria-current]{color:var(--brand);font-weight:650}
+.steps span i{display:grid;place-items:center;width:25px;height:25px;font-size:13px;border:1px solid var(--border-strong);border-radius:50%;font-style:normal}
+.steps [aria-current] i{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.steps .done i{border-color:var(--ok);color:var(--ok);background:var(--ok-bg)}
+.steps i svg{width:15px}
+.steps em{width:28px;height:1px;background:var(--border-strong)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow-wrap:anywhere;min-width:0}
+.pad{padding:21px 22px}
+.cols{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(365px,1fr);align-items:start;gap:20px}
+.first{grid-template-columns:minmax(0,1fr) minmax(0,1.54fr)}
+.segment{display:flex}
+.segment button{flex:1;border-radius:8px 0 0 8px}
+.segment button+button{border-radius:0 8px 8px 0;margin-left:-1px}
+label.field{display:block;font-weight:600}
+.field input,.field select{display:block;width:100%;margin-top:6px;font-weight:400}
+.notice{background:var(--info-bg);color:var(--text);padding:12px 14px;border-radius:8px;display:flex;gap:9px;align-items:flex-start;font-size:13px}
+.notice svg{margin-top:1px}
+.notice.warn{background:var(--warn-bg);color:var(--warn)}
+.notice.fail{background:var(--err-bg);color:var(--err)}
+.notice.good{background:var(--ok-bg);color:var(--ok)}
+.file{display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--elevated);border-radius:8px;border:1px solid var(--border)}
+.file small{margin-top:3px}
+.file>svg{color:var(--brand);width:22px;height:22px}
+.file .link{min-height:36px}
+.pick{display:flex;align-items:center;gap:10px;font-size:13px;min-height:44px}
+.pick input{width:18px;height:18px;margin:0;flex:none}
+.pick.option{border:1px solid var(--border);border-radius:8px;padding:11px 12px}
+.pick.option:has(input:checked){background:var(--info-bg);border-color:var(--brand)}
+.pick b{font-size:14px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.line{border-top:1px solid var(--border-subtle);padding-top:14px}
+.bar{margin-top:18px;gap:16px;padding:15px 20px}
+.bar .text{flex:1;min-width:170px}
+footer{padding:14px 0 24px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.review{overflow:hidden}
+.tabs{display:flex;gap:0 18px;align-items:stretch;padding:0 16px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.tabs button{position:relative;background:none;border:none;padding:0;min-height:53px;font-size:13px;font-weight:500;gap:6px;color:var(--text-2)}
+.tabs button:hover{color:var(--brand)}
+.tabs [aria-pressed=true]{font-weight:650;color:var(--brand)}
+.tabs [aria-pressed=true]::after{content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--brand)}
+.count{font-size:12px;font-weight:600;padding:1px 5px;border-radius:4px;background:var(--muted)}
+.rows{display:grid;grid-template-columns:minmax(0,1fr)}
+.record,.thead{display:grid;grid-template-columns:105px minmax(135px,1.3fr) minmax(120px,1fr) 143px 14px;gap:10px;align-items:center;padding:11px 16px}
+.thead{background:var(--elevated);font-size:12px;color:var(--text-2);padding-block:8px}
+.record{border:0;border-top:1px solid var(--border-subtle);border-radius:0;color:var(--text);text-align:left;font-weight:400;line-height:1.45;justify-content:initial}
+.record small{font-size:12px;margin-top:1px}
+.record .date{font-size:13px}
+.record[aria-current=true]{background:var(--info-bg);box-shadow:inset 3px 0 var(--brand)}
+.record>svg{width:14px;color:var(--text-2)}
+.record:focus-visible,.tabs button:focus-visible{outline-offset:-3px}
+.tag{display:inline-flex;gap:5px;align-items:center;justify-self:start;border-radius:5px;font-weight:550;font-size:12px;padding:4px 7px;line-height:1.4;background:var(--muted);color:var(--text-2)}
+.tag svg{width:14px;height:14px}
+.tag.todo,.count.todo{color:var(--warn);background:var(--warn-bg)}
+.tag.new{color:var(--ok);background:var(--ok-bg)}
+.tag.skip{background:var(--elevated);font-weight:400}
+.side{position:sticky;top:14px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:9px}
+.compare>div{padding:12px}
+.compare>div+div{border-left:1px solid var(--border)}
+.compare small{font-size:12px}
+.compare b{display:block;margin:4px 0}
+.info{background:var(--elevated);border-radius:8px;padding:13px 14px;display:grid;gap:8px}
+.pair{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+.pair>span{font-size:13px;color:var(--text-2)}
+.pair b{text-align:right}
+details summary{color:var(--brand);font-size:13px;font-weight:550;cursor:pointer}
+details[open] summary{margin-bottom:10px}
+.table{overflow:hidden}
+.impact{display:grid;grid-template-columns:minmax(140px,1.2fr) 1fr 1fr;align-items:center;padding:14px 18px;gap:10px}
+.impact+.impact{border-top:1px solid var(--border-subtle)}
+.impact.top{background:var(--elevated);color:var(--text-2);font-size:13px}
+.impact .label,.mobile{display:none}
+.quantity{display:inline-flex;align-items:center;gap:10px;font-size:16px;white-space:nowrap}
+.quantity svg{color:var(--text-2)}
+.quantity span{color:var(--text-2);font-size:14px}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px;width:min(460px,calc(100% - 24px));max-width:none;max-height:92dvh;overflow-wrap:anywhere}
+dialog::backdrop{background:var(--backdrop)}
+.empty{padding:30px;text-align:center}
+@media(max-width:1100px){
+  .cols{grid-template-columns:minmax(0,1.5fr) minmax(325px,1fr);gap:14px}
+  .first{grid-template-columns:minmax(310px,1fr) minmax(0,1.5fr)}
+  .record,.thead{grid-template-columns:78px minmax(100px,1fr) minmax(96px,1fr) 136px 12px;gap:6px;padding-inline:12px}
+  .tabs{gap:0 12px}
+  .tabs button{min-height:44px}
+  .pad{padding:16px}
+}
+@media(max-width:940px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  .mobile{display:inline}
+  .steps em{width:12px}
+  .wrap{padding-inline:16px}
+  .heading{gap:16px}
+}
+@media(max-width:720px){
+  .wrap{padding-inline:12px}
+  header .muted,.wide{display:none}
+  .heading{margin:16px 0;gap:14px}
+  h1{font-size:22px}
+  h2{font-size:17px}
+  .steps{width:100%;justify-content:space-between;gap:4px}
+  .steps span{font-size:12px;gap:4px}
+  .steps span i{width:21px;height:21px;font-size:11px}
+  .steps em{flex:1;min-width:2px}
+  .bar{margin-top:12px;gap:10px;padding:12px;display:grid;grid-template-columns:auto 1fr}
+  .bar .text{grid-column:1/-1;grid-row:1}
+  .bar button{font-size:13px;padding:9px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;padding:6px 10px}
+  .tabs button{justify-content:space-between;padding:0 6px;border-radius:5px;font-size:12px}
+  .tabs button:first-child{grid-column:1/-1}
+  .tabs [aria-pressed=true]{background:var(--info-bg)}
+  .tabs [aria-pressed=true]::after{display:none}
+  .record{grid-template-columns:1fr auto 15px;gap:5px 8px;padding:11px 12px}
+  .record .date{grid-row:1;grid-column:1;color:var(--text-2);font-size:12px}
+  .record .date small{display:inline;margin-left:4px}
+  .record .what{grid-row:2;grid-column:1}
+  .record .value{grid-row:2;grid-column:2;text-align:right;font-size:13px}
+  .record .tag{grid-row:1;grid-column:2;justify-self:end}
+  .record>svg{grid-row:1/3;grid-column:3}
+  .thead{display:none}
+  .file{gap:8px;padding:11px}
+  .file>svg{display:none}
+  .file b{font-size:13px}
+  .file .link{align-self:start;min-height:30px}
+  .impact.top{display:none}
+  .impact{grid-template-columns:1fr 1fr;padding:12px}
+  .impact>div:first-child{grid-column:1/-1}
+  .impact .label{display:block;font-size:12px}
+  .impact .label+span{font-size:14px}
+  .quantity{gap:6px}
+  .sides{grid-template-columns:minmax(0,1fr)}
+  .stack{gap:12px}
+  footer{flex-wrap:wrap;gap:0}
+  .compare>div{padding:10px}
+  dialog{padding:16px}
+}
+@media(max-width:410px){
+  .record .date small{display:block;margin-left:0}
+  .filetitle .link{font-size:12px;gap:4px}
+  .filetitle h2{font-size:16px}
+  .filetitle{gap:4px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap flex">
+<strong class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2L4 28h6l6-14 6 14h6L16 2zm0 8l4 10h-8l4-10z"/><path fill="#4ab8d5" d="M14 18l-3 3 5 5 10-12-3-2-7 8-2-2z"/></svg>AIMM</strong>
+<span class="muted">Schermontwerp · Voorbeeldgegevens</span><span class="spacer"></span>
+<button class="link" data-do="reset">Voorbeeld herstellen</button>
+</div></header>
+<main id="screen" class="wrap"></main>
+<dialog id="modal" aria-labelledby="modalHeading"></dialog>
+<script>
+// Alleen fictieve schermgegevens. Deze klikproef leest geen bestanden of rekeningen.
+const $=id=>document.getElementById(id), modal=$('modal'), phone=matchMedia('(max-width:940px)');
+const paths={check:'M5 12l4 4L19 6',next:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',right:'M4 12h16m-6-6 6 6-6 6',
+  todo:'M12 8v5m0 3v.2 M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20',new:'M12 5v14M5 12h14',done:'M5 12l4 4L19 6',
+  skip:'M5 12h14',info:'M12 11v5m0-8v.1 M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20',
+  file:'M5 2h9l5 5v15H5z M14 2v6h5 M8 12h8m-8 4h8',close:'M6 6l12 12M6 18 18 6',upload:'M12 15V3m-5 5 5-5 5 5M4 15v6h16v-6'};
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+const btn=(act,label,cls='',attrs='')=>`<button type="button" class="${cls}" data-do="${act}" ${attrs}>${label}</button>`;
+const note=(body,kind='')=>`<div class="notice ${kind}">${icon(kind==='good'?'check':kind?'todo':'info')}<div>${body}</div></div>`;
+const pair=(label,value)=>`<div class="pair"><span>${label}</span><b>${value}</b></div>`;
+const labels={all:'Alle regels',todo:'Te controleren',new:'Nieuw',done:'Al verwerkt',skip:'Buiten de selectie'};
+const tag=s=>`<span class="tag ${s}">${icon(s)}${labels[s]}</span>`;
+const nfmt=(n,singular,plural)=>n+' '+(n===1?singular:plural);
+const symbols={
+  shell:['Shell PLC','SHELL.AS','GB00BP6MXD84'],asml:['ASML Holding','ASML.AS','NL0010273215'],
+  unh:['UnitedHealth','UNH.US','US91324P1021'],A:['Alphabet · Klasse A','GOOGL.US','US02079K3059'],C:['Alphabet · Klasse C','GOOG.US','US02079K1079']
+};
+const files=[
+  [['Transacties.csv','Transactieoverzicht','6 – 7 jan'],['Account.csv','Rekeningoverzicht','7 – 8 jan']],
+  [['Beleggingen.csv','Beleggingen','5 – 8 jan'],['Geld.csv','Geld','5 – 8 jan']]
+];
+const brokers=['DEGIRO','ING'],accounts=['Privé','Beleggen'];
+// Per regel het overzicht, de vindplaats en de voorgestelde betekenis.
+const examples=[
+ [
+  ['d1',0,2,6,'Shell PLC','Verkoop · 1 van 2','50 × € 31,00','09:45 · Euronext','shell',-50],
+  ['d2',0,3,6,'Shell PLC','Verkoop · 2 van 2','50 × € 31,00','09:45 · Euronext','shell',-50],
+  ['buy',0,4,7,'ASML Holding','Koop','2 × € 733,60','€ 3,00 kosten','asml',2],
+  ['fee',1,2,7,'ASML Holding','Transactiekosten','− € 3,00','Bij de koop','asml',0],
+  ['div',1,3,8,'UnitedHealth','Bruto dividend','USD 15,47','7 stukken','unh',0],
+  ['tax',1,4,8,'UnitedHealth','Dividendbelasting','− USD 2,32','Inhouding','unh',0],
+  ['cash',1,5,8,'Storting','Geldrekening','€ 500,00','',null,0]
+ ],[
+  ['a1',0,2,6,'Alphabet','Koop · ISIN ontbreekt','1 × USD 180,00','Nasdaq',null,1],
+  ['a2',0,3,6,'Alphabet','Koop · ISIN ontbreekt','1 × USD 180,00','Nasdaq',null,1],
+  ['in',0,4,5,'Shell PLC','Koop','50 × € 30,00','Euronext','shell',50],
+  ['out',0,5,8,'Shell PLC','Verkoop','50 × € 31,00','Euronext','shell',-50],
+  ['pay',1,2,5,'Shell PLC','Afrekening koop','− € 1.500,00','Geldbeweging','shell',0],
+  ['fee',1,3,8,'Shell PLC','Verkoopkosten','− € 2,00','Kosten','shell',0],
+  ['cash',1,4,8,'Rente','Geldrekening','€ 1,70','',null,0]
+ ]
+].map(rows=>rows.map(([id,file,line,date,name,type,price,sub,sym,qty])=>({id,file,line,date,name,type,price,sub,sym,qty})));
+const query=new URLSearchParams(location.search);
+let bank=query.get('broker')==='ING'?1:0, stage=1;
+let saved=[{},{}], chosen={}, filter='all', active='', shown=[true,true], end=31, agreed=[true,true], receipt;
+const account=()=>brokers[bank]+' · '+accounts[bank];
+const persisted=(row,b=bank)=>saved[b][row.id];
+const source=r=>files[r.b??bank][r.file][0]+' · regel '+r.line;
+const shortSource=r=>files[bank][r.file][0].split('.')[0]+' · '+r.line;
+const isAlpha=r=>['a1','a2'].includes(r.id);
+const typeOf=r=>isAlpha(r)&&r.sym?'Koop · klasse '+r.sym:r.type;
+const affects=(r,k)=>isAlpha(r)?['A','C'].includes(k):r.sym===k&&(r.qty||r.id==='pay'||(r.id==='fee'&&r.sym==='asml'));
+function uncertain(k,list){
+  return pending.some((old,b)=>old.some(r=>!(list&&bank===b&&shown[r.file])&&affects(r,k)))||
+    list?.some(r=>r.status==='todo'&&affects(r,k));
+}
+function rows(){
+  const linked=chosen.d1==='link'||chosen.d2==='link';
+  const tradeAvailable=shown[0]||saved[bank][bank?'in':'buy'];
+  return examples[bank].filter(r=>shown[r.file]).map(r=>{
+    const past=persisted(r);
+    let status='new',why='',sym=r.sym;
+    if(past){status='done';why='Eerder bevestigd voor deze rekening.';sym=past.sym}
+    else if(r.id==='cash'){status='skip';why='Deze geldbeweging hoort bij de rekening als geheel en verandert geen aandeel.'}
+    else if(r.id==='d1'||r.id==='d2'){
+      if(!linked){status='todo';why='Eén handmatige verkoop past bij twee gelijke uitvoeringen.'}
+      else if(chosen[r.id]==='link'){status='done';why='Gekoppeld aan de handmatige verkoop. De bestaande boeking blijft staan.'}
+      else why='De andere uitvoering hoort bij de handmatige verkoop. Deze verkoop komt er één keer bij.';
+    }else if(isAlpha(r)){
+      sym=chosen[r.id];
+      if(!sym){status='todo';why='De naam en beurs passen bij twee aandelenklassen.'}
+      else why='Je koos '+symbols[sym][0]+' voor deze regel.';
+    }else if(r.id==='in'){
+      if(chosen.in==='link'){status='done';why='Gekoppeld aan je handmatige koop van 50 stuks.'}
+      else if(chosen.in==='extra')why='Je bevestigde een andere koop naast de handmatige boeking.';
+      else{status='todo';why='Je hebt op dezelfde dag al een koop met dit aantal en deze prijs ingevoerd.'}
+    }else if((r.id==='out'||r.id==='fee'&&bank)&&!(chosen.in||saved[1].in)){
+      status='todo';why='Controleer eerst de koop van Shell. De verkoop en de kosten wachten op die keuze.';
+    }else if(r.id==='pay'||(r.id==='fee'&&!bank)){
+      if(!tradeAvailable){status='todo';why='Voeg ook '+files[bank][0][0]+' toe om de uitvoering te controleren.'}
+      else if(r.id==='pay'&&!chosen.in&&!saved[1].in){status='todo';why='Controleer eerst de koop van Shell.'}
+      else{status='done';why=r.id==='fee'?'Dezelfde € 3,00 staat al bij de koop in Transacties.csv, regel 4.':'De afrekening hoort bij de koop in Beleggingen.csv, regel 4. Er komen geen stukken bij.'}
+    }else why=({div:'Bruto dividend en inhouding staan apart. Na inhouding resteert USD 13,15.',tax:'Inhouding op het dividend van USD 15,47. Het aantal aandelen blijft gelijk.',buy:'De koop bevat € 3,00 kosten. De prijs per stuk blijft € 733,60.',out:'De verkoop vermindert alleen het aantal bij ING.',fee:'Kosten bij de verkoop van Shell op 8 januari. Het aantal blijft gelijk.'})[r.id];
+    return {...r,sym,status,why,past};
+  });
+}
+const toSave=r=>!r.past&&['new','done'].includes(r.status);
+function countRows(list){
+  const count=s=>list.filter(r=>r.status===s).length;
+  return {fresh:count('new'),todo:count('todo'),links:list.filter(r=>toSave(r)&&chosen[r.id]==='link').length,save:list.filter(toSave)};
+}
+function stats(list){
+  const {fresh,todo,links}=countRows(list);
+  return `<b>${nfmt(fresh,'nieuwe boeking','nieuwe boekingen')}${links?' · '+links+' gekoppeld':''}</b><small>${list.length} bronregels · ${todo?todo+' te controleren':'Alles gecontroleerd'}</small>`;
+}
+// Beginstanden zijn inclusief de handmatige invoer. In februari komt bij DEGIRO één ASML bij.
+function amount(b,sym,cutoff=32){
+  let n=({shell:50,unh:b?0:7,asml:!b&&cutoff>31?1:0})[sym]||0;
+  for(const item of Object.values(saved[b]))if(item.sym===sym&&item.date<=cutoff)n+=item.delta;
+  return n;
+}
+function impact(sym,list){
+  const delta=limit=>list.filter(r=>r.sym===sym&&r.status==='new'&&r.date<=limit).reduce((n,r)=>n+r.qty,0);
+  const local=amount(bank,sym,end),all=amount(0,sym)+amount(1,sym);
+  return {local,all,after:local+delta(end),now:all+delta(32)};
+}
+const change=(v,w)=>`<span class="quantity"><span>${v}</span>${icon('right')}<b>${w} st.</b></span>`;
+function header(){
+  const names=['Bestanden','Controleren','Bevestigen'];
+  const steps=names.map((label,i)=>`<span ${i===stage-1?'aria-current="step"':''} class="${i<stage-1?'done':''}"><i>${i<stage-1?icon('check'):i+1}</i>${label}</span>`).join('<em></em>');
+  const hint=stage===1?'Mijn aandelen':account()+' · Peildatum '+end+' jan 2026';
+  return `<div class="flex between heading"><div><h1>CSV importeren</h1><small>${hint}</small></div><div class="steps flex" aria-label="Voortgang">${steps}</div></div>`;
+}
+const nav=(back,summary,next)=>`<div class="card bar flex">${back}<div class="text">${summary}</div>${next}</div>`;
+function filesPage(){
+  const selected=shown.filter(Boolean).length;
+  const types=files[bank];
+  const missing=shown[0]?(bank?'Kosten uit Geld kunnen ontbreken.':'Dividend en inhoudingen kunnen ontbreken.'):'Alleen geldmutaties. Voeg '+types[0][0]+' toe om de stukken te controleren.';
+  const ready=selected&&shown.every((on,i)=>!on||agreed[i]);
+  return `<div class="cols first">
+   <section class="card pad stack"><h2>Broker en rekening</h2>
+     <div class="segment" role="group" aria-label="Broker">${brokers.map((name,i)=>btn('bank'+i,name,'','aria-pressed="'+(i===bank)+'"')).join('')}</div>
+     <div class="info">${pair('Rekening',account())}${pair('Valuta','EUR')}</div>
+     <label class="field">Peildatum voor de controle<select id="end">${[31,7].map(d=>`<option value="${d}" ${d===end?'selected':''}>${d} januari 2026</option>`).join('')}</select></label>
+     <p class="muted">Vergelijk de aantallen op deze dag met het overzicht van ${brokers[bank]}. Je ziet straks ook wat er vandaag in je hele portefeuille verandert.</p>
+   </section>
+   <section class="card pad stack"><div class="flex between filetitle"><h2>CSV-bestanden</h2>${btn('choose',icon('file')+'Bestanden kiezen','link')}</div>
+     <p>${bank?'Gebruik de exports van Beleggingen en Geld uit het transactieoverzicht van je ING-beleggingsrekening.':'Kies het transactieoverzicht en het rekeningoverzicht uit je DEGIRO-inbox.'}</p>
+     ${types.map(([file,type,dates],i)=>shown[i]?`<div class="file">${icon('file')}<div class="spacer"><b>${file}</b><small>${type} · ${examples[bank].filter(r=>r.file===i).length} regels</small>
+       <small>Boekingen van ${dates} 2026</small>
+       ${bank?`<label class="pick"><input data-match="${i}" type="checkbox" ${agreed[i]?'checked':''}>Hoort bij ING · Beleggen</label>`:''}</div>
+       ${btn('remove'+i,icon('close'),'link','aria-label="Verwijder '+file+'"')}</div>`:'').join('')}
+     ${!selected?btn('choose',icon('upload')+'Kies voorbeeldbestanden'):selected<2?note(missing,'warn'):''}
+     ${selected?(bank?note('Deze voorbeelden bevatten geen rekeningnummer. Bevestig de rekening per bestand. Voorbeeldperiode van 1 t/m 31 januari.'):note('Dekking onbekend. De datums van de boekingen laten niet zien of de hele maand is geëxporteerd.')):''}
+   </section></div>
+   ${nav(btn('cancel','Annuleren'),`<b>${nfmt(selected,'bestand','bestanden')}</b><small>Alleen fictieve voorbeelden in deze klikproef.</small>`,btn('review','Regels controleren '+icon('next'),'primary',ready?'':'disabled'))}`;
+}
+function chooseFiles(){
+  dialog('Bestanden kiezen',`<p>Gebruik de fictieve bestanden van ${brokers[bank]}. De klikproef leest geen eigen CSV’s.</p>
+   ${files[bank].map(([file,type],i)=>`<label class="pick option"><input type="checkbox" id="f${i}" ${shown[i]?'checked':''}><span><b>${file}</b><small>${type}</small></span></label>`).join('')}
+   <label class="pick option"><input type="checkbox" id="invalid"><span><b>Betaalrekening.csv</b><small>Probeer een ongeschikt bestand</small></span></label>
+   <div hidden id="refusal" role="alert">${note('Dit is een betaalrekening. Verwijder het vinkje en kies een overzicht van je beleggingsrekening bij '+brokers[bank]+'.','fail')}</div>
+   <div class="flex between">${btn('close','Annuleren')}${btn('use','Selectie gebruiken','primary')}</div>`);
+}
+function reviewPage(list){
+  const show=list.filter(r=>filter==='all'||r.status===filter);
+  if(!show.some(r=>r.id===active))active=show[0]?.id;
+  const tabs=Object.entries(labels).map(([k,label])=>{
+    const n=k==='all'?list.length:list.filter(r=>r.status===k).length;
+    return btn('filter:'+k,`${label} <span class="count ${n?k:''}">${n}</span>`,'','aria-pressed="'+(k===filter)+'"');
+  }).join('');
+  const table=show.map(r=>btn('row:'+r.id,`<span class="date">${r.date} jan<small>${shortSource(r)}</small></span>
+    <span class="what"><b>${r.sym&&isAlpha(r)?symbols[r.sym][1]:r.name}</b><small>${typeOf(r)}</small></span>
+    <span class="value">${r.price}<small>${r.sub}</small></span>${tag(r.status)}${icon('next')}`,'record','aria-current="'+(r.id===active)+'"')).join('');
+  return `<div class="cols"><section class="card review"><div class="tabs" role="group" aria-label="Filter bronregels">${tabs}</div>
+    ${show.length?`<div class="thead"><span>Datum / bron</span><span>Boeking</span><span>In de export</span><span>Status</span></div>
+    <div class="rows">${table}</div>`:`<div class="empty stack"><b>Geen regels in deze selectie</b>${btn('filter:all','Alle regels bekijken','link')}</div>`}</section>
+    ${active?`<aside class="card pad stack side">${inspector(list)}</aside>`:''}</div>
+    ${nav(btn('files',icon('back')+' Bestanden'),stats(list),btn('preview','Voorstel bekijken '+icon('next'),'primary'))}`;
+}
+function inspector(list){
+  const r=list.find(r=>r.id===active);
+  const title=`<div class="flex between"><h2>${r.name}</h2>${tag(r.status)}</div><small>${source(r)} · ${r.date} jan 2026</small>`;
+  const info=`<div class="info">${pair(typeOf(r),r.price)}${r.sym?pair('ISIN',symbols[r.sym][2]):''}${pair('Rekening',account())}</div>`;
+  let content=note(r.why,r.status==='todo'?'warn':'')+info;
+  if(!r.past&&isAlpha(r)){
+    const has=r.sym;
+    const previous=saved[bank][r.id==='a1'?'a2':'a1']?.sym;
+    content=`<div><b>Welk aandeel is dit?</b><p class="muted">Koop van 1 stuk voor USD 180,00. ING vermeldt alleen Alphabet en Nasdaq.</p></div>
+    ${previous?note('Je koos eerder '+symbols[previous][0]+' op deze rekening. Controleer deze regel apart.'):''}
+    <div class="stack smallgap">${['A','C'].map(k=>{
+      const [name,code,isin]=symbols[k];
+      return `<label class="pick option"><input type="radio" name="class" value="${k}" ${has===k?'checked':''}><span><b>${name}</b>
+      <small>${code} · Nasdaq · USD</small><small>${isin}</small></span></label>`;
+    }).join('')}</div>
+    <small>Alleen regel ${r.line} krijgt deze keuze. De andere regel blijft apart.</small>
+    ${btn('apply','Keuze toepassen','primary',has?'':'disabled')}
+    ${btn('later',has?'Keuze wissen':'Later controleren','link')}`;
+  }else if(!r.past&&['d1','d2','in'].includes(r.id)){
+    const d=!bank;
+    const action=bank?'Koop':'Verkoop';
+    const match=chosen[r.id]==='link';
+    const other=d&&(chosen.d1||chosen.d2)&&!match;
+    const comparison=(label,manual)=>`<div><small>${label}</small><b>${action} · 50 st.</b><div>${r.price}</div><small>${r.date} jan 2026${!manual&&d?' · 09:45':''}</small></div>`;
+    content=`<div><b>${match?'Gekoppeld aan eigen invoer':other?'Nieuwe deeluitvoering':'Dezelfde boeking?'}</b>
+      <p class="muted">Shell · Euronext Amsterdam · GB00BP6MXD84</p></div>
+      <div class="compare">${comparison(brokers[bank]+' · regel '+r.line,false)}${comparison('Handmatig',true)}</div>
+      ${note(d?(r.status==='todo'?'De order bevat twee gelijke verkopen. Koppel er één aan je eigen invoer. De andere verkoop verlaagt je positie met 50 stuks.':r.why):r.why,r.status==='todo'?'warn':'')}
+      ${d&&!match&&!other?`<small>Nu staan er 50 stuks bij DEGIRO. Beide verkopen toevoegen geeft een tekort van 50 stuks.</small>`:''}
+      ${match||chosen.in==='extra'?btn('unlink','Keuze ongedaan maken'):
+        btn('link',other?'Koppeling naar deze regel verplaatsen':'Aan eigen invoer koppelen','primary')+
+        (bank?btn('extra','Als aparte koop opnemen'):btn('later','Later controleren','link'))}`;
+  }else if(r.status==='todo'){
+    content+=shown[0]?btn('row:in','Koop controleren'):btn('files','Bestanden aanpassen');
+  }
+  if(r.sym&&r.status!=='todo'&&!isAlpha(r)){
+    const m=impact(r.sym,list);
+    content+=`<div class="line stack smallgap"><b>Effect van het hele voorstel</b>
+      <div class="pair"><span>${brokers[bank]} · ${end} jan</span>${change(m.local,m.after)}</div>
+      <div class="pair"><span>Samen nu</span>${uncertain(r.sym,list)?'Totaal onzeker':change(m.all,m.now)}</div></div>`;
+  }
+  return `<div>${title}</div>${content}`;
+}
+function affected(list){
+  return [...new Set(list.filter(r=>r.sym&&r.status!=='todo').map(r=>r.sym))];
+}
+function preview(list){
+  const {fresh,save,todo,links}=countRows(list);
+  const syms=affected(list);
+  const positions=syms.map(k=>{
+    const m=impact(k,list),[name,code]=symbols[k];
+    return `<div class="impact"><div><b>${name}</b><small>${code}</small></div>
+      <div><small class="label">${brokers[bank]} · ${end} jan</small>${change(m.local,m.after)}</div>
+      <div><small class="label">Samen nu</small>${uncertain(k,list)?'<b>Totaal onzeker</b><small>'+m.now+' st. in dit voorstel</small>':change(m.all,m.now)}</div></div>`;
+  }).join('');
+  const open=list.filter(r=>r.status==='todo');
+  const incomplete=open.some(r=>r.qty||r.id==='pay'||r.id==='fee'&&!bank);
+  return `<div class="cols"><div class="stack">
+    <section class="card table"><div class="pad stack smallgap"><h2>Posities vóór en na import</h2>
+    <p class="muted">Vergelijk ${account()} op ${end} januari 2026 met het overzicht van je broker. De huidige stand omvat alle rekeningen en latere boekingen.</p></div>
+    ${positions?`<div class="impact top"><span>Aandeel</span><span>${brokers[bank]} · ${end} jan</span><span>Alle brokers · nu</span></div>${positions}`:''}
+    ${syms.includes('asml')?'<p class="muted pad">De aankoop van één ASML op 2 februari telt alleen mee in de huidige stand.</p>':''}</section>
+    ${todo?`<div class="card pad stack smallgap">${note(`<b>${nfmt(todo,'regel blijft','regels blijven')} open</b><br>${incomplete?'De rekening blijft onvolledig. De open regels tellen nog niet mee in de standen.':'Deze regels worden overgeslagen.'}`,'warn')}
+      ${open.map(r=>`<div class="pair"><span>${source(r)}</span><b>${r.name}</b></div>`).join('')}
+      ${btn('checkOpen','Open regels bekijken','link')}</div>`:''} </div>
+    <section class="card pad stack"><h2>Wat neem ik over?</h2>
+      <div class="info">${pair('Bronregels',list.length)}${pair('Nieuwe boekingen',fresh)}${pair('Aan eigen invoer gekoppeld',links)}${pair('Nog te controleren',todo)}</div>
+    ${save.filter(r=>r.status==='new'||chosen[r.id]==='link').map(r=>`<div class="pair"><span>${r.sym?symbols[r.sym][0]:r.name}<small>${chosen[r.id]==='link'?'Alleen koppelen':typeOf(r)}</small></span><b>${r.price}${r.id==='buy'?'<small>+ € 3,00 kosten</small>':''}</b></div>`).join('')}
+      ${!save.length?note('Geen nieuwe gegevens om op te slaan.'):todo?`<label class="pick"><input type="checkbox" id="partial">Alleen de gecontroleerde regels overnemen</label>`:note('Je kunt alle gecontroleerde regels overnemen.','good')}
+    </section></div>
+    ${nav(btn('review',icon('back')+' Controleren'),stats(list),save.length?btn('commit','Import bevestigen','primary',todo?'disabled':''):btn('home','Mijn aandelen','primary'))}`;
+}
+let pending=[[],[]], last;
+function commit(){
+  const list=rows(),{fresh,todo,links,save}=countRows(list);
+  if(!save.length||(todo&&!$('partial')?.checked))return;
+  for(const r of save){
+    saved[bank][r.id]={...r,linked:chosen[r.id]==='link',delta:r.status==='new'?r.qty:0};
+  }
+  pending[bank]=[...pending[bank].filter(p=>!shown[p.file]),...list.filter(r=>r.status==='todo')];
+  last={bank,shown:[...shown],end};
+  receipt=`${account()} · ${nfmt(fresh,'nieuwe boeking','nieuwe boekingen')}${links?' · '+links+' gekoppeld':''}`;
+  chosen={};stage=0;
+}
+function overview(){
+  const holdings=Object.keys(symbols).filter(k=>['shell','unh','asml'].includes(k)||amount(0,k)+amount(1,k)>0);
+  return `<div class="heading flex between"><div><h1>Mijn aandelen</h1><small>Posities in de klikproef</small></div>
+      ${btn('again',icon('upload')+'CSV importeren','primary')}</div>
+    <div class="stack">
+    ${receipt?note(`<b>Voorbeeldimport bevestigd</b><br>${receipt}`,'good'):''}
+    ${pending.map((open,b)=>open.length?`<div class="card pad flex between">${note(brokers[b]+' · '+nfmt(open.length,'regel','regels')+' open. Je ziet de laatst bevestigde aantallen.','warn')}${btn('pending'+b,'Controle hervatten')}</div>`:'').join('')}
+    <div class="card table"><div class="impact top"><span>Aandeel</span><span>Per broker</span><span>Samen nu</span></div>
+    ${holdings.map(k=>{
+      const d=amount(0,k),i=amount(1,k);
+      return `<div class="impact"><div><b>${symbols[k][0]}</b><small>${symbols[k][1]}</small></div>
+      <div>DEGIRO ${d} st.<small>ING ${i} st.</small></div><div class="flex between"><div>${uncertain(k)?'<b>Totaal onzeker</b><small>'+ (d+i)+' st. bevestigd</small>':'<b>'+(d+i?d+i+' st.':'Verkocht')+'</b>'}</div>${btn('ledger:'+k,'Transacties '+icon('next'),'link')}</div></div>`;
+    }).join('')}</div>
+    ${last?btn('repeat','Dezelfde bestanden opnieuw controleren · '+brokers[last.bank]):''}</div>`;
+}
+function ledger(k){
+  const initial={
+    shell:['2 jan · DEGIRO · Beginpositie van 100 stuks','5 jan · ING · Koop van 50 stuks','6 jan · DEGIRO · Verkoop van 50 stuks'],
+    asml:['2 feb · DEGIRO · Koop van 1 stuk'],unh:['2 jan · DEGIRO · Beginpositie van 7 stuks']
+  };
+  const events=saved.flatMap((book,b)=>Object.values(book).filter(x=>x.sym===k).map(x=>({...x,b})));
+  const records=(initial[k]||[]).map((text,index)=>{
+    const link=events.find(x=>x.linked&&index===(x.b?1:2));
+    const paid=link?.id==='in'&&events.find(e=>e.id==='pay');
+    return {day:text.includes('feb')?32:parseInt(text),text,src:'Handmatig'+(link?' · '+brokers[link.b]+' · CSV · '+source(link):'')+(paid?' + '+source(paid):'')};
+  });
+  for(const x of events.filter(x=>x.status==='new')){
+    const also=events.find(y=>y.status==='done'&&!y.linked&&x.b===y.b&&(x.id==='buy'&&y.id==='fee'||x.id==='in'&&y.id==='pay'));
+    records.push({day:x.date,text:x.date+' jan · '+brokers[x.b]+' · '+typeOf(x)+' · '+x.price+(x.id==='buy'?' + € 3,00 kosten':''),src:'CSV · '+source(x)+(also?' + '+source(also):'')});
+  }
+  records.sort((a,b)=>a.day-b.day);
+  dialog('Transacties',`<div><b>${symbols[k][0]}</b><small>${symbols[k][2]} · 2026</small></div>
+    ${records.map(r=>`<div class="line">${r.text}<small>${r.src}</small></div>`).join('')}`);
+}
+function dialog(title,body){
+  modal.innerHTML=`<div class="stack"><div class="flex between"><h2 id="modalHeading">${title}</h2>${btn('close',icon('close'),'link','aria-label="Sluiten"')}</div>${body}</div>`;
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
+}
+function render(scroll=false){
+  const list=rows();
+  const body=stage===1?filesPage():stage===2?reviewPage(list):stage===3?preview(list):overview();
+  $('screen').innerHTML=(stage?header():'')+body+`<footer><span>Fictieve gegevens · Bij herladen vervallen je wijzigingen.</span>${stage>1?btn('cancel','Import annuleren','link'):''}</footer>`;
+  if(scroll)window.scrollTo(0,0);
+}
+function setup(b){
+  bank=b;agreed=[!bank,!bank];shown=[true,true];chosen={};active='';filter='all';stage=1;end=31;
+}
+function inspect(id){
+  active=id;
+  if(filter!=='all'&&!rows().some(r=>r.id===id&&r.status===filter))filter='all';
+  render();
+  if(phone.matches)dialog('Bronregel',inspector(rows()));
+}
+function updateChoice(){
+  if(modal.open)modal.close();
+  const list=rows();
+  if(filter!=='all'&&!list.some(r=>r.status===filter))filter='all';
+  render();
+  const el=document.querySelector('[data-do="row:'+active+'"]');
+  el?.focus({preventScroll:true});
+}
+document.addEventListener('change',e=>{
+  const target=e.target;
+  if(target.id==='invalid'){
+    $('refusal').hidden=!target.checked;
+    modal.querySelector('[data-do=use]').disabled=target.checked;
+  }
+  if(target.id==='end'){end=Number(target.value);render()}
+  if(target.dataset.match!==undefined){
+    agreed[target.dataset.match]=target.checked;
+    render();
+    document.querySelector('[data-match="'+target.dataset.match+'"]').focus({preventScroll:true});
+  }
+  if(target.name==='class')target.closest('.stack:not(.smallgap)').querySelector('[data-do=apply]').disabled=false;
+  if(target.id==='partial')document.querySelector('[data-do=commit]').disabled=!target.checked;
+});
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  const [cmd,arg]=button.dataset.do.split(':');
+  if(cmd==='close')return modal.close();
+  if(cmd==='choose')return chooseFiles();
+  if(cmd==='ledger')return ledger(arg);
+  if(cmd==='row')return inspect(arg);
+  if(cmd==='filter'){
+    filter=arg;active='';render();
+    document.querySelector('[data-do="filter:'+arg+'"]').focus({preventScroll:true});return;
+  }
+  if(cmd==='reset')return dialog('Voorbeeld herstellen?',`<p>Alleen de keuzes en boekingen van deze klikproef vervallen.</p><div class="flex between">${btn('close','Terug')}${btn('restart','Herstellen','primary')}</div>`);
+  if(cmd==='cancel')return dialog('Import annuleren?',`<p>Je verlaat het voorstel. Eerder bevestigde boekingen blijven bewaard.</p><div class="flex between">${btn('close','Terug')}${btn('home','Import annuleren','primary')}</div>`);
+  if(cmd==='restart'){saved=[{},{}];pending=[[],[]];last=null;receipt='';setup(bank)}
+  if(cmd==='home'){stage=0;chosen={};receipt=''}
+  if(cmd==='again')setup(bank);
+  if(cmd==='bank0'||cmd==='bank1'){
+    if(bank===Number(cmd.at(-1)))return;
+    setup(Number(cmd.at(-1)));
+  }
+  if(cmd==='use'||cmd.startsWith('remove')){
+    shown=shown.map((ok,i)=>cmd==='use'?$('f'+i).checked:ok&&i!==Number(cmd.at(-1)));
+    if(!shown[0])chosen={};
+    for(let i=0;i<2;i++)if(!shown[i])agreed[i]=!bank;
+    active='';filter='all';
+  }
+  if(cmd==='files')stage=1;
+  if(cmd==='repeat'){setup(last.bank);shown=[...last.shown];agreed=[...shown];end=last.end}
+  if(cmd==='review'||cmd==='repeat'){stage=2;filter='all';active=''}
+  if(cmd==='checkOpen'||cmd.startsWith('pending')){
+    if(cmd.startsWith('pending')){
+      setup(Number(cmd.at(-1)));
+      shown=shown.map((_,i)=>pending[bank].some(r=>r.file===i));
+      agreed=[...shown];
+    }
+    stage=2;filter='todo';active='';
+  }
+  if(cmd==='preview')stage=3;
+  if(cmd==='commit')commit();
+  if(cmd==='apply'){
+    const selected=(modal.open?modal:$('screen')).querySelector('input[name=class]:checked');
+    if(!selected)return;
+    chosen[active]=selected.value;return updateChoice();
+  }
+  if(['link','unlink','extra'].includes(cmd)){
+    if(!bank){delete chosen.d1;delete chosen.d2}
+    if(cmd==='unlink')delete chosen[active];else chosen[active]=cmd;
+    return updateChoice();
+  }
+  if(cmd==='later'){
+    delete chosen[active];
+    active=rows().find(r=>r.status==='todo'&&r.id!==active)?.id||active;
+    return updateChoice();
+  }
+  if(modal.open)modal.close();render(true);
+});
+phone.onchange=()=>{if(modal.open)modal.close();render()};
+setup(bank);
+render();
+</script>
+</body>
+</html>

@@ -18,6 +18,23 @@ heb ik 100 Shell bij DEGIRO. De koop van 50 bij ING brengt het totaal op 150.
 In **Kooplijst** met **ING** zie ik 50 van 150. Heb ik die koop al handmatig ingevoerd,
 dan kan ik de ING-regel eraan koppelen en blijft het totaal 150.
 
+## Schermontwerp
+
+[Open de klikproef met ING](../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html?broker=ING).
+Ik doorloop [dezelfde drie stappen als bij DEGIRO](../mijn-aandelen-degiro-csv/spec.md#schermontwerp)
+met fictieve bestanden. Ik vink bij beide bestanden **Hoort bij ING · Beleggen** aan
+en kies **Regels controleren**.
+
+Bij [twee aankopen van Alphabet](../../../docs/ontwerp/mijn-aandelen-csv-import/ing.png) ontbreekt het ISIN.
+Op de [telefoon](../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-isin.png) tik ik op de eerste regel
+om de aandelenklassen te vergelijken. Stel dat mijn aankoopnota klasse A vermeldt.
+Ik kies die klasse, klik op **Keuze toepassen** en laat de tweede regel open.
+
+Via **Voorstel bekijken** zie ik [één stuk klasse A en de melding Totaal onzeker](../../../docs/ontwerp/mijn-aandelen-csv-import/gedeeltelijk.png).
+De tweede aankoop kan ook klasse A zijn. Pas na **Alleen de gecontroleerde regels overnemen**
+kan ik deze gedeeltelijke import bevestigen. In **Mijn aandelen** kan ik daarna via
+**Controle hervatten** de tweede aankoop beoordelen.
+
 ## Welke ING-gegevens kan ik gebruiken?
 
 Ik kies of maak één ING-beleggingsrekening en bied de Nederlandstalige CSV-bestanden
