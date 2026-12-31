@@ -2,7 +2,7 @@
 
 **Status:** draft · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
-[portefeuille en transacties](../mijn-aandelen-portefeuille-en-transacties/spec.md) ·
+[portefeuille en transacties](../.archive/mijn-aandelen-portefeuille-en-transacties/spec.md) ·
 [CSV-import van DEGIRO](../mijn-aandelen-degiro-csv/spec.md)
 
 ## Resultaat

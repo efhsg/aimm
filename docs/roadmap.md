@@ -50,7 +50,7 @@ Van de vier stappen voor **Mijn aandelen** staat de eerste live.
    overlappen en zijn te combineren met sector of industrie en een zoekterm. In **Per groep**
    telt elk aandeel één keer, ook bij overlap. [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/report.md)
    in AIMM #345, live sinds 31 december 2026.
-2. [Portefeuille en transacties](../.ai/features/mijn-aandelen-portefeuille-en-transacties/spec.md)
+2. [Portefeuille en transacties](../.ai/features/.archive/mijn-aandelen-portefeuille-en-transacties/spec.md)
    voegt bezit en broker aan de selectie toe. De belegger kan een beginpositie of de volledige
    historie invoeren en eerdere posities terugvinden.
 3. [CSV-import van DEGIRO](../.ai/features/mijn-aandelen-degiro-csv/spec.md) laat de belegger

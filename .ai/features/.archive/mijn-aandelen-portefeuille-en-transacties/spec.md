@@ -1,8 +1,8 @@
 # Mijn aandelen met portefeuille en transacties
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
-[Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
-vervolg op [persoonlijke lijsten](../.archive/mijn-aandelen-persoonlijke-lijsten/spec.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#wat-komt-hierna) ·
+[Mijn aandelen](../../../../docs/ontwerp/design.md#mijn-aandelen) ·
+vervolg op [persoonlijke lijsten](../mijn-aandelen-persoonlijke-lijsten/spec.md)
 
 ## Resultaat
 
@@ -21,27 +21,27 @@ persoonlijke lijst.
 
 ## Schermontwerp
 
-[Open de klikproef](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/voorbeeld.html)
-in een browser. Kies in het [overzicht](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/overzicht.png)
+[Open de klikproef](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/voorbeeld.html)
+in een browser. Kies in het [overzicht](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/overzicht.png)
 **150 st.** bij Shell. Het aantal opent dezelfde
-[transacties](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/transacties.png)
+[transacties](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/transacties.png)
 als **⋮ → Transacties**. De naam van het aandeel opent nog steeds Verdienkracht.
 De balk verdeelt de stukken over de brokers. Onder de balk staan de aantallen per
 rekening en de bezitsperiode. De laatste kolom met aantallen toont de gezamenlijke
 stand na iedere boeking.
 
-Kies **+ Transactie** en voer een [verkoop](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/verkoop.png)
+Kies **+ Transactie** en voer een [verkoop](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/verkoop.png)
 van 100 stuks bij DEGIRO in. Al vóór het opslaan zie ik dat er 50 bij ING overblijven.
-Bij [101 stuks](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/tekort.png)
+Bij [101 stuks](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/tekort.png)
 zie ik op welke rekening ik één stuk tekortkom. Via **Voorbeeld instellen → Na heraankoop**
-kan ik meteen de [twee perioden en vijf boekingen](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/heraankoop.png)
+kan ik meteen de [twee perioden en vijf boekingen](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/heraankoop.png)
 van Shell bekijken.
 
-Op 1280 px past het [positiefilter](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/positie.png)
-in de compacte kop. Op de [telefoon](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/mobiel.png)
-staan de drie filters naast elkaar. Bij [Netflix](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/selectie.png)
+Op 1280 px past het [positiefilter](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/positie.png)
+in de compacte kop. Op de [telefoon](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/mobiel.png)
+staan de drie filters naast elkaar. Bij [Netflix](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/selectie.png)
 zie ik zo 4 van 10 stuks bij DEGIRO. In de
-[mobiele historie](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/telefoon.png)
+[mobiele historie](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/telefoon.png)
 staat de gezamenlijke stand onder elke boeking.
 
 **Voorbeeld instellen → Begin zonder registraties** zet Shell en Netflix alvast op
@@ -56,7 +56,7 @@ nul, waardoor een bezitsperiode ten onrechte kan sluiten. Voor de bouw geldt het
 ## Mijn aandelen
 
 Het **positiefilter** staat naast de filters voor persoonlijke lijst en sector of industrie
-in de [compacte kop](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/compact.png).
+in de [compacte kop](../../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/compact.png).
 De drie keuzes en de zoekterm gelden tegelijk in **Lijst**, **Per sector** en **Per groep**.
 Ze blijven zichtbaar bij wisselen van weergave en behouden bij terugkeer uit een aandeel.
 De kop mag over meer regels lopen. Ook op 375 px blijft alles bereikbaar zonder zijwaarts schuiven.
@@ -168,7 +168,7 @@ Opslag bewaart de registraties en volgkeuze bij het aandeel. Analyse bepaalt uit
 ingevoerde reeks de geldigheid, aantallen, perioden en positiestatus. De applicatie
 coördineert controle en opslag via de publieke interfaces. Rapportage toont die uitkomsten
 en past de gekozen filters en weergave toe. Werk bij de bouw het
-[schermontwerp](../../../docs/ontwerp/design.md#mijn-aandelen) bij.
+[schermontwerp](../../../../docs/ontwerp/design.md#mijn-aandelen) bij.
 
 Geen geldrekening, stortingen, opnamen, rente, algemene rekeningkosten, losse valutawissels,
 shortposities, portefeuillewaarde, rendement, signalen of automatische invulling van
@@ -178,11 +178,11 @@ nodig om herkenning en overlap met bestaande boekingen te toetsen. Geen live bro
 
 ## Bronproef
 
-Op `b4186399` bewaart [Opslag](../../../backend/aimm/opslag.py) één aandeel per ISIN.
+Op `b4186399` bewaart [Opslag](../../../../backend/aimm/opslag.py) één aandeel per ISIN.
 Een noteringswissel behoudt het nummer, verwijderen wist het aandeel. De
-[proef met Shell](../.archive/mijn-aandelen-per-sector/report.md) bevestigt de wissel
-van Amsterdam naar Londen. [Mijn aandelen](../../../frontend/app/overzicht.ts) kent
-geen bezit per broker. [Huidig belang](../../../frontend/app/waardering/positie.tsx)
+[proef met Shell](../mijn-aandelen-per-sector/report.md) bevestigt de wissel
+van Amsterdam naar Londen. [Mijn aandelen](../../../../frontend/app/overzicht.ts) kent
+geen bezit per broker. [Huidig belang](../../../../frontend/app/waardering/positie.tsx)
 is een handmatig percentage. Daaruit is het aantal stukken niet af te leiden.
 
 De gedeelde broncache levert de identiteit en indeling. Aantallen en geldbedragen in

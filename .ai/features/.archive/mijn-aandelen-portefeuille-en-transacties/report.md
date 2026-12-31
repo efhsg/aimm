@@ -7,13 +7,13 @@ Een verkocht aandeel blijft met zijn boekingen vindbaar via **Eerder in portefeu
 
 ## Keuzes
 
-- **Analyse beslist** ([bezit.py](../../../backend/aimm/analyse/bezit.py)): standen, perioden, tekorten en of een voorgeschiedenis aansluit. Het voorbeeld vóór opslaan is dezelfde berekening als het opslaan zelf.
+- **Analyse beslist** ([bezit.py](../../../../backend/aimm/analyse/bezit.py)): standen, perioden, tekorten en of een voorgeschiedenis aansluit. Het voorbeeld vóór opslaan is dezelfde berekening als het opslaan zelf.
   Zij rekent met breuken, zodat ook een derde stuk volledig te verkopen is.
 - **Eén regel voor een beginpositie.** Zij bevat per rekening alle stukmutaties tot en met het einde van haar dag. Dividend, belasting en kosten houden hun echte datum, ook vóór die dag, en wijzigen nooit de stukken of een periode.
 - **Een overboeking heeft twee kanten.** Wat een rekening levert, moet zij op die dag hebben, ook als een of beide kanten al in een beginpositie zitten. Een ontvangst telt pas mee als de levering bewezen is. Zit die al in een beginpositie, dan moeten de eerdere boekingen van die rekening daar precies op uitkomen.
-- **Opslag bewaart de invoer met de uitkomst van Analyse** ([opslag.py](../../../backend/aimm/opslag.py), `Bezit`), bij het nummer van het aandeel. Lezen rekent niet. Analyse bepaalt de uitkomst alleen opnieuw als de boekingen of haar rekenregel zijn gewijzigd. Elke wijziging noemt de versie die de belegger zag. Een verouderde versie wordt geweigerd.
-- **Rapportage filtert en toont.** [overzicht.ts](../../../frontend/app/overzicht.ts) past het positiefilter toe op dezelfde plek als de andere filters.
-- [design.md](../../../docs/ontwerp/design.md#mijn-aandelen) is bijgewerkt.
+- **Opslag bewaart de invoer met de uitkomst van Analyse** ([opslag.py](../../../../backend/aimm/opslag.py), `Bezit`), bij het nummer van het aandeel. Lezen rekent niet. Analyse bepaalt de uitkomst alleen opnieuw als de boekingen of haar rekenregel zijn gewijzigd. Elke wijziging noemt de versie die de belegger zag. Een verouderde versie wordt geweigerd.
+- **Rapportage filtert en toont.** [overzicht.ts](../../../../frontend/app/overzicht.ts) past het positiefilter toe op dezelfde plek als de andere filters.
+- [design.md](../../../../docs/ontwerp/design.md#mijn-aandelen) is bijgewerkt.
 
 ## Bewijs
 
@@ -53,7 +53,7 @@ Deze proeven liepen op 31 december 2026 op de herstelde versie, via de routes va
 
 ## Herstel na review 2
 
-**Aanname die niet klopte:** of een kant meetelt, bepaalt of zij wordt gecontroleerd. Zij besliste op vier plaatsen in [bezit.py](../../../backend/aimm/analyse/bezit.py): bij de broncontrole, bij het overslaan van een onleesbare leverancier, bij het tekort in de lus en bij de aparte weigering van overboekingen.
+**Aanname die niet klopte:** of een kant meetelt, bepaalt of zij wordt gecontroleerd. Zij besliste op vier plaatsen in [bezit.py](../../../../backend/aimm/analyse/bezit.py): bij de broncontrole, bij het overslaan van een onleesbare leverancier, bij het tekort in de lus en bij de aparte weigering van overboekingen.
 
 **Eén regel in de plaats daarvan.** `_loop` houdt per rekening bij wat er volgens de boekingen staat en welk deel bewezen is, met dezelfde regel voor de voorgeschiedenis en voor de stand vanaf de beginpositie.
 
