@@ -40,14 +40,19 @@ Normalisatie beslist, op grond van de rekenrelaties, de verankering en de koppel
 - Een eigen saldo zonder zo'n verankering blijft onzeker, ook als het nul is: het kan aankopen en verkopen tegen elkaar wegstrepen.
 - Bij ondernemingen waar deze twee regels niet spelen, blijven bedragen, grenzen en oordelen gelijk.
 
-**Grens.** De definitie van de kas verandert niet. Overheidssteun en andere investeringsontvangsten tellen niet mee, zoals nu. Micron 2022
-en Sligro 2021 hebben een andere oorzaak en mogen open blijven met hun huidige reden.
+**Grens.** Kas na leases en rente gaat uit van bruto investeringen. Overheidssteun en andere investeringsontvangsten tellen
+zoals nu niet mee. Bij Micron bepaalt dat in 2023 de uitkomst. Met de 710 miljoen USD aan
+[investeringssteun](https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/mu-20250828.htm)
+zou de kas volgens de bronproef −5.516 zijn, hoger dan de winst van −5.833. In 2024–2026 verandert de richting niet.
+Micron 2022 en Sligro 2021 hebben een andere oorzaak en mogen open blijven met hun huidige reden.
 
 ## Acceptatie
 
-Gebruik de leveringen van Micron en Sligro uit de broncache. De bouwer legt de uitkomsten vast; review en acceptatie gebruiken dat bewijs.
+Gebruik de leveringen uit de broncache. De bouwer legt de uitkomsten vast voor hergebruik bij review en acceptatie.
 
-1. **Micron** toont bij Kas tegenover winst voor 2023 tot en met 2026 dat de kas lager was dan de winst. In 2026 staat een winst van 84.969
+1. **Micron** toont bij Kas tegenover winst voor 2023 tot en met 2026 dat de kas lager was dan de winst. Voor 2023 blijkt uit de
+   berekening met bruto investeringen dat de kas zonder steun −6.226 bedraagt tegenover een winst van −5.833.
+   In 2026 staat een winst van 84.969
    tegenover een kas van hoogstens 58.963, met het bestaande voorbehoud over de aflossing van financiële leases. Herkomst noemt de drie posten
    van de winst.
 2. **Sligro** toont:
@@ -61,4 +66,6 @@ Gebruik de leveringen van Micron en Sligro uit de broncache. De bouwer legt de u
 
 3. **Het eerste dat misgaat bij alleen het gemelde geval.** Wijkt het resultaat uit deelnemingen in een nagebootst verslag van Micron 1.000 af
    van de optelling, dan blijft de groepswinst open.
-4. **Ongewijzigd.** Bij Heineken, Disney en Microsoft zijn de kasbedragen, grenzen en oordelen gelijk aan de startversie.
+4. **Vergelijking.** Vergelijk voor alle reguliere ondernemingen in de broncache eenmalig Kas tegenover winst met de startversie
+   op dezelfde leveringen. Onderbouw elk gewijzigd bedrag, elke gewijzigde grens en elk gewijzigd oordeel met de rekenrelatie
+   voor de groepswinst of met het standaardbegrip of de verankering voor koop of verkoop van deelnemingen.
