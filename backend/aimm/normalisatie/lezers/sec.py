@@ -10,7 +10,7 @@ from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from .identificatie import cik
-from .xbrl import IFRS, ISO4217, SRT, US_GAAP, beste_feit, dei_namespace, fasb_namespace, fasb_schema, ifrs_namespace, labelregels, samengesteld, voorvoegsel
+from .xbrl import DEI, IFRS, ISO4217, SRT, US_GAAP, beste_feit, dei_namespace, fasb_namespace, fasb_schema, ifrs_namespace, labelregels, samengesteld, voorvoegsel
 
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
@@ -285,17 +285,53 @@ def _uit_linkbase(inhoud, soort):
     return begrippen, toereikend and bool(begrippen)
 
 
-def voorblad(inhoud, naam):
-    """Per feit met deze dei-naam op het voorblad de leden van zijn context: leeg betekent zonder uitsplitsing."""
-    wortel = ET.fromstring(inhoud)
-    leden = {c.get("id"): [(lid.text or "").strip() for lid in c.iter("{http://xbrl.org/2006/xbrldi}explicitMember")]
-             for c in wortel.findall(_I + "context")}
+class Aandelenfeit(NamedTuple):
+    """Een feit over aandelen uit een SEC-instantie; `bedrag` en `marge` zijn None als het bedrag onleesbaar is."""
+    begrip: str
+    start: str | None
+    eind: str | None
+    eenheid: str | None
+    onderneming: str | None  # het nummer van de rechtspersoon in de context
+    leden: tuple[tuple[str | None, str], ...]  # per uitsplitsing de as (None buiten US GAAP) en het lid; leeg is zonder uitsplitsing
+    bedrag: Decimal | None
+    marge: Decimal | None
+
+
+def aandelenfeiten(inhoud, begrippen):
+    """Elk feit met een van deze begrippen uit US GAAP of het voorblad (dei), ook met een uitsplitsing."""
+    namen = {}
+    parser = ET.iterparse(BytesIO(inhoud), events=("start-ns", "end"))
+    for gebeurtenis, item in parser:
+        if gebeurtenis == "start-ns" and namen.setdefault(*item) != item[1]:
+            namen[item[0]] = ""  # een voorvoegsel met twee betekenissen bewijst geen standaardbegrip
+
+    def standaard(uri, naam):
+        return samengesteld(US_GAAP, naam) if fasb_namespace(uri, US_GAAP) else samengesteld(DEI, naam) if dei_namespace(uri) else None
+
+    contexten = {}
+    for c in parser.root.findall(_I + "context"):
+        leden = tuple((standaard(*_qnaam(lid.get("dimension"), namen)), (lid.text or "").strip()) for lid in c.iter()
+                      if lid.tag in ("{http://xbrl.org/2006/xbrldi}explicitMember", "{http://xbrl.org/2006/xbrldi}typedMember"))
+        start, eind, dag = (c.findtext(f"{_I}period/{_I}{soort}") for soort in ("startDate", "endDate", "instant"))
+        contexten[c.get("id")] = start, eind or dag, c.findtext(f"{_I}entity/{_I}identifier"), leden
+    eenheden = {u.get("id"): _eenheid(u, namen) for u in parser.root.findall(_I + "unit")}
     uit = []
-    for feit in wortel:
+    for feit in parser.root:
         uri, _, lokaal = feit.tag.removeprefix("{").partition("}")
-        if lokaal == naam and dei_namespace(uri):
-            uit.append(leden.get(feit.get("contextRef"), []))
+        if (begrip := standaard(uri, lokaal)) in begrippen:
+            start, eind, onderneming, leden = contexten.get(feit.get("contextRef"), (None, None, None, ()))
+            uit.append(Aandelenfeit(begrip, start, eind, eenheden.get(feit.get("unitRef")), onderneming, leden, *_opgave(feit)))
     return uit
+
+
+def _opgave(feit):
+    """(bedrag, marge) van een feit, of None voor beide als het bedrag of zijn nauwkeurigheid onleesbaar is."""
+    try:
+        bedrag, decimalen = Decimal(feit.text or ""), feit.get("decimals")
+        marge = Decimal(0) if decimalen == "INF" else Decimal("0.5").scaleb(-int(decimalen))
+    except (DecimalException, TypeError, ValueError):
+        return None, None
+    return (bedrag, marge) if bedrag.is_finite() else (None, None)
 
 
 def standaardfeiten(inhoud, begrippen):
@@ -459,14 +495,7 @@ def verslagfeiten(inhoud, cik):
         if not (context and eenheid and (tag := standaard(uri, naam))):
             continue
         start, eind, leden = context
-        try:
-            bedrag, decimalen = Decimal(feit.text or ""), feit.get("decimals")
-            marge = Decimal(0) if decimalen == "INF" else Decimal("0.5").scaleb(-int(decimalen))
-            if not bedrag.is_finite():
-                raise ValueError
-        except (DecimalException, TypeError, ValueError):
-            bedrag = marge = None
-        opgaven[Verslagfeit(tag, start, eind, *eenheid, leden)].append((bedrag, marge))
+        opgaven[Verslagfeit(tag, start, eind, *eenheid, leden)].append(_opgave(feit))
     return {feit: beste_feit(waarden)[0] for feit, waarden in opgaven.items()}
 
 

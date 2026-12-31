@@ -204,6 +204,8 @@ def _aantal(deel):
     aan tot een zin bij de herkomst van een aantal uit een ESEF-jaarverslag."""
     if deel.get("methode") == "afgeleid":
         return {"status": UIT_POSTEN, "merk": AFGELEID, "uitleg": "uit deze posten van het jaarverslag, op het verslageinde:"}
+    if deel.get("waarde") is not None and deel.get("methode") == "opgeteld":
+        return {"status": OPGETELD, "uitleg": "op het voorblad van het laatste 10-K:"}
     if deel.get("waarde") is None or not deel.get("feit"):
         return {}
     return {"status": GERAPPORTEERD, **({"uitleg": "in het jaarverslag, op het verslageinde. AIMM trekt er geen eigen aandelen van af."}

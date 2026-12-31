@@ -14,6 +14,7 @@ van EODHD, met de reden. Een totaal van het SEC-voorblad telt alleen zolang de o
 vanaf wanneer het niet meer telt, met de reden. Het aantal komt met het bewijs of alleen gewone aandelen uitstaan: bij SEC het voorblad en de stand van
 de preferente aandelen, bij ESEF een volledig gelezen zin in het tekstblok over het aandelenkapitaal die voor het
 verslageinde één soort noemt, of verklaringen elders in hetzelfde jaarverslag die samen hetzelfde bewijzen. Zonder dat bewijs blijft `enige_soort` open.
+Noemt het SEC-voorblad meer soorten gewone aandelen, dan geeft `soorten` hun aantal samen en wat het 10-K erover meldt om het te toetsen (`_soorten`).
 Daarnaast staan er twee gedateerde aantallen van EODHD bij: `jaarcijfer` over het laatste boekjaar en `controle`, het nieuwste
 kwartaalcijfer. De analyse rekent daarmee na of het aantal compleet is.
 """
@@ -24,9 +25,9 @@ from decimal import Decimal, InvalidOperation
 from ..boekjaren import MAX_BOEKJAREN
 from . import koppeltabellen, winstreeks
 from .lezers import identificatie as eodhd_lezer
-from .lezers.sec import indieningen, regels, standaardfeiten, voorblad
+from .lezers.sec import aandelenfeiten, indieningen, regels, standaardfeiten
 from .lezers.toelichting import enige_soort
-from .lezers.xbrl import DEI, US_GAAP, beste_feit, boekjaar, lokale_naam, per_aandeel, samengesteld, valuta
+from .lezers.xbrl import DEI, US_GAAP, aandelensoort, beste_feit, boekjaar, per_aandeel, samengesteld, valuta, zelfde_bedrag
 
 _IFRS = koppeltabellen.ifrs("gedeeld")["per_aandeel"]
 _US = koppeltabellen.us_gaap("gedeeld")["per_aandeel"]
@@ -444,8 +445,10 @@ def _voorblad(alle, bestanden, bron):
                      if samengesteld(DEI, tag) == begrip and r.get("form") in _VERSLAG and _getal(r.get("val"))),
                     key=lambda g: g[:3])
     # Het voorblad noemt het aantal van elke soort gewone aandelen. Een totaal zonder uitsplitsing is er één.
-    leden = _soorten_op_voorblad(bestanden, jaarverslag)
-    per_soort = "Het voorblad van het laatste 10-K meldt het aantal per soort aandelen." if any(leden) else None
+    feiten = _aandelenfeiten(bestanden, jaarverslag)
+    op_voorblad = [f for f in feiten if f.begrip == begrip]
+    per_soort = "Het voorblad van het laatste 10-K meldt het aantal per soort aandelen." if any(f.leden for f in op_voorblad) else None
+    eind = max((r["end"] for _, _, r in _jaarfeiten(alle.get(US_GAAP, {}))), default=jaarverslag[0])
     gestopt = ("Het voorblad van het nieuwste SEC-verslag meldt geen totaal aantal aandelen."
                if not gemeld or gemeld[-1][0] < nieuwste[0] else None)
     zonder_totaal = sorted({dag for dag, _ in verslagen} - {dag for dag, *_ in gemeld})
@@ -463,17 +466,34 @@ def _voorblad(alle, bestanden, bron):
                for ingediend, eind, _, r in gemeld[-4:]]
     uit = {"bron": "SEC", "opgaven": opgaven}
     if per_soort:
-        return {**uit, "enige_soort": {"stand": "meer", "bronnen": [], "reden": per_soort}}
+        soorten = _soorten(feiten, alle, jaarverslag, bron)
+        if soorten and "reden" not in soorten:
+            soorten["preferent"] = _preferent(alle, eind, feit)[1]
+        return {**uit, **({"soorten": soorten} if soorten else {}), "enige_soort": {"stand": "meer", "bronnen": [], "reden": per_soort}}
     if gestopt:
         return {**uit, "enige_soort": {"stand": "open", "bronnen": [], "reden": gestopt}}
     bronnen = [{**opgaven[-1]["feit"], "naam": f"Voorblad {gemeld[-1][3]['form']}: één totaal, zonder uitsplitsing naar soort"}]
-    if not leden:
+    if not op_voorblad:
         return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,
                 "reden": "Het voorblad van het laatste 10-K ontbreekt in de levering of noemt geen aantal."}}
 
-    # Per begrip de nieuwste stand op haar eigen peildatum. Alleen een aantal van nul aandelen bewijst dat er geen
-    # uitstaan; een kapitaal van nul dollar kan afgerond zijn. Elke stand boven nul wijst wel op een tweede soort.
-    eind = max((r["end"] for _, _, r in _jaarfeiten(alle.get(US_GAAP, {}))), default=jaarverslag[0])
+    nul, andere = _preferent(alle, eind, feit)
+    if andere:
+        # Alleen de preferente aandelen staan dan het bewijs voor één soort gewone aandelen in de weg.
+        return {**uit, "enige_soort": {"stand": "meer", "alleen_preferent": True, "bronnen": bronnen + andere,
+                "reden": "De SEC-verslagen melden ook preferente aandelen."}}
+    if not nul:
+        return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,
+                "reden": "De SEC-verslagen melden geen aantal preferente aandelen op of na het einde van boekjaar "
+                         f"{boekjaar(date.fromisoformat(eind))}."}}
+    return {**uit, "enige_soort": {"stand": "bewezen", "bronnen": bronnen + nul[:1]}}
+
+
+def _preferent(alle, eind, feit):
+    """(nul, andere): de standen van preferente aandelen vanaf `eind` die nul aandelen melden, en die boven nul.
+
+    Per begrip telt de nieuwste stand op haar eigen peildatum. Alleen een aantal van nul aandelen bewijst dat er geen
+    uitstaan; een kapitaal van nul dollar kan afgerond zijn. Elke stand boven nul wijst wel op een tweede soort."""
     standen = {}
     for tag, eenheid, r in regels(alle.get(US_GAAP, {})):
         begrip = samengesteld(US_GAAP, tag)
@@ -492,24 +512,83 @@ def _voorblad(alle, bestanden, bron):
             elif eenheid == "shares":
                 nul.append(bewijs)
     # Alleen een stand op of na het verslageinde telt; een vergelijkend cijfer van eerder zegt niets over nu.
-    nul, andere = ([b for b in lijst if b["eind"] >= eind] for lijst in (nul, andere))
-    if andere:
-        # Alleen de preferente aandelen staan dan het bewijs voor één soort gewone aandelen in de weg.
-        return {**uit, "enige_soort": {"stand": "meer", "alleen_preferent": True, "bronnen": bronnen + andere,
-                "reden": "De SEC-verslagen melden ook preferente aandelen."}}
-    if not nul:
-        return {**uit, "enige_soort": {"stand": "open", "bronnen": bronnen,
-                "reden": "De SEC-verslagen melden geen aantal preferente aandelen op of na het einde van boekjaar "
-                         f"{boekjaar(date.fromisoformat(eind))}."}}
-    return {**uit, "enige_soort": {"stand": "bewezen", "bronnen": bronnen + nul[:1]}}
+    return tuple([b for b in lijst if b["eind"] >= eind] for lijst in (nul, andere))
 
 
-def _soorten_op_voorblad(bestanden, jaarverslag):
-    """Per aantal op het voorblad van het laatste 10-K de leden van zijn context, of leeg zonder leesbare bijlage."""
+def _aandelenfeiten(bestanden, jaarverslag):
+    """De feiten over aandelen en winst per aandeel in het laatste 10-K, of leeg zonder leesbare bijlage."""
     bestand = bestanden.get(f"{jaarverslag[1]}_htm.xml") if jaarverslag else None
     if bestand is None:
         return []
     try:
-        return voorblad(bestand.inhoud, lokale_naam(_US["uitstaand"]))
+        return aandelenfeiten(bestand.inhoud, {_US["uitstaand"], _US["gewogen_verwaterd"], *_US["winst_onverwaterd"]})
     except SyntaxError:  # ook elke fout van de XML-lezer
         return []
+
+
+def _soorten(feiten, alle, jaarverslag, bron):
+    """Bij meer soorten gewone aandelen het aantal van alle soorten samen, met wat het laatste 10-K erover meldt om het te toetsen, of de
+    reden waarom er geen aantal is. None als het voorblad geen twee soorten noemt. Of het aantal telt, beslist de analyse.
+
+    `opgaven`, van oud naar nieuw: de som van het voorblad en elk totaal dat een balans sindsdien rechtstreeks meldt. `winst`: elke gewone
+    winst per aandeel over het boekjaar, met `lid` als zij voor één soort geldt. `verwaterd`: het gewogen verwaterde aantal van alle aandelen."""
+    ingediend, nummer = jaarverslag
+
+    def feit(begrip, start, eind, waarde, eenheid):
+        return _feit(bron, nummer, ingediend, ingediend, (start, eind), begrip, f"{waarde:f}", eenheid)
+
+    voorblad = [f for f in feiten if f.begrip == _US["uitstaand"]]
+    if len({f.onderneming for f in voorblad}) > 1 or not all(_naar_soort(f) for f in voorblad):
+        return {"reden": "Het voorblad van het laatste 10-K splitst het aantal niet alleen naar aandelensoort uit, maar bijvoorbeeld ook naar rechtspersoon. "
+                         "Die aantallen telt AIMM niet op."}
+    per_lid = {}
+    for f in voorblad:
+        per_lid.setdefault(_lid(f), []).append((f.bedrag, f.marge))
+    per_lid = {lid: beste_feit(opgaven) for lid, opgaven in per_lid.items()}
+    totaal, dagen = per_lid.pop(None, None), {f.eind for f in voorblad}
+    if len(per_lid) < 2:
+        return None
+    if len(dagen) > 1 or None in dagen:
+        return {"reden": "Het voorblad van het laatste 10-K meldt de soorten aandelen niet op één peildatum."}
+    som, marge = (sum(w[i] or 0 for w in per_lid.values()) for i in (0, 1))
+    if any(w is None for w, _ in per_lid.values()) or totaal and (totaal[0] is None or not zelfde_bedrag(som, marge, *totaal)):
+        return {"reden": "Het voorblad van het laatste 10-K spreekt zichzelf tegen over het aantal aandelen."}
+    dag, = dagen
+    opgaven = [{"waarde": f"{som:f}", "peildatum": dag, "methode": "opgeteld", "posten": [
+        {"lid": lid, "rol": aandelensoort(lid), "bijdrage": f"{w:f}", "feit": feit(_US["uitstaand"], None, dag, w, "aandelen")} for lid, (w, _) in per_lid.items()]}]
+
+    balansen = {}
+    for tag, eenheid, r in regels(alle.get(US_GAAP, {})):
+        if samengesteld(US_GAAP, tag) == _US["totaal_balans"] and eenheid == "shares" and r.get("form") in _VERSLAG and dag <= r["end"] <= r["filed"]:
+            balansen.setdefault(r["end"], {}).setdefault((r["filed"], r["accn"]), set()).add(_getal(r.get("val")))
+    for eind, indieningen_ in sorted(balansen.items()):
+        (bekend_op, referentie), waarden = max(indieningen_.items())
+        waarde = next(iter(waarden)) if len(waarden) == 1 else None
+        opgaven.append({"peildatum": eind, **({"waarde": None, "reden": "De laatste balans meldt tegenstrijdige aantallen aandelen."} if waarde is None else {
+            "waarde": f"{waarde:f}", "feit": _feit(bron, referentie, bekend_op, bekend_op, (None, eind), _US["totaal_balans"], f"{waarde:f}", "aandelen")})})
+
+    slot = max((r["end"] for _, _, r in _jaarfeiten(alle.get(US_GAAP, {})) if r["accn"] == nummer), default=None)
+    jaar = {}
+    for f in feiten:
+        if f.start and f.eind == slot and _jaarlang(f.start, slot) and _naar_soort(f) and f.eenheid:
+            jaar.setdefault((f.begrip, f.start, f.eenheid, _lid(f)), []).append((f.bedrag, f.marge))
+    winst, verwaterd = [], None
+    for (begrip, start, eenheid, lid), gemeld in jaar.items():
+        waarde, _ = beste_feit(gemeld)
+        munt = per_aandeel(eenheid)
+        if begrip in _US["winst_onverwaterd"] and munt:
+            winst.append({"begrip": begrip, "start": start, "valuta": munt, "waarde": None if waarde is None else f"{waarde:f}",
+                          **({"lid": lid, "rol": aandelensoort(lid)} if lid else {}),
+                          **({} if waarde is None else {"feit": feit(begrip, start, slot, waarde, munt)})})
+        elif begrip == _US["gewogen_verwaterd"] and lid is None and waarde:
+            verwaterd = {"waarde": f"{waarde:f}", "feit": feit(begrip, start, slot, waarde, "aandelen")}
+    return {"opgaven": opgaven, "winst": winst, "verwaterd": verwaterd}
+
+
+def _naar_soort(f):
+    """Of dit feit geen uitsplitsing heeft, of alleen een naar aandelensoort."""
+    return not f.leden or len(f.leden) == 1 and f.leden[0][0] == _US["soortas"]
+
+
+def _lid(f):
+    return f.leden[0][1] if f.leden else None

@@ -16,7 +16,7 @@ from .kerncijfers import MAANDEN
 from .kerncijfers import dagtekst as dag
 from .koerskaart import splitsstappen
 from .nietzinvol import woorden
-from .notatie import getal, groot, jarenreeks, klein, miljoen, opsomming, per_aandeel, per_tekst, zonder_punt
+from .notatie import getal, groot, jarenreeks, klein, miljoen, opsomming, per_aandeel, per_tekst, winst_per_aandeel, zonder_punt
 from .uitkeringskaart import deelredenen, tegenover_kas, uitgekeerd
 from .vaststelling import GESCHAT
 
@@ -222,9 +222,37 @@ def _aantalbronnen(u):
             "Het aantal heeft geen peildatum. Latere inkoop, intrekking of uitgifte kan ontbreken." if a.get("waarde") else None, naam=dienst))
     if nagerekend:
         uit += _narekening(a, nagerekend, dienst, not geleverd and not informatief)
+    if (soorten := a.get("soorten")) and "controles" in soorten:
+        uit += _soortcontroles(a, soorten, dienst)
     if soort:
         uit += _soortbewijs(u, soort)
     return uit
+
+
+def _soortcontroles(a, soorten, dienst):
+    """Waarom het aantal van alle soorten gewone aandelen samen wel of niet voor de beurswaarde telt, en welke preferente aandelen erbuiten blijven."""
+    winst, verwaterd, kwartaal = soorten["controles"]
+
+    def controle(c, *regels, feiten=(), naam="jaarverslag"):
+        stand = "niet geslaagd" if c.get("verschil") or c.get("winst") else "open"
+        verschil = f" · {_teken(c['verschil'], _procent(abs(Decimal(c['verschil']))))}%" if c.get("verschil") else ""
+        return _blok(c.get("reden"), *regels, kop=f"{c['naam']}: {stand if 'reden' in c else 'geslaagd'}{verschil}", feiten=feiten, naam=naam)
+
+    per_soort, feiten = any("rol" in w for w in winst["winst"]), [w["feit"] for w in winst["winst"] if "feit" in w]
+    gelijk = None if "reden" in winst else ("Het laatste 10-K meldt voor elke soort hetzelfde bedrag." if per_soort else "Het laatste 10-K meldt één bedrag voor alle soorten.")
+    maat, preferent = kwartaal.get("maat"), soorten["preferent"]
+    return [
+        _blok("AIMM gebruikt voor alle soorten gewone aandelen de koers van deze notering. Een andere soort kan een eigen koers hebben. Het aantal telt als elke soort "
+              "dezelfde gewone winst per aandeel krijgt en het aantal hooguit 5% afwijkt van twee andere aantallen.", kop="Telt dit aantal voor de beurswaarde?"),
+        controle(winst, gelijk, *(f"{groot(w.get('rol', 'zonder uitsplitsing'))}: {winst_per_aandeel(w['waarde'], w['valuta'])}" for w in winst["winst"] if w["waarde"] is not None),
+                 feiten=[f for i, f in enumerate(feiten) if f not in feiten[:i]]),
+        controle(verwaterd, "Het gewogen verwaterde aantal van alle aandelen samen in het laatste 10-K." if verwaterd.get("maat") else None,
+                 feiten=[(verwaterd.get("maat") or {}).get("feit")]),
+        controle(kwartaal, f"{dienst} `commonStockSharesOutstanding` per {dag(maat['datum'])} · {_aandelen(maat['waarde'])}" if maat else None,
+                 f"Opgehaald op {_moment(a['opgehaald_op'])}." if a.get("opgehaald_op") else None, naam=dienst),
+        _blok("Zij tellen niet mee in de beurswaarde van de gewone aandelen, maar kunnen vóór de gewone aandelen aanspraak maken op de kas.",
+              *(f"{b['naam']}: {_aandelen(b['waarde'])}{'' if b['eenheid'] == 'aandelen' else ' ' + b['eenheid']} per {dag(b['eind'])}" for b in preferent),
+              kop="Preferente aandelen", feiten=preferent, naam="jaarverslag") if preferent else None]
 
 
 def _narekening(a, nagerekend, dienst, los_opgehaald):
