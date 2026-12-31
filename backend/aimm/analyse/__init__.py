@@ -37,9 +37,10 @@ from .waarderingsbasis import grondslagkenmerk as grondslagkenmerk
 from .waarderingsbasis import waarderingsbasis as waarderingsbasis
 from .weerbaarheidscijfers import met_weerbaarheidscijfers
 from .winstbrugcijfers import met_winstbrugcijfers
+from .zonderkas import met_zonder_kas
 
 
-ANALYSEVERSIE = 60
+ANALYSEVERSIE = 61
 # Vanaf welke versie Rapportage elke uitkomst nog kan tonen zoals zij toen was. Een nieuwere versie verhoogt alleen de grens van de uitkomst waarvan de
 # vorm wijzigt: Prijs rekent bij een onleesbaar bronbestand met de jaarcijfers van de bewaarde Verdienkracht, en die blijft dan geldig.
 # Verdienkracht: `jaargrenzen` bij elk jaarbedrag, los van de schermperiode. Beide: elk cijfer van elke kaart in de vorm van `cijfer.py`.
@@ -97,8 +98,8 @@ def analyseer(reeks: dict) -> dict:
                  for j in range(max(min(per_jaar), laatste + 1 - MAX_BOEKJAREN), laatste + 1)]
         reeks["jaren"] = jaren
     if model is ondernemingen:
-        return met_kerntegels(met_groeicijfers(met_weerbaarheidscijfers(met_aandeelcijfers(met_winstbrugcijfers(met_jaarcijfers(bij_verdienkracht(
-            model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid))))))))
+        return met_kerntegels(met_groeicijfers(met_zonder_kas(met_weerbaarheidscijfers(met_aandeelcijfers(met_winstbrugcijfers(met_jaarcijfers(
+            bij_verdienkracht(model.analyseer(reeks, winsten, aandeelhouders, uitkering, weerbaarheid)))))))))
     if model:
         return met_jaarcijfers(bij_verdienkracht(model.analyseer(reeks)))
     return {**reeks, "model": None, "berekend": False, "reden": "Geen passend rekenmodel.", "jaren": []}

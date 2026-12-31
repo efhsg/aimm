@@ -1,6 +1,7 @@
 """Dividend en inkoop: een ontbrekende post is niet vanzelf nul en een grens wijst de goede kant op."""
 
 import json
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -87,7 +88,27 @@ def test_een_onleesbare_of_ingekorte_levering_vervangt_de_dividendreeks_niet():
     # Ook een eerste levering moet leesbaar zijn.
     for vorige, nieuw in ((None, reeks(None)), (vol, reeks(None)), (vol, reeks()), (vol, reeks(0.5)), (vol, reeks(1.5))):
         with pytest.raises(ValueError):
-            normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "")
+            normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "", "EUR", {})
     # Dezelfde betalingen op een bijgestelde dag, samengevoegd, een reeks die altijd leeg was, of herstel van een onleesbaar bestand.
     for vorige, nieuw in ((vol, reeks(0.5, 1.5, dag="2026-03-02")), (vol, reeks(2)), (reeks(), reeks()), (reeks(None), vol)):
-        normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "")
+        normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "", "EUR", {})
+
+
+# De koers verwerkt alleen 2 EUR dividend op 3 mei. Een eerder geleverde ex-datum verdwijnt uit de levering.
+@pytest.mark.parametrize("vorige, nieuw, aanvaard", [
+    (reeks(0.5, later=[2]), reeks(later=[2]), True),
+    # Ook de betaling van mei ontbreekt of is te laag: de koers spreekt de levering tegen.
+    (reeks(0.5, later=[2]), reeks(), False),
+    (reeks(0.5, later=[2]), reeks(later=[1.5]), False),
+    # Zo klein dat de koers niet uitwijst of de betaling er was.
+    (reeks(0.0001, later=[2]), reeks(later=[2]), False),
+    # Een nabije ex-datum vervangt geen betaling die de koers bevestigt door een die hij tegenspreekt.
+    (reeks(later=[2]), reeks(later=[2], later_dag="2026-05-02"), True),
+    (reeks(later=[2]), reeks(later=[4], later_dag="2026-05-10"), False),
+])
+def test_alleen_de_koers_bewijst_dat_een_verdwenen_dividend_een_correctie_is(vorige, nieuw, aanvaard):
+    koersen = [{"date": f"2026-0{i}-03", "close": k, "adjusted_close": 18} for i, k in enumerate((20, 20, 20, 20, 18, 18), 1)]
+    bestanden = {normalisatieprijs.KOERS: Bronbestand(vorige.opgehaald_op, json.dumps(koersen).encode()),
+                 normalisatieprijs.SPLITSINGEN: Bronbestand(vorige.opgehaald_op, b"[]")}
+    with nullcontext() if aanvaard else pytest.raises(ValueError):
+        normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "", "EUR", bestanden)

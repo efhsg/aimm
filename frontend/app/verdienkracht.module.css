@@ -537,6 +537,8 @@
 .lijn_rendement { stroke: var(--brand); fill: var(--brand); }
 .lijn_omloop { stroke: var(--text-2); fill: var(--text-2); }
 .lijn_marge { stroke: var(--border-strong); fill: var(--border-strong); }
+.lijn_zonder { stroke: var(--text); fill: var(--text); }
+.lijn_zonder path { stroke: var(--surface); stroke-width: 1; }
 .lijn_rendement polyline, .lijn_rendement line { stroke-width: 3; }
 .lijn_marge polyline, .lijn_marge line { stroke-width: 1.5; stroke-dasharray: 1.5 4; }
 .index :is(.lijn_rendement, .lijn_omloop, .lijn_marge) text { stroke: none; fill: var(--text); }
@@ -550,6 +552,9 @@
 /* Een ontbrekend jaar: een grijs vlak met de reden; de lijn begint of stopt erbij. */
 .ontbreekvlak { fill: var(--muted); opacity: 0.7; }
 .index .ontbreektekst { fill: var(--text-2); font-style: italic; }
+
+.conclusie p { margin: 0 0 var(--s1); }
+.conclusie strong { font-size: var(--fs-4); }
 
 .bijdrage h3 { margin-bottom: var(--s2); }
 

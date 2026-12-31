@@ -21,7 +21,12 @@ def weerbaarheid(jaren, gegevens):
     # Bedragen in een andere valuta dan het nieuwste jaar zijn er niet mee te vergelijken.
     telt = [r for r in uit if r.get("valuta") == uit[-1].get("valuta")]
     zonder = {veld: [r["jaar"] for r in uit if r not in telt or "reden" in r[veld]] for veld in ("dekking", "resultaat")}
-    return {"jaren": uit, "krapste": _krapste(telt), "zonder": zonder, "stel": _stel(telt, uit[-1])}
+    return {"jaren": uit, **_ervoor(per_jaar.get(jaren[0]["jaar"] - 1)), "krapste": _krapste(telt), "zonder": zonder, "stel": _stel(telt, uit[-1])}
+
+
+def _ervoor(gegeven):
+    """Alleen de kas van het boekjaar vóór de reeks: het eerste jaar begint met die stand."""
+    return {"ervoor": {k: gegeven[k] for k in ("jaar", "eind", "valuta", "verslag", "vergelijkend", "kas") if k in gegeven}} if gegeven else {}
 
 
 def _jaar(rij, gegeven):
