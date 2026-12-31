@@ -3,6 +3,11 @@
 # Start niets. Contract: docs/techdoc/worktree-details.md in PromptManager.
 set -eu
 naam=${1:?Gebruik: compose-setup.sh <naam>}
+# Een herstelde werkmap kan al eigen wijzigingen bevatten. Neem alleen een versie van main als start.
+start=$(git rev-parse --git-path aimm-start)
+if [ ! -e "$start" ] && git merge-base --is-ancestor HEAD refs/heads/main; then
+    git rev-parse --verify HEAD > "$start"
+fi
 
 # De eerste poort die geen andere worktree heeft en die de Docker-engine vrij heeft.
 bezet() {
