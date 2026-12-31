@@ -49,6 +49,8 @@ def test_overboeking_moet_op_de_brondatum_kunnen():
     over = next(b for b in beide if b["soort"] == "overboeking")
     _, gevolg = wijzig_bezit(beide, REKENINGEN, {**over, "aantal": Decimal(18)}, over["id"], None, date(2026, 12, 31))
     assert "4 stuks tekort" in gevolg["fouten"][0]
+    _, gevolg = wijzig_bezit(beide, REKENINGEN, {**over, "aantal": Decimal(5)}, over["id"], None, date(2026, 12, 31))
+    assert "9 stuks" in gevolg["fouten"][0]
     # Is de aankoop bij ING onleesbaar, dan is alleen de ontvangst daaruit onzeker; een eigen aankoop bij DEGIRO blijft staan.
     kapot = [{**b, "aantal": None} if b["soort"] == "koop" and b["rekening"] == ING else b for b in boek(na, "koop", "2026-01-07", DEGIRO, 6, bedrag=30)]
     uit = bezit(kapot, REKENINGEN)
@@ -66,5 +68,6 @@ def test_onbekende_stand_sluit_geen_periode():
     uit = bezit([{**b, "aantal": None} if b["soort"] == "verkoop" else b for b in boek(reeks, "beginpositie", "2026-01-10", DEGIRO, 100)], REKENINGEN)
     assert (uit["status"], uit["totaal"], uit["bekend"]["exact"]) == ("onbekend", None, "100")
     # Ook als van de enige boeking niet te lezen is wat zij is, staat er nergens nul.
-    uit = bezit([{**reeks[0], "soort": None, "rekening": None}], REKENINGEN)
-    assert (uit["status"], uit["boekingen"][0]["totaal"]) == ("onbekend", None)
+    for kapot in ({"soort": None, "rekening": None}, {"rekening": None}):
+        uit = bezit([{**reeks[0], **kapot}], REKENINGEN)
+        assert (uit["status"], uit["boekingen"][0]["totaal"]) == ("onbekend", None)

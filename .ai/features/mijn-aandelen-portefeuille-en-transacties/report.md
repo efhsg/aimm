@@ -76,6 +76,28 @@ De route-proeven liepen op 31 december 2026 via de applicatie, de overige rechts
 
 **Wat onzeker blijft:** van een onleesbare boeking vertrouwt AIMM de datum en soort die nog wel te lezen zijn. Ontbreekt een van beide, of is het een beginpositie, dan staat de rekening op elk moment open.
 
+## Herstel na review 3
+
+| Bevinding | Aanname die niet klopte, en waar zij besliste | Herstel |
+|---|---|---|
+| R3-F1 | Een overboeking hoeft pas bewezen te zijn als een kant meetelt. Besliste bij het opslaan en bij de vraag of een beginpositie de ontvangst kan bevatten | `wijzig_bezit` legt elke overboeking die de belegger opslaat langs het bewijs dat `_bepaal` al levert. `_past_niet` telt elke bewezen ontvangst mee |
+| R3-F2 | Een fout raakt altijd een bekende rekening. Besliste per soort boeking of het totaal openstaat | Eén voorwaarde na elke doorloop: is er een fout en staat geen rekening open, dan staat het totaal open. De losse bepaling bij fouten zonder rekening is vervallen |
+| R3-F3 | Een ingevulde ontvangende rekening betekent een ontvangst. Besliste in `_boek` | `_erbij` bepaalt de richting per soort, op alle plaatsen in de doorloop |
+
+Uitgangspunt bij R3-F1: koop 14 op 5 januari, overboeking 4 op 8 januari, beginposities 10 bij ING en 4 bij DEGIRO op 10 januari. Bij elke weigering bleven de boekingen ongewijzigd.
+
+| Proef op Analyse, 31 december 2026 | Uitkomst |
+|---|---|
+| Overboeking naar 5, 3 of 18 | Geweigerd: 9 van 10, 11 van 10 en 4 stuks tekort |
+| Koop onleesbaar, overboeking naar 5 of 18 | Geweigerd: niet te bewijzen. De beginposities 10 en 4 blijven zeker. Herstel van de koop naar 14 kan |
+| Koop naar 15, daarna overboeking naar 5 | De koop kan: de beginposities blijven gelden. De overboeking is geweigerd, want 5 past niet in de 4 van DEGIRO |
+| Enige boeking zonder rekening, voor zes soorten | Status en totaal in de historie onbekend |
+| Koop 14, verkoop 4 met een achtergebleven ontvangende rekening | 10, ook als dat de eigen rekening is |
+| Geldige overboekingen | Alleen DEGIRO in een beginpositie: 6 en 4. Alleen ING: 10 en 4. Netflix: 6 en 4, en 11 en 14 |
+| Vergelijking met de vorige versie, willekeurige leesbare reeksen | 22.545 aanvaarde wijzigingen geven dezelfde uitkomst. Eén keer weigert alleen de nieuwe versie, bij een overboeking zonder aansluiting |
+
+**Wat bij een onvolledige voorgeschiedenis onbewezen blijft:** een overboeking die al in de historie staat, blijft staan als een latere wijziging van een andere boeking haar aansluiting verbreekt. De beginposities gelden dan nog. Het venster toont waar de voorgeschiedenis op uitkomt. De overboeking zelf is pas weer te wijzigen als de reeks aansluit.
+
 ## Hersteld tijdens de bouw
 
 - Een overboeking naar dezelfde rekening maakte van 1 stuk 2. Analyse weigert haar nu, ook bij een correctie en bij een nieuw ingevoerde gelijknamige rekening.
@@ -93,6 +115,7 @@ De route-proeven liepen op 31 december 2026 via de applicatie, de overige rechts
 - Verdwijnt een boeking uit de database, dan merkt AIMM dat alleen als de stand daardoor tekortkomt.
 - Een rekening is niet te hernoemen.
 - Een overboeking van vóór de beginpositie van de leverende rekening kan pas na het aanvullen van haar eerdere boekingen. Wie die niet kent, legt bij de ontvangende rekening een beginpositie vast.
+- Heeft een rekening al een beginpositie en gingen er daarvóór meer overboekingen vanaf, dan sluit de reeks na de eerste nog niet aan en wordt die geweigerd. Haal dan de beginpositie weg vóór je de eerdere boekingen invoert, voer de volledige historie in en leg zo nodig de beginpositie opnieuw vast.
 - Een verkoop of overboeking in de voorgeschiedenis kan pas na de aankoop waaruit zij komt, ook als er een beginpositie is. Zonder beginpositie gold dat al.
 - Bij een boeking zonder leesbare soort zijn alle rekeningen van dat aandeel onbekend, omdat het een splitsing kan zijn.
 - Boekingen na een noteringswissel zijn niet in de browser beproefd. Andere browsers dan Chromium ook niet.
