@@ -273,6 +273,9 @@ def test_een_latere_indiening_vervangt_de_winst_in_elke_reeks(correctie, onbesli
     assert {j: (b["bekend"]["op"], b["feit"]["referentie"]) for j in verwacht for b in winsten.uit(0, j)[1].values()} == {
         j: (dag, "later") for j, (_, dag) in verwacht.items()}   # de aandeelhouderswinst volgt deze bron
     assert historie._bekend(aandeel["verslagen"][0]["versies"])["op"] == "2026-03-10"   # het boekjaar zelf was bij de eerste indiening bekend
+    # Een gelijk vergelijkend bedrag bewijst niet dat ook de jaarwinst een splitsing tussen beide indieningen nog mist.
+    gesplitst = historie.Winsten(aandeel["verslagen"], [{"datum": "2026-03-16", "nieuw": "2", "oud": "1"}])
+    assert {b["basis"] for j in verwacht for b in gesplitst.uit(0, j)[1].values()} <= {None}
 
 
 GEPLAATST, INGEKOCHT = per_aandeel._IFRS["geplaatst_lid"], per_aandeel._IFRS["ingekocht_lid"]

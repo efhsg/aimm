@@ -415,9 +415,8 @@ class Winsten:
 
     def _volgens_datums(self, i, versie):
         """(laagste, hoogste) aantal splitsingen in de bedragen: tot het verslageinde zeker, na publicatie zeker niet.
-        Stond een bedrag gelijk in een eerdere indiening, dan telt haar dag: één versie staat op één aandelenbasis."""
-        bekend = min([versie["bekend_op"], *(e["bekend_op"] for e in versie.get("eerder_bekend", ()))])
-        return tuple(sum(s["datum"] <= dag for s in self.splitsingen) for dag in (self.verslagen[i]["eind"], bekend))
+        `eerder_bekend` telt hier niet: dat één bedrag gelijk al eerder bekend was, bewijst niet de aandelenbasis van de hele indiening."""
+        return tuple(sum(s["datum"] <= dag for s in self.splitsingen) for dag in (self.verslagen[i]["eind"], versie["bekend_op"]))
 
     def _aandelenbasis(self, i, versie, datums, alle):
         """Hoeveel splitsingen de bedragen van deze versie bevatten, of None.

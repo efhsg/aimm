@@ -157,7 +157,8 @@ def esef(feiten, toelichtingen, bron, bestanden):
         jaren[e] = {**{pub: {**o, **_eerder_bekend(o, vervangen)} for pub, o in actueel.items()},
                     **dict.fromkeys(vervangen, {"reden": "Een latere indiening over hetzelfde boekjaar heeft deze vervangen."})}
         if e == eind:
-            recent, winst = geldig, _uit_een_indiening([_winst(o, eind, _controle(pub, eind, bestanden)) for pub, o in actueel.items()])
+            recent, winst = geldig, _uit_een_indiening([_winst(o, eind, _sinds_eerste(_controle(pub, eind, bestanden), jaren[e][pub], eind))
+                                                        for pub, o in actueel.items()])
     verklaard = {pub: v for e, per_pub in jaren.items() for pub in per_pub if (v := bron.verklaringen(pub.referentie, e))}
 
     def omruil(pub):
@@ -300,6 +301,12 @@ def _controle(pub, eind, bestanden):
         return {"controle_vanaf": dag, "controle_soort": "publicatie", "bekend_op": dag}
     bekend = pub.bekend_op or bestanden["ESEF-register"].opgehaald_op.isoformat()
     return {"controle_vanaf": eind, "controle_soort": "boekjaareinde", "bekend_op": bekend[:10]}
+
+
+def _sinds_eerste(controle, versie, eind):
+    """Stond de winst over het laatste boekjaar al gelijk in een vervangen indiening, dan kan ook een splitsing sinds die dag erin ontbreken."""
+    dagen = [b["bekend_op"] for b in versie.get("eerder_bekend", ()) if boekjaar(date.fromisoformat(eind)) in b["jaren"]]
+    return {**controle, "controle_vanaf": min([controle["controle_vanaf"], *dagen])}
 
 
 def _bekend_soort(pub):
