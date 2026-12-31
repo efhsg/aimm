@@ -4,7 +4,7 @@ Zij staan los van de jaarcijfers. De applicatie haalt de bronnen op die `bronnen
 """
 
 from bisect import bisect_left
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from ..brondata import Bronstand
@@ -99,7 +99,7 @@ def controleer(soort, bestand, vorige, isin, code, valuta, bestanden):
         splitsingen(bestand.inhoud)
     elif soort == "dividenden":
         nu, eerder = dividenden(bestand.inhoud), _leesbaar(vorige) if vorige else None
-        weg = _weggevallen(*(_per_dag(d, vorige.opgehaald_op.date().isoformat()) for d in (eerder, nu))) if eerder else []
+        weg = _weggevallen(*(_per_dag(d, vorige.opgehaald_op.date().isoformat()) for d in (eerder, nu))) if eerder else {}
         if weg and (dag := _onbevestigd_weg(weg, bestand, vorige, bestanden, valuta)):
             raise ValueError(f"EODHD noemt een eerder geleverd dividend niet of niet volledig meer (ex-datum {dag}).")
     elif soort == "handel":
@@ -255,48 +255,61 @@ def _per_dag(geleverd, tot):
 
 
 def _weggevallen(eerder, nu):
-    """De eerdere ex-datums waarvan een verversing een betaling mist: minder betalingen én samen een lager bedrag. Een samengevoegde
-    of bijgestelde betaling is er nog; of haar bedrag klopt, toetst de koers. Een ex-datum mag tot een maand verschuiven."""
+    """Per eerdere ex-datum waarvan een verversing een betaling mist (minder betalingen én samen een lager bedrag) de nieuwe ex-datum binnen
+    een maand die haar kan vervangen, of None. Of dat zo is, beslist de koers. Een samengevoegde of bijgestelde betaling is er nog."""
     def compleet(dag, nieuw):
         return len(nu[nieuw]) >= len(eerder[dag]) or sum(nu[nieuw]) >= sum(eerder[dag])
 
     def afstand(een, ander):
         return abs(date.fromisoformat(een) - date.fromisoformat(ander)).days
 
-    weg, vrij = [], sorted(nu.keys() - eerder.keys())
+    weg, vrij = {}, sorted(nu.keys() - eerder.keys())
     for dag in eerder:
         if dag in nu:
             if not compleet(dag, dag):
-                weg.append(dag)
+                weg[dag] = None
         elif verschoven := [x for x in sorted(vrij, key=lambda x: afstand(x, dag)) if afstand(x, dag) <= 31 and compleet(dag, x)]:
             vrij.remove(verschoven[0])
+            weg[dag] = verschoven[0]
         else:
-            weg.append(dag)
+            weg[dag] = None
     return weg
 
 
 def _onbevestigd_weg(weg, bestand, vorige, bestanden, valuta):
-    """De laatste van deze weggevallen ex-datums waarvan de koers niet bevestigt dat de betaling terecht verdween, of None.
+    """De laatste van deze weggevallen ex-datums waarvan de koers de vorige betaling niet terzijde schuift, of None.
 
-    De koers bevestigt dat als de nieuwe reeks vanaf de dag vóór de ex-datum klopt en met de verdwenen betaling erbij niet. Zonder die
-    tweede eis zou een betaling die kleiner is dan de afronding van de koers ongemerkt kunnen verdwijnen. EODHD levert koers en dividend
-    onder dezelfde code; het begin van de handel onder dit ISIN beperkt deze vergelijking daarom niet."""
-    if KOERS not in bestanden:
-        return weg[-1]
-    dagen = dagkoersen(bestanden[KOERS].inhoud)
+    Zonder vervanging moet de koers de correctie bevestigen: de nieuwe reeks klopt vanaf de dag vóór de ex-datum, en met de verdwenen betaling
+    erbij niet. Anders zou een betaling die kleiner is dan de afronding van de koers ongemerkt kunnen verdwijnen. Een verschoven betaling is
+    er nog. Zij vervangt de vorige niet als de koers de vorige reeks bevestigt en de nieuwe tegenspreekt; kan de koers dat niet uitwijzen, dan
+    verliest de belegger geen bevestigde periode. EODHD levert koers en dividend onder dezelfde code; het begin van de handel onder dit ISIN
+    beperkt deze vergelijking daarom niet."""
+    dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
     splits = _splitsingen({**bestanden, DIVIDEND: bestand}, dagen)
     punten = koersreeks.vergelijkbaar(dagen, hoofdvaluta(valuta)[1], {"soort": "onbevestigd"}, splits)["punten"]
-    nu, eerder = (_dividend(b, punten, splits.get("lijst", []), dagen)["lijst"] for b in (bestand, vorige))
+    if not punten:
+        return max((dag for dag, verschoven in weg.items() if not verschoven), default=None)
+    nu, eerder = (_dividend(b, punten, splits.get("lijst", []), dagen) for b in (bestand, vorige))
+    tot = vorige.opgehaald_op.date().isoformat()
+    # Wat na de vorige levering kwam, kon zij niet noemen; de koers verwerkt het wel.
+    aangevuld = [d for d in eerder["lijst"] if d["datum"] <= tot] + [d for d in nu["lijst"] if d["datum"] > tot]
 
-    def klopt(lijst, dag):
-        return not any(o["van"] <= dag <= o["tot"] for o in _onbevestigd(dagen, punten, lijst))
+    def klopt(onbevestigd, dag):
+        return not any(o["van"] <= dag <= o["tot"] for o in onbevestigd)
 
-    def terecht(dag):
-        verschil = sum(Decimal(d["waarde"]) * teken for lijst, teken in ((eerder, 1), (nu, -1)) for d in lijst if d["datum"] == dag)
-        ervoor = max((d for d, _ in punten if d < dag), default=None)
-        return verschil > 0 and ervoor and klopt(nu, ervoor) and not klopt([*nu, {"datum": dag, "waarde": str(verschil)}], ervoor)
+    def ervoor(dag):
+        return max((d for d, _ in punten if d < dag), default=punten[0][0])
 
-    return next((dag for dag in reversed(weg) if not terecht(dag)), None)
+    def terecht(dag, verschoven):
+        if verschoven:
+            # Een maand eerder is een afwijking die alleen van de datum komt voorbij.
+            toets = ervoor((date.fromisoformat(min(dag, verschoven)) - timedelta(days=31)).isoformat())
+            return klopt(nu["onbevestigd"], toets) or not klopt(_onbevestigd(dagen, punten, aangevuld), toets)
+        verschil = sum(Decimal(d["waarde"]) * teken for reeks, teken in ((eerder, 1), (nu, -1)) for d in reeks["lijst"] if d["datum"] == dag)
+        return (verschil > 0 and klopt(nu["onbevestigd"], ervoor(dag))
+                and not klopt(_onbevestigd(dagen, punten, [*nu["lijst"], {"datum": dag, "waarde": str(verschil)}]), ervoor(dag)))
+
+    return next((dag for dag in sorted(weg, reverse=True) if not terecht(dag, weg[dag])), None)
 
 
 # EODHD rondt een gecorrigeerde koers in stappen af op vier decimalen en een omgerekend dividend op vijf.

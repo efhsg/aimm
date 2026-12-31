@@ -94,7 +94,7 @@ def test_een_onleesbare_of_ingekorte_levering_vervangt_de_dividendreeks_niet():
         normalisatieprijs.controleer("dividenden", nieuw, vorige, "", "", "EUR", {})
 
 
-# De koers verwerkt alleen 2 EUR dividend op 3 mei. Een dividend van 3 maart verdwijnt uit de levering.
+# De koers verwerkt alleen 2 EUR dividend op 3 mei. Een eerder geleverde ex-datum verdwijnt uit de levering.
 @pytest.mark.parametrize("vorige, nieuw, aanvaard", [
     (reeks(0.5, later=[2]), reeks(later=[2]), True),
     # Ook de betaling van mei ontbreekt of is te laag: de koers spreekt de levering tegen.
@@ -102,6 +102,9 @@ def test_een_onleesbare_of_ingekorte_levering_vervangt_de_dividendreeks_niet():
     (reeks(0.5, later=[2]), reeks(later=[1.5]), False),
     # Zo klein dat de koers niet uitwijst of de betaling er was.
     (reeks(0.0001, later=[2]), reeks(later=[2]), False),
+    # Een nabije ex-datum vervangt geen betaling die de koers bevestigt door een die hij tegenspreekt.
+    (reeks(later=[2]), reeks(later=[2], later_dag="2026-05-02"), True),
+    (reeks(later=[2]), reeks(later=[4], later_dag="2026-05-10"), False),
 ])
 def test_alleen_de_koers_bewijst_dat_een_verdwenen_dividend_een_correctie_is(vorige, nieuw, aanvaard):
     koersen = [{"date": f"2026-0{i}-03", "close": k, "adjusted_close": 18} for i, k in enumerate((20, 20, 20, 20, 18, 18), 1)]

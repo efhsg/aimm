@@ -96,3 +96,48 @@ scherm is niet in een browser bekeken.
 
 **Open.** Een verdwenen betaling van vóór de eerste bruikbare koers, of te klein voor de afronding,
 blijft de levering blokkeren: de koers bewijst dan geen correctie.
+
+### Herstel van A1-F1: een nabije ex-datum omzeilde de koers
+
+**Oorzaak.** `_weggevallen` streepte een verdwenen ex-datum weg tegen een nieuwe ex-datum binnen
+31 dagen met minstens hetzelfde bedrag. `_onbevestigd_weg` kreeg die datum daardoor niet te zien.
+
+**Herstel.** `_weggevallen` geeft nu elke verdwenen ex-datum door, met de mogelijke vervanger.
+De koers beslist, met een eis per geval:
+
+- Zonder vervanger geldt de eerdere eis: de koers bevestigt de nieuwe reeks en spreekt de verdwenen betaling tegen.
+- Met vervanger weigert AIMM als de koers de vorige reeks bevestigt en de nieuwe tegenspreekt. De toets
+  ligt een maand vóór beide datums, zodat alleen een verschil in datum niet telt.
+
+Eerst is ook bij een vervanger volledige bevestiging geëist. Dat is verworpen. Bij Disney vóór juni 2007 en Ahold Delhaize
+vóór juli 2016 kan de koers een verschuiving niet bevestigen; een onschuldige correctie daar zou opnieuw
+alle perioden blokkeren.
+
+In dezelfde functies zijn ook R1-F2 en R1-F3 verholpen. De nieuwe reeks wordt eenmaal getoetst in plaats van per datum.
+Het dividend wacht alleen nog op koers en splitsingen, niet meer op FIRDS, rente en wisselkoersen.
+Dit vervangt de volgorde die hierboven bij het eerste herstel staat.
+
+**Bewijs.** Zelfde invoer en route (`open_prijs`) als hierboven; de goede reeks telt 164 regels.
+
+| Vorige reeks | Nieuwe levering | Uitkomst |
+|---|---|---|
+| Goede reeks | A: 1995-06-06 vervangen door 1995-06-05 met 0,25 USD | Geweigerd op 1995-06-06, vorige reeks bewaard |
+| Goede reeks | B: 2026-12-01 vervangen door 2026-12-08 met 0,82 USD | Geweigerd op 2026-12-01, vorige reeks bewaard |
+| Goede reeks | A en B samen | Geweigerd, vorige reeks bewaard |
+| 0,41 USD op 28 november of 2 december | Goede reeks, 1 december | Bewaard, 1,64 en 16,88908 USD |
+| Echte levering van 29 december, en de kopie met drie regels | Goede reeks | Bewaard, 1,64 en 16,88908 USD |
+| Kopie met drie regels | Ook zonder 1 december 2026 | Geweigerd, vorige reeks bewaard |
+
+Bij Nike en de tien andere noteringen is een steekproef van de ex-datums getoetst. Een weggelaten betaling werd nergens
+aanvaard, een vorige reeks met een dag verschil steeds hersteld. Een verschoven en verdubbelde betaling
+werd alleen aanvaard waar de koers de vorige reeks ook niet bevestigde. Twee gevallen zijn aan
+de regressietest toegevoegd. De backendtests (523) en de architectuurcontrole slagen.
+
+**Open.**
+
+- Na een weigering is de bewaarde reeks ouder dan een nieuwe koers. Dan blijft de verandering met dividend
+  in alle perioden open tot een bruikbare levering volgt. Dat is de bestaande bescherming tegen achterlopende bronnen.
+- Bevestigt de koers de vorige reeks ook niet, dan wordt een verschoven betaling aanvaard, ook met een
+  verkeerd bedrag. Prijs toont de perioden die daarop rusten dan als niet bevestigd, zonder rendement.
+- Een gewijzigd bedrag op dezelfde ex-datum geldt niet als verdwenen betaling en wordt aanvaard, zoals voorheen.
+  Klopt het niet met de koers, dan staan alleen de perioden open die ervan afhangen.

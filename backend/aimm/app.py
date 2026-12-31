@@ -1212,7 +1212,7 @@ def _aan_de_beurt(bron, bestanden, nu):
 def _haal_prijsbronnen(bronnen, bestanden, isin, code, valuta):
     """(nieuwe bestanden, reden per mislukte bron) van de bronnen die aan de beurt zijn. Na een mislukte opvraag geldt het vorige bestand.
     De koers gaat voor: een nieuwe koers brengt splitsingen en dividend aan de beurt, en alleen wat daarna is opgevraagd bevestigt haar.
-    Het dividend komt als laatste: Normalisatie toetst een herziene reeks aan de koers en de splitsingen die dan gelden."""
+    Daarna volgen de splitsingen: Normalisatie toetst een herziene dividendreeks aan de koers en de splitsingen die dan gelden."""
     nu = datetime.now(TIJDZONE)
 
     def haal(bron):
@@ -1227,10 +1227,10 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code, valuta):
             return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
 
     nieuw, fouten = {}, {}
-    apart = normalisatie.KOERS, normalisatie.DIVIDEND
+    eerst = normalisatie.KOERS, normalisatie.SPLITSINGEN
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
-        for ronde in ([apart[0]], [b for b in bronnen if b not in apart], [apart[1]]):
-            uitkomsten = list(uitvoerder.map(haal, [b for b in ronde if b in bronnen and _aan_de_beurt(b, bestanden, nu)]))
+        for ronde in (*([b] for b in eerst if b in bronnen), [b for b in bronnen if b not in eerst]):
+            uitkomsten = list(uitvoerder.map(haal, [b for b in ronde if _aan_de_beurt(b, bestanden, nu)]))
             nieuw |= {bron: bestand for bron, bestand, _ in uitkomsten if bestand}
             fouten |= {bron: fout for bron, _, fout in uitkomsten if fout}
             bestanden = bestanden | nieuw
