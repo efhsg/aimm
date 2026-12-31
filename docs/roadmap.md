@@ -44,7 +44,7 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-Voor **Mijn aandelen** zijn er drie conceptspecs. De bouw is nog niet gestart.
+Voor **Mijn aandelen** zijn er vier conceptspecs. De bouw is nog niet gestart.
 
 1. [Persoonlijke lijsten](../.ai/features/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
    overlappen en zijn te combineren met sector of industrie.
@@ -54,7 +54,9 @@ Voor **Mijn aandelen** zijn er drie conceptspecs. De bouw is nog niet gestart.
 3. [CSV-import van DEGIRO](../.ai/features/mijn-aandelen-degiro-csv/spec.md) laat de belegger
    boekingen vóór import controleren op overlap met eerdere imports en eigen invoer.
    De proef met Nederlandse exports en een controleerbare eindstand staat nog open.
-   ING volgt apart.
+4. [CSV-import van ING Nederland](../.ai/features/mijn-aandelen-ing-csv/spec.md) laat de
+   belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De proef met de
+   ING-bestanden moet nog uitwijzen welke exports nodig zijn en of de aantallen aansluiten.
 
 Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
