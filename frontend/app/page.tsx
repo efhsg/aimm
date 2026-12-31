@@ -99,9 +99,9 @@ function Aandelen() {
   const [laden, zetLaden] = useState(true);
   const [laadfout, zetLaadfout] = useState(false);
   const [bestaand, zetBestaand] = useState<Aandeel>();
+  /** Ontbreekt zolang de laatste lezing geen indeling gaf. */
   const [lijsten, zetLijsten] = useState<Lijst[]>();
-  const [lijstfout, zetLijstfout] = useState(false);
-  /** Telt elke wijziging van de lijsten: wat eerder is opgevraagd, geldt daarna niet meer. */
+  /** Telt elke wijziging van de lijsten, ook een onbevestigde: wat eerder is opgevraagd, geldt daarna niet meer. */
   const wijziging = useRef(0);
   const [lijstvenster, openLijstvenster] = useState(() => {
     const venster = update?.venster as Lijstconcept | undefined;
@@ -135,21 +135,26 @@ function Aandelen() {
     const controller = new AbortController();
     zetLaden(true);
     const { signal } = controller, bij = wijziging.current;
-    // Samen in beeld, zodat een gekozen lijst niet eerst alle aandelen toont. Zonder lijsten blijven de aandelen bruikbaar.
-    Promise.all([vraag(pad, { signal }), vraag("/api/v1/lijsten", { signal }).catch(() => undefined)]).then(([rijen, indeling]) => {
-      if (controller.signal.aborted) return;
-      if (bij === wijziging.current) {
-        if (indeling) zetLijsten(indeling);
-        zetLijstfout(!indeling);
+    async function lees() {
+      let rijen: Aandeel[] | undefined, indeling: Lijst[] | undefined;
+      try {
+        rijen = await vraag(pad, { signal });
+        // Pas na de aandelen: zo mist de indeling nooit een aandeel dat wel in beeld komt.
+        indeling = await vraag("/api/v1/lijsten", { signal });
+      } catch { /* wat ontbreekt, is niet gelezen */ }
+      if (signal.aborted) return;
+      // Intussen gewijzigd: een deel hiervan is ouder dan die wijziging.
+      if (bij !== wijziging.current) return zetPoging(n => n + 1);
+      // Een indeling van een eerdere lezing zegt niets zekers over de aandelen van nu, dus zij vervalt. De gekozen lijst blijft onthouden.
+      zetLijsten(indeling);
+      zetLaadfout(!rijen);
+      if (rijen) {
+        zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
+        zetGelezen(n => n + 1);
       }
-      zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
-      zetLaadfout(false);
-      zetGelezen(n => n + 1);
-    }).catch(() => {
-      if (!controller.signal.aborted) zetLaadfout(true);
-    }).finally(() => {
-      if (!controller.signal.aborted) zetLaden(false);
-    });
+      zetLaden(false);
+    }
+    lees();
     return () => controller.abort();
   }, [poging, opLijst]);
 
@@ -194,6 +199,9 @@ function Aandelen() {
       zetLijsten(lijsten?.map(l => ({ ...l, aandelen: l.aandelen.filter(id => id !== aandeel.id) })));
       wijziging.current++;
       toevoegen.current?.focus();
+    } else if (nieuw === false && rest.length === lijst.length) {
+      // In een ander venster toegevoegd en daar misschien ingedeeld: lees het samen met zijn lijsten.
+      zetPoging(n => n + 1);
     } else if (rest.length === lijst.length) {
       zetLijst([...lijst, aandeel]);
     } else {
@@ -204,18 +212,18 @@ function Aandelen() {
     sluit();
   }
 
-  const netGewijzigd = useRef(false);
   function nieuweLijsten(nieuw: Lijst[]) {
     wijziging.current++;
-    netGewijzigd.current = true;
     zetLijsten(nieuw);
-    zetLijstfout(false);
   }
-  // Verdween met de wijziging ook het vlak met de knop die het venster opende, dan gaat de cursor naar het zoekveld.
+  function herleesLijsten() {
+    wijziging.current++;
+    zetPoging(n => n + 1);
+  }
+  // Verdween met de wijziging ook het vlak met de knop die het venster opende, dan gaat de cursor na het sluiten naar het zoekveld.
   useEffect(() => {
-    if (netGewijzigd.current && document.activeElement === document.body) zoekveld.current?.focus({ preventScroll: true });
-    netGewijzigd.current = false;
-  }, [lijsten]);
+    if (lijstvenster) return () => { if (document.activeElement === document.body) zoekveld.current?.focus({ preventScroll: true }); };
+  }, [lijstvenster]);
 
   if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad} lijst={lijst!}/>;
 
@@ -238,9 +246,8 @@ function Aandelen() {
       </Melding>}
       {standfout && !!lijst?.length && <Melding soort="info" kop="Koersen, rendementen en beslissingen zijn niet geladen."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel.</Melding>}
-      {lijstfout && !laadfout && <Melding soort="fout" kop={lijsten ? "Je lijsten zijn niet opnieuw gelezen." : "Je lijsten zijn niet geladen."}
-        knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>{lijsten
-          ? "Je ziet de indeling van daarvoor." : "Je aandelen staan er wel, zonder indeling."}</Melding>}
+      {lijst && !lijsten && <Melding soort="fout" kop="Je lijsten zijn niet geladen."
+        knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel, zonder indeling.</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <>
         <Aandelenlijst o={overzicht} veld={zoekveld} standen={standen} mislukt={mislukt} voegToe={tekst => kies({ soort: "toevoegen", tekst })}
@@ -263,7 +270,7 @@ function Aandelen() {
         </div>}
       </>}
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
-      {lijst && lijstvenster && <Lijstvenster begin={lijstvenster} lijsten={lijsten} herlees={() => zetPoging(n => n + 1)} klaar={nieuweLijsten}
+      {lijst && lijstvenster && <Lijstvenster begin={lijstvenster} lijsten={lijsten} herlees={herleesLijsten} klaar={nieuweLijsten}
         sluit={() => openLijstvenster(undefined)}/>}
     </section>
   );
