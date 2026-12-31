@@ -52,6 +52,7 @@ registreert de testopzet in `test_verdienkracht.py` beide pakketten nu pas na he
 | R3-F1 | een vervangen pakket mag bron blijven zolang één bedrag eruit gelijk is herhaald | `per_aandeel` hield de gelijke winst per aandeel uit het oude pakket; `historie` koos dat als eerst bekende bron; `aandeelhouders` las bij die bron ook de andere, wel gecorrigeerde bedragen | vervangen pakketten vallen weg bij het inlezen, voor elke gebruiker; de eerdere dag staat apart bij het geldende pakket; een vervangen pakket bewijst ook geen valuta meer voor een ander verslag |
 | R4-F1 | is één bedrag gelijk al eerder bekend, dan staat de hele indiening op de aandelenbasis van die dag | `historie._volgens_datums`, en daarmee de reeksen van Verdienkracht en Prijs | de oorspronkelijke datumregel geldt weer: alleen de dag van de indiening zelf en de vergelijking met andere verslagjaren bepalen de basis; `eerder_bekend` zegt alleen nog sinds wanneer een bedrag bekend is |
 | R5-F1 | een verslag met een publicatiedatum van na een splitsing bevat die splitsing | alleen nog de actuele koers/winst (`analyse/prijs.py`), en wat daaruit volgt: de vereiste groei en bij banken en verzekeraars het omgekeerde op de koers. De lijn, de tabel per jaar, het gemiddelde en twaalf maanden volgden al de basis uit Normalisatie | de actuele koers/winst volgt dezelfde vastgestelde basis (`nu` uit `historie`): open als die niet vaststaat of een splitsing mist. De uitzondering voor een gelijke jaarwinst is weer vervallen |
+| R6-F1 | alleen een onzekerheid over een splitsing raakt de actuele koers/winst | alleen `_aandelenbasis` in `analyse/prijs.py`; de lijn, de tabel per jaar, het gemiddelde en twaalf maanden namen al elke onzekerheid over | de keuze op soort is weg: elke onzekerheid die Normalisatie over de aandelenbasis meldt, laat de koers/winst open, met de bestaande uitleg van `andere_basis` |
 | R1-F3 | een ontbrekend bedrag is een verschillend bedrag | vergelijking met een ander verslag, vergelijking met EODHD en een vergelijkingsjaar waarvan de posten over de valuta's verdeeld zijn | alleen aantoonbaar verschillende bedragen van dezelfde posten tellen |
 
 ## Bewijs
@@ -101,6 +102,17 @@ pakket over 2025 van 10 maart met 4,00 USD, later pakket van 20 maart. Route: `p
 | Alleen een pakket van 20 maart: 2,00 / 1,50 (3,00) | 2,00 | 25 |
 | Alleen een pakket van 20 maart: 2,00 / 0,00 (0,00) | open | open, zelfde reden (vóór herstel 25) |
 
+**Handelsonderbreking (R6-F1).** Dezelfde proef, zonder koersen van 11 maart (of 25 maart) tot 1 juni 2026. Normalisatie meldt dan dat de
+aandelen vervangen kunnen zijn; zonder later jaarverslag weerlegt niets dat.
+
+| Geldend pakket: 2025 / 2024 (eerder gemeld over 2024) | Actuele koers/winst | Vóór herstel |
+|---|---|---|
+| 4,00 / 3,00 (3,00) | open: niet vast te stellen of koers en winst op dezelfde aandelenbasis staan | 12,5 |
+| 4,10 / 3,00 (3,00) | open, zelfde reden | 12,2 |
+| 2,00 / 1,50 (3,00) | open, zelfde reden: de splitsing is verwerkt, maar een vervanging daarna is niet uitgesloten | 25 |
+
+Zonder onderbreking blijven de uitkomsten uit de tabel hierboven gelijk.
+
 **Andere ondernemingen.** Alle 40 andere leveringen in de broncache zijn op main en op deze versie doorgerekend. In 21 verandert niets.
 In 19 werkt de volgorderegel door, meestal alleen in de bronverwijzing of een reden. Omzet, bedrijfsresultaat en meldingen over
 herzieningen van gewone ondernemingen zijn gelijk. Dit verslag noemde eerder alleen Iberdrola en Sligro; een scherpere vergelijking
@@ -119,11 +131,11 @@ vond ook vier financiële instellingen. De cijfers wijzigen in zes leveringen:
   aantoonbaar latere verslag over 2023. Winst vóór belasting in mln EUR: ASR −2.323 (eerst gemeld 929), NN 1.747 (1.660),
   Sampo 2.744 (1.863) en Nordea 4.762 (4.768).
 
-De herstellen van R2-F1, R3-F1, R4-F1 en R5-F1 zijn elk met alle 41 leveringen vergeleken met de versie ervoor: elke uitkomst is gelijk. In de
+De herstellen van R2-F1, R3-F1, R4-F1, R5-F1 en R6-F1 zijn elk met alle 41 leveringen vergeleken met de versie ervoor: elke uitkomst is gelijk. In de
 broncache staat nog geen pakket dat aantoonbaar door een later pakket over hetzelfde jaar is vervangen; dat gedrag is alleen met
 nagebootste varianten bewezen.
 
-Voor R5-F1 is daarbij ook Prijs vergeleken, voor de vijftien noteringen met bewaarde koersbestanden: alles is gelijk.
+Voor R5-F1 en R6-F1 is daarbij ook Prijs vergeleken, voor de vijftien noteringen met bewaarde koersbestanden: alles is gelijk.
 
 **Tests.** De twee tests over parallelle valuta's dekken bewijs via EODHD, een genoemde valuta, een open jaar, een keuze per pakket, een
 ontbrekende tegenhanger en een afrondingsverschil. Een derde test dekt de vervanging in de actuele winst en de reeksen, met de
@@ -150,3 +162,5 @@ Prijs is in de eerste bouwronde berekend met de bewaarde koersbestanden. De sche
 - **Verslag rond een splitsing.** Alleen een vergelijkend bedrag dat aansluit op het verslag over een ander jaar en dat de splitsing uitsluit of
   aantoont, bewijst de aandelenbasis van een ESEF-verslag. Ontbreekt zo'n bedrag, of is het 0,00 of bijna nul, dan blijven de winstreeks en
   de actuele koers/winst over dat jaar open, ook als de jaarwinst zelf wel was aangepast.
+- **Lange onderbreking van de koers.** Ligt er na het laatste boekjaar een onderbreking van meer dan zestig dagen, dan blijft de actuele
+  koers/winst open tot een volgend jaarverslag de aandelenbasis bevestigt. Dat geldt ook als er niets is vervangen: de bronnen tonen het verschil niet.

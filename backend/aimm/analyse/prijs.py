@@ -308,8 +308,8 @@ def _aandelenbasis(boekjaren, jaar, eenheid):
     """Waarom de winst per aandeel over dit jaar niet op de aandelenbasis van de koers staat, of None. Normalisatie stelt die basis vast uit
     alle verslagen, ook voor de lijn en de tabel per jaar. De publicatiedag alleen bewijst niet dat het verslag een eerdere splitsing bevat."""
     nu = next((_jaarwinst(j, _soort(eenheid)).get("nu") for j in boekjaren if j["jaar"] == jaar), None) or {}
-    if (onzeker := nu.get("onzeker")) and onzeker["soort"] in ("winst", "koers"):
-        return andere_basis(onzeker)
+    if "onzeker" in nu:
+        return andere_basis(nu["onzeker"])
     return next((_splitsingszin(s) for s in nu.get("splitsingen", ())), None)
 
 
