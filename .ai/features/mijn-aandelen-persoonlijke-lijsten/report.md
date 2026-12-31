@@ -15,14 +15,16 @@ De belegger zet een aandeel op een of meer eigen lijsten en combineert die in el
   indelen door. Een tweede vergrendeling, een noteringswissel en verwijderen wachten nog steeds.
 - De knop “Filter en sorteer” is vervallen: filters en, in de lijst op een smal scherm, de sortering staan direct in de kop. [design.md](../../../docs/ontwerp/design.md#mijn-aandelen) is bijgewerkt.
 
-## Herstel: wanneer geldt een indeling (R1-F1, R2-F2)
+## Herstel: wanneer geldt een indeling (R1-F1, R2-F2, R3-F1)
 
 De aanname was dat een indeling uit de ene lezing iets zegt over aandelen uit een andere. Het eerste herstel sloot losse gevallen uit; bij vervangen besliste nog het ISIN, terwijl lidmaatschappen aan het aandeelnummer hangen.
 De aanname besliste bij een mislukte lezing, bij toevoegen en vervangen in `klaar`, en bij het antwoord op een lijstwijziging.
 
 - **Opslag noemt waarvoor de indeling geldt.** `Lijsten.alle` leest de lijsten en alle aandeelnummers in één opdracht. Elk antwoord met lijsten bevat beide.
-- **Eén regel in [page.tsx](../../../frontend/app/page.tsx).** De lijsten gelden alleen als de indeling elk getoond nummer kent. Anders toont het scherm “Lijsten niet geladen” en leest het aandelen en lijsten samen opnieuw.
-  De losse regel voor een elders toegevoegd aandeel is vervallen.
+- **Eén regel in [page.tsx](../../../frontend/app/page.tsx).** De lijsten gelden alleen als de indeling precies de getoonde nummers kent. Het vorige herstel keek één kant op: het liet extra nummers toe en filterde
+  ze weg, waardoor een gevulde lijst leeg leek. Die filtering is weg. Een nummer te veel, te weinig of vervangen geeft “Lijsten niet geladen”, ook in het beheer, en één gezamenlijke herlezing.
+  Ook na het verwijderen van een aandeel geldt deze regel; daar is geen uitzondering voor.
+- **Het herlezen eindigt.** Verschillen de nummers binnen één lezing, dan geldt de indeling als niet gelezen en blijft **Opnieuw proberen** over.
 - Een mislukte lezing laat de vorige indeling vervallen. De gekozen lijst blijft onthouden en geldt weer na een geslaagde lezing.
 
 ## Herstel: is een wijziging bewaard (R1-F2, R2-F1)
@@ -63,6 +65,16 @@ Voor het herstel, dezelfde dag en omgeving, op de versie met beide herstelde reg
 | Verwijderen: bewaard, antwoord weg, lezen mislukt, nogmaals verwijderen geweigerd | Na herlezen sluit het venster en geldt Alle lijsten |
 | Indelen: bewaard, antwoord weg | Het venster sluit met de bewaarde indeling |
 | Verwijderen en indelen: verzoek nooit aangekomen | “Lijst niet verwijderd.” en “Indeling niet opgeslagen.”; het vinkje blijft staan en opnieuw indelen lukt |
+
+Voor R3-F1, op de versie daarna, met twee vensters op dezelfde database. Venster A toont Kooplijst als filter en maakt daarna een nieuwe lijst; “mislukt” betekent dat de lijstlezing van A wegvalt.
+
+| Proef | Herlezing geslaagd | Herlezing mislukt |
+|---|---|---|
+| B voegt Netflix toe en zet het op Kooplijst | Beheer: Kooplijst 1 aandeel, na één lezing | Beheer en filter: “Lijsten niet geladen”, geen aantallen; na herstel Kooplijst 1 aandeel en weer als filter |
+| B vervangt Netflix door een nieuw nummer op Kooplijst | Kooplijst 1 aandeel | Als hierboven |
+| B verwijdert Netflix | Kooplijst 0 aandelen, en Netflix is uit het overzicht | Geen aantallen; na herstel 0 aandelen |
+| A verwijdert Netflix zelf | Na herstel 0 aandelen en Kooplijst als filter | Geen aantallen |
+| De indeling noemt blijvend een extra nummer (nagebootst) | – | Eén lezing, ook na 3 seconden; daarna herstelt **Opnieuw proberen** |
 
 ## Grenzen
 

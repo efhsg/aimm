@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
 import { Aandeelmenu } from "./aandeelmenu";
 import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
@@ -82,6 +82,9 @@ async function vraag(url: string, init?: RequestInit) {
   if (antwoord.status !== 204) return antwoord.json();
 }
 
+/** Of de indeling dezelfde aandeelnummers kent. Een nummer te veel of te weinig betekent dat aandelen of lijsten elders zijn gewijzigd. */
+const geldtVoor = ({ aandelen }: Indelingen, lijst: Aandeel[]) => aandelen.length === lijst.length && lijst.every(a => aandelen.includes(a.id));
+
 export default function Start() {
   return <Suspense><Aandelen/></Suspense>;
 }
@@ -101,11 +104,8 @@ function Aandelen() {
   const [bestaand, zetBestaand] = useState<Aandeel>();
   /** Ontbreekt zolang de laatste lezing geen indeling gaf. */
   const [indeling, zetIndeling] = useState<Indelingen>();
-  /** De lijsten met de getoonde aandelen. Kent de indeling een getoond nummer niet, dan zegt zij niets over dat aandeel en geldt zij niet. */
-  const lijsten = useMemo(() => {
-    if (!lijst?.every(a => indeling?.aandelen.includes(a.id))) return;
-    return indeling?.lijsten.map(l => ({ ...l, aandelen: l.aandelen.filter(id => lijst.some(a => a.id === id)) }));
-  }, [lijst, indeling]);
+  /** De lijsten, alleen als zij voor precies de getoonde aandelen gelden. */
+  const lijsten = lijst && indeling && geldtVoor(indeling, lijst) ? indeling.lijsten : undefined;
   /** Telt elke wijziging van de lijsten, ook een onbevestigde: wat eerder is opgevraagd, geldt daarna niet meer. */
   const wijziging = useRef(0);
   const [lijstvenster, openLijstvenster] = useState(() => {
@@ -151,7 +151,8 @@ function Aandelen() {
       // Intussen gewijzigd: een deel hiervan is ouder dan die wijziging.
       if (bij !== wijziging.current) return zetPoging(n => n + 1);
       // Zonder nieuwe indeling vervalt de vorige: elders kan zij zijn gewijzigd. De gekozen lijst blijft onthouden.
-      zetIndeling(indeling);
+      // Verschillen de aandelen binnen één lezing, dan geldt de indeling als niet gelezen, zodat het herlezen eindigt.
+      zetIndeling(rijen && indeling && geldtVoor(indeling, rijen) ? indeling : undefined);
       zetLaadfout(!rijen);
       if (rijen) {
         zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
@@ -219,7 +220,7 @@ function Aandelen() {
     zetIndeling(nieuw);
     if (!nieuw) zetPoging(n => n + 1);
   }
-  // De aandelen of de indeling zijn elders gewijzigd: lees ze samen opnieuw. Een mislukte lezing geeft geen indeling en herhaalt zich niet.
+  // De aandelen of de indeling zijn elders gewijzigd: lees ze samen opnieuw. Die lezing geeft een passende indeling of geen, en herhaalt zich dus niet.
   useEffect(() => {
     if (opLijst && lijst && indeling && !lijsten) zetPoging(n => n + 1);
   }, [lijst, indeling]);
