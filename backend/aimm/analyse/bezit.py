@@ -21,7 +21,7 @@ _RANG = {"splitsing": 0, "beginpositie": 2}
 # Een splitsing of overboeking verwerkt een broker soms later; zoveel dagen kan zij van de bronregel afwijken.
 DAGEN_MUTATIE = 10
 # Hoger zodra dezelfde boekingen een andere uitkomst geven; een oudere vastgelegde uitkomst wordt dan opnieuw bepaald.
-VERSIE = 7
+VERSIE = 8
 
 
 def _dag(d):
@@ -321,10 +321,12 @@ class _Reeks:
         self.rijen, self.perioden = [], []
         open_ = bool(self.alles_open or nog_niet or self.altijd_open)
         punten = sorted([*self.punten.values(), *(p for p in self.strijdig if p is not self.punten[p["rekening"]])], key=lambda p: p["vanaf"] or date.min)
+        deze_dag = []
         for b in [*self.boekingen, None]:
-            # Een open bronregel heeft geen plaats binnen haar dag: zij geldt vanaf het einde ervan.
-            while punten and (b is None or (punten[0]["vanaf"] or date.min) < (b["datum"] or date.min) or punten[0]["vanaf"] is None):
+            # Een open bronregel heeft geen plaats binnen haar dag: vóór en na elke boeking van die dag staat niets vast.
+            while punten and (b is None or (punten[0]["vanaf"] or date.min) <= (b["datum"] or date.min)):
                 punt, ervoor = punten.pop(0), open_
+                deze_dag.append(punt)
                 self._zet_open(punt)
                 open_ = True
                 if punt["vanaf"]:
@@ -352,6 +354,9 @@ class _Reeks:
                     if not _erbij(b, r):
                         s.zeker = Fraction(0)
                     self.alles_open |= not telt
+            for punt in deze_dag:
+                if punt["vanaf"] == b["datum"]:
+                    self._zet_open(punt)
             bekend = self._bekend()
             open_ = bool(self.alles_open or nog_niet or any(s.open for s in self.na.values()))
             if b["datum"] and b["soort"] in BOEKINGSOORTEN and b["soort"] not in GELDSOORTEN:

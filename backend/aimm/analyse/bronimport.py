@@ -488,13 +488,23 @@ class _Voorstel:
     # -- Stukken
 
     def _stukken(self, isin):
-        """Eén doorloop in de tijd per kant van de beginpositie. Na een open mutatie wacht de rest van die kant."""
-        begin = next((b["datum"] for b in self.boekingen.get(isin, []) if b["soort"] == "beginpositie" and b["rekening"] == self.rekening), None)
+        """Eén doorloop in de tijd per kant van de beginpositie. Na een open mutatie wacht de rest van die kant, en vanaf de dag die `bezit.py` aan
+        een tegengesproken koppeling geeft ook."""
+        begin = next((b["datum"] for b in self.boekingen.get(isin, []) if b["soort"] == "beginpositie" and b["rekening"] == self.rekening), date.min)
+        doelen = {self._doel(x) for x in self._met_doel(isin)}
+        dagen = {_dag(x.r["datum"]) for x in self._met_doel(isin)} | {b["datum"] for b in self.boekingen.get(isin, []) if b["id"] in doelen and b["datum"]}
+        dagen = {d for d in dagen if d > begin}     # hier kan een koppeling de stand gaan raken
         regels = [x for x in self.regels if x.r["isin"] == isin and x.stuk and not x.weg]
-        voor = [x for x in regels if begin and x.r["datum"] and _dag(x.r["datum"]) <= begin]
-        for kant in (voor, [x for x in regels if x not in voor]):
+        voor = [x for x in regels if x.r["datum"] and _dag(x.r["datum"]) <= begin]
+        for kant, eind in ((voor, begin), ([x for x in regels if x not in voor], date.max)):
             blok, rij = None, []
             for x in [*kant, None]:
+                dag = (_dag(x.r["datum"]) or date.min) if x else eind
+                if any(d <= dag for d in dagen):
+                    # Wat eerder gebeurde, telt mee in het oordeel over de koppeling.
+                    blok = self._boek(isin, rij, wacht=True) or blok
+                    rij, dagen, betwist = [], {d for d in dagen if d > dag}, self._betwist(isin, begin, dag)
+                    blok = blok or betwist
                 if x and not x.status and x.r["betekenis"] == "uitvoering" and not blok:
                     if not self._vraag_eigen(x):
                         rij.append(x)
@@ -507,9 +517,32 @@ class _Voorstel:
                     self._wacht(x, blok)
                 elif x.status is None and x.r["betekenis"] == "stukmutatie":
                     # Ook na een open regel: de kanten van één splitsing zijn alleen samen te koppelen.
-                    self._mutatie(x, [y for y in kant if y.r["betekenis"] == "stukmutatie"])
+                    self._mutatie(x)
                 if x.status == "controleren":
                     x.onzeker, blok = True, blok or x
+
+    def _doel(self, x):
+        """De boeking die deze mutatie volgens de belegger verklaart."""
+        keuze = self.keuzes.get(x.key, {})
+        return keuze.get("boeking") if keuze.get("soort") in ("koppel", "los") else x.band
+
+    def _met_doel(self, isin):
+        return [x for x in [*self.regels, *self.stil] if x.r["isin"] == isin and x.r["betekenis"] == "stukmutatie" and not x.weg and x.r["aantal"] and x.r["datum"] and self._doel(x)]
+
+    def _betwist(self, isin, begin, dag):
+        """De eerste gekoppelde regel die haar boeking nu tegenspreekt en de stand op deze dag raakt. Alle zulke regels komen in beeld."""
+        regels = {x.key: x for x in self._met_doel(isin)}
+        punten = open_punten(self.boekingen.get(isin, []), self.rekeningen, [{"id": k, "rekening": self.rekening, "datum": _dag(x.r["datum"]), "regel": x.r, "tekst": None, "boeking": self._doel(x)}
+                                                                             for k, x in regels.items()])
+        betwist = [regels[p["id"]] for p in punten if begin < p["vanaf"] <= dag]
+        for x in betwist:
+            if x in self.stil:
+                self.stil.remove(x)
+                self.regels.append(x)
+            if x.status != "controleren":
+                self._mutatie(x)
+            x.onzeker = True
+        return min(betwist, key=lambda x: x.orde, default=None)
 
     def _wacht(self, x, blok):
         if x.r["betekenis"] == "uitvoering" and self._vraag_eigen(x):
@@ -557,22 +590,16 @@ class _Voorstel:
                 blok = x
         return blok
 
-    def _mutatie(self, x, groep):
+    def _mutatie(self, x):
         """Stukken die wijzigden zonder uitgevoerde order: alleen een eigen splitsing of overboeking die precies hetzelfde doet, verklaart dat."""
         isin, dag = x.r["isin"], _dag(x.r["datum"])
         if not x.r["gebrek"] and isin in self.aandelen:
             mogelijk = [b for b in self.boekingen.get(isin, []) if b["soort"] in ("splitsing", "overboeking") and b["datum"] and abs((b["datum"] - dag).days) <= DAGEN_MUTATIE
                         and (b["soort"] == "splitsing" or self.rekening in (b["rekening"], b["naar"]))]
             x.kandidaten = [{"id": b["id"], "soort": b["soort"], "datum": b["datum"].isoformat(), "aantal": _tekst(b), "bedrag": None, "valuta": None, "past": True} for b in mogelijk]
-            x.samen = [y.key for y in groep if y is not x and not y.weg and y.r["datum"] == x.r["datum"]]
-
-            def doel(y):
-                keuze = self.keuzes.get(y.key, {})
-                if keuze.get("soort") in ("koppel", "los"):
-                    return keuze.get("boeking")
-                return y.band
-            if (id := doel(x)) and id in {b["id"] for b in mogelijk}:
-                leden = [y.r for y in [*(y for y in groep if y.r["aantal"]), *(y for y in self.stil if y.r["betekenis"] == "stukmutatie")] if doel(y) == id]
+            x.samen = [y.key for y in self.regels if y is not x and not y.weg and y.r["isin"] == isin and y.r["betekenis"] == "stukmutatie" and y.r["datum"] == x.r["datum"]]
+            if (id := self._doel(x)) and id in {b["id"] for b in mogelijk}:
+                leden = [y.r for y in self._met_doel(isin) if self._doel(y) == id]
                 fout = tegenspraak(self.boekingen[isin], self.rekeningen, id, self.rekening, [(_dag(r["datum"]), r["aantal"]) for r in leden])
                 x.koppel[0] = id, False     # ook als zij niet klopt: Analyse toetst een koppeling bij elke stand
                 if not fout:

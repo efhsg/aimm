@@ -85,6 +85,10 @@ def test_stukken_zonder_order_zijn_geen_handel():
     later = [boeking(100, "beginpositie", "2026-01-06", 10), boeking(101, "splitsing", "2026-01-07", 10)]
     assert stand([later[0], gesplitst[1]], bewaard) == "10" and stand(later, bewaard) is None
     assert stand(later, importeer(later, [csv], {"0:2": koppel, "0:3": koppel})[2]) is None
+    # Ook "Stand daarna" bevestigt dan niets, en een latere verkoop wacht tot de splitsing weer klopt.
+    assert bezit(later, REKENINGEN, stukregels(bewaard))["boekingen"][-1]["totaal"] is None
+    verkoop = KOP + regel(-5, "155,00").replace("06-01-2026", "08-01-2026")
+    assert importeer(later, [verkoop], opgeslagen=bewaard)[1] == later and stand(*importeer([later[0], gesplitst[1]], [verkoop], opgeslagen=bewaard)[1:]) == "5"
     assert not bevestigd(begin, [{**o, "koppelingen": [{**k, "boeking": None} for k in o["koppelingen"]]} for o in bewaard])
 
 

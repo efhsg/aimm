@@ -173,3 +173,38 @@ Fictieve invoer via de routes van de applicatie, met dezelfde vergelijking van v
 De tien gerichte tests slagen; één is met F1 uitgebreid. De architectuurcontrole meldt geen schendingen. Het scherm is niet gewijzigd en de volledige testreeks is niet gedraaid. De versie begint met `63c708cd010c44b8`, met hetzelfde commando.
 
 Maakt de belegger de bronregels zelf los en laat hij de splitsing na de beginpositie staan, dan telt zijn boeking: 100 stuks, met twee open regels in de melding.
+
+## Herstel van R4-F1 en R4-F2
+
+Vastgelegd vóór de codewijziging.
+
+| Aanname | Waar zij besliste |
+|---|---|
+| **Een open punt telt pas na alle boekingen van zijn dag.** De volgorde binnen die dag is juist onbekend. | `_loop`: de stand na elke boeking van die dag, het bewijs voor een overboeking en de gevolgen in de voorvertoning (F1). |
+| **De plaats van de bronregel bepaalt wat erop wacht.** Een betwiste koppeling raakt de stand vanaf haar ingangsdag. | `_stukken` begon na de beginpositie zonder blokkering en keek alleen naar regels die open stonden. Een gekoppelde regel die pas door deze import tegenspraak kreeg, hield niets tegen. `_mutatie` telde alleen de regels aan dezelfde kant van de beginpositie (F2). |
+
+### Wat er nu beslist
+
+`open_punten` in `bezit.py` geeft één dag, `vanaf`, waarop een tegengesproken koppeling de zekerheid wegneemt. De eindstand gebruikte die dag al. De historie en het vervolgvoorstel doen dat nu ook.
+
+- **F1.** `_loop` laat een open punt gelden vóór en na elke boeking van zijn dag. Geen boeking van die dag bevestigt nog een stand of bewijst een overboeking. Dit geldt voor elke open bronregel, zonder uitzondering. De regelversie gaat naar 8, zodat bewaarde uitkomsten opnieuw worden bepaald.
+- **F2.** `_stukken` vraagt vóór een uitvoering aan `open_punten` welke gekoppelde regels hun boeking tegenspreken. Vanaf `vanaf` wacht elke uitvoering, aan welke kant van de beginpositie de bronregel ook staat. De regel waarop zij wacht, komt in beeld, ook als de tegenspraak pas door deze import ontstaat.
+- Voorstel en koppeling tellen dezelfde bronregels: alle regels bij die boeking, niet alleen die aan één kant van de beginpositie.
+
+### Bewijs van dit vierde herstel
+
+Fictieve invoer via de routes van de applicatie, met dezelfde vergelijking van voorstel en opslag als hierboven.
+
+| Proef | Uitkomst |
+|---|---|
+| F1: beginpositie 10 en gekoppelde splitsing 10:1 op 6 januari, splitsing naar 7 januari | Voorvertoning en eindstand onbekend. Bij de splitsing staat “Stand daarna Onbekend”, ook gezien in de browser op 390 px |
+| F2: daarna een export met een verkoop van 50 op 8 januari | Geen nieuwe boeking. De verkoop wacht op de splitsingsregel, in de browser 3 te controleren en 0 nieuw. Hetzelfde als de export ook de splitsingsregels bevat |
+| Verkoop van 5 op 6, 7 of 8 januari | Wacht in alle drie de gevallen |
+| Splitsing terug naar 6 januari, import hervat | De verkoop van 5 wordt geboekt, stand 5. Een verkoop van 50 blijft open: 40 stuks tekort |
+| Een koop van vóór de splitsing maakt de koppeling pas in deze import strijdig | De koop wordt geboekt, de verkoop erna wacht op de splitsingsregels |
+| Kloppende splitsing, met koop en verkoop erna, ook alles in één import | Geboekt zoals voorheen |
+| De proeven van R1-F1, F2, F3, F4, F5 en F6, van R2 en van R3 | Zelfde standen en tellingen |
+
+De tien gerichte tests slagen; één is met beide bevindingen uitgebreid. De architectuurcontrole meldt geen schendingen. De schermcode is niet gewijzigd en de volledige testreeks is niet gedraaid. De versie begint met `45bc77716a42eb93`, met hetzelfde commando.
+
+Een gewone aankoop op de dag van een open bronregel toont nu ook “Stand daarna Onbekend”, omdat de volgorde binnen die dag niet vaststaat.
