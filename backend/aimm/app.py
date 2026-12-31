@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_cusips, zoek_isins, zoek_kenmerken, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, geldig_isin, isins_uit_cusips, isins_uit_firds, kenmerken, lees_bron, normaliseer
-from .opslag import (Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
+from .opslag import (Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Lijsten, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
                      bereikbaar, broncache as _broncache, vul_kernen)
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
@@ -38,6 +38,7 @@ def broncache():
 async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
+        Lijsten(db).initialiseer()
         Gesprekken(db).initialiseer()
         Waarderingen(db).initialiseer()
         Beslissingen(db).initialiseer()
@@ -303,6 +304,61 @@ def verwijderen(id: int) -> None:
         if not Aandelen(db).verwijder(id):
             raise HTTPException(404, "Aandeel niet gevonden.")
         Ophaalacties(db).vergeet(id)
+
+
+class Lijstnaam(BaseModel):
+    naam: str
+
+
+class Lijstkeuze(BaseModel):
+    """Alleen wat de belegger wijzigt, zodat een keuze uit een ander venster blijft staan."""
+    op: list[int] = []
+    af: list[int] = []
+
+
+@app.get("/api/v1/lijsten")
+def lijsten():
+    """De persoonlijke lijsten, los van de aandelen: zijn zij niet te lezen, dan blijft Mijn aandelen bruikbaar."""
+    with verbinding() as db:
+        return Lijsten(db).alle()
+
+
+def _wijzig_lijsten(doe):
+    """Voer één wijziging uit en geef alle lijsten zoals zij daarna zijn."""
+    with verbinding() as db:
+        opslag = Lijsten(db)
+        try:
+            gelukt = doe(opslag)
+        except ValueError as fout:
+            raise HTTPException(422, str(fout)) from None
+        if not gelukt:
+            raise HTTPException(404, "Deze lijst bestaat niet meer.")
+        return opslag.alle()
+
+
+@app.post("/api/v1/lijsten")
+def lijst_maken(invoer: Lijstnaam):
+    return _wijzig_lijsten(lambda opslag: opslag.maak(invoer.naam))
+
+
+@app.put("/api/v1/lijsten/{id}")
+def lijst_hernoemen(id: int, invoer: Lijstnaam):
+    return _wijzig_lijsten(lambda opslag: opslag.hernoem(id, invoer.naam))
+
+
+@app.delete("/api/v1/lijsten/{id}")
+def lijst_verwijderen(id: int):
+    return _wijzig_lijsten(lambda opslag: opslag.verwijder(id))
+
+
+@app.put("/api/v1/aandelen/{id}/lijsten")
+def indelen(id: int, keuze: Lijstkeuze):
+    with verbinding() as db:
+        if not Aandelen(db).lees(id):
+            raise HTTPException(404, "Dit aandeel staat niet meer in Mijn aandelen.")
+        if not Lijsten(db).deel_in(id, keuze.op, keuze.af):
+            raise HTTPException(404, "Een gekozen lijst bestaat niet meer.")
+        return Lijsten(db).alle()
 
 
 # Vandaag en de ophaaldatum gelden in Nederlandse tijd; het scherm toont dezelfde (ophaaldatum in notatie.ts).

@@ -15,6 +15,7 @@ from shutil import copyfile
 from stat import S_ISDIR
 from tempfile import NamedTemporaryFile
 from typing import NamedTuple
+from unicodedata import normalize
 
 try:
     from psycopg import Connection
@@ -1029,7 +1030,8 @@ class Aandelen:
         return self.db.execute("SELECT * FROM aandelen ORDER BY " + ('naam COLLATE "nl-x-icu", ' if op_naam else "") + "id").fetchall()
 
     def lees(self, id: int, *, vergrendel=False):
-        slot = " FOR UPDATE" if vergrendel else ""
+        # Houdt elke andere vergrendeling, wijziging en verwijdering tegen, maar niet de indeling op lijsten: verwerken kan lang duren.
+        slot = " FOR NO KEY UPDATE" if vergrendel else ""
         return self.db.execute("SELECT * FROM aandelen WHERE id = %s" + slot, (id,)).fetchone()
 
     def voeg_toe(self, n: Notering):
@@ -1053,6 +1055,78 @@ class Aandelen:
 
     def verwijder(self, id: int):
         return self.db.execute("DELETE FROM aandelen WHERE id = %s", (id,)).rowcount
+
+
+class Lijsten:
+    """De persoonlijke lijsten van de belegger en welke aandelen erop staan. Een lijst verwijderen laat de aandelen staan;
+    een aandeel verwijderen haalt het van elke lijst. Een andere notering is hetzelfde aandeel en houdt zijn lijsten."""
+
+    # De keuzes van het filter die geen lijst zijn.
+    _GERESERVEERD = ("alle lijsten", "zonder lijst")
+
+    def __init__(self, database: Connection):
+        self.db = database.cursor(row_factory=dict_row)
+
+    def initialiseer(self):
+        """Alleen wie nog nooit lijsten had, krijgt de twee eerste. Zo keert een verwijderde lijst niet terug."""
+        with self.db.connection.transaction():
+            if self.db.execute("SELECT to_regclass('lijsten') IS NOT NULL AS bestaat").fetchone()["bestaat"]:
+                return
+            self.db.execute("""
+                CREATE TABLE lijsten (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, naam text NOT NULL);
+                CREATE TABLE lidmaatschappen (
+                    lijst bigint REFERENCES lijsten ON DELETE CASCADE, aandeel bigint REFERENCES aandelen ON DELETE CASCADE,
+                    PRIMARY KEY (lijst, aandeel)
+                );
+                INSERT INTO lijsten (naam) VALUES ('Kooplijst'), ('Kijklijst');
+            """)
+
+    def alle(self):
+        """Elke lijst met de nummers van haar aandelen, in de volgorde van aanmaken, en in `aandelen` alle nummers waarvoor dit geldt.
+        Eén opdracht leest beide: een nummer dat niet in `aandelen` staat, was er toen niet en is dus niet zonder lijst."""
+        rijen = self.db.execute("""
+            SELECT bekend, id, naam, ARRAY(SELECT aandeel FROM lidmaatschappen WHERE lijst = lijsten.id ORDER BY aandeel) AS aandelen
+            FROM (SELECT ARRAY(SELECT id FROM aandelen ORDER BY id) AS bekend) b LEFT JOIN lijsten ON true ORDER BY id
+        """).fetchall()
+        return {"aandelen": rijen[0]["bekend"],
+                "lijsten": [{veld: r[veld] for veld in ("id", "naam", "aandelen")} for r in rijen if r["id"] is not None]}
+
+    def _naam(self, naam, eigen=None):
+        """De naam zoals zij wordt bewaard. ValueError met uitleg als zij leeg, gereserveerd of al in gebruik is; hoofdletters en
+        extra spaties maken geen verschil. Het slot houdt een gelijktijdige wijziging tegen tot deze is vastgelegd."""
+        def gelijk(tekst):
+            return normalize("NFC", tekst).casefold()
+
+        naam = " ".join(naam.split())
+        if not naam:
+            raise ValueError("Vul een naam in.")
+        if gelijk(naam) in self._GERESERVEERD:
+            raise ValueError("Deze naam is gereserveerd voor het filter. Kies een andere naam.")
+        self.db.execute("LOCK TABLE lijsten IN SHARE ROW EXCLUSIVE MODE")
+        if any(gelijk(lijst["naam"]) == gelijk(naam) for lijst in self.alle()["lijsten"] if lijst["id"] != eigen):
+            raise ValueError("Er is al een lijst met deze naam. Kies een andere naam.")
+        return naam
+
+    def maak(self, naam):
+        return self.db.execute("INSERT INTO lijsten (naam) VALUES (%s)", (self._naam(naam),)).rowcount
+
+    def hernoem(self, id, naam):
+        return self.db.execute("UPDATE lijsten SET naam = %s WHERE id = %s", (self._naam(naam, id), id)).rowcount
+
+    def verwijder(self, id):
+        return self.db.execute("DELETE FROM lijsten WHERE id = %s", (id,)).rowcount
+
+    def deel_in(self, aandeel, op, af):
+        """Zet het aandeel op de lijsten `op` en haal het van de lijsten `af`; andere lijsten blijven zoals zij zijn.
+        False, zonder wijziging, als een lijst uit `op` niet meer bestaat."""
+        gevonden = self.db.execute("SELECT id FROM lijsten WHERE id = ANY(%s) FOR KEY SHARE", (op,)).fetchall()
+        if len(gevonden) < len(set(op)):
+            return False
+        self.db.execute("DELETE FROM lidmaatschappen WHERE aandeel = %s AND lijst = ANY(%s)", (aandeel, af))
+        self.db.execute("""
+            INSERT INTO lidmaatschappen (lijst, aandeel) SELECT unnest(%s::bigint[]), %s ON CONFLICT DO NOTHING
+        """, (op, aandeel))
+        return True
 
 
 class Prijzen:
