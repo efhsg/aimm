@@ -79,6 +79,9 @@ boekingen. Ik zie per bestand de gekozen broker en rekening.
   deze rekening bevestig ik de keuze per bestand. Dat geldt ook als het kenmerk
   ontbreekt. Bij wisselen van rekening of vervangen van een bestand vervalt de
   bevestiging voor die keuze.
+- Zonder rekeningkenmerk zie ik vóór bevestiging op welke andere rekeningen bij dezelfde
+  broker al boekingen uit het bestand staan en hoeveel per rekening, ook bij gedeeltelijke
+  overlap. Ik kies zelf welke rekening klopt.
 - Na de rekeningcontrole vergelijkt AIMM boekingen binnen die rekening. Twee uitgevoerde
   aankopen op verschillende rekeningen blijven afzonderlijk meetellen, ook als datum,
   aantal en koers gelijk zijn.
@@ -106,7 +109,8 @@ en afzonderlijk het aantal boekingen dat erbij komt.
 - **Overlap.** Vergelijk binnen de gekozen rekening, ook met eerdere imports en handmatige
   invoer. Twee deeluitvoeringen van één order kunnen dezelfde tijd, koers en hoeveelheid
   hebben. Beide blijven behouden. Binnen één transactieoverzicht kan een bestaande boeking
-  maar één uitvoering verklaren. De ordercode alleen, het regelnummer of de bestandsnaam
+  maar eenmaal meetellen. Eén handmatige boeking kan na mijn bevestiging de som
+  van meerdere deeluitvoeringen verklaren. Iedere uitvoering telt daarin hoogstens eenmaal. De ordercode alleen, het regelnummer of de bestandsnaam
   bewijst geen unieke uitvoering. Herhaling in een andere regelvolgorde voegt niets toe.
   Een mogelijke overeenkomst toont beide boekingen naast elkaar. Ik kan dezelfde boeking
   aanwijzen of een aantoonbaar andere uitvoering apart opnemen. Bij een gewijzigde bronregel
@@ -133,7 +137,8 @@ en afzonderlijk het aantal boekingen dat erbij komt.
 Ik kan de gecontroleerde aandelen samen overnemen. Blijft een mutatie in stukken onzeker,
 dan blijft de afhankelijke reeks voor dat aandeel buiten de bevestiging. Een onduidelijke
 dividendregel houdt een zekere positie bruikbaar. Ik zie wat achterblijft en waarom.
-Kan ik een mogelijke mutatie in stukken nog niet aan een aandeel toewijzen, dan blijft
+Staat het ISIN vast maar ontbreekt een kiesbare notering, dan blijven
+alleen de betrokken regels met die reden open. Kan ik een mogelijke mutatie in stukken nog niet aan een aandeel toewijzen, dan blijft
 de rekening herkenbaar als onvolledig. Na een gedeeltelijke import blijven de open punten
 zichtbaar totdat ze zijn opgehelderd. De laatst bevestigde stand blijft herkenbaar als
 zodanig. Voor onzeker bezit en de waarschuwing bij een onvolledige selectie geldt stap 2.
@@ -159,10 +164,10 @@ portefeuilleoverzicht dient bij de proef alleen als onafhankelijke controle van 
 
 ## Bronproef
 
-Op `116ceaa6` controleert [Noteringen](../../../backend/aimm/noteringen.py) vorm en
+In AIMM controleert [Noteringen](../../../backend/aimm/noteringen.py) vorm en
 controlecijfer van een ISIN. De [applicatie](../../../backend/aimm/app.py) controleert de
 koppeling met een notering. [Opslag](../../../backend/aimm/opslag.py) bewaart één aandeel
-per ISIN. De handmatige registratie van stap 2 bestaat alleen als ontwerp.
+per ISIN. De [handmatige registratie van stap 2](../.archive/mijn-aandelen-portefeuille-en-transacties/report.md) is in gebruik.
 
 De [gepubliceerde Nederlandse kolomindelingen](https://raw.githubusercontent.com/sleousis/Stonks/main/docs/design/degiro.md)
 laten een belangrijk verschil zien. Bij **Koers** volgt de valuta op het bedrag. Bij
@@ -188,17 +193,13 @@ controleerbaar. De ISIN's komen overeen met het register van de gedeelde broncac
   Het afschrift noemt 16 december als valutadatum en 17 december als boekingsdatum.
   De europrijzen van de aankopen blijven los van het dividend in dollars.
 
-**Nog te bewijzen vóór de bouw.** Dit zijn afschriftvoorbeelden uit PDF en een beschrijving
-van CSV-koppen. De Nederlandse CSV-invoer en de eindstand zijn nog niet in AIMM beproefd.
-Nodig zijn geanonimiseerde Nederlandse exports van beide soorten voor dezelfde rekening
-en periode, een overlappende export en de aantallen per ISIN uit het portefeuilleoverzicht
-op de einddatum. Kies een periode met een koop met kosten en een dividend met inhouding.
-Neem ook de beginstand mee als de reeks later begint. Behoud de oorspronkelijke
-kolommen, lege velden, tekens, datums, valuta en onderlinge relaties tussen vervangen
-ordernummers. Gebruik voor aanwezige rekeningkenmerken consequente fictieve waarden
-zodat gelijke en verschillende rekeningen herkenbaar blijven. Laat persoonsgegevens,
-echte rekeningnummers en inloggegevens weg. Leg bij de proef vast welke rekeningkenmerken
-de export levert, welke boekingen aansluiten en welke open blijven.
+De [Nederlandse bronproef](../../../docs/onderzoek/degiro-csv-bronproef.md) legt de werkelijke
+kolommen en controles vast. De twee paren exports bevatten geen rekeningkenmerk. Bevestig
+dus elk bestand, ook al toont de klikproef een eerder bevestigde rekening. Vanuit de stand
+van eind 2024 sluiten beide jaren per ISIN exact aan, ook met de overlap. De geldkant
+sluit aan inclusief AutoFX en transactiekosten. Behoud de twee tegengestelde
+belastingmutaties bij het dividend. Samen geven die nul inhouding. Laat bij twijfel
+over de relatie met een dividend de koppeling open.
 
 ## Afbakening en eigenaarschap
 
@@ -215,11 +216,15 @@ geldrekening of nieuwe financiële methode. ING volgt in stap 4.
 
 ## Acceptatietest eigenaar
 
-1. Gebruik de gecontroleerde exports en beginstand uit de bronproef. Vergelijk vóór
-   bevestiging de aantallen per ISIN op die rekening op de einddatum met het
-   portefeuilleoverzicht van DEGIRO. Annuleer en controleer
-   dat de historie gelijk bleef. Bevestig daarna. Controleer één koop met kosten en één
-   dividend met inhouding tot op de oorspronkelijke regels en valuta.
+De monitor beproeft de echte bestanden buiten de werkmap van de bouwer in een
+afgeschermde omgeving. Deel voor review en acceptatie de versie, route en uitkomsten
+zonder persoonlijke gegevens. Gebruik fictieve invoer alleen voor aanvullende proeven.
+
+1. Neem de beginstand en de exports uit de Nederlandse bronproef. Vergelijk op de gekozen
+   rekening de aantallen per ISIN met de portefeuille op beide jaareinden, vóór en na
+   bevestiging. Annuleer eerst en controleer dat de historie gelijk bleef. Herleid één
+   koop inclusief kosten en het dividend met inhouding en tegenboeking tot de regels
+   en oorspronkelijke valuta. Beide belastingmutaties blijven zichtbaar en heffen elkaar op.
 2. Doe na bevestiging de [rekeningproef](#rekeningproef). Bied op de juiste rekening
    dezelfde bestanden in omgekeerde volgorde en daarna de overlappende periode aan.
    Alleen werkelijk nieuwe boekingen komen erbij. Controleer dat de kosten eenmaal meetellen.
@@ -228,20 +233,26 @@ geldrekening of nieuwe financiële methode. ING volgt in stap 4.
    met twee gelijke uitvoeringen van 50. Koppel de handmatige verkoop aan één uitvoering.
    Er komt precies één verkoop van 50 bij, bij herhaling nul. **Kooplijst** met **DEGIRO**
    geeft geen Shell, met **ING** zie ik 50. Shell ontbreekt bij **Eerder in portefeuille**.
-   Probeer vanuit de oorspronkelijke beginstand 101 te verkopen. Ik zie een tekort van
+   Herhaal apart met een handmatige
+   verkoop van 100. Koppel beide uitvoeringen aan die verkoop. Er komt ook bij omgekeerde
+   regelvolgorde geen verkoop bij. Probeer vanuit de oorspronkelijke beginstand 101 te verkopen. Ik zie een tekort van
    één bij DEGIRO. Beide standen blijven intact.
 4. Boots het Shell-geval van 31 januari 2022 uit het afschrift na in de gecontroleerde
-   CSV-indeling. Begin met 213 bevestigde stukken op het oude ISIN. Bied de afboeking
+   CSV-indeling. Begin waar mogelijk met 213 bevestigde stukken op het oude ISIN. Bied de afboeking
    van 213 en de bijboeking van 213 op het nieuwe ISIN aan zonder bewijs van handel,
    samen met de koop van twee ASML uit de bronproef. Na gedeeltelijke import staan
    alleen de twee ASML erbij. Beide Shell-regels blijven met hun eigen ISIN onder
-   **Te controleren**. De oude positie is onzeker en verschijnt niet als verkocht.
+   **Te controleren**. De oude positie blijft onzeker en geldt niet als verkocht.
+   Ontbreekt een bevestigbare oude notering, laat dan die regels met reden open.
+   Een bevestigde beginstand van 213 op het nieuwe ISIN vanaf de wissel onderbouwt
+   alleen die positie vanaf de peildag.
 
 ### Rekeningproef
 
 Bied na de eerste import dezelfde bestanden aan op een tweede rekening bij dezelfde
 broker. Bij een eerder gekoppeld rekeningkenmerk stopt de import. Ontbreekt zo'n
 kenmerk, dan vraagt ieder bestand opnieuw bevestiging. Bevestig in dat geval één
-bestand en wissel vóór import terug naar de juiste rekening. Die bevestiging vervalt.
+bestand nadat ik de eerdere rekening en het aantal overeenkomsten heb gezien.
+Controleer die melding ook met één bekende en één nieuwe boeking. Wissel vóór import terug naar de juiste rekening. Die bevestiging vervalt.
 Beide rekeningen zijn ongewijzigd. Bij herimport op de juiste rekening komen er
 nul boekingen bij.
