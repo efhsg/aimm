@@ -327,13 +327,13 @@ def test_soorten_met_een_andere_winst_per_aandeel_krijgen_geen_gezamenlijke_beur
     xml = ('<x xmlns="http://www.xbrl.org/2003/instance" xmlns:e="http://xbrl.sec.gov/dei/2025" xmlns:g="http://fasb.org/us-gaap/2025" '
            'xmlns:m="http://xbrl.org/2006/xbrldi" xmlns:i="http://www.xbrl.org/2003/iso4217">'
            + "".join(context(f"n{s}", s, "<instant>2026-07-08</instant>") + context(f"j{s}", s, jaar) for s in "AB")
-           + f'<context id="j"><entity/><period>{jaar}</period></context><unit id="s"><measure>shares</measure></unit>'
+           + '<unit id="s"><measure>shares</measure></unit>'
            "<unit id=\"p\"><divide><unitNumerator><measure>i:USD</measure></unitNumerator><unitDenominator><measure>shares</measure></unitDenominator></divide></unit>"
            + "".join(f'<e:EntityCommonStockSharesOutstanding contextRef="n{s}" unitRef="s" decimals="0">{n}</e:EntityCommonStockSharesOutstanding>'
-                     f'<g:EarningsPerShareBasic contextRef="j{s}" unitRef="p" decimals="2">{w}</g:EarningsPerShareBasic>' for s, n, w in (("A", 281, winst_a), ("B", 1202, "2.10")))
-           + '<g:WeightedAverageNumberOfDilutedSharesOutstanding contextRef="j" unitRef="s" decimals="0">1481</g:WeightedAverageNumberOfDilutedSharesOutstanding></x>')
+                     f'<g:EarningsPerShareBasic contextRef="j{s}" unitRef="p" decimals="2">{w}</g:EarningsPerShareBasic>' for s, n, w in (("A", 281, winst_a), ("B", 1202, "2.10"))) + "</x>")
     jaarfeit = {"accn": "1", "form": "10-K", "filed": "2026-07-15", "start": "2025-06-01", "end": "2026-05-31", "val": 1}
     gemeld = per_aandeel._voorblad({"us-gaap": {"NetIncomeLoss": {"units": {"USD": [jaarfeit]}}}}, {"1_htm.xml": Bronbestand(NU, xml.encode())}, Bron())
+    per_aandeel.vul_verwaterd(gemeld["soorten"], [{"jaar": 2026, "aantal": {"waarde": "1481", "feit": {"referentie": "1", "eind": "2026-05-31"}}}])
     koers = {"waarde": "32.47", "valuta": "USD", "datum": "2026-12-21"}
     aantal = _alle_soorten({**gemeld, "controle": {"datum": "2026-11-30", "waarde": "1487"}}, gemeld["soorten"], koers)
     uit = _beurswaarde(koers, {"soort": "gewoon"}, aantal, {"tot": "2026-12-22", "lijst": []})

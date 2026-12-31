@@ -830,7 +830,7 @@ def _gelijke_winst(winst, soorten):
 def _tegenover(aantal, maat, naam, wat):
     """Het verschil van het aantal met een ander gemeld aantal, met de reden als dat ontbreekt of te groot is."""
     if maat is None:
-        return {"naam": naam, "reden": f"{groot(wat)} ontbreekt, dus is niet te controleren of het aantal compleet is."}
+        return {"naam": naam, "reden": f"{groot(wat)} is niet eenduidig gemeld. Niet te controleren of het aantal compleet is."}
     verschil = _verschil(aantal, maat["waarde"])
     return {"naam": naam, "maat": maat, "verschil": str(verschil * 100),
             **({"reden": f"Het aantal gewone aandelen wijkt meer dan 5% af van {wat}."} if abs(verschil) > MARGE else {})}

@@ -654,7 +654,7 @@
     "afschrijvingen": "us-gaap:DepreciationDepletionAndAmortization",
     "pensioenlasten_buiten_diensttijd": "us-gaap:NetPeriodicDefinedBenefitsExpenseReversalOfExpenseExcludingServiceCostComponent",
     "aandeelhouders": {
-      "aantal": "gewogen_verwaterd",
+      "aantal": "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
       "winst_gewoon": "us-gaap:NetIncomeLossAvailableToCommonStockholdersDiluted",
       "afgestoten": [
         "us-gaap:IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
@@ -817,7 +817,6 @@
       "us-gaap:PreferredStockValue",
       "us-gaap:PreferredStockValueOutstanding"
     ],
-    "gewogen_verwaterd": "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
     "winst_onverwaterd_en_verwaterd": "us-gaap:EarningsPerShareBasicAndDiluted",
     "per_aandeel": {
       "winst": [
@@ -829,7 +828,6 @@
         "winst_onverwaterd_en_verwaterd",
         "us-gaap:IncomeLossFromContinuingOperationsPerBasicShare"
       ],
-      "gewogen_verwaterd": "gewogen_verwaterd",
       "soortas": "us-gaap:StatementClassOfStockAxis",
       "totaal_balans": "us-gaap:CommonStockSharesOutstanding",
       "winst_voortgezet": [

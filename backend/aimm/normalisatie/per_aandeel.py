@@ -468,7 +468,7 @@ def _voorblad(alle, bestanden, bron):
     if per_soort:
         soorten = _soorten(feiten, alle, jaarverslag, bron)
         if soorten and "reden" not in soorten:
-            soorten["preferent"] = _preferent(alle, eind, feit)[1]
+            soorten["preferent"] = _preferent(alle, eind, feit, _per_serie(feiten, jaarverslag, eind))[1]
         return {**uit, **({"soorten": soorten} if soorten else {}), "enige_soort": {"stand": "meer", "bronnen": [], "reden": per_soort}}
     if gestopt:
         return {**uit, "enige_soort": {"stand": "open", "bronnen": [], "reden": gestopt}}
@@ -489,11 +489,14 @@ def _voorblad(alle, bestanden, bron):
     return {**uit, "enige_soort": {"stand": "bewezen", "bronnen": bronnen + nul[:1]}}
 
 
-def _preferent(alle, eind, feit):
+def _preferent(alle, eind, feit, series=()):
     """(nul, andere): de standen van preferente aandelen vanaf `eind` die nul aandelen melden, en die boven nul.
 
     Per begrip telt de nieuwste stand op haar eigen peildatum. Alleen een aantal van nul aandelen bewijst dat er geen
-    uitstaan; een kapitaal van nul dollar kan afgerond zijn. Elke stand boven nul wijst wel op een tweede soort."""
+    uitstaan; een kapitaal van nul dollar kan afgerond zijn. Elke stand boven nul wijst wel op een tweede soort.
+
+    `series` zijn de standen boven nul per serie (`_per_serie`). Zij tellen alleen als het begrip geen totaal boven nul op dezelfde dag en geen
+    later totaal heeft. Elke serie blijft een eigen feit en wordt niet opgeteld, want een lid kan ook meer series omvatten."""
     standen = {}
     for tag, eenheid, r in regels(alle.get(US_GAAP, {})):
         begrip = samengesteld(US_GAAP, tag)
@@ -511,6 +514,11 @@ def _preferent(alle, eind, feit):
                 andere.append(bewijs)
             elif eenheid == "shares":
                 nul.append(bewijs)
+        else:
+            dag = waarde = None
+        for (serie, eind_), eenheid, r in series:
+            if serie == begrip and (dag is None or eind_ > dag or eind_ == dag and not waarde):
+                andere.append({**feit(begrip, r, "aandelen" if eenheid == "shares" else eenheid), "naam": f"{naam} · {aandelensoort(r['lid'])}", "lid": r["lid"]})
     # Alleen een stand op of na het verslageinde telt; een vergelijkend cijfer van eerder zegt niets over nu.
     return tuple([b for b in lijst if b["eind"] >= eind] for lijst in (nul, andere))
 
@@ -521,9 +529,38 @@ def _aandelenfeiten(bestanden, jaarverslag):
     if bestand is None:
         return []
     try:
-        return aandelenfeiten(bestand.inhoud, {_US["uitstaand"], _US["gewogen_verwaterd"], *_US["winst_onverwaterd"]})
+        return aandelenfeiten(bestand.inhoud, {_US["uitstaand"], *_US["winst_onverwaterd"], *_PREFERENT})
     except SyntaxError:  # ook elke fout van de XML-lezer
         return []
+
+
+def _per_serie(feiten, jaarverslag, vanaf):
+    """((begrip, dag), eenheid, opgave) van elke preferente serie boven nul in het laatste 10-K, op de nieuwste dag van haar begrip vanaf
+    `vanaf`. Companyfacts laat feiten met een uitsplitsing weg; een totaal zonder uitsplitsing komt daar juist vandaan en telt hier niet."""
+    ingediend, nummer = jaarverslag
+    per_serie = {}
+    for f in feiten:
+        if (f.begrip in _PREFERENT and f.leden and _naar_soort(f) and not f.start and f.eind and f.eind >= vanaf and f.eenheid
+                and (f.begrip in _US["preferent_kapitaal"] or f.eenheid == "shares")):
+            per_serie.setdefault((f.begrip, f.eind, f.eenheid, _lid(f)), []).append((f.bedrag, f.marge))
+    laatste = {}
+    for begrip, dag, *_ in per_serie:
+        laatste[begrip] = max(dag, laatste.get(begrip, dag))
+    uit = []
+    for (begrip, dag, eenheid, lid), opgaven in per_serie.items():
+        # Bij tegenstrijdige opgaven gaat een stand boven nul voor, zoals bij de totalen.
+        waarde = beste_feit(opgaven)[0] or max((w for w, _ in opgaven if w is not None), default=None)
+        if waarde and dag == laatste[begrip]:
+            uit.append(((begrip, dag), eenheid, {"accn": nummer, "filed": ingediend, "end": dag, "val": f"{waarde:f}", "lid": lid}))
+    return uit
+
+
+def vul_verwaterd(soorten, boekjaren):
+    """Zet bij `soorten` het gewogen verwaterde aantal dat `boekjaren` (`ondernemingen/aandeelhouders.py`) voor het boekjaar van hetzelfde 10-K
+    vaststelde. De gemiddelde winst rekent met dat aantal; de beurswaarde wordt zo aan hetzelfde feit getoetst."""
+    if verslag := soorten.get("verslag"):
+        aantallen = [j["aantal"] for j in boekjaren if "aantal" in j]
+        soorten["verwaterd"] = next((a for a in aantallen if (a["feit"]["referentie"], a["feit"]["eind"]) == (verslag["referentie"], verslag["eind"])), None)
 
 
 def _soorten(feiten, alle, jaarverslag, bron):
@@ -531,7 +568,8 @@ def _soorten(feiten, alle, jaarverslag, bron):
     reden waarom er geen aantal is. None als het voorblad geen twee soorten noemt. Of het aantal telt, beslist de analyse.
 
     `opgaven`, van oud naar nieuw: de som van het voorblad en elk totaal dat een balans sindsdien rechtstreeks meldt. `winst`: elke gewone
-    winst per aandeel over het boekjaar, met `lid` als zij voor één soort geldt. `verwaterd`: het gewogen verwaterde aantal van alle aandelen."""
+    winst per aandeel over het boekjaar, met `lid` als zij voor één soort geldt. Een bedrag zonder uitsplitsing komt uit Companyfacts, een bedrag
+    per soort uit de instantie, want daar laat Companyfacts het weg. `verwaterd` vult `vul_verwaterd` voor het boekjaar van `verslag`."""
     ingediend, nummer = jaarverslag
 
     def feit(begrip, start, eind, waarde, eenheid):
@@ -569,20 +607,21 @@ def _soorten(feiten, alle, jaarverslag, bron):
 
     slot = max((r["end"] for _, _, r in _jaarfeiten(alle.get(US_GAAP, {})) if r["accn"] == nummer), default=None)
     jaar = {}
+    for tag, eenheid, r in _jaarfeiten(alle.get(US_GAAP, {})):
+        if r["accn"] == nummer and r["end"] == slot and (begrip := samengesteld(US_GAAP, tag)) in _US["winst_onverwaterd"]:
+            jaar.setdefault((begrip, r["start"], eenheid, None), []).append((_getal(r.get("val")), Decimal(0)))
     for f in feiten:
-        if f.start and f.eind == slot and _jaarlang(f.start, slot) and _naar_soort(f) and f.eenheid:
+        if f.begrip in _US["winst_onverwaterd"] and f.leden and _naar_soort(f) and f.start and f.eind == slot and _jaarlang(f.start, slot) and f.eenheid:
             jaar.setdefault((f.begrip, f.start, f.eenheid, _lid(f)), []).append((f.bedrag, f.marge))
-    winst, verwaterd = [], None
+    winst = []
     for (begrip, start, eenheid, lid), gemeld in jaar.items():
         waarde, _ = beste_feit(gemeld)
         munt = per_aandeel(eenheid)
-        if begrip in _US["winst_onverwaterd"] and munt:
+        if munt:
             winst.append({"begrip": begrip, "start": start, "valuta": munt, "waarde": None if waarde is None else f"{waarde:f}",
                           **({"lid": lid, "rol": aandelensoort(lid)} if lid else {}),
                           **({} if waarde is None else {"feit": feit(begrip, start, slot, waarde, munt)})})
-        elif begrip == _US["gewogen_verwaterd"] and lid is None and waarde:
-            verwaterd = {"waarde": f"{waarde:f}", "feit": feit(begrip, start, slot, waarde, "aandelen")}
-    return {"opgaven": opgaven, "winst": winst, "verwaterd": verwaterd}
+    return {"opgaven": opgaven, "winst": winst, "verslag": {"referentie": nummer, "eind": slot}, "verwaterd": None}
 
 
 def _naar_soort(f):
