@@ -53,6 +53,17 @@ class Sec:
         """De naam en het nummer van elke onderneming met een notering bij de SEC."""
         return {"SEC-namen": self._verplicht(haal(f"{_ARCHIEF}/files/company_tickers.json", "SEC", self._user_agent))}
 
+    def mislukte_leveringen(self):
+        """De halfmaandbestanden met mislukte leveringen, de nieuwste eerst: per effect de ticker en de CUSIP. Een effect staat er
+        alleen in als er toen een levering mislukte; een half jaar noemt ruim 90% van de beurstickers bij de SEC. Elk bestand volgt pas als erom wordt gevraagd."""
+        pagina = self._verplicht(haal(f"{_ARCHIEF}/data-research/sec-markets-data/fails-deliver-data", "SEC", self._user_agent,
+                                      accept="text/html", seconden=10))
+        paden = {m[2]: m[1] for m in re.finditer(r'href="(/files/[^"]*cnsfails([0-9]{6}[ab])[^"/]*\.zip)"', pagina.inhoud.decode(errors="replace"))}
+        if not paden:
+            raise ValueError("SEC noemt geen bestanden met mislukte leveringen.")
+        for periode in sorted(paden, reverse=True)[:12]:
+            yield self._verplicht(haal(_ARCHIEF + paden[periode], "SEC", self._user_agent, accept="*/*", seconden=10)).inhoud
+
     def lijsten(self, ciks):
         """Per onderneming haar indieningen."""
         return {f"SEC-indieningen {cik}": self._verplicht(self.indieningen(cik)) for cik in ciks}

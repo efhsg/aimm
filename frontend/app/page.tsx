@@ -282,7 +282,8 @@ function Venster({ actie, concept, sluit, klaar }: {
       if (signal?.aborted) return;
       toon(resultaat);
       const keuzes = resultaat.flatMap(g => g.opties.filter(o => o.bewijs));
-      if (keuzes.length === 1) kies(keuzes[0]);
+      // Naast een treffer zonder bewijs is de enige keuze niet vanzelf de bedoelde, zoals GOOGL bij zoeken op GOOG.
+      if (keuzes.length === 1 && resultaat.every(g => g.isin)) kies(keuzes[0]);
       if (huidig && !keuzes.length && !resultaat.some(g => g.uitleg)) {
         meld({ soort: "info", kop: "Geen andere notering beschikbaar voor dit aandeel." });
       } else if (!resultaat.length) {

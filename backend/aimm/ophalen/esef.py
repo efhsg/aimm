@@ -68,12 +68,20 @@ def handel(isin: str, **opties) -> Antwoord:
                    if re.fullmatch("[A-Z0-9]{20}", r.get("lei") or "")})
     if not leis:
         return antwoord
-    return _firds(f"lei:({' OR '.join(leis)}) AND gnr_cfi_code:(ES* OR EP* OR ED*)",
-                  "isin,mic,gnr_full_name,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", **opties)
+    return _firds(_aandelen(leis), "isin,mic,gnr_full_name,gnr_cfi_code,mrkt_trdng_start_date,mrkt_trdng_trmination_date", **opties)
 
 
-def _firds(vraag, velden, **opties):
-    query = urlencode({"q": f"{vraag} AND latest_received_flag:1", "fl": velden, "rows": 5000, "wt": "json"}, quote_via=quote)
+def isins(leis: set[str], **opties) -> Antwoord:
+    """Alle ISIN's van aandelen en certificaten met deze LEI's in FIRDS, elk eenmaal, als telling van Solr."""
+    return _firds(_aandelen(sorted(leis)), "isin", {"rows": 0, "facet": "true", "facet.field": "isin", "facet.limit": -1, "facet.mincount": 1}, **opties)
+
+
+def _aandelen(leis):
+    return f"lei:({' OR '.join(leis)}) AND gnr_cfi_code:(ES* OR EP* OR ED*)"
+
+
+def _firds(vraag, velden, vorm={}, **opties):
+    query = urlencode({"q": f"{vraag} AND latest_received_flag:1", "fl": velden, "rows": 5000, "wt": "json", **vorm}, quote_via=quote)
     return haal(f"{_FIRDS}?{query}", "ESMA FIRDS", **opties)
 
 
