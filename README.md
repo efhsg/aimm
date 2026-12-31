@@ -44,7 +44,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `onbereikbaar` dat bestand. Een vollediger levering blijft dan de gegevensbasis.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.
   De bronbestanden en het register van leveringen staan in één [gedeelde broncache](docs/broncache.md), de aandelenlijst,
-  de keuze, de jaarcijfers en de analyses in de database. [Opruimen](backend/aimm/opruimen.py) bepaalt welke leveringen blijven.
+  de persoonlijke lijsten, de keuze, de jaarcijfers en de analyses in de database. [Opruimen](backend/aimm/opruimen.py) bepaalt welke leveringen blijven.
   [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`. Na een start werkt ze
   op de achtergrond bij wat een nieuwe versie anders berekent. Mislukt een stap, dan legt Opslag dat bij de onderneming vast en blijft de
   laatste leesbare analyse staan met een waarschuwing, ook bij alleen lezen. Prijs rekent dan alleen met jaarcijfers van dezelfde verwerking

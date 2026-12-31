@@ -114,17 +114,22 @@ Een melding met een kader is altijd een fout. Informatie heeft alleen een rondje
 
 ### Mijn aandelen
 
-Eén overzicht met twee weergaven, **Per sector** en **Lijst**, van dezelfde opgeslagen uitkomsten. [overzicht.ts](../../frontend/app/overzicht.ts) bepaalt welke aandelen
-er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenlijst.tsx) toont de bovenrand en beide weergaven, en
+Eén overzicht met drie weergaven, **Per sector**, **Per groep** en **Lijst**, van dezelfde opgeslagen uitkomsten. [overzicht.ts](../../frontend/app/overzicht.ts) bepaalt welke aandelen
+er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenlijst.tsx) toont de bovenrand en de weergaven, en
 [aandelenstand.tsx](../../frontend/app/aandelenstand.tsx) de velden van één aandeel.
 Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart weergave en sortering pas als de belegger er een kiest.
 
-- **Bovenrand.** Titel, zoekveld, in de lijst de keuzelijst, de teller, de schakelaar en “+ Aandeel toevoegen” op één regel. De gekozen weergave is gevuld en vet.
+- **Bovenrand.** Vanaf 1220 px op één regel: titel, zoekveld, het lijstfilter, het filter voor sector of industrie, de drie weergaven en “+ Aandeel”. De teller staat onder de titel, met “Filters wissen” ernaast
+  zodra een filter geldt. Bij nul treffers staat die knop in de melding. De gekozen weergave is gevuld en vet. Smaller loopt de bovenrand over meer regels.
+- **Filters** ([kiesknop.tsx](../../frontend/app/kiesknop.tsx)). De knop toont de keuze van nu. Een actieve keuze staat vet in `--brand` op `--info-bg`, en in het menu ook met een vinkje. Onderaan het lijstfilter staat “Lijsten beheren”.
+  Lijst, sector of industrie en zoekterm gelden samen, in elke weergave dezelfde. “Filters wissen” zet beide filters terug en behoudt de zoekterm.
+- **Lijsten beheren** ([lijstvenster.tsx](../../frontend/app/lijstvenster.tsx)) maakt, hernoemt en verwijdert lijsten. Achter ⋮ → “Lijsten” staan de vinkjes per aandeel. Mislukt het opslaan, dan blijft het venster open met wat niet lukte en waarom.
+  Zijn de lijsten niet gelezen, dan heet het filter “Lijsten niet geladen”, staan alle aandelen er en noemt een melding dat; zij heten nooit “Zonder lijst”.
 - **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is en er niets gemarkeerd is, “Enter” zodra er een markering is en niets zonder treffer. Op een aanraakscherm
   en in de telefoonweergave ontbreekt de hint. De markering is een vlak in `--elevated` met links een streep van 3 px in `--brand`, die geen ruimte vraagt. Zij staat op de bovenste treffer; ↓ en ↑ verplaatsen haar
-  in de volgorde van het scherm, ook zonder zoekterm, en de pagina schuift mee. Enter opent het gemarkeerde aandeel en Esc wist zoekterm en markering. Een andere term, keuze, weergave of sortering wist de keuze met de pijltjes. Voor een schermlezer zegt
+  in de volgorde van het scherm, ook zonder zoekterm, en de pagina schuift mee. Enter opent het gemarkeerde aandeel en Esc wist zoekterm en markering. Een andere term, keuze, weergave of sortering wist de keuze met de pijltjes. Staat een aandeel in Per groep twee keer, dan is één vlak gemarkeerd. Voor een schermlezer zegt
   het veld welk aandeel Enter opent.
-- **Geen treffer** is een kaart met één zin en twee knoppen: de term wissen en hem zoeken om toe te voegen. Past de term alleen buiten de gekozen sector, dan zoekt een knop in alle sectoren.
+- **Geen treffer** is een kaart met de actieve keuzes en knoppen om de filters of de term te wissen. Komt de term nergens in Mijn aandelen voor, dan is er ook een knop om hem te zoeken en toe te voegen.
 - **Lijst.** Eén regel van 44 px per aandeel, en 58 px met een signaal onder de naam. Naam en industrie breken in hun cel. Een lichte pijl ↕ in de kop betekent sorteerbaar, een donkere pijl
   is de richting van nu. De koers staat niet in de lijst en niet in het vlak, maar achter ⋮. Bij sorteren op rendement staat elke andere maat onder haar eigen tussenkop, in de indeling van Analyse, daarna wat nog niet is gelezen en als laatste “Zonder rendement”.
 - **Koers / winst** staat in de lijst naast het rendement, in hetzelfde gewicht, met één decimaal en het boekjaar van de winst ernaast. Het is het getal van Prijs op de laatste jaarwinst.
@@ -135,11 +140,14 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
   schaal vanaf nul; een nullijn staat er alleen bij verlies. Een bedrag dat niet nul is, blijft minstens 1 px hoog; een jaar dat niet meetelt laat zijn plek open. Zonder reeks of zonder getal
   van koers / winst zijn er geen staafjes. Aanwijzen geeft de naam van de tegel met de bedragen; een klik opent Verdienkracht, zoals de rest van de rij. Er is geen drempel, kleur of waarschuwing.
 - **Beslissing in de lijst** is de keuze met haar stand in een paar woorden; zonder nieuw jaarverslag alleen de keuze.
-- **Telefoonweergave** geldt onder 1000 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij. Keuzelijst en sortering staan achter
-  “Filter en sorteer”; de regel eronder zegt wat geldt.
+- **Telefoonweergave** geldt onder 1000 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij en met een keuzelijst voor de
+  sortering in de bovenrand. Op de telefoon staan beide filters naast elkaar onder het zoekveld, met de weergaven eronder.
 
 In **Per sector** is elke GICS-sector een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
 in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoals de bron ze geeft.
+
+**Per groep** gebruikt dezelfde blokken en vlakken per persoonlijke lijst, in de volgorde van aanmaken, met het aantal treffers naast de naam en “Zonder lijst” onderaan. Een aandeel op twee lijsten
+staat er twee keer; de teller en de koersregel tellen het één keer. Lege blokken vervallen.
 
 - **Vlak.** Eén link naar Verdienkracht. Regel één: naam en rendement. Regel twee: ticker en koers / winst met het boekjaar, “GOOGL · 27,1 × winst 2025”, met rechts de boekjaren van het rendement; passen die er niet naast, dan staan zij op een eigen regel. Alleen de beslissing heeft een eigen link.
 - **Koers / winst in het vlak** heeft een vet getal in `--text`; de rest van de regel staat in `--text-2`. Zonder getal staat er de status uit de lijst, waarbij “bijwerken…” de korte vorm is van

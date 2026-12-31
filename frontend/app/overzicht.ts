@@ -10,8 +10,15 @@ export type Indeling = {
   stand: "bekend" | "nieuw" | "bezig" | "mislukt" | "onbekend"; reden: string | null; opmerking: string | null;
 };
 export type Aandeel = Notering & { id: number; code: string; beursnaam: string | null; indeling: Indeling };
-/** Aandelen die bij elkaar staan, met wat hen onderscheidt als kop. */
-export type Blok = { kop?: string; rijen: Aandeel[] };
+/** Een persoonlijke lijst met de nummers van haar aandelen. */
+export type Lijst = { id: number; naam: string; aandelen: number[] };
+/** Aandelen die bij elkaar staan, met wat hen onderscheidt als kop. In Per groep ook `lijst`, de sleutel van de lijst: een aandeel kan daar in
+    meer blokken staan. */
+export type Blok = { kop?: string; lijst?: string; rijen: Aandeel[] };
+/** Waar een aandeel staat. Zonder lijst volgt de plek het aandeel naar een ander blok. */
+export const plekId = ({ lijst }: Blok, a: Aandeel) => lijst ? `${lijst}-${a.id}` : String(a.id);
+
+export const aandelen = (n: number) => `${n} ${n === 1 ? "aandeel" : "aandelen"}`;
 
 export const vergelijkNaam = new Intl.Collator("nl").compare;
 /** Op alfabet; wat ontbreekt staat onderaan. */
@@ -71,15 +78,30 @@ function perSector(rijen: Aandeel[]): Blok[] {
 }
 const sectorenVan = (rijen: Aandeel[]) => [...new Set(rijen.map(a => a.indeling.sector))].sort(vergelijkBegrip);
 
-export type Keuze = { sleutel: string; naam: string; industrie: boolean; past: (a: Aandeel) => boolean };
-const ALLE: Keuze = { sleutel: "", naam: "Alle sectoren", industrie: false, past: () => true };
+export type Keuze = { sleutel: string; naam: string; industrie?: boolean; past: (a: Aandeel) => boolean };
+const ALLE: Keuze = { sleutel: "", naam: "Alle sectoren", past: () => true };
+const ALLE_LIJSTEN: Keuze = { sleutel: "", naam: "Alle lijsten", past: () => true };
+/** Zonder gelezen indeling is niet bekend wie op een lijst staat; dat is iets anders dan Zonder lijst. */
+const NIET_GELADEN: Keuze = { ...ALLE_LIJSTEN, naam: "Lijsten niet geladen" };
+
+function lijstkeuzesVan(lijsten: Lijst[] | undefined): Keuze[] {
+  if (!lijsten) return [NIET_GELADEN];
+  return [ALLE_LIJSTEN, ...lijsten.map(l => ({ sleutel: String(l.id), naam: l.naam, past: (a: Aandeel) => l.aandelen.includes(a.id) })),
+    { sleutel: "zonder", naam: "Zonder lijst", past: a => !lijsten.some(l => l.aandelen.includes(a.id)) }];
+}
+
+/** Een blok per lijst, met Zonder lijst onderaan, of alleen de gekozen lijst. */
+function perLijst(rijen: Aandeel[], keuzes: Keuze[], keuze: Keuze): Blok[] {
+  return (keuze === ALLE_LIJSTEN ? keuzes.filter(k => k !== keuze) : [keuze])
+    .map(k => ({ kop: k.naam, lijst: k.sleutel, rijen: rijen.filter(k.past) })).filter(b => b.rijen.length);
+}
 
 /** Elke sector uit de lijst, met haar industrieën als zij er meer dan één heeft. */
 function keuzesVan(rijen: Aandeel[]): Keuze[] {
   return [ALLE, ...sectorenVan(rijen).flatMap(sector => {
     const binnen = rijen.filter(a => a.indeling.sector === sector);
     const industrieen = [...new Set(binnen.map(a => a.indeling.industrie))].filter(i => i !== null).sort(vergelijkNaam);
-    return [{ sleutel: JSON.stringify([sector]), naam: sector ?? SECTOR_ONBEKEND, industrie: false, past: (a: Aandeel) => a.indeling.sector === sector },
+    return [{ sleutel: JSON.stringify([sector]), naam: sector ?? SECTOR_ONBEKEND, past: (a: Aandeel) => a.indeling.sector === sector },
       ...industrieen.length > 1 ? industrieen.map(naam => ({ sleutel: JSON.stringify([sector, naam]), naam, industrie: true,
         past: (a: Aandeel) => a.indeling.sector === sector && a.indeling.industrie === naam })) : []];
   })];
@@ -113,39 +135,46 @@ function useSmal() {
 
 export type Overzicht = ReturnType<typeof useOverzicht>;
 
-/** Wat Mijn aandelen toont: de gekozen weergave en volgorde, de zoekterm en de keuze, en de aandelen die daarbij horen. */
-export function useOverzicht(lijst: Aandeel[] = [], standen: Standen | undefined, mislukt: boolean, /** Of de lijst zelf in beeld is. */ opLijst: boolean) {
+/** Wat Mijn aandelen toont: de gekozen weergave en volgorde, de zoekterm en de filters, en de aandelen die daarbij horen. De selectie is in
+    elke weergave dezelfde. `lijsten` ontbreekt als de persoonlijke lijsten niet zijn gelezen. */
+export function useOverzicht(lijst: Aandeel[] = [], lijsten: Lijst[] | undefined, standen: Standen | undefined, mislukt: boolean, /** Of de lijst zelf in beeld is. */ opLijst: boolean) {
   // Onder de oude sleutel "aimm-aandelen" staat ook een weergave die niemand koos; die telt niet meer.
-  const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-mijn-aandelen", { weergave: "lijst" as "sector" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
-  const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "" });
-  /** Het aandeel dat de belegger met de pijltjes koos, en waarbij die keuze hoort. */
-  const [gekozen, kies] = useState<{ id: number; bij: string }>();
+  const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-mijn-aandelen", { weergave: "lijst" as "sector" | "groep" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
+  const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "", lijst: "" });
+  /** De plek die de belegger met de pijltjes koos, en waarbij die keuze hoort. */
+  const [gekozen, kies] = useState<{ id: string; bij: string }>();
   const smal = useSmal();
   const { weergave, kolom, omgekeerd } = beeld;
   const alle = lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam));
-  const keuzes = keuzesVan(alle);
-  // De keuze geldt alleen in de lijst, en alleen zolang er een aandeel bij hoort.
-  const keuze = weergave === "lijst" && keuzes.find(k => k.sleutel === zoek.keuze) || ALLE;
+  // Een keuze geldt zolang zij bestaat: de sector zolang er een aandeel bij hoort, de lijst tot zij is verwijderd.
+  const keuzes = keuzesVan(alle), lijstkeuzes = lijstkeuzesVan(lijsten);
+  const keuze = keuzes.find(k => k.sleutel === zoek.keuze) ?? ALLE;
+  const lijstkeuze = lijstkeuzes.find(k => k.sleutel === zoek.lijst) ?? lijstkeuzes[0]!;
   const term = gelijkvormig(zoek.term);
   const gevonden = alle.filter(a => [a.naam, a.ticker].some(tekst => gelijkvormig(tekst).includes(term)));
-  const rijen = gevonden.filter(keuze.past);
-  const blokken = weergave === "sector" ? perSector(rijen) : rangschik(rijen, standen, mislukt, kolom, omgekeerd);
-  const volgorde = blokken.flatMap(b => b.rijen);
+  const rijen = gevonden.filter(a => keuze.past(a) && lijstkeuze.past(a));
+  const blokken = weergave === "sector" ? perSector(rijen) : weergave === "groep" ? perLijst(rijen, lijstkeuzes, lijstkeuze)
+    : rangschik(rijen, standen, mislukt, kolom, omgekeerd);
+  const volgorde = blokken.flatMap(b => b.rijen.map(aandeel => ({ id: plekId(b, aandeel), aandeel, /** De lijst waarin het vlak staat. */ in: b.lijst && b.kop })));
   // Een andere term, keuze, weergave of sortering, een geopend aandeel of een verdwenen rij maakt de keuze ongeldig, ook als dat later terugdraait.
-  const bij = JSON.stringify([opLijst, zoek.term, zoek.keuze, weergave, kolom, omgekeerd]);
-  const gemarkeerd = gekozen?.bij === bij ? volgorde.find(a => a.id === gekozen.id) : undefined;
+  const bij = JSON.stringify([opLijst, zoek.term, keuze.sleutel, lijstkeuze.sleutel, weergave, kolom, omgekeerd]);
+  const gemarkeerd = gekozen?.bij === bij ? volgorde.find(p => p.id === gekozen.id) : undefined;
   if (gekozen && !gemarkeerd) kies(undefined);
   const treffer = gemarkeerd ?? (term ? volgorde[0] : undefined);
+  const plaats = treffer ? volgorde.indexOf(treffer) : -1;
   return {
-    weergave, kolom, omgekeerd, zetBeeld, /** Of de lijst in kolommen staat. */ tabel: weergave === "lijst" && !smal, term: zoek.term, zetZoek, smal, alle, keuzes, keuze, blokken,
-    aantal: rijen.length, beperkt: !!term || keuze !== ALLE, /** Of de term wel buiten de keuze past. */ elders: gevonden.length > 0,
-    /** Het gemarkeerde aandeel, dat Enter opent. */ treffer,
-    /** Wijzigt zodra de markering een andere plaats in beeld kan hebben. */ plek: treffer && JSON.stringify([bij, smal, treffer.id, volgorde.indexOf(treffer)]),
-    /** Verplaatst de markering naar het volgende of vorige aandeel in beeld. */
+    weergave, kolom, omgekeerd, zetBeeld, /** Of de lijst in kolommen staat. */ tabel: weergave === "lijst" && !smal, term: zoek.term, zetZoek, smal, alle,
+    keuzes, keuze, lijstkeuzes, lijstkeuze, /** Of een van beide filters iets weglaat. */ gefilterd: !!(keuze.sleutel || lijstkeuze.sleutel), blokken,
+    /** Elk getoond aandeel één keer, ook als het op meer lijsten staat. */ rijen,
+    aantal: rijen.length, beperkt: !!(term || keuze.sleutel || lijstkeuze.sleutel), /** Of de term wel buiten de filters past. */ elders: gevonden.length > 0,
+    /** De gemarkeerde plek, waarvan Enter het aandeel opent. */ treffer,
+    /** Wijzigt zodra de markering een andere plaats in beeld kan hebben. */ plek: treffer && JSON.stringify([bij, smal, treffer.id, plaats]),
+    /** Verplaatst de markering naar de volgende of vorige plek in beeld. */
     verplaats: (stap: 1 | -1) => {
-      const naar = volgorde[(treffer ? volgorde.indexOf(treffer) : -1) + stap];
+      const naar = volgorde[plaats + stap];
       if (naar) kies({ id: naar.id, bij });
     },
     /** Wist de zoekterm en de markering. */ wis: () => { zetZoek({ term: "" }); kies(undefined); },
+    /** Zet beide filters terug en behoudt de zoekterm. */ wisFilters: () => zetZoek({ keuze: "", lijst: "" }),
   };
 }

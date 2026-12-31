@@ -5,31 +5,65 @@
   gap: var(--s2);
 }
 
-/* De titel duwt de rest naar rechts; op een breed scherm staat alles op één regel. */
+/* Titel met de teller eronder, zoeken, beide filters, de weergaven en toevoegen: vanaf 1220 px één regel. */
 .bovenrand {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  gap: var(--s3);
+  display: grid;
+  grid-template: "titel zoek lijst sector weergave toevoegen" "stand zoek lijst sector weergave toevoegen"
+    / 215px minmax(200px, 1.3fr) minmax(132px, 0.8fr) minmax(175px, 1fr) max-content max-content;
+  align-items: center;
+  column-gap: var(--s3);
+  margin-bottom: var(--s5);
 }
 
 .bovenrand h1 {
-  margin-right: auto;
+  grid-area: titel;
+  align-self: end;
+  margin: 0;
+  white-space: nowrap;
 }
 
-.bovenrand > :is(h1, button) {
-  flex: none;
+.bovenrand > :last-child {
+  grid-area: toevoegen;
+  white-space: nowrap;
 }
 
-.bovenrand .zoeken {
-  min-width: 200px;
+.bovenrand > select {
+  grid-area: volgorde;
+}
+
+.stand {
+  grid-area: stand;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s3);
+  min-height: 26px;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.stand p {
+  margin: 0;
+}
+
+.stand button {
+  min-height: 26px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: var(--fs-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .zoeken {
+  grid-area: zoek;
   position: relative;
-  flex: 0 1 250px;
+  min-width: 0;
 }
 
-.zoeken input, .bovenrand select, .paneel select {
+.zoeken input, .bovenrand > select {
   width: 100%;
   min-width: 0;
   height: 44px;
@@ -42,12 +76,106 @@
 }
 
 /* De browser zet zelf 4 px voor de tekst van een keuzelijst. */
-.bovenrand select, .paneel select {
+.bovenrand > select {
   padding-left: var(--s2);
+  text-overflow: ellipsis;
 }
 
-.bovenrand select {
-  flex: 0 1 230px;
+/* Een filter. De keuze van nu staat op de knop; een lange naam loopt door op de volgende regel. */
+.kiesknop {
+  grid-area: lijst;
+  align-self: stretch;
+  justify-content: space-between;
+  min-width: 0;
+  max-height: 100%;
+  margin-block: auto;
+  padding: var(--s1) var(--s3);
+  font-weight: 400;
+  text-align: left;
+}
+
+.kiesknop span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.keuzes + .kiesknop {
+  grid-area: sector;
+}
+
+.kiesknop::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.actief, .keuzes [aria-current="true"] {
+  background: var(--info-bg);
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.actief {
+  border-color: var(--brand);
+}
+
+.keuzes {
+  position: absolute;
+  inset: auto;
+  width: min(310px, calc(100vw - 16px));
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 16px var(--backdrop);
+}
+
+.keuzes small {
+  display: block;
+  padding: 6px 10px;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.keuzes button {
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.keuzes button:focus-visible {
+  outline-offset: -3px;
+}
+
+.keuzes [aria-current="true"]::after {
+  content: "✓";
+}
+
+.keuzes .industrie {
+  padding-left: 30px;
+}
+
+.keuzes .beheer {
+  margin-top: var(--s1);
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 var(--radius) var(--radius);
+  color: var(--link);
+  font-weight: 600;
 }
 
 .zoeken kbd {
@@ -83,26 +211,24 @@
   }
 }
 
-.teller {
-  color: var(--text-2);
-  font-size: var(--fs-2);
+.schakelaar {
+  grid-area: weergave;
+  display: flex;
 }
 
-.bovenrand .teller {
+.schakelaar button {
+  margin-left: -1px;
+  padding-inline: 10px;
+  border-radius: 0;
   white-space: nowrap;
 }
 
-.schakelaar {
-  display: flex;
-  flex: none;
-}
-
 .schakelaar button:first-child {
+  margin-left: 0;
   border-radius: var(--radius) 0 0 var(--radius);
 }
 
 .schakelaar button:last-child {
-  margin-left: -1px;
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
@@ -110,34 +236,86 @@
   font-weight: 700;
 }
 
-.smal {
-  display: grid;
-  gap: var(--s2);
-  margin-bottom: 6px;
+.schakelaar button:focus-visible {
+  z-index: 1;
 }
 
-.smal .teller {
-  margin: var(--s1) 0 0;
-  padding: 0 17px;
+@media (max-width: 1219px) {
+  .bovenrand {
+    grid-template: "titel weergave weergave toevoegen" "stand weergave weergave toevoegen" "zoek lijst sector sector"
+      / 1.35fr 1fr 1.35fr auto;
+    column-gap: var(--s2);
+  }
+
+  .bovenrand > :is(.zoeken, .kiesknop, select) {
+    margin-top: 10px;
+  }
+
+  .schakelaar {
+    justify-self: end;
+  }
 }
 
-.knoppen {
-  display: flex;
-  gap: var(--s2);
+@media (max-width: 999px) {
+  .bovenrand {
+    grid-template: "titel weergave toevoegen" "stand weergave toevoegen" "zoek lijst sector" / 1.25fr 1fr 1.15fr;
+  }
+
+  .bovenrand > :last-child {
+    justify-self: end;
+  }
+
+  .metVolgorde {
+    grid-template: "titel weergave weergave toevoegen" "stand weergave weergave toevoegen" "zoek lijst sector volgorde" / 1.4fr 1fr 1.2fr 1fr;
+  }
 }
 
-.knoppen > button {
-  flex: 1;
-  justify-content: space-between;
-}
+@media (max-width: 760px) {
+  .bovenrand {
+    grid-template: "titel toevoegen" "stand toevoegen" "zoek zoek" "lijst sector" "weergave weergave" / minmax(0, 1fr) minmax(0, 1.12fr);
+    margin-bottom: var(--s4);
+  }
 
-.paneel {
-  display: grid;
-  gap: var(--s1);
-}
+  .metVolgorde {
+    grid-template-areas: "titel toevoegen" "stand toevoegen" "zoek volgorde" "lijst sector" "weergave weergave";
+  }
 
-.paneel select {
-  margin-bottom: var(--s2);
+  /* Titel en teller mogen onder de knop door lopen; die staat rechts en laat genoeg ruimte. */
+  .bovenrand > :is(h1, .stand) {
+    grid-column: 1 / -1;
+  }
+
+  .stand {
+    padding-right: 104px;
+  }
+
+  .bovenrand > :is(.zoeken, .kiesknop, select, .schakelaar) {
+    margin-top: var(--s2);
+  }
+
+  .bovenrand > :is(.kiesknop, select, .schakelaar), .schakelaar button {
+    font-size: var(--fs-2);
+  }
+
+  .bovenrand > .kiesknop, .zoeken input {
+    padding-inline: var(--s2);
+  }
+
+  .bovenrand > :last-child {
+    align-self: start;
+  }
+
+  .zoeken input {
+    font-size: var(--fs-2);
+  }
+
+  .schakelaar {
+    justify-self: stretch;
+  }
+
+  .schakelaar button {
+    flex: 1;
+  }
 }
 
 .leeg h2 {
@@ -428,6 +606,14 @@
 .kop h2 {
   margin: 0;
   font-size: inherit;
+}
+
+.kop small {
+  margin-left: 2px;
+  padding: 1px 6px;
+  background: var(--muted);
+  border-radius: 5px;
+  font-size: var(--fs-1);
 }
 
 .blok ul {
@@ -750,6 +936,68 @@
   padding-left: var(--s2);
 }
 
+.lijstjes {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lijstjes :is(li, label) {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.lijstjes li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.lijstjes label {
+  flex: 1;
+  gap: var(--s3);
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--s1);
+  cursor: pointer;
+}
+
+.lijstjes input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.lijstjes span:not(:global(.visually-hidden)) {
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--s2);
+}
+
+.lijstjes small {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.lijstjes strong + small {
+  display: block;
+}
+
+.lijstjes label small {
+  white-space: nowrap;
+}
+
+.lijstjes button {
+  padding-inline: var(--s3);
+  font-size: var(--fs-2);
+}
+
+.venster > p {
+  margin: 0;
+}
+
 .resultaten {
   overflow-y: auto;
   padding: var(--s1);
@@ -820,6 +1068,16 @@ label.regel {
 }
 
 @media (max-width: 440px) {
+  .lijstjes li:has(button) {
+    flex-wrap: wrap;
+    padding-bottom: var(--s2);
+  }
+
+  .lijstjes li:has(button) > span {
+    flex-basis: 100%;
+    padding-bottom: 0;
+  }
+
   .venster, .resultaten fieldset {
     padding: var(--s2);
   }

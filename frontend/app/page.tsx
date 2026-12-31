@@ -9,8 +9,9 @@ import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
 import { koersdatum, Koersregel, NIEUWER, standVan, Toelichting, Uitleg, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
 import { useKoersen, type Gelezen } from "./koersen";
+import { Lijstvenster, type Lijstconcept } from "./lijstvenster";
 import { Melding } from "./melding";
-import { useOverzicht, type Aandeel, type Indeling, type Notering } from "./overzicht";
+import { useOverzicht, type Aandeel, type Indeling, type Lijst, type Notering } from "./overzicht";
 import { Vergelijking } from "./vergelijking";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
@@ -98,7 +99,18 @@ function Aandelen() {
   const [laden, zetLaden] = useState(true);
   const [laadfout, zetLaadfout] = useState(false);
   const [bestaand, zetBestaand] = useState<Aandeel>();
-  const [concept, zetConcept] = useState(update?.venster as Concept | undefined);
+  const [lijsten, zetLijsten] = useState<Lijst[]>();
+  const [lijstfout, zetLijstfout] = useState(false);
+  /** Telt elke wijziging van de lijsten: wat eerder is opgevraagd, geldt daarna niet meer. */
+  const wijziging = useRef(0);
+  const [lijstvenster, openLijstvenster] = useState(() => {
+    const venster = update?.venster as Lijstconcept | undefined;
+    return venster?.stap && venster;
+  });
+  const [concept, zetConcept] = useState(() => {
+    const venster = update?.venster as Concept | undefined;
+    return venster?.actie && venster;
+  });
   const [actie, kies] = useState<Actie | undefined>(concept?.actie);
   function sluit() {
     zetConcept(undefined);
@@ -114,7 +126,7 @@ function Aandelen() {
   // Alleen als Mijn aandelen zelf in beeld is. Een aandeel of een vergelijking werkt de koersen van de lijst niet bij.
   const opLijst = !gekozen && !vergeleken;
   const standen = useKoersen(lijst, opgeslagen, opLijst);
-  const overzicht = useOverzicht(lijst, standen, mislukt, opLijst);
+  const overzicht = useOverzicht(lijst, lijsten, standen, mislukt, opLijst);
 
   // Terug op de lijst kan een opvraag intussen een sector hebben opgeleverd. Tot het antwoord blijft de vorige lijst staan.
   const geladen = !!lijst;
@@ -122,8 +134,14 @@ function Aandelen() {
     if (!opLijst && geladen) return;
     const controller = new AbortController();
     zetLaden(true);
-    vraag(pad, { signal: controller.signal }).then((rijen) => {
+    const { signal } = controller, bij = wijziging.current;
+    // Samen in beeld, zodat een gekozen lijst niet eerst alle aandelen toont. Zonder lijsten blijven de aandelen bruikbaar.
+    Promise.all([vraag(pad, { signal }), vraag("/api/v1/lijsten", { signal }).catch(() => undefined)]).then(([rijen, indeling]) => {
       if (controller.signal.aborted) return;
+      if (bij === wijziging.current) {
+        if (indeling) zetLijsten(indeling);
+        zetLijstfout(!indeling);
+      }
       zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
       zetLaadfout(false);
       zetGelezen(n => n + 1);
@@ -173,6 +191,8 @@ function Aandelen() {
     const rest = lijst.filter((rij) => rij.isin !== aandeel.isin);
     if (verwijderen) {
       zetLijst(rest);
+      zetLijsten(lijsten?.map(l => ({ ...l, aandelen: l.aandelen.filter(id => id !== aandeel.id) })));
+      wijziging.current++;
       toevoegen.current?.focus();
     } else if (rest.length === lijst.length) {
       zetLijst([...lijst, aandeel]);
@@ -184,18 +204,30 @@ function Aandelen() {
     sluit();
   }
 
+  const netGewijzigd = useRef(false);
+  function nieuweLijsten(nieuw: Lijst[]) {
+    wijziging.current++;
+    netGewijzigd.current = true;
+    zetLijsten(nieuw);
+    zetLijstfout(false);
+  }
+  // Verdween met de wijziging ook het vlak met de knop die het venster opende, dan gaat de cursor naar het zoekveld.
+  useEffect(() => {
+    if (netGewijzigd.current && document.activeElement === document.body) zoekveld.current?.focus({ preventScroll: true });
+    netGewijzigd.current = false;
+  }, [lijsten]);
+
   if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad} lijst={lijst!}/>;
 
   if (vergeleken) return <Vergelijking key={vergeleken.map(a => a.id + ":" + a.code).join("-")}
     aandelen={vergeleken} lijst={lijst!}/>;
 
-  const inBeeld = overzicht.blokken.flatMap(b => b.rijen);
   const rijen = (aandelen: Aandeel[]) => aandelen.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
   return (
     <section>
-      <Bovenrand o={overzicht} veld={zoekveld} toevoegen={
-        <button ref={toevoegen} disabled={!lijst} className="btn-primary" onClick={() => kies({ soort: "toevoegen" })}>
-          + Aandeel toevoegen
+      <Bovenrand o={overzicht} veld={zoekveld} geladen={!!lijst} beheer={() => openLijstvenster({ stap: { soort: "beheren" } })} toevoegen={
+        <button ref={toevoegen} disabled={!lijst} className="btn-primary" aria-label="Aandeel toevoegen" onClick={() => kies({ soort: "toevoegen" })}>
+          + Aandeel
         </button>}/>
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
@@ -206,26 +238,33 @@ function Aandelen() {
       </Melding>}
       {standfout && !!lijst?.length && <Melding soort="info" kop="Koersen, rendementen en beslissingen zijn niet geladen."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel.</Melding>}
+      {lijstfout && !laadfout && <Melding soort="fout" kop={lijsten ? "Je lijsten zijn niet opnieuw gelezen." : "Je lijsten zijn niet geladen."}
+        knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>{lijsten
+          ? "Je ziet de indeling van daarvoor." : "Je aandelen staan er wel, zonder indeling."}</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <>
         <Aandelenlijst o={overzicht} veld={zoekveld} standen={standen} mislukt={mislukt} voegToe={tekst => kies({ soort: "toevoegen", tekst })}
-          menu={a => <Aandeelmenu id={a.id} naam={a.naam} acties={[
+          menu={(a, plek, groep) => <Aandeelmenu plek={plek} naam={a.naam} lijst={groep} acties={[
+            ["Lijsten", "van", () => openLijstvenster({ stap: { soort: "indelen", aandeel: a } })],
             ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
-            ["Verwijderen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
+            ["Verwijderen uit Mijn aandelen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
           ]}>
             <dt>ISIN</dt><dd><code>{a.isin}</code></dd>
             <dt>Beurs</dt><dd><Beurs naam={a.beursnaam} code={a.beurs}/></dd>
             <dt>Valuta</dt><dd>{a.valuta}</dd>
             <Industrie indeling={a.indeling}/>
+            <dt>Lijsten</dt><dd>{!lijsten ? "Niet geladen" : lijsten.filter(l => l.aandelen.includes(a.id)).map(l => l.naam).join(" · ") || "Zonder lijst"}</dd>
             <Toelichting stand={standVan(standen, a)}/>
           </Aandeelmenu>}/>
         {overzicht.aantal > 0 && <div className={styles.voet}>
-          <Koersregel rijen={rijen(inBeeld)}/>
+          <Koersregel rijen={rijen(overzicht.rijen)}/>
           <Uitleg rijen={rijen(overzicht.alle)} tabel={overzicht.tabel}/>
           <Herkomst aandelen={overzicht.alle} standen={standen} mislukt={mislukt}/>
         </div>}
       </>}
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
+      {lijst && lijstvenster && <Lijstvenster begin={lijstvenster} lijsten={lijsten} herlees={() => zetPoging(n => n + 1)} klaar={nieuweLijsten}
+        sluit={() => openLijstvenster(undefined)}/>}
     </section>
   );
 }
@@ -351,6 +390,7 @@ function Venster({ actie, concept, sluit, klaar }: {
       {huidig ? <>
         {!verwijderen && <strong>{huidig.naam} · {huidig.isin}</strong>}
         <p>Huidig · {huidig.ticker} · <Beurs naam={huidig.beursnaam} code={huidig.beurs}/> · {huidig.valuta}</p>
+        {verwijderen && <p>Hiermee verdwijnt dit aandeel ook uit alle persoonlijke lijsten.</p>}
       </> : <form className={styles.zoekvak} onSubmit={(event) => {
         event.preventDefault();
         const invoer = new FormData(event.currentTarget);
