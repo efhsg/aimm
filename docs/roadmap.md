@@ -3,7 +3,7 @@
 AIMM helpt de belegger de kwaliteit van de onderneming en de prijs van het aandeel
 te beoordelen en vervolgens een eigen investeringsbeslissing te nemen.
 
-## Gebouwd op main · 30 december 2026
+## Gebouwd op main · 31 december 2026
 
 De belegger kan een aandeel selecteren, de kwaliteit en prijs beoordelen, de onderbouwing
 met een specialist toetsen en een eigen besluit volgen. Stappen 01–17, inclusief 07m en
@@ -64,10 +64,9 @@ Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu · [conceptspec](../.ai/features/.archive/rendement-zonder-kas/spec.md) | Wat levert [herinvestering](onderzoek/rendement-op-extra-kapitaal.md) op? | De rendementskaart krijgt een lijn zonder kas. Alleen als dat niet van het gekozen jaar afhangt, zegt zij of het rendement daalde of steeg terwijl er kapitaal bijkwam. De bouw is nog niet gestart. |
-| 2 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
-| 3 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
-| 4 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
+| 1 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
+| 2 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
+| 3 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
 
 ### Wat leverde het onderzoek naar Ahold Delhaize op?
 
@@ -136,6 +135,7 @@ Met [Eerlijker vergelijken](../.ai/features/.archive/eerlijker-vergelijken/spec.
 |---|---|---|
 | 08 · [Klant en concurrentie](../.ai/features/.archive/08-klant-en-concurrentie/spec.md) (gebouwd) | Waarom kiezen klanten dit bedrijf en blijven ze dat doen? | Ik zie wat klanten waarderen, welk alternatief ze hebben en wat hun gedrag daarover laat zien. Bij bewijs en tegenbewijs kan ik de passage in het jaarverslag terugvinden. Voor prijszettingsmacht zie ik ook het verloop van de kostprijs per 100 omzet, als eerste aanwijzing: een stabiele kostprijs bewijst haar niet. |
 | 09 · Groei en herinvestering | Hoeveel investeert het bedrijf boven of onder de geschatte vervangingsbehoefte? | Ik vergelijk de bruto kasinvesteringen met de afschrijvingen op dezelfde activa. Ik zie het verschil per jaar en, bij minstens twee volledige en vergelijkbare jaren, ook het gemiddelde. Een positief verschil kan ook door duurdere vervanging komen. |
+| · [Rendement zonder kas](../.ai/features/.archive/rendement-zonder-kas/spec.md) (gebouwd) | Levert extra kapitaal evenveel op als het kapitaal dat er al was? | De rendementskaart toont ook het rendement zonder kas. Alleen als dat niet van het gekozen jaar afhangt, staat erboven of het daalde of steeg terwijl er kapitaal bijkwam. Bij Alphabet daalde het van 55,9% in 2021 naar 40,9% in 2025, terwijl het rendement met kas steeg. Bij Ahold Delhaize hangt het van het gekozen jaar af. |
 | · [Groeit de winst mee met de omzet?](../.ai/features/.archive/groei-van-omzet-tot-winst/spec.md) | Groeit de winst mee met de omzet, en komt die groei bij mij als aandeelhouder aan? | Ik zie de groei van omzet, bedrijfsresultaat, groepswinst en winst per aandeel over dezelfde jaren naast elkaar, met het verloop per jaar. Bij Ahold Delhaize over 2021–2025: +22,2%, +6,7%, +0,8% en +15,2%. Een boekjaar van 53 weken krijgt een voorbehoud bij de groei. Bij Netflix is de winst per aandeel omgerekend voor de splitsing: +125,1%. Geen nieuwe bron. Gebouwd en geaccepteerd. |
 | · [Waardoor verschilt de groepswinst van het bedrijfsresultaat?](../.ai/features/.archive/van-bedrijfsresultaat-naar-groepswinst/spec.md) | Waardoor verschilt de groepswinst van het bedrijfsresultaat, en waardoor groeien ze anders? | Per boekjaar zie ik bedrijfsresultaat, winstbelasting, wat daartussen overblijft en groepswinst, met begin- en eindjaar naast elkaar. Bij Shell steeg het bedrijfsresultaat van 2021 naar 2025 met 5.299 miljoen USD, terwijl de overige posten 5.372 minder opleverden en de belasting 2.438 steeg. De winstbelasting is een standaardpost in alle 95 boekjaren van de [bronproef](../.ai/features/.archive/van-bedrijfsresultaat-naar-groepswinst/spec.md#bronproef); het saldo is een berekend verschil. Bij ASML noemt de kaart de hogere belasting als oorzaak. Gebouwd. |
 | · [De winst als stroom](../.ai/features/.archive/winststroom/spec.md) (gebouwd) | Hoeveel groepswinst staat er tegenover elke 100 bedrijfsresultaat, en wat verklaart het verschil? | Per boekjaar één stroom van bedrijfsresultaat naar groepswinst. Deelnemingen en overig komen erbij, winstbelasting en rentelasten gaan eraf. Per jaar staat hoeveel van elke 100 bedrijfsresultaat groepswinst werd. Bij Shell: 93 in 2021, daarna 55 tot 68. Uitgebracht met AIMM #277 en live nagekeken bij Shell voor 2021 en 2025. Het [ontwerp](https://claude.ai/artifact/CAKcFyEyF1c8LNPwz7hALT#artboard-VanNaar) staat op het canvas. |
