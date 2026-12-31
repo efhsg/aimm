@@ -100,7 +100,9 @@ handmatig invoeren en corrigeren. Ook via **+ Aandeel** kan ik direct beginnen m
 positie. Ik herken een rekening aan de broker en een eigen naam, zonder inloggegevens.
 Eén ISIN blijft één aandeel bij meerdere rekeningen of een wissel van beursnotering.
 De oorspronkelijke notering en valuta van een transactie blijven staan. Verschillende
-ISIN's blijven apart, ook als de onderneming dezelfde is.
+ISIN's blijven apart, ook als de onderneming dezelfde is. Splitsingen, samenvoegingen
+en overboekingen in deze stap gaan steeds over hetzelfde ISIN. Een omzetting van
+het ene ISIN in het andere valt buiten deze stap.
 
 Per aandeel en rekening kies ik hoe de registratie begint.
 

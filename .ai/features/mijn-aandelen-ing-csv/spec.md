@@ -39,8 +39,7 @@ kan ik deze gedeeltelijke import bevestigen. In **Mijn aandelen** kan ik daarna 
 
 Ik kies of maak één ING-beleggingsrekening en bied de Nederlandstalige CSV-bestanden
 uit het transactieoverzicht aan. Per bestand zie ik welk overzicht AIMM herkent.
-Spreken rekeningkenmerken elkaar of mijn keuze tegen, dan stopt het samenvoegen.
-Ontbreken die kenmerken, dan bevestig ik per bestand de rekening.
+Vóór het samenvoegen geldt de [rekeningcontrole van stap 3](../mijn-aandelen-degiro-csv/spec.md#rekening-controleren).
 
 Ik kan meerdere perioden aanleveren, ook met overlap. Het voorstel toont per overzicht
 de periode uit de export of de grenzen die ik zelf opgeef. Zonder die grenzen zie ik
@@ -72,7 +71,9 @@ of een onbekende indeling levert geen transacties op. Ik zie welk bestand ik kan
   datum, aantal en beschikbare koersgegevens naast de kandidaten met naam, klasse,
   beurs, valuta en ISIN. Ik kan het juiste aandeel kiezen of op een volledig ISIN zoeken.
   Een al gevolgd aandeel krijgt geen voorrang als bewijs. Een strijdig ISIN moet eerst
-  worden opgehelderd.
+  worden opgehelderd. Een mogelijke omzetting tussen twee ISIN's blijft volgens
+  [stap 3](../mijn-aandelen-degiro-csv/spec.md#controleren) open. Ik kan die niet
+  oplossen door beide regels aan dezelfde aandelenklasse toe te wijzen.
 - Ik zie welke regels mijn keuze raakt en kan alleen de bij elkaar horende regels
   samen bevestigen. Twee regels met dezelfde naam kunnen bij verschillende klassen
   horen. Zolang ik twijfel, kan ik ze openlaten. De betrokken positie blijft onzeker
@@ -96,9 +97,8 @@ verandert niets en vraagt geen nieuwe aandeelkeuze, ook bij een andere regelvolg
 Past een regel uit een deelbestand bij meerdere eerdere boekingen van verschillende
 aandelen, dan blijft die onder **Te controleren** zonder nieuwe boeking.
 
-Een identieke koop op een andere ING-rekening of bij DEGIRO blijft een eigen koop.
-Bij een overboeking tussen eigen rekeningen kunnen beide exports dezelfde verplaatsing
-beschrijven. Koppel na controle de twee kanten aan één overboeking uit stap 2.
+Bij een overboeking van hetzelfde ISIN tussen eigen rekeningen kunnen beide exports
+dezelfde verplaatsing beschrijven. Koppel na controle de twee kanten aan één overboeking uit stap 2.
 Bij twijfel blijven beide kanten open.
 
 Begint de export met een verkoop waarvoor stukken ontbreken, dan kan ik eerdere
@@ -156,8 +156,10 @@ Kies een periode met een koop of verkoop met kosten en een dividend met inhoudin
 Controleer een buitenlandse koers en euroafrekening zodra die voorkomen.
 
 Behoud de koppen, lege velden, tekens, valuta, datums en de samenhang tussen vervangen
-referenties. Verwijder persoonsgegevens, rekeningnummers en inloggegevens. Leg per
-boekingssoort vast welke regel de stukken of het bedrag bewijst, waar beide bestanden
+referenties. Vervang aanwezige rekeningkenmerken zoals in de
+[bronproef van stap 3](../mijn-aandelen-degiro-csv/spec.md#bronproef) en leg vast welke
+kenmerken de export levert. Verwijder persoonsgegevens, echte rekeningnummers en inloggegevens.
+Leg per boekingssoort vast welke regel de stukken of het bedrag bewijst, waar beide bestanden
 overlappen en hoe de aantallen per ISIN aansluiten. Blijft een soort onbewezen, toon
 die ter controle en stel automatische verwerking daarvan uit.
 
@@ -165,8 +167,9 @@ die ter controle en stel automatische verwerking daarvan uit.
 
 Normalisatie herkent de bewezen ING-indeling en bewaart de betekenis van bronvelden.
 De applicatie gebruikt de bestaande noteringscontrole en coördineert de keuzes.
-Analyse hergebruikt de regels voor overlap en posities van stappen 3 en 2. Opslag
-bewaart bronverwijzingen, bevestigde keuzes per rekening en boekingen. Rapportage
+Analyse hergebruikt de rekeningcontrole en de regels voor ISIN-wissels, overlap en
+posities van stappen 3 en 2. Opslag bewaart bronverwijzingen, bevestigde koppelingen
+met rekeningen, aandeelkeuzes per rekening en boekingen. Rapportage
 toont het voorstel en de uitkomsten. Werk bij de bouw
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) bij.
 
@@ -180,7 +183,8 @@ van de aandelenanalyse.
    voorgestelde aantal met het afzonderlijke ING-overzicht. Annuleer en controleer
    dat eerdere keuzes intact zijn en nieuwe keuzes niet zijn opgeslagen. Bied de bestanden
    opnieuw aan en bevestig. Zoek de koop of verkoop met kosten en
-   het dividend met inhouding terug tot op de bronregels. Bied de bestanden in omgekeerde
+   het dividend met inhouding terug tot op de bronregels. Doe de
+   [rekeningproef](../mijn-aandelen-degiro-csv/spec.md#rekeningproef). Bied de bestanden in omgekeerde
    volgorde en met overlap aan. Elke uitvoering en elk bedrag telt precies eenmaal.
 2. Gebruik de bevestigde CSV-indeling met twee fictieve gelijke koopregels van elk
    één stuk *Alphabet* zonder ISIN of klasse. Volg vooraf alleen GOOGL, zonder bezit.
