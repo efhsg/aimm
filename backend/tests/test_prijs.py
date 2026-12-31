@@ -244,7 +244,7 @@ def test_beide_jaren_komen_uit_dezelfde_indiening(herpublicatie, vorige):
         pub = Indiening(naam)
         feiten[pub] = [SimpleNamespace(begrip=begrip, periode=(f"{jaar}-01-01", date(jaar, 12, 31)), id=None, waarde=waarde,
                                        valuta_per_aandeel="USD", uitsplitsing={}) for jaar, waarde in bedragen.items()]
-    winst = per_aandeel.esef(list(feiten), feiten, {}, Bron(), {"EODHD": bestand({}), "ESEF-register": bestand({})})["winst"]
+    winst = per_aandeel.esef(feiten, {}, Bron(), {"EODHD": bestand({}), "ESEF-register": bestand({})})["winst"]
     if vorige == "open":
         assert "jaren" not in winst and winst["reden"]
     else:
@@ -266,11 +266,12 @@ def test_een_latere_indiening_vervangt_de_winst_in_elke_reeks(correctie, onbesli
     feiten = {pub(naam, dag): [SimpleNamespace(begrip=per_aandeel._IFRS["winst"][0], periode=(f"{jaar}-01-01", date(jaar, 12, 31)), id=None, waarde=waarde,
                                                valuta_per_aandeel="USD", uitsplitsing={}) for jaar, waarde in bedragen.items()]
               for naam, dag, bedragen in (("eerst", "2026-03-10", {2025: "3.00", 2024: "2.53"}), ("later", "2026-03-20", correctie))}
-    aandeel = per_aandeel.esef(list(feiten), feiten, {}, Keuze(), {"EODHD": bestand({}), "ESEF-register": bestand({})})
+    aandeel = per_aandeel.esef(feiten, {}, Keuze(), {"EODHD": bestand({}), "ESEF-register": bestand({})})
     assert {j["jaar"]: b["waarde"] for j in aandeel["winst"].get("jaren", ()) for b in j["bedragen"].values()} == {j: w for j, (w, _) in verwacht.items()}
     assert {j["jaar"]: b["waarde"] for j in aandeel["boekjaren"] for b in j["bedragen"].values()} == {j: w for j, (w, _) in verwacht.items()}
     winsten = historie.Winsten(aandeel["verslagen"], [])
-    assert {j: b["bekend"]["op"] for j in verwacht for b in winsten.uit(0, j)[1].values()} == {j: dag for j, (_, dag) in verwacht.items()}
+    assert {j: (b["bekend"]["op"], b["feit"]["referentie"]) for j in verwacht for b in winsten.uit(0, j)[1].values()} == {
+        j: (dag, "later") for j, (_, dag) in verwacht.items()}   # de aandeelhouderswinst volgt deze bron
     assert historie._bekend(aandeel["verslagen"][0]["versies"])["op"] == "2026-03-10"   # het boekjaar zelf was bij de eerste indiening bekend
 
 

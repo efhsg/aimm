@@ -9,6 +9,7 @@ from ..boekjaren import MAX_BOEKJAREN
 from . import grondslag, verslagvaluta
 from .lezers import esef as lezer, identificatie as leverancier
 from .lezers.xbrl import IFRS, boekjaar, jaarperiode
+from .publicaties import laatste
 
 
 class Publicatie(NamedTuple):
@@ -93,7 +94,9 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
     een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten. `toelichtingen` krijgt
     per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst).
-    `per_aandeel` krijgt per publicatie de feiten in valuta per aandeel en in aandelen, ook met een uitsplitsing.
+    Is een verslag aantoonbaar vervangen door een later over hetzelfde boekjaar, dan levert alleen het latere feiten en bewijs.
+    `per_aandeel` krijgt per publicatie de feiten in valuta per aandeel en in aandelen, ook met een uitsplitsing. Alleen hier staat ook
+    een vervangen verslag: het toont wat al eerder bekend was.
     `uitsplitsingen` krijgt per as die er al in staat en per publicatie de feiten die alleen naar die as zijn uitgesplitst,
     en onder None die zonder uitsplitsing. Ook herhalingen van hetzelfde feit staan erin.
     Geeft het verslag een jaarrekening in parallelle valuta's, dan komen alleen de feiten in de verslaggevingsvaluta verder
@@ -101,11 +104,20 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     bestand = bestanden["ESEF-register"]
     gelezen = [(einde, verslag) for (einde, _), versies in sorted(groepen(bestand).items(), key=lambda paar: paar[0][0], reverse=True)
                if (verslag := _lees(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, toelichtingen or {}))]
-    keuzes = verslagvaluta.keuzes({verslag.publicatie: (einde, verslag.feiten) for einde, verslag in gelezen},
-                                  lambda: leverancier.groepsbedragen(bestanden["EODHD"].inhoud) if "EODHD" in bestanden else {})
+    per_einde = defaultdict(list)
     for einde, verslag in gelezen:
-        yield einde, _feiten(verslag, einde, keuzes[verslag.publicatie], publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen or {},
-                             per_aandeel, uitsplitsingen or {})
+        per_einde[einde].append(verslag.publicatie)
+    geldig = {pub for pubs in per_einde.values() for pub in laatste(pubs)}
+    keuzes = verslagvaluta.keuzes({verslag.publicatie: (einde, verslag.feiten) for einde, verslag in gelezen},
+                                  lambda: leverancier.groepsbedragen(bestanden["EODHD"].inhoud) if "EODHD" in bestanden else {}, geldig)
+    for einde, verslag in gelezen:
+        keuze, geldt = keuzes[verslag.publicatie], verslag.publicatie in geldig
+        if per_aandeel is not None:
+            # Een vervangen verslag levert geen bedrag. Dat zijn valuta openblijft, verbergt dus niet dat een bedrag er al in stond.
+            grens = [k for k in keuze if geldt or k.valuta]
+            per_aandeel[verslag.publicatie] = [f for f in verslag.feiten if (f.valuta_per_aandeel or f.in_aandelen) and verslagvaluta.telt(grens, f)]
+        if geldt:
+            yield einde, _feiten(verslag, einde, keuze, publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen or {}, uitsplitsingen or {})
 
 
 def _lees(versies, bestanden, lei, einde_verslag, peildatum, publicaties, toelichtingen):
@@ -143,7 +155,7 @@ def _lees(versies, bestanden, lei, einde_verslag, peildatum, publicaties, toelic
     return _Gelezen(publicatie, p.get("viewer_url"), rapport, verslag.namen, feiten)
 
 
-def _feiten(verslag, einde_verslag, keuzes, publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen, per_aandeel, uitsplitsingen):
+def _feiten(verslag, einde_verslag, keuzes, publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen, uitsplitsingen):
     publicatie, viewer_url, rapport, namen, feiten = verslag
     marges = defaultdict(dict)
     if onderbouwing is not None:
@@ -166,8 +178,6 @@ def _feiten(verslag, einde_verslag, keuzes, publicaties, onderbouwing, per_rol, 
             if feit.begrip in toelichtingen and feit.periode and feit.periode[1] == einde_verslag:
                 toelichtingen[feit.begrip].setdefault(publicatie, []).append((feit.id, feit.taal, feit.waarde))
             continue
-        if per_aandeel is not None and (feit.valuta_per_aandeel or feit.in_aandelen):
-            per_aandeel.setdefault(publicatie, []).append(feit)
         if uitsplitsingen and len(feit.uitsplitsing) <= 1 and (as_ := next(iter(feit.uitsplitsing), None)) in uitsplitsingen:
             uitsplitsingen[as_].setdefault(publicatie, []).append(feit)
         # Segmenten, aparte jaarrekeningen en andere uitsplitsingen vallen af.

@@ -56,9 +56,10 @@ def telt(keuzes, feit):
     return not raakt or any(k.valuta == munt for k in raakt)
 
 
-def keuzes(verslagen, leverancier):
+def keuzes(verslagen, leverancier, geldig=None):
     """Per verslag de keuze voor elk boekjaar met parallelle valuta's. `verslagen`: per publicatie (einddatum, feiten).
-    `leverancier()` geeft per jaareinde de groepsbedragen bij EODHD en wordt alleen gevraagd als het nodig is."""
+    `leverancier()` geeft per jaareinde de groepsbedragen bij EODHD en wordt alleen gevraagd als het nodig is.
+    Alleen de publicaties in `geldig` bewijzen iets voor een ander verslag; standaard doen ze dat allemaal."""
     boeken = {pub: _boek(feiten) for pub, (_, feiten) in verslagen.items()}
     parallel = {pub: uit for pub, boek in boeken.items() if (uit := _parallel(boek))}
     bedragen = leverancier() if parallel else {}
@@ -66,7 +67,8 @@ def keuzes(verslagen, leverancier):
     for pub, perioden in parallel.items():
         einde, feiten = verslagen[pub]
         for (start, eind), munten in sorted(perioden.items()):
-            andere = [(boekjaar(e), boeken[p][start, eind]) for p, (e, _) in verslagen.items() if e != einde and (start, eind) in boeken[p]]
+            andere = [(boekjaar(e), boeken[p][start, eind]) for p, (e, _) in verslagen.items()
+                      if e != einde and (geldig is None or p in geldig) and (start, eind) in boeken[p]]
             valuta, reden = _kies(boeken[pub][start, eind], munten, _genoemd(feiten, eind), _bij(bedragen, eind), andere)
             namen = " en ".join(sorted(munten))
             uit[pub].append(Keuze(start, eind, munten, valuta, (

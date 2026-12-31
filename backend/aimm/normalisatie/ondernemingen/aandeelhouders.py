@@ -72,18 +72,16 @@ class _Publicatie(NamedTuple):
     kolommen: object        # () -> de bedragen in de kolommen van het eigen vermogen, met dezelfde sleutels
     andere_uitkering: frozenset = frozenset()
     pakketreden: str | None = None   # waarom onbekend is of een eigen begrip zo'n uitkering is
-    geldt: bool = True      # niet aantoonbaar vervangen door een latere indiening over hetzelfde boekjaar
     onbeslist: str | None = None     # waarom de valuta van het eigen boekjaar niet vaststaat
 
 
 def esef(uitsplitsingen, pakketten, bron):
     """Per referentie de feiten zonder uitsplitsing en in de kolommen van het eigen vermogen."""
     andere, uit = _IFRS["aandeelhouders"]["andere_uitkering"], {}
-    publicaties, geldende = {p for per_pub in uitsplitsingen.values() for p in per_pub}, {}
-    for einde in {p.verslagperiode for p in publicaties}:
-        geldende[einde] = geldend([p for p in publicaties if p.verslagperiode == einde], bron)
+    publicaties = {p for per_pub in uitsplitsingen.values() for p in per_pub}
+    open_ = {einde: geldend([p for p in publicaties if p.verslagperiode == einde], bron)[1] for einde in {p.verslagperiode for p in publicaties}}
     for pub in publicaties:
-        geldig, onbeslist = geldende[pub.verslagperiode]
+        onbeslist = open_[pub.verslagperiode]
         opgaven = {}
         for per_pub in uitsplitsingen.values():
             for f in per_pub.get(pub, ()):
@@ -100,7 +98,7 @@ def esef(uitsplitsingen, pakketten, bron):
         smal = {andere, *(smal for breed, smal in ankers if breed == andere)}
         uit[pub.referentie] = _Publicatie(pub.referentie, pub.gepubliceerd, pub.bekend_op, pub.verslagperiode, feiten, _ESEF,
                                           lambda sleutel, _, marges=marges: marges.get(sleutel) or None,
-                                          lambda feiten=feiten: {k: w for k, (w, _) in feiten.items() if k[-1]}, frozenset(smal), zonder_pakket(staten), pub in geldig, onbeslist)
+                                          lambda feiten=feiten: {k: w for k, (w, _) in feiten.items() if k[-1]}, frozenset(smal), zonder_pakket(staten), onbeslist)
     return uit, partial(_feit, bron)
 
 
@@ -178,7 +176,7 @@ def boekjaren(jaren, winsten, bewijzen):
         periode = ((aandeel["start"], aandeel["eind"], aandeel["eenheid"]) if aandeel
                    else (kern["start"], kern["datum"], kern["valuta"]) if kern else None)
         pub = periode and (publicaties.get(aandeel["referentie"]) if aandeel else min(
-            (p for p in publicaties.values() if p.geldt and p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
+            (p for p in publicaties.values() if p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
         uit.append({"jaar": rij["jaar"], **({**lees(pub, *periode), **_marge_per_aandeel(pub, aandeel)} if pub else {
             "moederwinst": {"reden": rij.get("valutareden") or onbeslist.get(rij["jaar"]) or "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
         if pub and _verslagjaar(pub) == rij["jaar"] and "waarde" in uit[-1]["teller"]:
@@ -187,7 +185,7 @@ def boekjaren(jaren, winsten, bewijzen):
     for jaar in prijsjaren:
         if jaar in eigen:
             continue
-        aanvulling, bestaand = _aanvulling(jaar, [p for p in publicaties.values() if p.geldt], lees), bekend.get(jaar, {})
+        aanvulling, bestaand = _aanvulling(jaar, publicaties.values(), lees), bekend.get(jaar, {})
         if aanvulling and _kern(aanvulling) == _kern(bestaand):
             continue
         if not aanvulling and "waarde" in bestaand.get("teller", {}):

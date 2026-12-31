@@ -28,8 +28,7 @@ def esef(verzameling, onderbouwing, bron, bestanden, kenmerken):
     """De gegevens per aandeel, ook van vóór ESEF, en de boekwaarde. `onderbouwing`: per publicatie de rekenstaten, ankers en marges."""
     if not onderbouwing:
         return {}
-    aandeel = per_aandeel.esef(onderbouwing, verzameling["per_aandeel"], verzameling["toelichtingen"][per_aandeel.TOELICHTING],
-                               bron, bestanden)
+    aandeel = per_aandeel.esef(verzameling["per_aandeel"], verzameling["toelichtingen"][per_aandeel.TOELICHTING], bron, bestanden)
     aandeel["voor_esef"] = voor_esef.jaarverslagen(kenmerken, aandeel["verslagen"], bron.vindplaatsen, bestanden)
     eind = aandeel["winst"]["eind"]
     een_soort = aandeel["aantal"]["enige_soort"]["stand"] == "bewezen"
