@@ -105,6 +105,9 @@ def test_een_onleesbare_of_ingekorte_levering_vervangt_de_dividendreeks_niet():
     # Een nabije ex-datum vervangt geen betaling die de koers bevestigt door een die hij tegenspreekt.
     (reeks(later=[2]), reeks(later=[2], later_dag="2026-05-02"), True),
     (reeks(later=[2]), reeks(later=[4], later_dag="2026-05-10"), False),
+    # Een verdwenen betaling van vóór de eerste koers telt niet mee: zij eist geen vervanging op en dekt geen verlies erna.
+    (reeks(0.5, dag="2026-01-02", later=[2], later_dag="2026-01-03"), reeks(2, dag="2026-01-12"), True),
+    (reeks(0.5, dag="2025-12-03", later=[2]), reeks(), False),
 ])
 def test_alleen_de_koers_bewijst_dat_een_verdwenen_dividend_een_correctie_is(vorige, nieuw, aanvaard):
     koersen = [{"date": f"2026-0{i}-03", "close": k, "adjusted_close": 18} for i, k in enumerate((20, 20, 20, 20, 18, 18), 1)]
