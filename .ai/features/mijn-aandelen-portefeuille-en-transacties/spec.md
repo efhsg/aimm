@@ -1,6 +1,6 @@
 # Mijn aandelen met portefeuille en transacties
 
-**Status:** draft · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
 vervolg op [persoonlijke lijsten](../.archive/mijn-aandelen-persoonlijke-lijsten/spec.md)
 
@@ -14,7 +14,10 @@ Pas na verkoop van de laatste 50 staat Shell bij **Eerder in portefeuille**.
 
 Bij een nieuwe aankoop zie ik de eerdere bezitsperiode en alle boekingen nog terug.
 Zo kan ik bij een volgende beoordeling nagaan wanneer en tegen welke prijs ik eerder
-handelde. Een transactie wijzigt geen analyse, eerder besluit of persoonlijke lijst.
+handelde. Per aandeel en rekening kan ik mijn handmatig geboekte bruto dividend,
+ingehouden dividendbelasting en losse kosten in de oorspronkelijke valuta vergelijken
+met mijn rekeningoverzicht. Een transactie wijzigt geen analyse, eerder besluit of
+persoonlijke lijst.
 
 ## Schermontwerp
 
@@ -46,7 +49,9 @@ staat de gezamenlijke stand onder elke boeking.
 apart van het ontwerp van stap 1. Ze gebruikt de vijf voorbeeldaandelen en de verkorte
 analyse van die stap. Het aanvullen van de historie is hier beperkt tot één oorspronkelijke
 aankoop via **Wijzigen** bij de beginpositie. Overboeken kan in de proef alleen na beide
-peildagen. De afspraken hieronder gelden voor de volledige bouw.
+peildagen. De proef verwerkt een splitsing alleen op de gekozen rekening en volgt
+de ingevoerde dagvolgorde. Vóór een latere beginpositie rekent ze die rekening als
+nul, waardoor een bezitsperiode ten onrechte kan sluiten. Voor de bouw geldt het volgende.
 
 ## Mijn aandelen
 
@@ -120,9 +125,9 @@ transactie toevoeg. Ik kan de volgorde binnen een dag vastleggen als die ertoe d
 | Boeking | Wat ik vastleg en wat er verandert |
 |---|---|
 | Koop of verkoop | Handelsdatum, notering, aantal en prijs per stuk. Het aantal komt erbij of gaat eraf. |
-| Splitsing of samenvoeging | Ingangsdatum en verhouding nieuw tegenover oud. De verhouding geldt eenmaal per betrokken rekening voor de aanwezige stukken. De koershistorie veroorzaakt geen tweede boeking. |
+| Splitsing of samenvoeging | De ingangsdatum is de eerste handelsdag op de nieuwe basis. Vóór de handel van die dag geldt de verhouding nieuw tegenover oud eenmaal voor de aanwezige stukken op alle rekeningen van dit ISIN, behalve waar de omzetting al in de beginstand zit. De koershistorie veroorzaakt geen tweede boeking. |
 | Overboeking tussen eigen rekeningen | Eén verplaatsing met bron, bestemming en aantal. Beide kanten wijzigen samen. Gezamenlijk aantal en bezitsperiode blijven gelijk. |
-| Dividend, dividendbelasting en kosten bij het aandeel | Bruto dividend, inhouding of kosten als afzonderlijk herkenbare bedragen met boekingsdatum. Een bedrag bij een transactie telt eenmaal. Deze geldbedragen veranderen het aantal stukken niet. |
+| Dividend, dividendbelasting en kosten bij het aandeel | Ik zie elk geboekt bedrag eenmaal in de historie, met soort en boekingsdatum. Deze geldbedragen veranderen het aantal stukken niet. |
 
 Ook bij een overboeking geldt de peildag per rekening. Zitten vier ontvangen stukken al
 in de beginstand bij DEGIRO, dan komen ze daar bij aanvulling van de ING-historie geen
@@ -130,9 +135,10 @@ tweede keer bij. Ik zie welke kant al in de beginstand zit. Bij twijfel over die
 blijft de wijziging open en blijven beide standen intact.
 
 Een bezitsperiode loopt zolang er gezamenlijk stukken zijn. Alleen een vaststaande overgang
-naar nul sluit de periode. Een volgende aankoop begint een nieuwe. Een beginpositie bewijst
-bezit op de peildag. Waar een eerdere stand onbekend is, blijft ook een mogelijke onderbreking
-onzeker. Aantallen mogen fracties bevatten. Een positieve rest blijft zichtbaar, ook als
+naar nul sluit de periode. Een aankoop daarna begint een nieuwe. Zolang de stand van een
+rekening vóór haar beginpositie onbekend is, zie ik na elke boeking het bekende deel.
+Het gezamenlijke aantal en een mogelijke onderbreking blijven dan open.
+Aantallen mogen fracties bevatten. Een positieve rest blijft zichtbaar, ook als
 afronding nul zou suggereren.
 
 Ik kan een foutieve boeking wijzigen of na bevestiging weghalen. Ik zie de gevolgen voor
@@ -179,7 +185,7 @@ van Amsterdam naar Londen. [Mijn aandelen](../../../frontend/app/overzicht.ts) k
 geen bezit per broker. [Huidig belang](../../../frontend/app/waardering/positie.tsx)
 is een handmatig percentage. Daaruit is het aantal stukken niet af te leiden.
 
-De gedeelde broncache levert de identiteit en indeling. Aantallen en handelsprijzen in
+De gedeelde broncache levert de identiteit en indeling. Aantallen en geldbedragen in
 de eigenaarsproef zijn fictieve invoer.
 
 | Register en EODHD-bestand (begin SHA-256) | ISIN | Sector | Industrie | Noteringsvaluta |
@@ -210,8 +216,17 @@ registratie, uitgifte en handel.
    het van de lijst haal. Open het via **Eerder in portefeuille** en koop op 8 januari 10
    bij ING voor € 30 per stuk. Shell verdwijnt uit deze selectie. Na **Filters wissen**
    zie ik 10 stuks, twee perioden en de oude boekingen.
-4. Kies voor Netflix bij ING een beginpositie van één stuk op 10 november 2025. Boek de
-   splitsing 10:1 op 17 november en verplaats op 18 november vier stuks naar DEGIRO.
-   Ik zie 6 bij ING, 4 bij DEGIRO,
-   samen 10 en één periode. Op 375 px vind ik met **Kooplijst**, **DEGIRO** en
-   **Entertainment** alleen Netflix.
+   Boek voor Shell bij ING op 9 januari € 4 bruto dividend, € 0,60 ingehouden
+   dividendbelasting en € 1 losse kosten. Na heropenen zie ik elk bedrag eenmaal
+   met de juiste soort, datum en rekening. Na elke boeking blijft de stand 10 stuks
+   en de tweede bezitsperiode loopt door.
+4. Begin op 10 november 2025 met één stuk Netflix bij ING en één bij DEGIRO.
+   Voer eerst een koop van vijf bij ING op 17 november in en daarna de splitsing
+   10:1 met diezelfde ingangsdatum. Na de koop zie ik 15 bij ING en 10 bij DEGIRO.
+   Verplaats op 18 november vier stuks van ING naar DEGIRO. Ik zie 11 bij ING,
+   14 bij DEGIRO, samen 25 en één periode. Op 375 px vind ik met **Kooplijst**,
+   **DEGIRO** en **Entertainment** alleen Netflix.
+5. Begin opnieuw voor Shell. Koop op 5 januari 2026 bij ING 50 stuks en verkoop ze
+   op 8 januari allemaal. Voeg bij DEGIRO een beginpositie van 100 op 10 januari toe.
+   Bij de verkoop zie ik nu ING op nul en het totaal onbekend. Of mijn bezit onderbroken
+   was, blijft open. Op 10 januari zijn de 100 stuks wel zeker.
