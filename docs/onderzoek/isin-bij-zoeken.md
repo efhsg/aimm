@@ -56,9 +56,10 @@ onderliggende aandeel over voor een verhandelbaar certificaat.
    verklaart waarom alleen deze route onvoldoende is.
 2. **Aanvullende identificatie.** Probeer bij ontbrekende LEI, een gat in het register
    of storing een onafhankelijke opvraag op beurs én symbool. Gebruik waar beschikbaar
-   een officiële effectenlijst van de beurs. Voor Amerikaanse noteringen kunnen de
-   [SEC-bestanden](https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data)
-   een CUSIP als aanwijzing leveren. Leid de landcode nooit alleen af uit het land
+   een officiële effectenlijst van de beurs. Voor Amerikaanse noteringen geeft de
+   [officiële kwartaallijst van de SEC](https://www.sec.gov/rules-regulations/staff-guidance/official-list-section-13f-securities)
+   mogelijke CUSIP's op naam en effecttype. De [SEC-bestanden over mislukte leveringen](https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data)
+   geven aanwijzingen op ticker. Leid de landcode nooit alleen af uit het land
    van de beurs. Een nummer dat AIMM afleidt blijft een kandidaat tot bevestiging.
 3. **Resterende hiaten.** Een onafhankelijke leverancier met instrumentgegevens per
    beurs en aandelenklasse kan ontbrekende kandidaten leveren. De [FMP-profielen](https://site.financialmodelingprep.com/developer/docs)
@@ -98,7 +99,19 @@ certificaten, met de LEI als ingang. Controle gebeurde in de andere richting met
 | Acuity en Arcutis | AYI.US en ARQT.US hebben bij EODHD geen ISIN of LEI en ontbreken in beide onderzochte SEC-bestanden. FMP gaf voor AYI het door EODHD bevestigde US00508Y1029. | Ook zonder LEI een tweede ingang houden. |
 | Nike | FIRDS via LEI liep in de proef tegen een time-out aan. De SEC-bestanden noemen voor NKE de CUSIP 654106103. | Een bronstoring heeft een andere betekenis dan geen effect gevonden. |
 
-### Hoeveel levert de SEC-route op?
+### Wat levert de officiële effectenlijst op?
+
+De [13(f)-lijst van het derde kwartaal van 2026](https://www.sec.gov/files/investment/13flist2026q3.txt)
+noemt zowel Acuity (00508Y102) als Arcutis (03969K108). EODHD bevestigde met
+US00508Y1029 en US03969K1088 respectievelijk AYI.US en ARQT.US. Beide waren zo te
+vinden zonder FMP of LEI. Microsoft en de twee gewone Alphabet-klassen staan er ook in.
+
+De lijst geeft naast de CUSIP de emittent en het type effect. Een naam kan afgekort
+zijn en de ticker ontbreekt. Lees de meest recente lijst en houd onder andere opties
+en geschrapte regels buiten de kandidaten voor gewone aandelen. Een kwartaalpublicatie
+kan achterlopen. Ook bij precies één naamtreffer blijft controle van de notering nodig.
+
+### Hoeveel levert de SEC-lijst met mislukte leveringen op?
 
 Neem uit de [SEC-tickerlijst](https://www.sec.gov/files/company_tickers_exchange.json)
 de unieke NYSE- en Nasdaq-tickers van één tot vijf hoofdletters. Tel per ticker de
