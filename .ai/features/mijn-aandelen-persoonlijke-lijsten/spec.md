@@ -1,6 +1,6 @@
 # Mijn aandelen met persoonlijke lijsten
 
-**Status:** draft · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [ontwerp van Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen)
 
 ## Resultaat
@@ -74,7 +74,8 @@ van weergave en bij terugkeer uit een aandeel. In de eerste twee verschijnt elk 
 **Per groep** gebruikt de vlakken van **Per sector**. Bij **Alle lijsten** zie ik per lijst
 een blok met naam en aantal treffers, daarbinnen de aandelen op naam. **Zonder lijst** staat
 onderaan. Bij één gekozen lijst of **Zonder lijst** zie ik alleen dat blok. Lege blokken
-vervallen. De teller bovenaan telt elk aandeel één keer, ook bij overlap.
+vervallen. De teller bovenaan en de koersregel onder de lijst tellen elk aandeel één keer,
+ook bij overlap.
 
 Met de pijltjestoetsen volg ik de zichtbare volgorde. Ook als een aandeel twee keer verschijnt,
 markeert zoeken of bladeren maar één vlak tegelijk. Enter en ⋮ werken op de gekozen plek.
