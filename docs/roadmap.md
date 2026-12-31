@@ -44,7 +44,7 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-Van de vier stappen voor **Mijn aandelen** staat de eerste live.
+Van de vier stappen voor **Mijn aandelen** staan de eerste twee live.
 
 1. [Persoonlijke lijsten](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
    overlappen en zijn te combineren met sector of industrie en een zoekterm. In **Per groep**
@@ -52,7 +52,8 @@ Van de vier stappen voor **Mijn aandelen** staat de eerste live.
    in AIMM #345, live sinds 31 december 2026.
 2. [Portefeuille en transacties](../.ai/features/.archive/mijn-aandelen-portefeuille-en-transacties/spec.md)
    voegt bezit en broker aan de selectie toe. De belegger kan een beginpositie of de volledige
-   historie invoeren en eerdere posities terugvinden.
+   historie invoeren en eerdere posities terugvinden. [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-portefeuille-en-transacties/report.md)
+   in AIMM #347, live sinds 31 december 2026.
 3. [CSV-import van DEGIRO](../.ai/features/mijn-aandelen-degiro-csv/spec.md) laat de belegger
    boekingen vóór import controleren op overlap met eerdere imports en eigen invoer.
    De proef met Nederlandse exports en een controleerbare eindstand staat nog open.

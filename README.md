@@ -44,7 +44,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `onbereikbaar` dat bestand. Een vollediger levering blijft dan de gegevensbasis.
 - [Opslag](backend/aimm/opslag.py) bewaart de levering, de genormaliseerde reeks en elke analyse afzonderlijk.
   De bronbestanden en het register van leveringen staan in één [gedeelde broncache](docs/broncache.md), de aandelenlijst,
-  de persoonlijke lijsten, de keuze, de jaarcijfers en de analyses in de database. [Opruimen](backend/aimm/opruimen.py) bepaalt welke leveringen blijven.
+  de persoonlijke lijsten, de rekeningen en boekingen, de keuze, de jaarcijfers en de analyses in de database. [Opruimen](backend/aimm/opruimen.py) bepaalt welke leveringen blijven.
   [De applicatie](backend/aimm/app.py) coördineert het bijwerken via `werk_bij`. Na een start werkt ze
   op de achtergrond bij wat een nieuwe versie anders berekent. Mislukt een stap, dan legt Opslag dat bij de onderneming vast en blijft de
   laatste leesbare analyse staan met een waarschuwing, ook bij alleen lezen. Prijs rekent dan alleen met jaarcijfers van dezelfde verwerking
@@ -114,7 +114,12 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `opdrachten.md` bevat de vragen achter `/`: elke kop is de naam, de tekst eronder de vraag die in de editor komt.
   `denktijd.md` is de denktijd zolang de belegger er geen koos; scherm en server lezen haar daar allebei.
   De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex of Claude. Zie [De dialoog](#de-dialoog).
-- [Mijn aandelen](frontend/app/page.tsx) toont de aandelen in blokken per GICS-sector of als lijst, met een zoekveld in beide; [overzicht.ts](frontend/app/overzicht.ts) bepaalt filter en volgorde. Weergave en sortering staan in de browser, zoekterm en sectorkeuze per tabblad. [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
+- [Mijn aandelen](frontend/app/page.tsx) toont dezelfde selectie als lijst, per GICS-sector of per groep.
+  [Het overzicht](frontend/app/overzicht.ts) combineert de zoekterm met persoonlijke lijst, positie of broker en sector of industrie.
+  Een aandeel op meerdere lijsten telt één keer. De browser onthoudt de weergave en sortering, en per tabblad de zoekterm en filters.
+  [Analyse](backend/aimm/analyse/bezit.py) bepaalt uit de handmatige boekingen de aantallen per rekening, per broker en samen,
+  en de perioden van bezit. Opslag bewaart de uitkomst bij de registratie. Na verkoop blijft de historie via **Eerder in portefeuille** bereikbaar.
+  [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
   `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
   Opslag bewaart de indeling per levering. De applicatie legt de getoetste identificatie vast vóór de jaarstukken, zodat de sector ook zonder jaarstukken
   blijft staan. Zo'n identificatie wijzigt geen registratie, overgang of gekozen levering. Zij groeit na een geslaagde opvraag uit tot de volledige levering.
