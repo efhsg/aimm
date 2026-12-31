@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_cusips, zoek_isins, zoek_kenmerken, zoek_koppeling, zoek_noteringen
-from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, geldig_isin, isins_uit_cusips, isins_uit_firds, leis_uit_kenmerken, normaliseer
+from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, geldig_isin, isins_uit_cusips, isins_uit_firds, kenmerken, lees_bron, normaliseer
 from .opslag import (Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
                      bereikbaar, broncache as _broncache, vul_kernen)
 from .opruimen import ruim_op
@@ -163,11 +163,11 @@ def beurzen():
     return [{"code": code, "naam": beursnaam(code)} for code in ZOEKBEURZEN]
 
 
-def lees_bron(antwoord, lees):
+def lees_antwoord(antwoord, lees):
     """Het gelezen antwoord. ValueError als de bron niet of onleesbaar antwoordt."""
     if antwoord.inhoud is None:
         raise ValueError(antwoord.fout)
-    return lees(antwoord.inhoud)
+    return lees_bron(lees, antwoord.inhoud)
 
 
 def zoek_koppelingen(codes: set[str]) -> tuple[dict[str, set[str]], bool]:
@@ -191,19 +191,24 @@ def zoek_koppelingen(codes: set[str]) -> tuple[dict[str, set[str]], bool]:
         return [a for taak in [uitvoerder.submit(vraag, w) for w in waarden] if (a := probeer(taak.result))]
 
     def toets(isins):
-        for antwoord in alle(lambda isin: lees_bron(zoek_koppeling(isin), lambda inhoud: gekoppeld(inhoud, isin)), isins - getoetst):
+        for antwoord in alle(lambda isin: lees_antwoord(zoek_koppeling(isin), lambda inhoud: gekoppeld(inhoud, isin)), isins - getoetst):
             for code, genoemd in antwoord.items():
                 koppeling.setdefault(code, set()).update(genoemd)
         getoetst.update(isins)
 
     with ThreadPoolExecutor(max_workers=16) as uitvoerder:
         toets(set(sec.values()))
-        leis = set().union(*alle(lambda code: lees_bron(zoek_kenmerken(code), leis_uit_kenmerken), codes - koppeling.keys()))
-        toets(leis and probeer(lambda: lees_bron(zoek_isins(leis), isins_uit_firds)) or set())
+        genoemd_bij = alle(lambda code: (code, *lees_antwoord(zoek_kenmerken(code), kenmerken)), codes - koppeling.keys())
+        leis = set().union(*(leis for _, leis, _ in genoemd_bij))
+        toets(leis and probeer(lambda: lees_antwoord(zoek_isins(leis), isins_uit_firds)) or set())
     # Noemt de SEC bij de ticker een andere CUSIP dan in het gekoppelde ISIN zit, dan spreken de bronnen elkaar tegen.
     for code, isin in sec.items():
         if any(genoemd[2:11] != isin[2:11] for genoemd in koppeling.get(code, ())):
             koppeling[code].add(isin)
+    # Ook een ISIN dat EODHD bij de notering zelf noemt, telt mee: wijkt het af, dan is de koppeling niet eenduidig.
+    for code, _, isins in genoemd_bij:
+        if code in koppeling:
+            koppeling[code] |= isins
     return koppeling, volledig
 
 
@@ -217,7 +222,7 @@ def bewijs_isin(inhoud: bytes, tekst: str):
         return groepen, None
     if isin:
         try:
-            koppeling = lees_bron(zoek_koppeling(isin), lambda inhoud: gekoppeld(inhoud, isin))
+            koppeling = lees_antwoord(zoek_koppeling(isin), lambda inhoud: gekoppeld(inhoud, isin))
         except ValueError:
             return groepen, f"AIMM kon niet controleren of {isin} bij deze notering hoort. Probeer het later opnieuw."
         return normaliseer(inhoud, koppeling), f"Niet eenduidig bevestigd dat {isin} bij deze notering hoort. Kies een andere notering of controleer het ISIN."

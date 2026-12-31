@@ -2,11 +2,10 @@
 
 import json
 import re
-import zlib
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from io import BytesIO
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZipFile
 
 # EODHD-beurscodes voor Europa en de VS (exchanges-list, 16 december 2026).
 # `US` bundelt meerdere Amerikaanse beurzen.
@@ -104,13 +103,19 @@ def geldig_isin(tekst: str) -> str | None:
     return isin if som % 10 == 0 else None
 
 
-def _secregels(inhoud):
-    """De regels van een SEC-bestand met mislukte leveringen. ValueError als het niet volledig te lezen is."""
+def lees_bron(lees, inhoud: bytes):
+    """Wat `lees` uit een bronantwoord haalt. ValueError bij elke leesfout: welke fouten beschadigde invoer geeft,
+    verschilt per bibliotheek en staat nergens volledig, dus een opsomming laat er altijd een door."""
     try:
-        with ZipFile(BytesIO(inhoud)) as pakket:
-            regels = pakket.read(pakket.namelist()[0]).decode("latin-1").splitlines()
-    except (BadZipFile, EOFError, IndexError, RuntimeError, zlib.error) as fout:
-        raise ValueError("Ongeldig SEC-bestand") from fout
+        return lees(inhoud)
+    except Exception as fout:
+        raise ValueError(f"Onleesbaar bronantwoord ({type(fout).__name__})") from fout
+
+
+def _secregels(inhoud):
+    """De regels van een SEC-bestand met mislukte leveringen."""
+    with ZipFile(BytesIO(inhoud)) as pakket:
+        regels = pakket.read(pakket.namelist()[0]).decode("latin-1").splitlines()
     if not regels or regels[0].split("|")[1:3] != ["CUSIP", "SYMBOL"]:
         raise ValueError("Ongeldig SEC-bestand")
     return [r for regel in regels[1:] if len(r := regel.split("|")) > 2]
@@ -127,7 +132,7 @@ def isins_uit_cusips(bestanden: Iterable[bytes], codes: set[str]) -> tuple[dict[
     try:
         for inhoud in bestanden:
             cusips = {}
-            for _, cusip, ticker, *_ in _secregels(inhoud):
+            for _, cusip, ticker, *_ in lees_bron(_secregels, inhoud):
                 if ticker in tickers:
                     cusips.setdefault(tickers[ticker], set()).add(cusip)
             for code, genoemd in cusips.items():
@@ -140,18 +145,17 @@ def isins_uit_cusips(bestanden: Iterable[bytes], codes: set[str]) -> tuple[dict[
             if not rest and re.fullmatch(r"[0-9][A-Z0-9]{7}[0-9]", cusip)}, volledig
 
 
-def leis_uit_kenmerken(inhoud: bytes) -> set[str]:
-    """De LEI's die EODHD in ID Mapping bij een notering noemt."""
-    return {lei for r in _koppelrijen(inhoud) if re.fullmatch("[A-Z0-9]{20}", lei := str(r.get("lei")))}
+def kenmerken(inhoud: bytes) -> tuple[set[str], set[str]]:
+    """De LEI's en de ISIN's die EODHD in ID Mapping noemt bij een vraag op noteringscode. Het ISIN is daar meestal leeg."""
+    rijen = _koppelrijen(inhoud)
+    return ({lei for r in rijen if re.fullmatch("[A-Z0-9]{20}", lei := str(r.get("lei")))},
+            {str(r["isin"]).strip().upper() for r in rijen if r.get("isin")})
 
 
 def isins_uit_firds(inhoud: bytes) -> set[str]:
     """De geldige ISIN's uit de telling van ESMA FIRDS, die ze in kleine letters geeft."""
-    try:
-        telling = json.loads(inhoud)["facet_counts"]["facet_fields"]["isin"]
-        return {isin for tekst in telling[::2] if (isin := geldig_isin(tekst))}
-    except (AttributeError, KeyError, TypeError) as fout:
-        raise ValueError("Ongeldig antwoord van FIRDS") from fout
+    telling = json.loads(inhoud)["facet_counts"]["facet_fields"]["isin"]
+    return {isin for tekst in telling[::2] if (isin := geldig_isin(tekst))}
 
 
 def _koppelrijen(inhoud):

@@ -133,3 +133,32 @@ beschadigde compressie, elk alleen en na een leesbaar bestand. `check.sh` (525 t
 **Open: R1-F2.** Noemt EODHD bij de opvraag op noteringscode zelf een afwijkend ISIN, dan gebruikt AIMM dat niet als tegenspraak.
 Die combinatie is bij de onderzochte echte publicaties niet vastgesteld. De opvraag gebeurt bovendien alleen voor noteringen die na de
 SEC nog open zijn. Een sluitende toets vraagt dus een extra vraag voor elke treffer en is hier niet toegevoegd.
+
+### Herstel van R2-F1: de lijst met leesfouten was niet volledig
+
+**Oorzaak.** Bij R1-F1 somde AIMM op welke fouten een beschadigd zipbestand geeft. Die aanname klopt niet: een andere
+compressiemethode gaf een `OSError`, die niet in de lijst stond. Ook het lezen van FIRDS gebruikte zo'n opsomming.
+
+**Herstel.** `lees_bron` in `backend/aimm/noteringen.py` maakt van elke fout bij het uitlezen van één bronantwoord dezelfde
+uitval. De opsommingen zijn weg. De grens ligt om dat ene antwoord: wat eerdere bestanden opleverden en de route via FIRDS blijven
+beschikbaar. Zij geldt voor de SEC-bestanden, FIRDS en ID Mapping, ook bij zoeken op volledig ISIN en bij beurswijziging.
+Het zoekantwoord van EODHD zelf valt erbuiten: zonder dat antwoord zijn er geen treffers en meldt het scherm dat zoeken is mislukt.
+
+**R2-F2 meegenomen.** Noemt EODHD in het antwoord op noteringscode een afwijkend ISIN, dan blijft de notering nu dicht. Dit
+vraagt geen extra opvraag. Het vervangt wat hierboven bij R1-F1 als open staat. De grens blijft dat AIMM deze vraag alleen stelt voor
+noteringen die na de SEC nog open zijn; bij de andere vergelijkt het de CUSIP van de SEC met het ISIN van EODHD.
+
+**Proef op 31 december 2026**, echte bronnen, alleen de fout nagebootst:
+
+| Zoeken | Te kiezen zonder opzoeken | Te kiezen nu |
+|---|---|---|
+| Bank, Verenigde Staten | 8 | 48 van 50 |
+| Dezelfde, tweede SEC-bestand met gewijzigde compressiemethode | 8 | 47 van 50 |
+| Dezelfde, geen SEC-bestand | 8 | 33 van 50, via FIRDS |
+| Bank, Frankfurt | 42 | 49 van 50 |
+| Coca, alle beurzen | 16 | 29 van 44 |
+
+- Geen treffer die al te kiezen was, verviel. `MSFT.US`, `MSF.XETRA`, GOOG en GOOGL houden hun eigen ISIN.
+- `test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden` beschadigt nu elk bit van een klein SEC-bestand, één voor één. Het
+  lezen breekt nooit af en de kandidaat uit het vorige bestand blijft staan. De test bevat ook het afwijkende ISIN van R2-F2.
+- `check.sh` (525 tests en TypeScript) en `architectuur.sh` slagen.

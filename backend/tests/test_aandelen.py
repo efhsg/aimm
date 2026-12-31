@@ -99,6 +99,7 @@ def test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden(monkeypatch):
     from zipfile import ZIP_DEFLATED, ZipFile
 
     from aimm import app
+    from aimm.noteringen import isins_uit_cusips
     from aimm.ophalen.web import Antwoord
 
     c, a, nu = "US02079K1079", "US02079K3059", datetime.now(UTC)
@@ -142,8 +143,16 @@ def test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden(monkeypatch):
     for stuk in (None, b"geen zip", bytes(beschadigd)):
         assert kiesbaar([stuk], eigen) == {}
         assert kiesbaar([sec("02079K305|GOOGL"), stuk], eigen) == {"GOOGL": a}
+    # Welk bit ook beschadigd is, het lezen breekt niet af.
+    for bit in range(len(beide[0]) * 8):
+        stuk = bytearray(beide[0])
+        stuk[bit // 8] ^= 1 << bit % 8
+        assert isins_uit_cusips([sec("02079K305|GOOGL"), bytes(stuk)], {"GOOG.US", "GOOGL.US"})[0]["GOOGL.US"] == a
     # Zonder SEC geeft FIRDS beide ISIN's van de onderneming. EODHD wijst elke notering haar eigen klasse toe.
     lei["lei"] = "5493006MHB84DD0ZWV18"
     assert kiesbaar([None], eigen) == kiesbaar([bytes(beschadigd)], eigen) == {"GOOG": c, "GOOGL": a}
     assert kiesbaar([None], {**eigen, c: None}) == {"GOOGL": a}
     assert kiesbaar([None], {**eigen, c: ["GOOG.US", "GOOGL.US"]}) == {"GOOG": c}
+    # Een afwijkend ISIN bij de vraag op noteringscode is ook tegenspraak.
+    lei["isin"] = c
+    assert kiesbaar([None], eigen) == {"GOOG": c}
