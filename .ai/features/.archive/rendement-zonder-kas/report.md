@@ -5,12 +5,12 @@
 De rendementskaart op **Verdienkracht** toont een extra lijn *Rendement zonder kas*. Staat vast dat het rendement daalde of steeg
 terwijl het kapitaal groeide, dan staat die conclusie boven de grafiek. In elk ander geval staat er één regel onder.
 
-- **Analyse beslist.** [zonderkas.py](../../../backend/aimm/analyse/zonderkas.py) berekent de lijn, de grenzen en de conclusie en levert de zinnen.
+- **Analyse beslist.** [zonderkas.py](../../../../backend/aimm/analyse/zonderkas.py) berekent de lijn, de grenzen en de conclusie en levert de zinnen.
   Is de kas alleen als maximum bekend, dan rekent zij elke combinatie van uitersten door. De conclusie telt alleen als alle combinaties hetzelfde zeggen.
 - **Eén kasbedrag.** De kas komt uit de weerbaarheidskaart. Die leest nu ook de kas van het jaar vóór de reeks, nodig als beginstand van het eerste jaar.
 - **Voorbehoud bij het cijfer.** Mist het bedrijfsresultaat het resultaat uit deelnemingen, dan geldt dat voor beide rendementen. Analyse zet
   daarom dezelfde zin en *met voorbehoud* bij het rendement zonder kas.
-- **Rapportage toont.** [rendement.tsx](../../../frontend/app/verdienkracht/rendement.tsx) tekent de lijn en zet dezelfde uitkomst in de tabel,
+- **Rapportage toont.** [rendement.tsx](../../../../frontend/app/verdienkracht/rendement.tsx) tekent de lijn en zet dezelfde uitkomst in de tabel,
   de schermlezertekst, het cijferpakket en de dialoog.
 - **Analyseversie 61.** Eerder opgeslagen uitkomsten blijven leesbaar; zij tonen de lijn pas na een nieuwe analyse.
 
@@ -40,7 +40,7 @@ Herhalen: `sh scripts/klaarzetten.sh GOOGL.US AD.AS GPC.US AAPL.US SHEL.LSE` en 
 ## Herstel na review
 
 - **R1-F1.** De aanname was dat een maat die Analyse als `cijfer` levert, in Rapportage met een getal en grenswoord volstaat. Zij besliste op twee
-  plekken: in de [openingsvraag](../../../frontend/app/dialoog/kaartcijfers.ts) (eenheid, voorbehoud en *afgeleid volgens AIMM*) en in de grafiek (eenheid).
+  plekken: in de [openingsvraag](../../../../frontend/app/dialoog/kaartcijfers.ts) (eenheid, voorbehoud en *afgeleid volgens AIMM*) en in de grafiek (eenheid).
   Beide nemen nu over wat de uitkomst levert.
   Shell 2025 in de openingsvraag: *9,5%, afgeleid volgens AIMM, met voorbehoud* en *10,8%, afgeleid volgens AIMM, met voorbehoud*.
 - **R1-F2.** De afronding hield alleen rekening met een groei die nul lijkt, niet met twee grenzen die gelijk lijken. Nu kiest dezelfde functie
