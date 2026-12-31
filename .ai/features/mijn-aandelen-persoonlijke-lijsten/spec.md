@@ -18,11 +18,23 @@ besluiten. Een lijstkeuze zegt niets over bezit en verandert mijn beslissing nie
 ## Schermontwerp
 
 [Open de klikproef](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/voorbeeld.html) in een browser.
-Het [overzicht op een breed scherm](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/desktop.png)
-toont de vier aandelen uit de bronproef in **Per groep**. Via **⋮ → Lijsten** kan ik
-[Netflix op de telefoon indelen](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/telefoon.png).
-De actieve filters blijven op de telefoon leesbaar als het filterpaneel dicht is.
+De [compacte kop](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/compact.png)
+toont op 1280 px breed de titel, het zoekveld, beide filters, de drie weergaven en
+**+ Aandeel** op één regel. De teller staat onder de titel. Bij een actieve filterkeuze
+staat **Filters wissen** naast de teller of, bij nul treffers, in de melding.
 
+Ik zie de gekozen lijst en sector of industrie op de filterknoppen. Een actieve keuze staat
+vet en krijgt een vinkje in het geopende menu. Onderaan het
+[lijstfilter](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/desktop.png)
+staat **Lijsten beheren**, ook als ik al een lijst heb gekozen.
+
+Op een smaller scherm mag de kop over meer regels lopen.
+[Op de telefoon](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/mobiel.png)
+staan de filters direct naast elkaar onder het zoekveld, met de weergaven eronder.
+Via **⋮ → Lijsten** kan ik
+[Netflix op meerdere lijsten zetten](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/telefoon.png).
+
+De klikproef toont bij de eerste keer de vier aandelen uit de bronproef in **Per groep**.
 Met **Voorbeeld instellen → Begin zonder indeling** start ik de acceptatieproef in **Lijst**.
 De klikproef bewaart mijn indeling lokaal in de browser. De cijfers komen uit het
 [eerdere lijstontwerp](../../../docs/ontwerp/mijn-aandelen-licht-rendement/lijst.html).
@@ -85,8 +97,8 @@ de lijsten met de bestaande GICS-indeling. **Per groep** laat de overlap tegelij
 ## Afbakening en eigenaarschap
 
 Opslag bewaart lijsten en lidmaatschappen bij de bestaande aandelen. De applicatie coördineert
-lezen en wijzigen. Rapportage biedt het beheer en past de selectie en weergave toe. De nieuwe
-keuzes gelden ook buiten **Lijst** en gaan hierin voor op het huidige ontwerp. Werk bij de bouw
+lezen en wijzigen. Rapportage biedt het beheer en past de selectie en weergave toe. De compacte
+kop en de filters in alle drie de weergaven gaan voor op het huidige ontwerp. Werk bij de bouw
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) bij.
 
 Geen nieuwe bronopvraag of berekening voor lijsten. Sector, industrie, analyses en besluiten
@@ -113,11 +125,12 @@ houdt bij een noteringswissel hetzelfde aandeel aan.
 
 ## Acceptatietest eigenaar
 
-1. Begin met de vier aandelen uit de tabel. Kies *Entertainment*. Netflix en Walt Disney
-   zijn zichtbaar. Kies **Alle sectoren**, maak **Streaming** en deel de aandelen in
-   volgens de tabel. Heropen **Mijn aandelen**. Kies **Kooplijst** en *Entertainment*.
-   In elk van de drie weergaven
-   blijft alleen Netflix over. Zoek op `DIS`. Er zijn nul treffers. Kies **Filters wissen**.
+1. Begin met de vier aandelen uit de tabel zonder indeling. Kies daarvoor in de klikproef
+   **Voorbeeld instellen → Begin zonder indeling → Opnieuw beginnen**. Kies *Entertainment*.
+   Netflix en Walt Disney zijn zichtbaar. Kies **Alle sectoren**. Maak via **Alle lijsten → Lijsten beheren**
+   de lijst **Streaming** en deel de aandelen in volgens de tabel. Heropen **Mijn aandelen**.
+   Kies **Kooplijst** en *Entertainment*. In elk van de drie weergaven blijft alleen Netflix
+   over. Zoek op `DIS`. Er zijn nul treffers. Kies **Filters wissen**.
    De zoekterm blijft staan en Walt Disney verschijnt.
 2. Wis de zoekterm en kies **Per groep**. De vier blokken bevatten samen vijf vlakken.
    De teller meldt vier aandelen. **Zonder lijst** bevat alleen Shell. Zoek op `NFLX`.
@@ -125,5 +138,7 @@ houdt bij een noteringswissel hetzelfde aandeel aan.
    was gemarkeerd en Verdienkracht van Netflix opent.
 3. Ga terug en open ⋮ bij Netflix in **Streaming**. Haal Netflix alleen van die lijst.
    Het vlak in **Kooplijst** blijft staan. Zet Netflix terug op **Streaming**.
-   Kies op 375 px breed die lijst, hernoem haar en verwijder haar. Na heropenen staat
-   Netflix nog op **Kooplijst** met dezelfde cijfers en de verwijderde lijst is weg.
+   Kies op 375 px breed **Streaming** en *Entertainment* via de twee zichtbare filters.
+   Open **Streaming → Lijsten beheren** en hernoem de lijst. De nieuwe naam blijft
+   geselecteerd. Verwijder die lijst. **Alle lijsten**, *Entertainment* en `NFLX` staan
+   nu in de kop. Na heropenen staat Netflix nog op **Kooplijst** met dezelfde cijfers.
