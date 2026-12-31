@@ -47,7 +47,7 @@ Op 5026b2ed houdt jaarreeks.py de valuta apart en kan de selectie geen
 omzet kiezen. Ook kasstroom.py en per_aandeel.py toetsen op meer dan één
 valuta.
 
-Registerlevering 2bf83ef798d2, Samsung Electronics Co Ltd, SSNLF.US.
+Registerlevering 064345292539, Samsung Electronics Co Ltd, SSNLF.US.
 De ESEF-groepsfeiten voor omzet (Revenue) hebben dezelfde jaarperiode
 en verschillende eenheden. In de tabel is de XBRL-schaal al verwerkt.
 
@@ -57,12 +57,12 @@ en verschillende eenheden. In de tabel is de XBRL-schaal al verwerkt.
 | 2021 | 2022 | 279.604.799 | 216.555.107 |
 | 2022 | 2022 | 302.231.360 | 234.079.475 |
 | 2022 | 2023 | 302.231.360 | 231.396.319 |
+| 2024 | 2024 | 300.870.903 | 220.726.499 |
 | 2024 | 2025 | 300.870.903 | 211.599.996 |
 | 2025 | 2025 | 333.605.938 | 234.622.273 |
 
-De levering bevat geen ESEF-verslag over 2024 en geen afzonderlijk
-XBRL-feit voor de presentatievaluta. Voor 2024 ontbreekt dus de vergelijking
-tussen twee verslagen.
+De eerdere levering 2bf83ef798d2 miste het ESEF-verslag over 2024.
+De vernieuwde levering maakt de vergelijking ook voor 2024 mogelijk.
 
 In 2022 vermeldt EODHD bij alle drie de jaarstaten USD. De omzet van
 302.231.360.000.000 past exact bij KRW en bij geen van beide USD-opgaven.
