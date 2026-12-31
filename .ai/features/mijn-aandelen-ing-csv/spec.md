@@ -128,10 +128,13 @@ Als één export alle benodigde boekingen dekt, vervalt het tweede bestand als v
 
 ## Bronproef
 
-Op `bf45dc97` controleert [Noteringen](../../../backend/aimm/noteringen.py) de
+In AIMM controleert [Noteringen](../../../backend/aimm/noteringen.py) de
 geldigheid van het ISIN en de [applicatie](../../../backend/aimm/app.py) de koppeling
 met de notering. [Opslag](../../../backend/aimm/opslag.py) bewaart één aandeel per ISIN.
-De portefeuille en import uit stappen 2 en 3 zijn nog ontwerpen.
+De [portefeuille](../.archive/mijn-aandelen-portefeuille-en-transacties/report.md) en
+[CSV-import](../.archive/mijn-aandelen-degiro-csv/report.md) zijn in gebruik.
+De [proef met DEGIRO](../../../docs/onderzoek/degiro-csv-bronproef.md) bevestigt de gedeelde
+positieregels. De indeling van ING moet afzonderlijk worden vastgesteld.
 
 **De naam en beurs kunnen gelijk zijn.** De gedeelde broncache voor `GOOGL.US`
 bevat Alphabets SEC-jaarverslag over 2025. In `0001652044-26-000018_htm.xml`

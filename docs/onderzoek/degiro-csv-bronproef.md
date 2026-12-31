@@ -5,8 +5,24 @@
 De aantallen per ISIN sluiten zonder verschillen aan op de onafhankelijke portefeuilleoverzichten van
 31 december 2025 en 31 december 2026. Dezelfde uitkomst volgt bij verwerking van de overlappende
 transactieoverzichten met behoud van het aantal uitvoeringen per bestand. Dit is een lokale controle
-van de invoer voor [stap 3](../../.ai/features/.archive/mijn-aandelen-degiro-csv/spec.md). De import in
-AIMM moet nog afzonderlijk worden beproefd.
+van de invoer voor [stap 3](../../.ai/features/.archive/mijn-aandelen-degiro-csv/spec.md). De onafhankelijke
+[proef in AIMM](../../.ai/features/.archive/mijn-aandelen-degiro-csv/report.md) bevestigt die uitkomst.
+
+## Proef op de geaccepteerde versie
+
+In AIMM #352 is de import op `0b8a782c` afzonderlijk gecontroleerd met de vier exports en de
+drie portefeuillebestanden. De monitor gebruikte de functies voor controle en bevestiging
+in een eigen database en draaide de transacties na vergelijking terug. De ISIN’s waren
+vooraf geregistreerd, met proefnoteringen waar de gedeelde cache geen notering leverde.
+De browserproef voor het kiezen van een notering gebruikte fictieve invoer.
+
+Het voorstel en de opgeslagen aantallen per ISIN klopten voor beide jaareinden, ook met
+één vooraf handmatig geboekte en daarna gekoppelde uitvoering. Annuleren liet de historie
+intact. Herimport in omgekeerde volgorde gaf nul nieuwe boekingen. Op een tweede rekening
+was de overlap zichtbaar. Kosten inclusief AutoFX, dividend en de twee belastingmutaties
+sloten aan op de bronregels. Alleen de betekenis van ‘Kapitaalsuitkering’ bleef open.
+
+## Invoer
 
 De proef gebruikte twee Nederlandse transactieoverzichten en twee rekeningoverzichten van dezelfde
 opgegeven rekening. Het ene paar bestrijkt 2026. Het andere bevat de eerdere historie vanaf 2025

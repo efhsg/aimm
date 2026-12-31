@@ -48,7 +48,7 @@ De vaste opslagcontrole blijft actief.
 is een concept. Bij Samsung staan dezelfde jaarcijfers in KRW en USD.
 De verwerking van een onbesliste kasopgave loopt afzonderlijk in AIMM #355.
 
-Van de vier stappen voor **Mijn aandelen** staan de eerste twee live.
+Van de vier stappen voor **Mijn aandelen** staan de eerste drie live.
 
 1. [Persoonlijke lijsten](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
    overlappen en zijn te combineren met sector of industrie en een zoekterm. In **Per groep**
@@ -61,7 +61,9 @@ Van de vier stappen voor **Mijn aandelen** staan de eerste twee live.
 3. [CSV-import van DEGIRO](../.ai/features/.archive/mijn-aandelen-degiro-csv/spec.md) laat de belegger
    boekingen vóór import controleren op overlap met eerdere imports en eigen invoer.
    De [Nederlandse exports](onderzoek/degiro-csv-bronproef.md) sluiten per ISIN aan op de eindstanden
-   van 2025 en 2026. De import in AIMM moet nog worden beproefd.
+   van 2025 en 2026, ook met handmatige invoer.
+   [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-degiro-csv/report.md)
+   in AIMM #352, live sinds 31 december 2026.
 4. [CSV-import van ING Nederland](../.ai/features/mijn-aandelen-ing-csv/spec.md) laat de
    belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De proef met de
    ING-bestanden moet nog uitwijzen welke exports nodig zijn en of de aantallen aansluiten.
