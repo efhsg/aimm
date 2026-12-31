@@ -44,9 +44,13 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-Voor **Mijn aandelen** is er een [conceptspec voor persoonlijke lijsten](../.ai/features/mijn-aandelen-persoonlijke-lijsten/spec.md).
-Een aandeel kan op meerdere lijsten staan. De belegger kan die lijsten naast elkaar bekijken
-en de selectie combineren met sector of industrie. De bouw is nog niet gestart.
+Voor **Mijn aandelen** zijn er twee conceptspecs. De bouw is nog niet gestart.
+
+1. [Persoonlijke lijsten](../.ai/features/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
+   overlappen en zijn te combineren met sector of industrie.
+2. [Portefeuille en transacties](../.ai/features/mijn-aandelen-portefeuille-en-transacties/spec.md)
+   voegt bezit en broker aan de selectie toe. De belegger kan een beginpositie of de volledige
+   historie invoeren en eerdere posities terugvinden. CSV-import voor DEGIRO en ING volgt apart.
 
 Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
