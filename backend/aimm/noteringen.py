@@ -2,6 +2,7 @@
 
 import json
 import re
+import zlib
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from io import BytesIO
@@ -103,31 +104,40 @@ def geldig_isin(tekst: str) -> str | None:
     return isin if som % 10 == 0 else None
 
 
-def isins_uit_cusips(bestanden: Iterable[bytes], codes: set[str]) -> dict[str, str]:
-    """Per Amerikaanse noteringscode het ISIN dat volgt uit de CUSIP die de SEC bij precies die ticker noemt.
+def _secregels(inhoud):
+    """De regels van een SEC-bestand met mislukte leveringen. ValueError als het niet volledig te lezen is."""
+    try:
+        with ZipFile(BytesIO(inhoud)) as pakket:
+            regels = pakket.read(pakket.namelist()[0]).decode("latin-1").splitlines()
+    except (BadZipFile, EOFError, IndexError, RuntimeError, zlib.error) as fout:
+        raise ValueError("Ongeldig SEC-bestand") from fout
+    if not regels or regels[0].split("|")[1:3] != ["CUSIP", "SYMBOL"]:
+        raise ValueError("Ongeldig SEC-bestand")
+    return [r for regel in regels[1:] if len(r := regel.split("|")) > 2]
+
+
+def isins_uit_cusips(bestanden: Iterable[bytes], codes: set[str]) -> tuple[dict[str, str], bool]:
+    """Per Amerikaanse noteringscode het ISIN dat volgt uit de CUSIP die de SEC bij precies die ticker noemt, en of elk
+    gevraagd bestand te lezen was. Bij een fout stopt het lezen en blijft staan wat de nieuwere bestanden al noemden.
 
     Het nieuwste bestand met de ticker beslist; noemt het er twee CUSIP's bij, dan volgt er geen ISIN. De SEC schrijft
     BRK-B als BRKB. Een CUSIP die met een letter begint is van een buitenlands effect en zit meestal niet in het ISIN."""
     tickers = {re.sub(r"[^A-Z0-9]", "", code.removesuffix(".US")): code for code in codes if code.endswith(".US")}
-    isins = {}
-    for inhoud in bestanden:
-        try:
-            with ZipFile(BytesIO(inhoud)) as pakket:
-                regels = pakket.read(pakket.namelist()[0]).decode("latin-1").splitlines()
-        except (BadZipFile, IndexError) as fout:
-            raise ValueError("Ongeldig SEC-bestand") from fout
-        if not regels or regels[0].split("|")[1:3] != ["CUSIP", "SYMBOL"]:
-            raise ValueError("Ongeldig SEC-bestand")
-        cusips = {}
-        for _, cusip, ticker, *_ in (r for regel in regels[1:] if len(r := regel.split("|")) > 2):
-            if ticker in tickers:
-                cusips.setdefault(tickers[ticker], set()).add(cusip)
-        for code, genoemd in cusips.items():
-            isins.setdefault(code, genoemd)
-        if len(isins) == len(tickers):
-            break
+    isins, volledig = {}, True
+    try:
+        for inhoud in bestanden:
+            cusips = {}
+            for _, cusip, ticker, *_ in _secregels(inhoud):
+                if ticker in tickers:
+                    cusips.setdefault(tickers[ticker], set()).add(cusip)
+            for code, genoemd in cusips.items():
+                isins.setdefault(code, genoemd)
+            if len(isins) == len(tickers):
+                break
+    except ValueError:
+        volledig = False
     return {code: next(i for c in range(10) if (i := geldig_isin(f"US{cusip}{c}"))) for code, (cusip, *rest) in isins.items()
-            if not rest and re.fullmatch(r"[0-9][A-Z0-9]{7}[0-9]", cusip)}
+            if not rest and re.fullmatch(r"[0-9][A-Z0-9]{7}[0-9]", cusip)}, volledig
 
 
 def leis_uit_kenmerken(inhoud: bytes) -> set[str]:

@@ -176,7 +176,9 @@ def zoek_koppelingen(codes: set[str]) -> tuple[dict[str, set[str]], bool]:
     Andere bronnen leveren alleen kandidaten: de SEC het ISIN uit de CUSIP bij een Amerikaanse ticker, en voor wat dan nog
     open is ESMA FIRDS alle ISIN's van de onderneming waarvan EODHD bij die notering de LEI noemt. Alleen ID Mapping,
     gevraagd per ISIN, bewijst welke notering bij welk ISIN hoort."""
-    koppeling, getoetst, volledig = {}, set(), True
+    koppeling, getoetst = {}, set()
+    amerikaans = {code for code in codes if code.endswith(".US")}
+    sec, volledig = isins_uit_cusips(zoek_cusips(), amerikaans) if amerikaans else ({}, True)
 
     def probeer(vraag):
         nonlocal volledig
@@ -195,8 +197,6 @@ def zoek_koppelingen(codes: set[str]) -> tuple[dict[str, set[str]], bool]:
         getoetst.update(isins)
 
     with ThreadPoolExecutor(max_workers=16) as uitvoerder:
-        amerikaans = {code for code in codes if code.endswith(".US")}
-        sec = amerikaans and probeer(lambda: isins_uit_cusips(zoek_cusips(), amerikaans)) or {}
         toets(set(sec.values()))
         leis = set().union(*alle(lambda code: lees_bron(zoek_kenmerken(code), leis_uit_kenmerken), codes - koppeling.keys()))
         toets(leis and probeer(lambda: lees_bron(zoek_isins(leis), isins_uit_firds)) or set())

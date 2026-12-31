@@ -96,7 +96,7 @@ def test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden(monkeypatch):
     import json
     from datetime import UTC, datetime
     from io import BytesIO
-    from zipfile import ZipFile
+    from zipfile import ZIP_DEFLATED, ZipFile
 
     from aimm import app
     from aimm.ophalen.web import Antwoord
@@ -107,7 +107,7 @@ def test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden(monkeypatch):
 
     def sec(*regels):
         bestand = BytesIO()
-        with ZipFile(bestand, "w") as pakket:
+        with ZipFile(bestand, "w", ZIP_DEFLATED) as pakket:
             pakket.writestr("cnsfails", "\n".join(["SETTLEMENT DATE|CUSIP|SYMBOL", *(f"20261130|{r}" for r in regels)]))
         return bestand.getvalue()
 
@@ -118,9 +118,10 @@ def test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden(monkeypatch):
 
     def kiesbaar(bestanden, koppelingen):
         def zoek_cusips():
-            if bestanden is None:
-                raise ValueError("SEC niet bereikbaar")
-            return bestanden
+            for bestand in bestanden:
+                if bestand is None:
+                    raise ValueError("SEC niet bereikbaar")
+                yield bestand
         monkeypatch.setattr(app, "zoek_cusips", zoek_cusips)
         monkeypatch.setattr(app, "zoek_koppeling", lambda isin: Antwoord(nu, None if koppelingen.get(isin) is None else json.dumps(
             {"data": [{"symbol": s} for s in koppelingen[isin]]}).encode()))
@@ -135,9 +136,14 @@ def test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden(monkeypatch):
     assert kiesbaar([sec("02079K305|GOOGL")], eigen) == kiesbaar([sec("02079K107|GOOG", "02079K305|GOOG", "02079K305|GOOGL")], eigen) == {"GOOGL": a}
     # Koppelt EODHD een klasse aan het ISIN van de andere, dan spreken de bronnen elkaar tegen.
     assert kiesbaar(beide, {c: [], a: ["GOOG.US", "GOOGL.US"]}) == {"GOOGL": a}
-    assert kiesbaar(None, eigen) == kiesbaar([b"geen zip"], eigen) == {}
+    # Een onbereikbaar of beschadigd bestand laat staan wat een nieuwer bestand al noemde.
+    beschadigd = bytearray(beide[0])
+    beschadigd[30 + len("cnsfails")] = 0xFF
+    for stuk in (None, b"geen zip", bytes(beschadigd)):
+        assert kiesbaar([stuk], eigen) == {}
+        assert kiesbaar([sec("02079K305|GOOGL"), stuk], eigen) == {"GOOGL": a}
     # Zonder SEC geeft FIRDS beide ISIN's van de onderneming. EODHD wijst elke notering haar eigen klasse toe.
     lei["lei"] = "5493006MHB84DD0ZWV18"
-    assert kiesbaar(None, eigen) == {"GOOG": c, "GOOGL": a}
-    assert kiesbaar(None, {**eigen, c: None}) == {"GOOGL": a}
-    assert kiesbaar(None, {**eigen, c: ["GOOG.US", "GOOGL.US"]}) == {"GOOG": c}
+    assert kiesbaar([None], eigen) == kiesbaar([bytes(beschadigd)], eigen) == {"GOOG": c, "GOOGL": a}
+    assert kiesbaar([None], {**eigen, c: None}) == {"GOOGL": a}
+    assert kiesbaar([None], {**eigen, c: ["GOOG.US", "GOOGL.US"]}) == {"GOOG": c}

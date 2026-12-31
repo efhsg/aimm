@@ -105,3 +105,31 @@ daarom niet gebruikt.
 - Een Europese notering van een Amerikaans aandeel is nu ook op naam te kiezen. De eerder vastgestelde grens bij het ophalen
   van haar jaarcijfers hoort bij Normalisatie en is hier niet gewijzigd
   ([zoeken-zonder-isin](../.archive/zoeken-zonder-isin/report.md)).
+
+### Herstel van R1-F1: een fout halverwege de SEC-bestanden
+
+**Oorzaak.** De hele reeks SEC-bestanden gold als één vraag. Een fout bij een later bestand wiste daardoor ook de kandidaten uit
+de nieuwere bestanden. Beschadigde compressie gaf bovendien `zlib.error`. Die telde niet als uitval en brak de zoekactie af.
+
+**Herstel.** `isins_uit_cusips` in `backend/aimm/noteringen.py` bewaart nu per bestand wat gelezen is. Bij een fout stopt het lezen,
+blijven de gevonden kandidaten staan en meldt de functie dat de reeks niet volledig is. Wat nog open is, gaat naar FIRDS.
+`_secregels` maakt van elke leesfout van het zipbestand dezelfde uitval. Een half gelezen bestand levert niets.
+Dit geldt voor elke zoekactie op naam of ticker met een Amerikaanse notering zonder ISIN. ID Mapping vraagt AIMM al per
+ISIN of notering apart op; daar raakt een fout alleen die ene vraag. Zoeken op volledig ISIN en beurswijziging lezen de SEC niet.
+
+**Proef op 31 december 2026.** Bank, Verenigde Staten, met echte bronnen. Alleen de fout is nagebootst. Zonder opzoeken zijn 8
+van de 50 treffers te kiezen.
+
+| SEC-bestanden | Te kiezen | Uitleg bij de rest |
+|---|---|---|
+| Alle leesbaar | 48 | Geen eenduidig bevestigd ISIN |
+| Tweede bestand onbereikbaar | 47 | Nu niet op te zoeken, later opnieuw |
+| Tweede bestand met beschadigde compressie | 47 | Nu niet op te zoeken, later opnieuw |
+| Geen enkel bestand | 33, via FIRDS | Nu niet op te zoeken, later opnieuw |
+
+`test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden` bevat nu een onbereikbaar bestand, een bestand dat geen zip is en
+beschadigde compressie, elk alleen en na een leesbaar bestand. `check.sh` (525 tests en TypeScript) en `architectuur.sh` slagen.
+
+**Open: R1-F2.** Noemt EODHD bij de opvraag op noteringscode zelf een afwijkend ISIN, dan gebruikt AIMM dat niet als tegenspraak.
+Die combinatie is bij de onderzochte echte publicaties niet vastgesteld. De opvraag gebeurt bovendien alleen voor noteringen die na de
+SEC nog open zijn. Een sluitende toets vraagt dus een extra vraag voor elke treffer en is hier niet toegevoegd.
