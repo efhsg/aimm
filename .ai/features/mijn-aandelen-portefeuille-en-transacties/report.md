@@ -10,7 +10,7 @@ Een verkocht aandeel blijft met zijn boekingen vindbaar via **Eerder in portefeu
 - **Analyse beslist** ([bezit.py](../../../backend/aimm/analyse/bezit.py)): standen, perioden, tekorten en of een voorgeschiedenis aansluit. Het voorbeeld vóór opslaan is dezelfde berekening als het opslaan zelf.
   Zij rekent met breuken, zodat ook een derde stuk volledig te verkopen is.
 - **Eén regel voor een beginpositie.** Zij bevat per rekening alle stukmutaties tot en met het einde van haar dag. Dividend, belasting en kosten houden hun echte datum, ook vóór die dag, en wijzigen nooit de stukken of een periode.
-- **Een overboeking heeft twee kanten.** Een ontvangst telt alleen als de leverende rekening haar aantoonbaar draagt. Zit de levering al in een beginpositie, dan moeten de eerdere boekingen van die rekening precies op die beginpositie uitkomen.
+- **Een overboeking heeft twee kanten.** Wat een rekening levert, moet zij op die dag hebben, ook als een of beide kanten al in een beginpositie zitten. Een ontvangst telt pas mee als de levering bewezen is. Zit die al in een beginpositie, dan moeten de eerdere boekingen van die rekening daar precies op uitkomen.
 - **Opslag bewaart de invoer met de uitkomst van Analyse** ([opslag.py](../../../backend/aimm/opslag.py), `Bezit`), bij het nummer van het aandeel. Lezen rekent niet. Analyse bepaalt de uitkomst alleen opnieuw als de boekingen of haar rekenregel zijn gewijzigd. Elke wijziging noemt de versie die de belegger zag. Een verouderde versie wordt geweigerd.
 - **Rapportage filtert en toont.** [overzicht.ts](../../../frontend/app/overzicht.ts) past het positiefilter toe op dezelfde plek als de andere filters.
 - [design.md](../../../docs/ontwerp/design.md#mijn-aandelen) is bijgewerkt.
@@ -40,7 +40,7 @@ herstel opnieuw gedraaid.
 
 | Bevinding | Aanname die niet klopte, en waar zij besliste | Herstel | Bewijs |
 |---|---|---|---|
-| R1-F1 | Wat in een beginpositie zit, hoeft niet te kloppen. Besliste bij invoer, correctie en lezen van een overboeking | `_toets_leveringen` in Analyse beoordeelt de bronkant één keer. Bij een tekort in de lus vervalt ook de zekerheid van de ontvanger. Vanaf een rekening met een onleesbare stand is overboeken geweigerd | ING begin 10 op 10 januari. Koop 10 en overboeking 14: geweigerd, 4 tekort. Koop 10 en overboeking 4: geweigerd, 6 van 10. Koop 14 en overboeking 4: 4 en 10. Correctie naar 18: geweigerd, 4 tekort. Na elke weigering bleven beide standen gelijk |
+| R1-F1 | Wat in een beginpositie zit, hoeft niet te kloppen. Besliste bij invoer, correctie en lezen van een overboeking | Analyse toetst de bronkant bij elke ontvangst die meetelt. Dat was te smal; zie het herstel na review 2 | ING begin 10 op 10 januari. Koop 10 en overboeking 14: geweigerd, 4 tekort. Koop 10 en overboeking 4: geweigerd, 6 van 10. Koop 14 en overboeking 4: 4 en 10. Correctie naar 18: geweigerd, 4 tekort. Na elke weigering bleven beide standen gelijk |
 | R1-F2 | Zonder betrokken rekening is er geen onzekerheid. Besliste in de historie en bij een half leesbare overboeking | Een fout zonder herkenbare rekening houdt elk totaal open. Een overboeking met één leesbare kant maakt alle rekeningen onzeker | Enige boeking zonder soort, met en zonder rekening: status en totaal in de historie onbekend |
 | R1-F3 | Rekenen bij lezen kan geen kwaad. Gold voor beide leesroutes | Uitkomst en registratie worden samen vastgelegd | Met een uitgeschakelde rekenkern geven beide leesroutes dezelfde 25 stuks |
 | R1-F4 | Het formulier mag vooraf meebeslissen. Besliste bij rekeningen, bedragen, gelijkblijvende stand, dagvolgorde en brokertotaal | Het formulier vraagt alleen om lege of onleesbare velden. Analyse levert de geldigheid, `ongewijzigd`, `sluit` en de stand per broker, ook als die onbekend is | Zelfde rekening, negatief aantal en dividend 0 worden door Analyse geweigerd |
@@ -50,6 +50,31 @@ herstel opnieuw gedraaid.
 Behouden: 4 stukken die al in de beginpositie van DEGIRO zitten geven 6 bij ING. Netflix geeft 6 en 4, en 11 en 14.
 
 Deze proeven liepen op 31 december 2026 op de herstelde versie, via de routes van de applicatie en voor R1-F5 en R1-F6 ook in de browser. De acceptatieproeven hierboven zijn van vóór dit herstel; alleen de uitkomsten in dit onderdeel zijn opnieuw getoond.
+
+## Herstel na review 2
+
+**Aanname die niet klopte:** of een kant meetelt, bepaalt of zij wordt gecontroleerd. Zij besliste op vier plaatsen in [bezit.py](../../../backend/aimm/analyse/bezit.py): bij de broncontrole, bij het overslaan van een onleesbare leverancier, bij het tekort in de lus en bij de aparte weigering van overboekingen.
+
+**Eén regel in de plaats daarvan.** `_loop` houdt per rekening bij wat er volgens de boekingen staat en welk deel bewezen is, met dezelfde regel voor de voorgeschiedenis en voor de stand vanaf de beginpositie.
+
+- Gaat er meer af dan er staat, dan is dat een tekort en vervalt de wijziging, met datum, rekening en aantal.
+- Gaat er meer af dan bewezen is, dan is de levering onbewezen. Alleen die ontvangst telt niet als zeker, en wat daar weer van afhangt evenmin.
+- De controle eindigt als er in een ronde geen onbewezen levering meer bij komt. Elke overboeking kan maar één keer onbewezen worden.
+
+| Proef | Uitkomst |
+|---|---|
+| R2-F1: koop 14, overboeking 4, beginposities 10 bij ING en 4 bij DEGIRO | Correctie naar 18 geweigerd: ING komt op 8 januari 2026 4 stuks tekort. Beide leesroutes tonen daarna nog 10 en 4. Ook invoer van 18 en verlaging van de koop naar 3 worden geweigerd |
+| R2-F2: dezelfde reeks zonder beginpositie bij DEGIRO, koop onleesbaar | DEGIRO onbekend, ING houdt 10 uit zijn eigen beginpositie. Verkoop van 4 bij DEGIRO geweigerd, verkoop van 10 bij ING mogelijk. Herstel naar 14 kan, naar 13 niet |
+| Onafhankelijke ontvangsten | DEGIRO houdt 6 uit een eigen aankoop en 5 uit een andere rekening als zeker: samen 11. Alleen de 4 uit de onleesbare bron vervallen |
+| Keten van drie rekeningen | De onzekerheid gaat mee naar de derde rekening |
+| Schade na de overboeking | De ontvangst van 4 blijft zeker |
+| Eerdere gevallen | Koop 10 met overboeking 14: 4 tekort. Koop 10 met overboeking 4: 6 van 10, geweigerd. Koop 14 met overboeking 4: 10 en 4. Alleen DEGIRO in een beginpositie: 6 en 4. Netflix: 6 en 4, en 11 en 14 |
+| Vergelijking met de vorige versie, willekeurige leesbare reeksen | 26.766 aanvaarde wijzigingen geven exact dezelfde uitkomst. In 449 gevallen weigert alleen de nieuwe versie, steeds om een tekort. Nergens vervalt een weigering |
+| R2-F3: 500 boekingen | De query geeft 500 rijen en de uitkomst van 240 kB één keer. Bij een andere boeking vervalt de uitkomst nog steeds |
+
+De route-proeven liepen op 31 december 2026 via de applicatie, de overige rechtstreeks op Analyse. Het scherm is in deze ronde niet gewijzigd en niet opnieuw bekeken.
+
+**Wat onzeker blijft:** van een onleesbare boeking vertrouwt AIMM de datum en soort die nog wel te lezen zijn. Ontbreekt een van beide, of is het een beginpositie, dan staat de rekening op elk moment open.
 
 ## Hersteld tijdens de bouw
 
@@ -68,6 +93,7 @@ Deze proeven liepen op 31 december 2026 op de herstelde versie, via de routes va
 - Verdwijnt een boeking uit de database, dan merkt AIMM dat alleen als de stand daardoor tekortkomt.
 - Een rekening is niet te hernoemen.
 - Een overboeking van vóór de beginpositie van de leverende rekening kan pas na het aanvullen van haar eerdere boekingen. Wie die niet kent, legt bij de ontvangende rekening een beginpositie vast.
+- Een verkoop of overboeking in de voorgeschiedenis kan pas na de aankoop waaruit zij komt, ook als er een beginpositie is. Zonder beginpositie gold dat al.
 - Bij een boeking zonder leesbare soort zijn alle rekeningen van dat aandeel onbekend, omdat het een splitsing kan zijn.
 - Boekingen na een noteringswissel zijn niet in de browser beproefd. Andere browsers dan Chromium ook niet.
 - Tijdens de proef is het databasewachtwoord van de wegwerp-testomgeving in het logboek gekomen. Het staat niet in Git. API-sleutels zijn niet getoond.

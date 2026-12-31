@@ -1162,9 +1162,11 @@ class Bezit:
 
     def alle(self, aandeel=None):
         """Per aandeel de volgkeuze, de versie, de boekingen en hun vastgelegde uitkomst. Zonder eigen keuze volgt de belegger het aandeel.
-        De uitkomst ontbreekt als zij niet bij precies deze boekingen hoort."""
+        De uitkomst ontbreekt als zij niet bij precies deze boekingen hoort. Zij staat alleen in de eerste rij van een aandeel; één opdracht
+        houdt haar gelijk met de boekingen."""
         rijen = self.db.execute("""
-            SELECT a.id AS van, coalesce(z.volgen, true) AS volgen, coalesce(z.versie, 0) AS versie, z.uitkomst, z.grondslag, b.*
+            SELECT a.id AS van, coalesce(z.volgen, true) AS volgen, coalesce(z.versie, 0) AS versie, z.grondslag, b.*,
+                   CASE WHEN row_number() OVER (PARTITION BY a.id ORDER BY b.id) = 1 THEN z.uitkomst END AS uitkomst
             FROM aandelen a LEFT JOIN bezit z ON z.aandeel = a.id LEFT JOIN boekingen b ON b.aandeel = a.id
             WHERE a.id = coalesce(%s, a.id) ORDER BY a.id, b.id
         """, (aandeel,)).fetchall()

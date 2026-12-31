@@ -32,8 +32,8 @@ def test_elk_stuk_telt_eenmaal():
     assert boek(reeks, "verkoop", "2025-11-19", ING, 12, bedrag=100) is reeks
 
 
-def test_overboeking_vanuit_beginpositie_vraagt_aansluitende_voorgeschiedenis():
-    """Een ontvangst telt pas als de bronkant, die al in haar beginpositie zit, daar aantoonbaar op uitkomt."""
+def test_overboeking_moet_op_de_brondatum_kunnen():
+    """Wat een rekening levert, had zij aantoonbaar, ook als een of beide kanten al in een beginpositie zitten."""
     for gekocht, over, status in ((10, 14, "tekort"), (10, 4, "verschil"), (14, 4, "sluit aan")):
         reeks = boek(boek([], "beginpositie", "2026-01-10", ING, 10), "koop", "2026-01-05", ING, gekocht, bedrag=30)
         na = boek(reeks, "overboeking", "2026-01-08", ING, over, naar=DEGIRO)
@@ -43,6 +43,17 @@ def test_overboeking_vanuit_beginpositie_vraagt_aansluitende_voorgeschiedenis():
     for b in na[1:]:
         _, gevolg = wijzig_bezit(na, REKENINGEN, {**b, "aantal": b["aantal"] - 1}, b["id"], None, date(2026, 12, 31))
         assert gevolg["fouten"]
+    # Ook met een beginpositie aan beide kanten kan ING geen 18 van 14 stuks leveren.
+    beide = boek(na, "beginpositie", "2026-01-10", DEGIRO, 4)
+    assert beide is not na
+    over = next(b for b in beide if b["soort"] == "overboeking")
+    _, gevolg = wijzig_bezit(beide, REKENINGEN, {**over, "aantal": Decimal(18)}, over["id"], None, date(2026, 12, 31))
+    assert "4 stuks tekort" in gevolg["fouten"][0]
+    # Is de aankoop bij ING onleesbaar, dan is alleen de ontvangst daaruit onzeker; een eigen aankoop bij DEGIRO blijft staan.
+    kapot = [{**b, "aantal": None} if b["soort"] == "koop" and b["rekening"] == ING else b for b in boek(na, "koop", "2026-01-07", DEGIRO, 6, bedrag=30)]
+    uit = bezit(kapot, REKENINGEN)
+    assert (uit["totaal"], {b["broker"]: b["bekend"]["exact"] for b in uit["brokers"]}) == (None, {"DEGIRO": "6", "ING": "10"})
+    assert boek(kapot, "verkoop", "2026-01-12", DEGIRO, 10, bedrag=30) is kapot
 
 
 def test_onbekende_stand_sluit_geen_periode():
