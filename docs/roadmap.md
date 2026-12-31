@@ -12,7 +12,7 @@ D3 blijft doorlopend onderzoek.
 
 | Onderdeel | Wat de belegger kan |
 |---|---|
-| [Mijn aandelen](#mijn-aandelen-en-andere-uitbreidingen) | Zoeken, sorteren en per sector of in een lijst winst, rendement en eigen besluiten volgen. |
+| [Mijn aandelen](#mijn-aandelen-en-andere-uitbreidingen) | Zoeken, sorteren en in een lijst, per sector of per persoonlijke groep winst, rendement en eigen besluiten volgen. |
 | [Verdienkracht](#hoe-houdbaar-is-de-verdienkracht) | Winst, kas, kapitaalrendement en weerbaarheid onderzoeken, twee aandelen vergelijken en de kwaliteit laten beoordelen. |
 | [Prijs](#wat-veronderstelt-de-koers) | De koers naast de winsthistorie leggen, de vereiste groei toetsen en vier waarderingsscenario’s doorrekenen. |
 | [Persoonlijke keuze](#wat-past-bij-mij) | Prijsgrenzen en positiegrootte bepalen en vastleggen wanneer de koopreden opnieuw moet worden getoetst. |
@@ -44,10 +44,12 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-Voor **Mijn aandelen** zijn er vier conceptspecs. De bouw is nog niet gestart.
+Van de vier stappen voor **Mijn aandelen** staat de eerste live.
 
 1. [Persoonlijke lijsten](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
-   overlappen en zijn te combineren met sector of industrie.
+   overlappen en zijn te combineren met sector of industrie en een zoekterm. In **Per groep**
+   telt elk aandeel één keer, ook bij overlap. [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/report.md)
+   in AIMM #345, live sinds 31 december 2026.
 2. [Portefeuille en transacties](../.ai/features/mijn-aandelen-portefeuille-en-transacties/spec.md)
    voegt bezit en broker aan de selectie toe. De belegger kan een beginpositie of de volledige
    historie invoeren en eerdere posities terugvinden.
