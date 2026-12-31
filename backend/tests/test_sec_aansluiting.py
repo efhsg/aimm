@@ -56,6 +56,19 @@ def test_eigen_kaspost_alleen_uit_dezelfde_opgave():
     assert winst() is None
 
 
+def test_resultaat_uit_deelnemingen_telt_alleen_als_de_optelling_sluit():
+    deel = "us-gaap:IncomeLossFromEquityMethodInvestments"
+    staat = {_NETTO: {_VOOR: 1, _TAX: -1, deel: 1}, _KAS: {_NETTO: 1}}
+
+    def winst(uit_deelnemingen):
+        bedragen = {_VOOR: 99_671, _TAX: 14_761, deel: uit_deelnemingen, _NETTO: 84_969, _KAS: 84_969}
+        opgave = {t: {v} for t, v in bedragen.items()}, {"staat": (_STAAT, staat)}, {t: (v, 0) for t, v in bedragen.items()}
+        return kasopgave({(_NIEUW, _JAAR): opgave})["bedragen"].get("groepswinst")
+
+    assert winst(59) == "84969"
+    assert winst(1_059) is None
+
+
 def test_ondergrens_is_geen_volledig_bedrag_en_vervalt_bij_correctie():
     aankoop = "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
     totaal = "us-gaap:NetCashProvidedByUsedInInvestingActivities"

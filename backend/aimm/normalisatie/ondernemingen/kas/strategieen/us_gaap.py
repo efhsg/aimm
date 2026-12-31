@@ -14,6 +14,10 @@ _US, _KAS = koppeltabellen.us_gaap("ondernemingen")["kasposten"], KASSTROOM[Fals
 _MATERIEEL, _IMMATERIEEL, _BEDRIJFSMIDDELEN = _US["materieel"], _US["immaterieel"], _US["bedrijfsmiddelen"]
 _BELEGGINGEN = _US["beleggingen"]
 _NETTO, _MINDERHEID = _KAS["nettowinst"], _KAS["minderheid"]
+_DEELNEMINGEN = koppeltabellen.us_gaap("ondernemingen")["deelnemingen"]
+# De optellingen die van winst vóór belasting rechtstreeks naar de winst van de hele groep lopen.
+_SOMMEN = [{voor: 1, _KAS["belasting"]: -1, **deelnemingen} for voor in (VOOR_BELASTING, VOOR_BELASTING_OUD)
+           for deelnemingen in ({}, {_DEELNEMINGEN: 1})]
 _BEGRIPPEN = Begrippen(frozenset({_MATERIEEL, _IMMATERIEEL, _BEDRIJFSMIDDELEN}), frozenset(_US["overige_aankopen"]),
                        frozenset(_US["ontvangsten"]), _US["overige_investeringen"])
 
@@ -96,10 +100,10 @@ def _bevestigd_in_segmentstaat(opgave, aankoop):
 def _nettowinst_als_groepswinst(opties):
     """De nettowinst als groepswinst, of de reden waarom zij die niet kan vervangen; zie `eenduidige_winst`."""
     gemeld = {k: posten[_NETTO] for k, (posten, _, _) in opties.items() if _NETTO in posten}
-    bevestigd = {k: waarden for k, waarden in gemeld.items() if _bevestigt_netto(*opties[k])}
-    if gemeld and not bevestigd:
+    sommen = {k: som for k in gemeld if (som := _bevestigde_som(*opties[k]))}
+    if gemeld and not sommen:
         return None, "De nettowinst sluit niet aantoonbaar aan op de winststaat en de operationele kasstroom"
-    winst, reden = eenduidige_winst(_NETTO, bevestigd)
+    winst, reden = eenduidige_winst(_NETTO, {k: gemeld[k] for k in sommen})
     if reden:
         return None, reden
     # Een latere deelopgave zonder eigen kasstaat kan wel tegenspreken.
@@ -109,29 +113,25 @@ def _nettowinst_als_groepswinst(opties):
             if (k[1] != winst.periode or posten[post] != verwacht
                     or (post in feiten and {feiten[post][0]} != verwacht)):
                 return None, "Een andere opgave bevestigt de groepswinst niet"
-    return winst._replace(uitleg="De nettowinst sluit aan op de groepswinst vóór belasting min belasting en op de "
+    plus = " plus het resultaat uit deelnemingen" if _DEELNEMINGEN in sommen[winst.actueel[0]] else ""
+    return winst._replace(uitleg=f"De nettowinst sluit aan op de groepswinst vóór belasting min belasting{plus} en op de "
                                  "operationele kasstroom."), None
 
 
-def _bevestigt_netto(posten, staten, feiten):
-    """NetIncomeLoss kan alleen bij aansluiting op beide groepsstaten de groepswinst vervangen."""
+def _bevestigde_som(posten, staten, feiten):
+    """De optelling waarmee de winststaat bewijst dat NetIncomeLoss de groepswinst is, of None zonder aansluiting op beide groepsstaten."""
     staten = groepsstaten(staten)
-    belasting = _KAS["belasting"]
     if _NETTO not in posten or (_MINDERHEID in posten and posten[_MINDERHEID] != {0}):
-        return False
+        return None
     if _MINDERHEID in feiten and feiten[_MINDERHEID][0] != 0:
-        return False
-    # Ook het oudere begrip is alleen passend als de winststaat zelf
-    # rechtstreeks van dat subtotaal via belasting naar nettowinst loopt.
-    routes = {t for t in (VOOR_BELASTING, VOOR_BELASTING_OUD) for _, staat in staten.values()
-              if staat.get(_NETTO) == {t: 1, belasting: -1}}
-    if len(routes) != 1:
-        return False
-    voor, = routes
-    som = {voor: 1, belasting: -1}
-    if any(_NETTO in cal and cal[_NETTO] != som for _, cal in staten.values()):
-        return False
-    if controleer_bedragen({_NETTO: som}, [_NETTO, voor, belasting], posten, feiten):
-        return False
+        return None
+    # Ook het oudere begrip is alleen passend als elke winststaat zelf rechtstreeks van dat subtotaal
+    # via belasting, en zo nodig het resultaat uit deelnemingen, naar nettowinst loopt.
+    sommen = [staat[_NETTO] for _, staat in staten.values() if _NETTO in staat]
+    if not sommen or sommen[0] not in _SOMMEN or any(som != sommen[0] for som in sommen):
+        return None
+    som = sommen[0]
+    if controleer_bedragen({_NETTO: som}, [_NETTO, *som], posten, feiten):
+        return None
     delen, _, _ = uitsplitsing(posten, staten, feiten, _KAS["operationeel"], ()) or ({}, (), {})
-    return delen.get(_NETTO) == 1
+    return som if delen.get(_NETTO) == 1 else None
