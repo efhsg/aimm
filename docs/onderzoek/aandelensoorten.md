@@ -22,12 +22,22 @@ winst per aandeel berekent.
 
 De bestaande marge is 5%. Alle verschillen vallen daarbinnen.
 
+## Het voorblad kan verouderd zijn
+
+Alphabet gaf in 2026 nieuwe aandelen uit. De balans in het 10-Q van 29 oktober 2026 meldt het totaal van alle soorten rechtstreeks
+in XBRL (`us-gaap:CommonStockSharesOutstanding`, zonder uitsplitsing): **12.294 mln op 30 september 2026**. Dat is 1,6% meer dan
+de som van het voorblad, 0,5% boven het verwaterde aantal over 2025 en 0,6% onder het laatste kwartaalcijfer van EODHD. Nike en Ford
+melden zo'n totaal niet; daar geldt het voorblad. Hun gewogen gewone aantal in het laatste 10-Q (1.483,6 en 3.990 mln) past bij de som.
+
+Sinds juni 2026 staan bij Alphabet ook 19 mln preferente aandelen uit (`us-gaap:PreferredStockSharesOutstanding`). Zij horen niet bij de
+beurswaarde van de gewone aandelen, maar kunnen wel een deel van de kas opeisen: 234 mln USD dividend in de eerste negen maanden van 2026.
+
 ## Wat de belegger erbij krijgt
 
 | | Koers | Beurswaarde | Kasrendement laatste boekjaar |
 |---|---:|---:|---|
-| Alphabet | 282,05 USD | 3.412 miljard USD | hoogstens 2,1% (71.278 mln) |
-| Nike | 32,47 USD | 48,2 miljard USD | 4,5% (2.184 mln), vóór aflossing van financiële leases |
+| Alphabet, 12.294 mln aandelen | 282,05 USD | 3.468 miljard USD | hoogstens 2,1% (71.278 mln) |
+| Nike, 1.483,5 mln aandelen | 32,47 USD | 48,2 miljard USD | 4,5% (2.184 mln), vóór aflossing van financiële leases |
 
 Ford staat niet in de app; daar zijn alleen de aantallen getoetst.
 
@@ -46,11 +56,12 @@ Deze bedragen komen uit zoekresultaten over de verslagen, niet uit verwerkte XBR
 
 ## Regel die hieruit volgt
 
-Tel de soorten op één voorblad op als aan alle voorwaarden is voldaan:
+Gebruik het nieuwste gemelde totaal van alle soorten op een balans. Ontbreekt dat, of is het ouder dan het voorblad van het laatste 10-K, tel dan de soorten
+op dat voorblad op. Het aantal telt als aan alle voorwaarden is voldaan:
 
 1. Het verslag meldt winst per aandeel als één bedrag, of per soort met gelijke bedragen.
-2. De som past binnen 5% bij het gewogen verwaterde aantal in hetzelfde verslag.
-3. De som past binnen 5% bij het laatste kwartaalcijfer van EODHD.
+2. Het aantal past binnen 5% bij het gewogen verwaterde aantal in het laatste jaarverslag.
+3. Het aantal past binnen 5% bij het laatste kwartaalcijfer van EODHD.
 
 Anders blijft de beurswaarde open met de reden. Alle begrippen zijn standaard-XBRL; er is geen uitzondering per onderneming.
 
@@ -60,7 +71,7 @@ Anders blijft de beurswaarde open met de reden. Alle begrippen zijn standaard-XB
   winst per aandeel, die gelijk is.
 - **Eén koers voor alle soorten.** Alphabet C heeft een eigen koers en is 45% van het aantal. Een koersverschil van 1% tussen A
   en C geeft 0,45% verschil in beurswaarde. Soort B heeft geen beurskoers.
-- **Leeftijd.** Het aantal per soort komt uit het 10-K en kan ruim een jaar oud zijn. De levering bevat geen 10-Q-voorbladen.
+- **Leeftijd.** Zonder gemeld totaal komt het aantal uit het 10-K en kan het ruim een jaar oud zijn. De levering bevat geen 10-Q-voorbladen.
   Controle 3 begrenst dat; de peildatum hoort bij het bedrag zichtbaar te zijn.
 - **Europa.** Geen ESEF-verslag in deze selectie meldt aantallen per soort. De regel is daar niet beproefd.
 - **Iberdrola** blijft open om een [andere reden](../../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md).
