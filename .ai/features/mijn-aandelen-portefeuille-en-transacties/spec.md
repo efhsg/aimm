@@ -16,6 +16,38 @@ Bij een nieuwe aankoop zie ik de eerdere bezitsperiode en alle boekingen nog ter
 Zo kan ik bij een volgende beoordeling nagaan wanneer en tegen welke prijs ik eerder
 handelde. Een transactie wijzigt geen analyse, eerder besluit of persoonlijke lijst.
 
+## Schermontwerp
+
+[Open de klikproef](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/voorbeeld.html)
+in een browser. Kies in het [overzicht](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/overzicht.png)
+**150 st.** bij Shell. Het aantal opent dezelfde
+[transacties](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/transacties.png)
+als **⋮ → Transacties**. De naam van het aandeel opent nog steeds Verdienkracht.
+De balk verdeelt de stukken over de brokers. Onder de balk staan de aantallen per
+rekening en de bezitsperiode. De laatste kolom met aantallen toont de gezamenlijke
+stand na iedere boeking.
+
+Kies **+ Transactie** en voer een [verkoop](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/verkoop.png)
+van 100 stuks bij DEGIRO in. Al vóór het opslaan zie ik dat er 50 bij ING overblijven.
+Bij [101 stuks](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/tekort.png)
+zie ik op welke rekening ik één stuk tekortkom. Via **Voorbeeld instellen → Na heraankoop**
+kan ik meteen de [twee perioden en vijf boekingen](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/heraankoop.png)
+van Shell bekijken.
+
+Op 1280 px past het [positiefilter](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/positie.png)
+in de compacte kop. Op de [telefoon](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/mobiel.png)
+staan de drie filters naast elkaar. Bij [Netflix](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/selectie.png)
+zie ik zo 4 van 10 stuks bij DEGIRO. In de
+[mobiele historie](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/telefoon.png)
+staat de gezamenlijke stand onder elke boeking.
+
+**Voorbeeld instellen → Begin zonder registraties** zet Shell en Netflix alvast op
+**Kooplijst** voor de acceptatieproef. De klikproef bewaart fictieve boekingen lokaal,
+apart van het ontwerp van stap 1. Ze gebruikt de vijf voorbeeldaandelen en de verkorte
+analyse van die stap. Het aanvullen van de historie is hier beperkt tot één oorspronkelijke
+aankoop via **Wijzigen** bij de beginpositie. Overboeken kan in de proef alleen na beide
+peildagen. De afspraken hieronder gelden voor de volledige bouw.
+
 ## Mijn aandelen
 
 Het **positiefilter** staat naast de filters voor persoonlijke lijst en sector of industrie
