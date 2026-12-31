@@ -101,7 +101,7 @@ Er zijn twee tests bij en één is uitgebreid, voor fouten die stil een verkeerd
 
 ### Open
 
-- **Echte exports.** De monitor herhaalde de bronproef op `73722401b9cbf6ea`: exact, ook de telling, zonder extra open regels door de dagvergelijking. De koersvergelijking uit het herstel van R2 hieronder is nieuwer en alleen met fictieve invoer beproefd. Noteert een echte export de koers in beide overzichten anders, dan blijft de afrekening open.
+- **Echte exports.** De monitor herhaalde de bronproef op `73722401b9cbf6ea`: exact, ook de telling, zonder extra open regels door de dagvergelijking. Op `ce881e02eb937af2`, met de koersvergelijking uit het herstel van R2, waren de uitkomsten gelijk.
 - **Snelheid.** Duizend transacties met kosten in één aandeel vragen ongeveer tien seconden per controle. Dat was vóór dit herstel ook zo; de tijd zit in het invoegen op volgorde in `bezit.py`.
 
 ## Herstel van R2-F1 tot en met R2-F4
@@ -140,3 +140,36 @@ Fictieve invoer via de routes van de applicatie, met dezelfde vergelijking van v
 | Browser, F2 op 390 px | Apart opnemen, kostenvraag, koppelen, ongedaan maken en bevestigen werken. Niets schuift zijwaarts |
 
 De tien tests in `test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen; drie bestaande tests zijn met deze gevallen uitgebreid. De webbouw met typecontrole slaagt en de architectuurcontrole meldt geen schendingen. De volledige testreeks is niet gedraaid. De versie begint met `ce881e02eb937af2`, met hetzelfde commando.
+
+## Herstel van R3-F1 en R3-F2
+
+Vastgelegd vóór de codewijziging.
+
+| Aanname | Waar zij besliste |
+|---|---|
+| **De dag van de bronregel bepaalt of een tegenspraak telt.** Ook de gekoppelde boeking kan na de beginpositie tellen. | Het filter op open punten in `_Reeks`, de ingangsdag in `_loop` en `stand_op_dag`. `tegenspraak` keurde bovendien een overboeking goed waarvan de bronregel in de beginpositie zit en de boeking erna nog eens telt. |
+| **Een koppeling die niet klopt, is geen koppeling.** | `_mutatie` en `importvoorstel` bewaarden een mislukte keuze als gewone open regel. Daarna wist Analyse niet meer bij welke boeking zij hoorde. |
+| **De eerste transactieregel van een order is de vindplaats.** | `_verdeel` onthield alleen dat een afrekening of kostenpost verklaard was, niet waardoor (F2). |
+
+### Wat er nu beslist
+
+- **F1.** `open_punten` geeft elke tegenspraak de eerste dag mee waarop de bronregel of haar boeking de stand kan raken, dus na de beginpositie. Het voorstel, de voorvertoning, de stand op de peildag en de perioden gebruiken die ene dag. Valt de beginpositie tussen de regel en de boeking, dan is de stand onbekend, ook als de aantallen gelijk zijn.
+- **Koppelen aan een boeking die niet past** bewaart de koppeling. Analyse houdt haar open tot de boeking klopt of de belegger haar losmaakt.
+- **F2.** Een afrekening of kostenregel noemt de transacties die haar verklaren. Zijn er gelijke, of verklaren meer transacties haar samen, dan staan ze er alle. Vanaf vier staat er alleen het aantal.
+
+### Bewijs van dit derde herstel
+
+Fictieve invoer via de routes van de applicatie, met dezelfde vergelijking van voorstel en opslag als hierboven.
+
+| Proef | Uitkomst |
+|---|---|
+| F1: beginpositie 10 en gekoppelde splitsing 10:1 op 6 januari, splitsing naar 7 januari | Stand onbekend in plaats van 100, geen laatst bevestigde stand, voorvertoning gelijk. Naar 5 of terug naar 6 januari geeft weer 10 |
+| F1: splitsing stond al op 7 januari en wordt dan pas gekoppeld | Op de peildag 6 januari 10, daarna onbekend |
+| F1: overboeking van 5 op 7 januari, bronregel op 6 januari in de beginpositie | Onbekend bij DEGIRO. Met de bronregel op 7 januari 5 |
+| F2: uitvoeringen tegen € 31 en € 32 met eigen kosten, in omgekeerde volgorde | Elke afrekening en kostenregel noemt haar eigen transactie |
+| F2: twee gelijke uitvoeringen, en één afrekening voor beide samen | Beide vindplaatsen genoemd |
+| De proeven van R1-F1, F2 en F6, van R2 en acceptatie 3 | Zelfde standen en tellingen |
+
+De tien gerichte tests slagen; één is met F1 uitgebreid. De architectuurcontrole meldt geen schendingen. Het scherm is niet gewijzigd en de volledige testreeks is niet gedraaid. De versie begint met `63c708cd010c44b8`, met hetzelfde commando.
+
+Maakt de belegger de bronregels zelf los en laat hij de splitsing na de beginpositie staan, dan telt zijn boeking: 100 stuks, met twee open regels in de melding.

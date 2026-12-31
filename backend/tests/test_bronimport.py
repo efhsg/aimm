@@ -81,6 +81,10 @@ def test_stukken_zonder_order_zijn_geen_handel():
     anders = [*begin, boeking(101, "splitsing", "2026-01-06", 5)]
     eerder = {**bewaard[0], "id": 1, "open": "Open.", "koppelingen": [], "regel": {**bewaard[0]["regel"], "datum": "2026-01-05"}}
     assert stand(anders, bewaard) is None and bevestigd(gesplitst, [eerder]) and not bevestigd(anders, [eerder, *bewaard])
+    # Een splitsing die na de beginpositie schuift, vermenigvuldigt niet stil de stand waar de bronregels al in zitten.
+    later = [boeking(100, "beginpositie", "2026-01-06", 10), boeking(101, "splitsing", "2026-01-07", 10)]
+    assert stand([later[0], gesplitst[1]], bewaard) == "10" and stand(later, bewaard) is None
+    assert stand(later, importeer(later, [csv], {"0:2": koppel, "0:3": koppel})[2]) is None
     assert not bevestigd(begin, [{**o, "koppelingen": [{**k, "boeking": None} for k in o["koppelingen"]]} for o in bewaard])
 
 

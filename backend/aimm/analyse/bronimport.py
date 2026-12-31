@@ -69,23 +69,30 @@ def _omvang(q, post):
 
 
 def _verdeel(delen, bron):
-    """Welke delen (`sleutel`, `soort`, omvang) in de bron (`soort`, omvang) staan, en of er van de bron iets overblijft. Elk deel van de bron
-    verklaart er één. Wat daarna overblijft, hoort alleen bij elkaar als het per soort samen precies even groot is."""
-    gedekt, over = set(), False
+    """Per deel (`sleutel`, `soort`, omvang) dat in de bron (`soort`, omvang, vindplaats) staat de vindplaatsen, en of er van de bron iets overblijft.
+    Elk deel van de bron verklaart er één. Wat daarna overblijft, hoort alleen bij elkaar als het per soort samen precies even groot is. Bij gelijke
+    bronregels is niet bekend welke het is; dan staan ze er alle."""
+    gedekt, over = {}, False
     for soort in {d[1] for d in delen} | {b[0] for b in bron}:
-        rest, los = [q for s, q in bron if s == soort], []
+        deze = [(q, plek) for s, q, plek in bron if s == soort]
+        rest, los = [q for q, _ in deze], []
         for sleutel, _, q in (d for d in delen if d[1] == soort):
             if q in rest:
                 rest.remove(q)
-                gedekt.add(sleutel)
+                gedekt[sleutel] = [plek for p, plek in deze if p == q]
             else:
                 los.append((sleutel, q))
         # Tegengestelde bedragen die samen op nul uitkomen, bewijzen niets.
         if los and rest and len({q > 0 for q in [*rest, *(q for _, q in los)]}) == 1 and sum(q for _, q in los) == sum(rest):
-            gedekt |= {sleutel for sleutel, _ in los}
+            gedekt |= {sleutel: [plek for q, plek in deze if q in rest] for sleutel, _ in los}
             rest = []
         over |= bool(rest)
     return gedekt, over
+
+
+def _transacties(plekken):
+    plekken = list(dict.fromkeys(plekken))
+    return f"de transactie in {plekken[0]}" if len(plekken) == 1 else f"de transacties in {'; '.join(plekken)}" if len(plekken) < 4 else f"{len(plekken)} transacties van deze order"
 
 
 def _handel(r):
@@ -306,18 +313,18 @@ class _Voorstel:
                     afrekeningen[sleutel].append(x)
                 elif r["betekenis"] in ("transactiekosten", "kosten") and not (x.opgeslagen and x.opgeslagen["koppelingen"]):
                     orderkosten[sleutel].append(x)
-        self.gedekt, self.los_van_order = set(), set()
+        self.gedekt, self.los_van_order = {}, set()     # `gedekt`: per regel de transacties die haar verklaren
         for sleutel, regels in afrekeningen.items():
-            self.gedekt |= _verdeel([(x.key, _handel(x.r), Decimal(x.r["aantal"])) for x in regels], [(_handel(t.r), Decimal(t.r["aantal"])) for t in self.handel.get(sleutel, [])])[0]
+            self.gedekt |= _verdeel([(x.key, _handel(x.r), Decimal(x.r["aantal"])) for x in regels], [(_handel(t.r), Decimal(t.r["aantal"]), t.plek) for t in self.handel.get(sleutel, [])])[0]
         for sleutel, regels in orderkosten.items():
-            in_handel = [((t.r["datum"], k["valuta"]), Decimal(k["bedrag"])) for t in self.handel.get(sleutel, []) for k in t.r["kosten"] if k["naam"] == "Transactiekosten"]
+            in_handel = [((t.r["datum"], k["valuta"]), Decimal(k["bedrag"]), t.plek) for t in self.handel.get(sleutel, []) for k in t.r["kosten"] if k["naam"] == "Transactiekosten"]
             delen = [(x.key, (x.r["datum"], x.r["valuta"]), Decimal(x.r["bedrag"])) for x in regels]
             vast = {x.key for x in regels if x.r["betekenis"] == "transactiekosten"}
             gedekt, over = _verdeel(delen, in_handel)
             if len(gedekt) < len(delen) or over:
                 # Alleen als de transactiekosten zelf precies aansluiten, zijn de andere kosten bij de order extra.
                 gedekt, over = _verdeel([d for d in delen if d[0] in vast], in_handel)
-                if gedekt == vast and not over and sleutel in self.handel:
+                if gedekt.keys() == vast and not over and sleutel in self.handel:
                     self.los_van_order |= {x.key for x in regels} - vast
             self.gedekt |= gedekt
         opnieuw = [x for x in self.stil if x.r["betekenis"] == "afrekening" or x.r["order"] and x.r["betekenis"] in ("transactiekosten", "kosten") and not x.opgeslagen["koppelingen"]]
@@ -376,11 +383,11 @@ class _Voorstel:
         r = x.r
         handel = self.handel.get((r["order"], r["isin"]), []) if r["order"] else []
         if x.key in self.gedekt:
-            return x.zet("verwerkt", f"Hoort bij de transactie in {handel[0].plek}. Er komen geen stukken bij.")
+            return x.zet("verwerkt", f"Hoort bij {_transacties(self.gedekt[x.key])}. Er komen geen stukken bij.")
         if not r["order"] and (zelfde := next((m for m in self.mutaties if m.r["isin"] == r["isin"] and _handel(m.r) == _handel(r) and Decimal(m.r["aantal"]) == Decimal(r["aantal"])), None)):
             self.mutaties.remove(zelfde)
             return x.zet("verwerkt", f"Hoort bij de regel in {zelfde.plek}.")
-        x.zet("controleren", f"Deze afrekening past bij geen uitvoering die nog over is van dezelfde order in {handel[0].plek}. Mogelijk ontbreekt een transactie. Voeg het transactieoverzicht over deze dag toe." if handel else
+        x.zet("controleren", f"Deze afrekening past bij geen uitvoering die nog over is van dezelfde order. Bekend: {_transacties(t.plek for t in handel)}. Mogelijk ontbreekt een transactie. Voeg het transactieoverzicht over deze dag toe." if handel else
               "Deze afrekening bewijst geen aantal stukken. Voeg het transactieoverzicht over deze dag toe.").onzeker = True
         if r["label"] and not handel:
             self._mogelijke_wissel(x)
@@ -389,10 +396,10 @@ class _Voorstel:
     def _orderkosten(self, x):
         handel = self.handel.get((x.r["order"], x.r["isin"]), []) if x.r["order"] else []
         if x.key in self.gedekt:
-            return x.zet("verwerkt", f"Dezelfde kosten staan al bij de transactie in {handel[0].plek}.")
+            return x.zet("verwerkt", f"Dezelfde kosten staan al bij {_transacties(self.gedekt[x.key])}.")
         if x.key in self.los_van_order:
             return x  # afzonderlijke kosten, die niet in het transactieoverzicht zitten
-        return x.zet("controleren", f"Deze kosten wijken af van die bij de transactie in {handel[0].plek}." if handel else
+        return x.zet("controleren", f"Deze kosten wijken af van die bij {_transacties(t.plek for t in handel)}." if handel else
                      "Kosten bij een transactie. Voeg het transactieoverzicht over deze dag toe; daar staan zij bij de koop of verkoop.")
 
     # -- Eigen invoer
@@ -567,8 +574,9 @@ class _Voorstel:
             if (id := doel(x)) and id in {b["id"] for b in mogelijk}:
                 leden = [y.r for y in [*(y for y in groep if y.r["aantal"]), *(y for y in self.stil if y.r["betekenis"] == "stukmutatie")] if doel(y) == id]
                 fout = tegenspraak(self.boekingen[isin], self.rekeningen, id, self.rekening, [(_dag(r["datum"]), r["aantal"]) for r in leden])
+                x.koppel[0] = id, False     # ook als zij niet klopt: Analyse toetst een koppeling bij elke stand
                 if not fout:
-                    x.koppel[0], x.acties = (id, False), ["los"]
+                    x.acties = ["los"]
                     return x.zet("verwerkt", f"Verklaard door je {next(b['soort'] for b in mogelijk if b['id'] == id)}. De stand blijft gelijk.")
                 x.acties = ["koppel", "los"]
                 return x.zet("controleren", f"{fout} Koppel alle bijbehorende regels of verbeter je boeking.")
@@ -689,18 +697,19 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         if stil:
             x.koppel = dict(x.vast)
         # Alleen de belegger maakt een heropende koppeling los. Anders blijft zij staan: herstelt hij zijn boeking, dan klopt zij weer.
-        blijft = open_ and o and o["id"] in heropend and v.keuzes.get(x.key, {}).get("soort") != "los"
-        links = x.vast if open_ and (blijft or x.r["betekenis"] not in _VERKLAARD) else {} if open_ else x.koppel
+        blijft = open_ and o and o["id"] in heropend and v.keuzes.get(x.key, {}).get("soort") != "los" and x.koppel in ({}, x.vast)
+        links = x.vast if open_ and (blijft or x.r["betekenis"] not in _VERKLAARD) else x.koppel
+        reden = x.reden if open_ and not blijft and not (links and x.r["betekenis"] in _VERKLAARD) else None     # een koppeling beoordeelt `open_punten`
         if x.r["isin"] and x.stuk and (open_ and x.onzeker or links and x.r["betekenis"] in _VERKLAARD):
             stukregels[x.r["isin"]].append({"id": o and o["id"], "rekening": rekening, "datum": _dag(x.r["datum"]), "regel": x.r,
-                                            "tekst": x.reden if open_ and not blijft else None, "boeking": links.get(0, (None,))[0]})
+                                            "tekst": reden, "boeking": links.get(0, (None,))[0]})
         # Een regel die eerder is verwerkt en waarvan een boeking weg is, houdt die lege koppeling.
         eerder_verwerkt = x.bekend and x.r["betekenis"] not in _VERKLAARD and not open_ and o["koppelingen"] and not x.koppel
         verklaard = x.r["betekenis"] in ("afrekening", "transactiekosten", "kosten") and x.r["overzicht"] == "rekening"
         if stil or blijft or eerder_verwerkt or not (open_ or links or verklaard):
             continue
         onzeker = x.onzeker if open_ else x.r["betekenis"] in _VERKLAARD and bool(links)
-        nu = {"open": x.reden if open_ else None, "onzeker": onzeker, "koppelingen": [{"post": n, "boeking": id, "aangemaakt": gemaakt} for n, (id, gemaakt) in sorted(links.items())]}
+        nu = {"open": reden, "onzeker": onzeker, "koppelingen": [{"post": n, "boeking": id, "aangemaakt": gemaakt} for n, (id, gemaakt) in sorted(links.items())]}
         if not o or any(o[k] != nu[k] for k in nu) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
             plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "regel": x.r, "naast": sorted(x.naast - {x.r["kenmerk"]}), **nu})
         if x.vervangt and not open_:
