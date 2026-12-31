@@ -290,12 +290,16 @@ def _weggevallen(eerder, nu):
 def _onbevestigd_weg(weg, geleverd, vorige, tot, bestanden, valuta):
     """De laatste van deze weggevallen ex-datums waarvan de koers de vorige betaling niet terzijde schuift, of None.
 
+    Een betaling van vóór de eerste geleverde slotkoers telt niet mee: de koers kan haar niet toetsen en geen enkele periode bevat haar.
     Zonder vervanging moet de koers de correctie bevestigen: de nieuwe reeks klopt vanaf de dag vóór de ex-datum, en met de verdwenen betaling
     erbij niet. Anders zou een betaling die kleiner is dan de afronding van de koers ongemerkt kunnen verdwijnen. Een verschoven betaling is
     er nog. Zij vervangt de vorige niet als de koers de vorige reeks bevestigt en de nieuwe tegenspreekt; kan de koers dat niet uitwijzen, dan
     verliest de belegger geen bevestigde periode. EODHD levert koers en dividend onder dezelfde code; het begin van de handel onder dit ISIN
     beperkt deze vergelijking daarom niet."""
     dagen = dagkoersen(bestanden[KOERS].inhoud) if KOERS in bestanden else {}
+    weg = {dag: verschoven for dag, verschoven in weg.items() if dag >= min(dagen, default=dag)}
+    if not weg:
+        return None
     splits = _splitsingen(bestanden, dagen, geleverd)
     punten = koersreeks.vergelijkbaar(dagen, hoofdvaluta(valuta)[1], {"soort": "onbevestigd"}, splits)["punten"]
     if not punten:
