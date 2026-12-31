@@ -50,6 +50,13 @@ Herhalen: `sh scripts/klaarzetten.sh GOOGL.US AD.AS GPC.US AAPL.US SHEL.LSE` en 
 Beproefd in de browser met Shell en Genuine Parts, en met het reviewvoorbeeld rechtstreeks op de conclusie in Analyse. Geen test toegevoegd.
 Een testomgeving met al opgeslagen uitkomsten van versie 61 toont het herstel pas als de aandelen in een lege database opnieuw zijn klaargezet.
 
+## Rode opslagcontrole
+
+`opslagcontrole.sh` stopte met *No such image* vóór zij een levering verwerkte. Volgens de eigenaar ruimt de testomgeving elk heel uur images
+zonder naam op; de controle wachtte van 00:57 tot 01:03 op geheugen en verloor zo haar image. Code, scripts en tests zijn hiervoor niet gewijzigd.
+Opnieuw gedraaid op commit `568b4c9e`: groen, 37 van 37 leveringen verwerkt en als geldige JSON omgezet. Een controle die over een heel uur
+heen wacht, kan zo opnieuw stoppen zolang het opruimen niet is aangepast.
+
 ## Afwijking van de spec
 
 Genuine Parts bij 10 jaar: de spec noemt de lijn open in 2018–2020. Zij is open in 2017–2020. In 2017–2019 is het gemiddelde kapitaal
@@ -59,6 +66,6 @@ de voortgezette activiteiten telt en de kas de hele groep.
 ## Grenzen
 
 - Verschillen twee groeigrenzen minder dan een miljoenste procentpunt, dan staat er één percentage.
-- De volledige testset, `check.sh` en `opslagcontrole.sh` zijn in deze stap niet gedraaid.
+- De volledige testset en `check.sh` zijn in deze stap niet gedraaid.
 - Niet beproefd: een echte schermlezer, Firefox en Safari, en een antwoord van een echte specialist.
 - Op 375 px bij 5 jaar valt het einde van het bijschrift bij de omloop buiten beeld. Die regel is in deze stap niet gewijzigd.
