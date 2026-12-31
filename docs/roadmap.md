@@ -44,6 +44,10 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
+**Verdienkracht en Prijs.** [Verslaggevingsvaluta bij parallelle bedragen](../.ai/features/verslaggevingsvaluta/spec.md)
+is een concept. Bij Samsung staan dezelfde jaarcijfers in KRW en USD.
+De verwerking van een onbesliste kasopgave loopt afzonderlijk in AIMM #355.
+
 Van de vier stappen voor **Mijn aandelen** staan de eerste twee live.
 
 1. [Persoonlijke lijsten](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
