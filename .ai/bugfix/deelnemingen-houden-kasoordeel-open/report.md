@@ -69,3 +69,54 @@ Gebruik de leveringen uit de broncache. De bouwer legt de uitkomsten vast voor h
 4. **Vergelijking.** Vergelijk voor alle reguliere ondernemingen in de broncache eenmalig Kas tegenover winst met de startversie
    op dezelfde leveringen. Onderbouw elk gewijzigd bedrag, elke gewijzigde grens en elk gewijzigd oordeel met de rekenrelatie
    voor de groepswinst of met het standaardbegrip of de verankering voor koop of verkoop van deelnemingen.
+
+## Reparatie
+
+**Oorzaak.** Beide oorzaken uit dit rapport zijn bevestigd met de leveringen uit de broncache. Beide zitten in Normalisatie.
+
+**Winst, US GAAP** (`kas/strategieen/us_gaap.py`). De nettowinst geldt als groepswinst bij één van twee optellingen in de rekenrelatie:
+winst vóór belasting min belasting, met of zonder `us-gaap:IncomeLossFromEquityMethodInvestments`. De bestaande voorwaarden gelden voor beide:
+elke groepsstaat toont dezelfde optelling, de bedragen sluiten binnen de bronprecisie, de operationele kasstroom telt dezelfde nettowinst mee
+en er is geen minderheidsbelang. De toelichting bij de herkomst noemt de posten van de bewezen optelling. Zij geeft er geen bedragen bij;
+het bronfeit blijft de nettowinst.
+
+**Investeringen, IFRS** (`tabellen/ifrs.json`). `ifrs-full:PurchaseOfInterestsInAssociates` staat bij `aankoop_deelnemingen` en
+`ifrs-full:ProceedsFromSalesOfInterestsInAssociates` bij `ontvangsten`. De bestaande verankeringsregels herkennen daarmee beide posten van
+Sligro. Er is geen regel voor nulbedragen toegevoegd: een eigen saldo zonder zo'n verankering blijft onzeker.
+
+**Doorwerking.** `PUBLICATIEKEUZE` gaat van 172 naar 173, zodat de app opgeslagen jaarcijfers opnieuw berekent. Kaart, tegels,
+periodetotalen en Herkomst lezen dezelfde jaarcijfers en volgen vanzelf. Bij Micron vullen de groepswinst en de brug van winst naar kas zich
+ook voor 2023–2026, en komt de groepswinst in Groei en de winststroom. Analyse en Rapportage zijn niet gewijzigd.
+
+### Bewijs
+
+Startversie `3570fef1` tegenover de werkmap, zonder netwerk, op dezelfde leveringen. Bedragen in miljoenen van de verslagvaluta.
+
+| Micron | 2023 | 2024 | 2025 | 2026 | Samen |
+|---|---:|---:|---:|---:|---:|
+| Winst (was open) | −5.833 | 778 | 8.539 | 84.969 | 88.453 |
+| Kas na leases en rente, hoogstens | −6.226 | 121 | 1.668 | 58.963 | 54.526 |
+| Kas tegenover winst (was open) | lager | lager | lager | lager | lager |
+
+| Sligro | 2022 | 2023 | 2024 | Samen |
+|---|---:|---:|---:|---:|
+| Bruto investeringen (was open) | 61 | 83 | 52 | 196 |
+| Kas na leases en rente (was open) | 5 | 26 | 9 | 40 |
+| Winst | 39 | 6 | 24 | 69 |
+| Kas tegenover winst (was open) | lager | hoger | lager | lager |
+
+- **Punt 3.** `test_resultaat_uit_deelnemingen_telt_alleen_als_de_optelling_sluit` gebruikt de bedragen van Micron over 2026. Met 59 uit
+  deelnemingen is de winst 84.969; wijkt dat bedrag 1.000 af, dan blijft de groepswinst open.
+- **Punt 4.** Vergeleken zijn alle velden van jaarcijfers en analyse, op `PUBLICATIEKEUZE` na, voor elke unieke levering van een reguliere
+  onderneming in het register, `loop-65` en `proef-09k`. Van de 28 leveringen (23 ondernemingen) met een uitkomst wijzigen alleen Micron en
+  Sligro. De andere 26 zijn volledig gelijk, inclusief grenzen, oordelen en herkomst. Banken en verzekeraars zijn niet vergeleken.
+- 96 tests rond kasstroom, winst, groei, leases en uitkering slagen. De architectuurcontrole vindt geen schendingen.
+
+### Wat open blijft
+
+- **Micron 2021 en 2022:** geen publicatie meldt winst en kasstroom samen. **Sligro 2021:** de volgorde van de publicaties staat niet vast.
+- **Samsung (SSNLF.US)** is niet te vergelijken: de verwerking stopt in beide versies met `KeyError: 'start'`. Dat is een bestaande fout met een
+  eigen bugfixrapport (`d2cb3d87`). Of deze reparatie daar iets wijzigt, is dus onbekend.
+- **Verwante begrippen.** De tabellen missen `us-gaap:ProceedsFromSaleOfEquityMethodInvestments` (Disney, Micron) en
+  `ifrs-full:OtherCashReceiptsFromSalesOfInterestsInJointVenturesClassifiedAsInvestingActivities`. Zij houden bij geen vergeleken onderneming
+  een jaar open en zijn daarom niet toegevoegd.

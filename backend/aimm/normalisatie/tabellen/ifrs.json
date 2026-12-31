@@ -160,6 +160,7 @@
         "ifrs-full:OtherCashReceiptsFromSalesOfEquityOrDebtInstrumentsOfOtherEntitiesClassifiedAsInvestingActivities",
         "ifrs-full:ProceedsFromSalesOrMaturityOfFinancialInstrumentsClassifiedAsInvestingActivities",
         "ifrs-full:ProceedsFromSalesOfInvestmentsAccountedForUsingEquityMethod",
+        "ifrs-full:ProceedsFromSalesOfInterestsInAssociates",
         "ifrs-full:ProceedsFromSalesOfInvestmentsOtherThanInvestmentsAccountedForUsingEquityMethod",
         "ifrs-full:CashReceiptsFromRepaymentOfAdvancesAndLoansMadeToOtherPartiesClassifiedAsInvestingActivities"
       ],
@@ -362,7 +363,10 @@
     "verkoop_aangehouden_activa": "ifrs-full:ProceedsFromDisposalOfNoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleAndDiscontinuedOperations",
     "brede_verkoop_bedrijfsmiddelen": "ifrs-full:ProceedsFromDisposalsOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
     "aankoop_financiele_instrumenten": "ifrs-full:PurchaseOfFinancialInstrumentsClassifiedAsInvestingActivities",
-    "aankoop_deelnemingen": "ifrs-full:PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
+    "aankoop_deelnemingen": [
+      "ifrs-full:PurchaseOfInterestsInInvestmentsAccountedForUsingEquityMethod",
+      "ifrs-full:PurchaseOfInterestsInAssociates"
+    ],
     "rente_ontvangen": [
       "ifrs-full:InterestReceivedClassifiedAsInvestingActivities"
     ],
