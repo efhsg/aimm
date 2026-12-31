@@ -8,13 +8,14 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import psycopg
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import Base64Bytes, BaseModel, ConfigDict, Field, field_validator
 
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_cusips, zoek_isins, zoek_kenmerken, zoek_koppeling, zoek_noteringen
@@ -419,8 +420,8 @@ def _registraties(db, id=None):
             with db.transaction():
                 opslag.vergrendel(n)
                 nu = opslag.alle(n)[n]
-                nu["uitkomst"] = analyse.bezit(nu["boekingen"], opslag.rekeningen())
-                opslag.leg_uitkomst_vast(n, nu["boekingen"], nu["uitkomst"])
+                nu["uitkomst"] = analyse.bezit(nu["boekingen"], opslag.rekeningen(), nu["open"])
+                opslag.leg_uitkomst_vast(n, nu["boekingen"], nu["open"], nu["uitkomst"])
             registraties[n] = nu
         except Exception as fout:  # noqa: BLE001 - één onleesbare registratie houdt de andere aandelen niet tegen
             print(f"aandeel {n}: bezit niet te bepalen: {fout!r}", flush=True)
@@ -434,8 +435,9 @@ def _bezit(db, id):
     if not registratie["uitkomst"]:
         raise HTTPException(500, "AIMM kon de boekingen niet lezen.")
     # Alleen een rekening waarop iets staat, is te kiezen: een vergissing in een naam verdwijnt zo met haar laatste boeking.
-    rekeningen, gebruikt = opslag.rekeningen(), opslag.gebruikte_rekeningen()
-    return {**registratie["uitkomst"], "volgen": registratie["volgen"], "versie": registratie["versie"], "geboekt": len(registratie["boekingen"]),
+    rekeningen, gebruikt, herkomst = opslag.rekeningen(), opslag.gebruikte_rekeningen(), opslag.herkomst(id)
+    eigen = {b["id"]: b for b in registratie["boekingen"]}
+    return {**registratie["uitkomst"], "boekingen": [{**b, "bronnen": analyse.bronvermelding(eigen[b["id"]], herkomst.get(b["id"], []))} for b in registratie["uitkomst"]["boekingen"]], "volgen": registratie["volgen"], "versie": registratie["versie"], "geboekt": len(registratie["boekingen"]),
             "op_lijst": any(id in lijst["aandelen"] for lijst in Lijsten(db).alle()["lijsten"]),
             "te_kiezen": [{"id": r, **wat} for r, wat in rekeningen.items() if r in gebruikt], "te_kiezen_brokers": opslag.BROKERS}
 
@@ -446,8 +448,10 @@ def lees_bezit():
     onbekend = {"status": "onbekend", "bekend": {"waarde": "0", "exact": "0"}, "totaal": None, "brokers": [], "verkocht_op": None,
                 "redenen": ["AIMM kon de boekingen niet lezen."]}
     with verbinding() as db:
-        registraties = _registraties(db)
-    return {"brokers": Bezit.BROKERS, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
+        registraties, opslag = _registraties(db), Bezit(db)
+        open_, gebruikt = opslag.open_rekeningen(), opslag.gebruikte_rekeningen()
+        rekeningen = [{"id": r, **wat} for r, wat in opslag.rekeningen().items() if r in gebruikt]
+    return {"brokers": Bezit.BROKERS, "rekeningen": rekeningen, "open": open_, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
                                                    for id, r in registraties.items()}}
 
 
@@ -478,7 +482,7 @@ def _wijzig_bezit(db, id, wijziging):
             raise HTTPException(422, str(fout)) from None
 
     boeking = wijziging.boeking and {**wijziging.boeking.model_dump(), "volgorde": None, "rekening": nummer(wijziging.boeking.rekening), "naar": nummer(wijziging.boeking.naar)}
-    na, gevolg = analyse.wijzig_bezit(registratie["boekingen"], opslag.rekeningen(), boeking, wijziging.vervangt, wijziging.plaats, datetime.now(TIJDZONE).date())
+    na, gevolg = analyse.wijzig_bezit(registratie["boekingen"], opslag.rekeningen(), boeking, wijziging.vervangt, wijziging.plaats, datetime.now(TIJDZONE).date(), registratie["open"])
     if not gevolg["fouten"]:
         opslag.bewaar(id, na, wijziging.volgen)
     return gevolg
@@ -500,6 +504,130 @@ def bewaar_bezit(id: int, wijziging: Bezitswijziging):
         if fouten := _wijzig_bezit(db, id, wijziging)["fouten"]:
             raise HTTPException(422, " ".join(fouten))
         return _bezit(db, id)
+
+
+class Importbestand(BaseModel):
+    naam: Annotated[str, Field(min_length=1, max_length=200)]
+    inhoud: Annotated[Base64Bytes, Field(max_length=10_000_000)]
+    # Of de belegger bevestigt dat dit bestand bij de gekozen rekening hoort.
+    bevestigd: bool = False
+
+
+class Regelkeuze(BaseModel):
+    soort: Literal["koppel", "los", "apart", "opnieuw", "gewijzigd"]
+    boeking: int | None = None
+
+
+class Beginstand(BaseModel):
+    datum: date
+    aantal: Hoeveelheid
+
+
+class Importkeuzes(BaseModel):
+    """Per bronregel wat de belegger besliste, de gekozen noteringen van nieuwe aandelen en per ISIN een beginpositie."""
+    regels: dict[str, Regelkeuze] = {}
+    noteringen: list[Keuze] = []
+    begin: dict[str, Beginstand] = {}
+
+
+class Importvraag(BaseModel):
+    broker: str
+    rekening: Rekeningkeuze
+    peildatum: date | None = None
+    bestanden: Annotated[list[Importbestand], Field(max_length=20)] = []
+    keuzes: Importkeuzes = Importkeuzes()
+
+
+class Importbevestiging(Importvraag):
+    """`kenmerk`: het voorstel dat de belegger zag. `akkoord`: wat hij daarbij uitdrukkelijk bevestigde."""
+    kenmerk: str
+    akkoord: list[str] = []
+
+
+def _importvoorstel(db, vraag):
+    """Het voorstel voor de belegger en wat Opslag daarvoor bewaart. Leest alleen; een nieuwe rekening heeft nog nummer 0."""
+    opslag = Bezit(db)
+    rekeningen, naam = opslag.rekeningen(), " ".join(vraag.rekening.naam.split())
+    if vraag.rekening.id is None and (vraag.broker not in opslag.BROKERS or not naam):
+        raise HTTPException(422, "Kies een broker en geef de rekening een herkenbare naam.")
+    rekening = vraag.rekening.id if vraag.rekening.id is not None else opslag.zoek_rekening(vraag.broker, naam) or 0
+    if not rekening:
+        rekeningen[0] = {"broker": vraag.broker, "naam": naam}
+    if rekeningen.get(rekening, {}).get("broker") != vraag.broker:
+        raise HTTPException(422, "Deze rekening bestaat niet bij deze broker.")
+
+    aandelen = {a["isin"]: a for a in Aandelen(db).lijst()}
+    alle = _registraties(db)
+    registraties = {isin: alle[a["id"]] for isin, a in aandelen.items()}
+    noteringen = {n.isin: n for n in (k.controleer() for k in vraag.keuzes.noteringen) if n.isin not in aandelen}
+    aandelen |= {isin: {"naam": n.naam, "code": n.code} for isin, n in noteringen.items()}
+    opgeslagen = opslag.bronregels(vraag.broker)
+
+    bestanden, gelezen = [], []
+    for b in vraag.bestanden:
+        wat = {"naam": b.naam, "overzicht": None, "fout": None, "regels": 0, "van": None, "tot": None, "bevestigen": True, "elders": []}
+        bestanden.append(wat)
+        try:
+            overzicht = normalisatie.lees_overzicht(vraag.broker, b.inhoud)
+        except ValueError as fout:
+            wat["fout"] = str(fout)
+            continue
+        dagen = sorted(r["datum"] for r in overzicht["regels"] if r["datum"])
+        gelezen.append({"naam": b.naam, **overzicht})
+        wat |= {"overzicht": analyse.OVERZICHT[overzicht["overzicht"]], "regels": len(overzicht["regels"]), "van": dagen[0] if dagen else None, "tot": dagen[-1] if dagen else None,
+                "elders": analyse.elders(overzicht["regels"], opgeslagen, registraties, rekeningen, rekening)}
+    te_bevestigen, tegenspraak = analyse.rekeningcontrole(gelezen, rekening, opslag.rekeningkenmerken(vraag.broker), {r: wat["naam"] for r, wat in rekeningen.items()})
+    leesbaar = [(b, wat) for b, wat in zip(vraag.bestanden, bestanden) if not wat["fout"]]
+    for (_, wat), zelf in zip(leesbaar, te_bevestigen):
+        wat["bevestigen"] = zelf
+    uit = {"broker": vraag.broker, "rekening": rekeningen[rekening]["naam"], "bestanden": bestanden, "tegenspraak": tegenspraak, "voorstel": None}
+    klaar = not tegenspraak and len(leesbaar) == len(bestanden) and all(b.bevestigd or not wat["bevestigen"] for b, wat in leesbaar)
+    plan = None
+    if klaar and (bestanden or rekening):
+        keuzes = {"regels": {k: r.model_dump() for k, r in vraag.keuzes.regels.items()}, "begin": {isin: b.model_dump() for isin, b in vraag.keuzes.begin.items()}}
+        uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, datetime.now(TIJDZONE).date())
+        plan |= {"rekening": rekening, "aandelen": aandelen, "noteringen": noteringen, "kenmerken": {b["kenmerk"] for b in gelezen if b["kenmerk"]}}
+    # Wat de belegger bevestigt, is precies dit antwoord. Is er intussen iets gewijzigd, dan is ook het kenmerk anders.
+    return {**uit, "kenmerk": sha256(json.dumps(uit, sort_keys=True, default=str).encode()).hexdigest()}, plan
+
+
+@app.post("/api/v1/import/controle")
+def controleer_import(vraag: Importvraag):
+    """Wat deze bestanden zouden wijzigen. Er wordt niets bewaard, ook geen rekening of aandeel."""
+    with verbinding() as db:
+        return _importvoorstel(db, vraag)[0]
+
+
+@app.post("/api/v1/import")
+def bevestig_import(vraag: Importbevestiging):
+    """Bewaar precies het voorstel dat de belegger zag, in één keer of helemaal niet."""
+    with verbinding() as db:
+        opslag = Bezit(db)
+        opslag.vergrendel_alles()
+        antwoord, plan = _importvoorstel(db, vraag)
+        if antwoord["kenmerk"] != vraag.kenmerk:
+            raise HTTPException(409, "Je boekingen of de bestanden zijn intussen gewijzigd. Bekijk eerst het nieuwe voorstel.")
+        voorstel = antwoord["voorstel"]
+        if not voorstel or not voorstel["wijzigt"]:
+            raise HTTPException(422, "Er is niets om op te slaan.")
+        if missend := [a["tekst"] for a in voorstel["akkoord"] if a["soort"] not in vraag.akkoord]:
+            raise HTTPException(422, "Bevestig eerst: " + " ".join(missend))
+        rekening = plan["rekening"] or opslag.rekening(vraag.broker, vraag.rekening.naam)
+        nummers = {}
+        for isin, boekingen in plan["boekingen"].items():
+            nieuw = isin in plan["noteringen"]
+            aandeel = Aandelen(db).voeg_toe(plan["noteringen"][isin])[0] if nieuw else plan["aandelen"][isin]
+            opslag.vergrendel(aandeel["id"])
+            eigen = [{**b, "rekening": rekening if b["rekening"] == 0 else b["rekening"]} for b in boekingen]
+            # Zoals bij een positie die de belegger zelf begint: een nieuw aandeel blijft na verkoop alleen in beeld als hij dat kiest.
+            nummers |= opslag.bewaar(aandeel["id"], eigen, False if nieuw else None)
+        for r in plan["regels"]:
+            for k in r["koppelingen"]:
+                k["boeking"] = nummers.get(k["boeking"], k["boeking"])
+        opslag.bewaar_bronregels(rekening, plan["regels"], plan["weg"])
+        for kenmerk in plan["kenmerken"]:
+            opslag.koppel_kenmerk(vraag.broker, kenmerk, rekening)
+        return {"rekening": {"id": rekening, "broker": vraag.broker, "naam": antwoord["rekening"]}, "aantallen": voorstel["aantallen"]}
 
 
 @app.put("/api/v1/aandelen/{id}/volgen")

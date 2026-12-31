@@ -148,12 +148,12 @@ export function useBewaard<T extends object>(opslag: "localStorage" | "sessionSt
 
 /** Onder deze breedte passen de kolommen van de lijst niet naast elkaar en geldt de telefoonweergave. */
 const SMAL = "(max-width: 1119px)";
-function useSmal() {
+export function useSmal(breedte = SMAL) {
   return useSyncExternalStore(meld => {
-    const vraag = window.matchMedia(SMAL);
+    const vraag = window.matchMedia(breedte);
     vraag.addEventListener("change", meld);
     return () => vraag.removeEventListener("change", meld);
-  }, () => window.matchMedia(SMAL).matches, () => false);
+  }, () => window.matchMedia(breedte).matches, () => false);
 }
 
 export type Overzicht = ReturnType<typeof useOverzicht>;

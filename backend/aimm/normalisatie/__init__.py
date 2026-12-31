@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from ..brondata import Bronbestand, Levering, kies
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
+from .lezers.degiro import degiro
 from .lezers.esef import register
 from . import banken, boekwaarde, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
 from .prijs import (EENHEID, HANDEL, KOERS, SPLITSINGEN, bronkern, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
@@ -14,6 +15,16 @@ from .rente import bron as rentebron, controleer as controleer_rente
 
 # De verdeling naar model. Elk model beslist zelf wat het extra vraagt of weglaat.
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
+
+# Per broker de lezer van zijn overzichten.
+_OVERZICHTEN = {"DEGIRO": degiro}
+
+
+def lees_overzicht(broker, inhoud: bytes):
+    """Het soort overzicht, het rekeningkenmerk als de broker dat levert, en de bronregels. ValueError met uitleg als dit geen ondersteund overzicht is."""
+    if broker not in _OVERZICHTEN:
+        raise ValueError(f"Import van {broker} is nog niet mogelijk.")
+    return _OVERZICHTEN[broker](inhoud)
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None, bevestiging: Levering | None = None):
