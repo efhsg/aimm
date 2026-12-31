@@ -110,3 +110,54 @@ blijven de 45 oude betalingen staan.
 In de regressietest vervangt het geval van R1-F1 het eerdere geval met alleen verlies vóór de eerste koers. Het
 geval met ook verlies erna blijft. De backendtests (527) en de architectuurcontrole slagen. Daarna is alleen
 nog de toelichting bij `_weggevallen` herschreven. De frontend is niet gewijzigd en niet opnieuw gecontroleerd.
+
+<!-- promptmanager-loop-run-trace run=937 -->
+### Runspoor AIMM #342
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #342 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #342
+- Keten: `Bugfix`
+- Branch: `delivery/run-937-dividend-voor-eerste-koers` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `1d8092e0ab01`, spec `2a08f9d02bf5`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-31 02:32:54 na een positieve acceptatieproef (item #16313).
+- Releasecommit: `437fc83b2d25`
+- Mergecommit: `9bbe766b16a8`
+- Gedeployde commit: `9bbe766b16a8`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1d8092e0ab01`, spec `2a08f9d02bf5`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1d8092e0ab01`, spec `2a08f9d02bf5`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `1d8092e0ab01`, spec `2a08f9d02bf5`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `b2cc5c8c88fc` samengevoegd vóór de review: merge `437fc83b2d25`
+- Controles op het samengevoegde resultaat (item #16308): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `946b38ad6d8f`, spec `2a08f9d02bf5`, bevindingen: 1
+  - hoog: De uitsluiting gebeurt pas nadat \_weggevallen een vervangende ex-datum heeft toegewezen, waardoor bij een eerste koers op 5 januari 2026 een verdwenen betaling van € 0,50 op 2 januari de vervanging van € 2 op 5 januari door € 2 op 12 januari opeist en de verversing aantoonbaar wordt geweigerd terwi…
+  - Tegelijk met de controles (item #16300): controles green in 33 s, review in 72 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `1d8092e0ab01`, spec `2a08f9d02bf5`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16308): controles green in 29 s, review in 19 s
+
+#### Acceptatieproeven
+
+- Versie `437fc83b2d25`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
