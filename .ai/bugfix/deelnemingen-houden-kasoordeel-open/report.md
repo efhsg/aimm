@@ -1,0 +1,64 @@
+# Deelnemingen houden Kas tegenover winst open
+
+**Status:** open · [bronproef](../../../docs/onderzoek/investeringen-met-bovengrens.md) ·
+[roadmap](../../../docs/roadmap.md#wat-staat-nog-open)
+
+## Symptoom
+
+Vastgesteld op `main` (`5026b2ed`) met de leveringen van de app. Bedragen in miljoenen.
+
+- **Micron (MU.US).** Kas tegenover winst is in alle vijf jaren 2022–2026 open. De groepswinst ontbreekt in 2023–2026 met de reden
+  "De nettowinst sluit niet aantoonbaar aan op de winststaat en de operationele kasstroom". Het verslag over 2026 meldt een nettowinst
+  van 84.969 USD.
+- **Sligro (SLIGR.AS).** Kas tegenover winst is in elk jaar open. De bruto investeringen over 2022–2024 staan open met de reden
+  "Een andere investeringskasstroom kan aankopen van bedrijfsmiddelen bevatten".
+
+## Oorzaak
+
+Normalisatie kent deelnemingen niet op twee plaatsen waar het verslag ze met standaardbegrippen aanwijst. Zij behandelt een bewezen
+regel daardoor als onverklaard en laat het hele bedrag open.
+
+1. **Winst, US GAAP.** `_bevestigt_netto` in `kas/strategieen/us_gaap.py` laat de nettowinst de groepswinst alleen vervangen als de
+   winststaat precies `winst vóór belasting − belasting` optelt. De rekenrelatie van Micron telt ook
+   `us-gaap:IncomeLossFromEquityMethodInvestments` op. In 2026 sluit dat aan: 99.671 − 14.761 + 59 = 84.969. Dezelfde nettowinst staat
+   in de rekenrelatie van de operationele kasstroom.
+2. **Investeringen, IFRS.** De koppeltabel `tabellen/ifrs.json` (`kasposten`) mist `ifrs-full:PurchaseOfInterestsInAssociates` en
+   `ifrs-full:ProceedsFromSalesOfInterestsInAssociates`. Sligro verankert daaraan twee eigen posten: leningen aan en aankoop van
+   deelnemingen (gewicht −1, in 2022–2024 nul) en de ontvangsten daaruit (gewicht +1, 18 in 2022 en daarna nul). Beide hebben als ruimer
+   anker alleen de investeringskasstroom. Het zijn volgens de verankering dus geen aankopen van bedrijfsmiddelen.
+
+## Gewenst gedrag
+
+De belegger ziet of de kas van Micron en Sligro hoger of lager was dan de winst in de jaren waarin het verslag dat bewijst.
+Normalisatie beslist, op grond van de rekenrelaties, de verankering en de koppeltabellen.
+
+- De nettowinst geldt als groepswinst als het verslag haar optelt uit winst vóór belasting, belasting en eventueel het resultaat uit
+  deelnemingen, de bedragen sluiten en de operationele kasstroom met dezelfde nettowinst begint. Sluiten de bedragen niet of is er een
+  minderheidsbelang, dan blijft de groepswinst open.
+- Koop en verkoop van deelnemingen zijn kasstromen voor financiële belangen. Zij tellen niet mee in de bruto investeringen en houden
+  die niet open.
+- Een eigen saldo zonder zo'n verankering blijft onzeker, ook als het nul is: het kan aankopen en verkopen tegen elkaar wegstrepen.
+- Bij ondernemingen waar deze twee regels niet spelen, blijven bedragen, grenzen en oordelen gelijk.
+
+**Grens.** De definitie van de kas verandert niet. Overheidssteun en andere investeringsontvangsten tellen niet mee, zoals nu. Micron 2022
+en Sligro 2021 hebben een andere oorzaak en mogen open blijven met hun huidige reden.
+
+## Acceptatie
+
+Gebruik de leveringen van Micron en Sligro uit de broncache. De bouwer legt de uitkomsten vast; review en acceptatie gebruiken dat bewijs.
+
+1. **Micron** toont bij Kas tegenover winst voor 2023 tot en met 2026 dat de kas lager was dan de winst. In 2026 staat een winst van 84.969
+   tegenover een kas van hoogstens 58.963, met het bestaande voorbehoud over de aflossing van financiële leases. Herkomst noemt de drie posten
+   van de winst.
+2. **Sligro** toont:
+
+   | | 2022 | 2023 | 2024 |
+   |---|---:|---:|---:|
+   | Bruto investeringen | 61 | 83 | 52 |
+   | Kas na leases en rente | 5 | 26 | 9 |
+   | Winst | 39 | 6 | 24 |
+   | Kas tegenover winst | lager | hoger | lager |
+
+3. **Het eerste dat misgaat bij alleen het gemelde geval.** Wijkt het resultaat uit deelnemingen in een nagebootst verslag van Micron 1.000 af
+   van de optelling, dan blijft de groepswinst open.
+4. **Ongewijzigd.** Bij Heineken, Disney en Microsoft zijn de kasbedragen, grenzen en oordelen gelijk aan de startversie.

@@ -22,23 +22,23 @@ De herinvestering blijft bij deze ondernemingen open omdat de vergelijkbare afsc
 
 ## Wat wel oordelen sluit
 
-Twee regels wijzen een bedrag af dat het verslag wel bewijst. Beide zijn beproefd met een tijdelijke wijziging in een wegwerpcontainer.
+AIMM kent deelnemingen niet op twee plaatsen waar het verslag ze met standaardbegrippen aanwijst. Beide correcties zijn beproefd met een
+tijdelijke wijziging in een wegwerpcontainer. Het herstel staat in het
+[bugfixrapport](../../.ai/bugfix/deelnemingen-houden-kasoordeel-open/report.md).
 
 | | Micron | Sligro |
 |---|---|---|
-| Oorzaak | De nettowinst vervangt de groepswinst alleen bij `winst vóór belasting − belasting`. Micron telt ook het resultaat uit deelnemingen mee. | Een niet ingedeelde investeringspost van nul houdt de investeringen open. |
-| Bewijs | 2026: 99.671 − 14.761 + 59 = 84.969, gelijk aan `us-gaap:NetIncomeLoss`; de rekenrelatie staat in het verslag | `SLI:PurchaseOfInterestsInAndLoansToAssociates…` en `SLI:OtherReceipts…` zijn 0 in 2023 en 2024 |
-| Plaats | `kas/strategieen/us_gaap.py`, `_bevestigt_netto` | `kasposten.py`, `Investeringen.deel_in` |
-| Jaren die sluiten | 2023–2026: kas lager dan winst | 2023: kas 26 tegen winst 6, hoger; 2024: kas 9 tegen winst 24, lager |
-| Laatste vijf jaar | 2023–2026: hoogstens 54.526 tegen 88.453, lager | 2023–2024: 35 tegen 30, hoger |
+| Oorzaak | De nettowinst vervangt de groepswinst alleen bij `winst vóór belasting − belasting`. Micron telt ook het resultaat uit deelnemingen mee. | De koppeltabel mist koop en verkoop van deelnemingen. Twee posten die daaraan zijn verankerd, houden de investeringen open. |
+| Bewijs | 2026: 99.671 − 14.761 + 59 = 84.969, gelijk aan `us-gaap:NetIncomeLoss`; de rekenrelatie staat in het verslag | Verankerd aan `ifrs-full:PurchaseOfInterestsInAssociates` en `ifrs-full:ProceedsFromSalesOfInterestsInAssociates` |
+| Jaren die sluiten | 2023–2026: kas lager dan winst | 2022: 5 tegen 39, lager; 2023: 26 tegen 6, hoger; 2024: 9 tegen 24, lager |
+| Samen | 2023–2026: hoogstens 54.526 tegen 88.453, lager | 2022–2024: 40 tegen 69, lager |
 
-Beide regels gebruiken standaardbegrippen, rekenrelaties en bedragen uit het verslag. Er is geen uitzondering per onderneming.
+**Verworpen.** Een post van nul overslaan sluit bij Sligro ook jaren, maar alleen 2023 en 2024, met samen "hoger" als uitkomst. Een eigen saldo
+van nul kan bovendien aankopen en verkopen tegen elkaar wegstrepen. De verankering is het juiste bewijs.
 
 ## Grenzen
 
-- **Overheidssteun bij Micron.** Een ontvangst van 710 in 2023 telt niet mee in de kas. Telt zij wel, dan is de kas −5.516 tegen een
-  winst van −5.833 en draait het oordeel over 2023 om. In 2024 tot en met 2026 verandert het oordeel er niet door.
-- **Afronding bij Sligro.** De nul is afgerond op miljoenen. Een verschil van 5 over twee jaar is klein.
-- De twee wijzigingen zijn alleen op Micron en Sligro beproefd. Of andere ondernemingen gelijk blijven, moet een bugfix aantonen.
-  UnitedHealth 2022 heeft ook posten van nul; daar blijft het oordeel open door de leases.
+- **Overheidssteun bij Micron.** Een ontvangst van 710 in 2023 telt niet mee in de kas, zoals subsidies bij IFRS ook niet meetellen. Telt zij
+  wel, dan is de kas −5.516 tegen een winst van −5.833. In 2024 tot en met 2026 verandert het oordeel er niet door.
+- De correcties zijn alleen op Micron en Sligro beproefd. Of andere ondernemingen gelijk blijven, toont de bugfix aan.
 - Een netto-ontvangst die als betaling is gemeld, zoals bij Philip Morris in 2023 en 2025, is niet verder onderzocht.
