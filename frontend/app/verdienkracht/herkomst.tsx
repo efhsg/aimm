@@ -5,6 +5,7 @@ import { MIN, groot, ongeveer, opsomming, perTekst } from "./notatie";
 import { AlleenTekst } from "../tekstvorm";
 import { BEWIJS } from "../cijferkenmerk";
 import { isOpen, samenstelling, type Punt } from "../cijfer";
+import { Winstbron, feitregel } from "../prijstabel";
 import styles from "../verdienkracht.module.css";
 
 const [OPEN, GRENS] = ["Open", "Alleen een grens bekend"];
@@ -117,9 +118,21 @@ export function toelichting(rij: object, h: Blok, naam: string, eenheid?: string
     ...h.uitleg ? [`Toelichting · ${h.uitleg}`] : [],
     ...samen(h) ? [ZELFDE] : [],
     ...h.tegenproef ? [[CONTROLE, ...berekening(h.tegenproef.feiten, h.tegenproef.uitkomst)].join("; ")] : [],
-    ...posten(IN_BEDRAG, h.onderdelen), ...posten(NIET_GEBRUIKT, h.niet_gebruikt),
+    ...posten(IN_BEDRAG, h.onderdelen), ...posten(NIET_GEBRUIKT, h.niet_gebruikt), ...groepregels(h),
   ];
 }
+
+/** De bronposten van een balansbedrag naar hun rol, met wat AIMM ermee deed, als regels tekst. */
+export const groepregels = ({ regels = [], groepen = [] }: Bron) => [...regels, ...groepen.flatMap(g => [...new Set(g.posten.flatMap(p => p.zinnen)),
+  `${g.kop ?? "Bronposten"}: ${g.posten.flatMap(p => p.feiten.map(f => [f.rol, feitregel(f)].filter(Boolean).join(" · "))).join("; ")}`])];
+
+/** Dezelfde bronposten op het scherm. */
+export const Postgroepen = ({ h: { regels, groepen } }: { h: Bron }) => <>
+  {regels?.map(regel => <p key={regel}>{regel}</p>)}
+  {groepen?.map((g, i) => <Fragment key={i}>{g.kop && <p><strong>{g.kop}</strong></p>}
+    {g.posten.map((p, n) => <div key={n}>{p.zinnen.map(zin => <p key={zin}>{zin}</p>)}
+      {p.feiten.map((f, m) => <Fragment key={m}>{f.rol && <p><strong>{f.rol}</strong></p>}<Winstbron feit={f}/></Fragment>)}</div>)}</Fragment>)}
+</>;
 
 function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = VERSLAG }: {
   rij: Jaar; h: Blok; naam: string; eenheid?: string; uitkomst?: string; geschat?: boolean; verslag?: string;
@@ -152,6 +165,7 @@ function Inhoud({ rij, h, naam, eenheid, uitkomst, geschat, verslag = VERSLAG }:
     </>}
     <Posten kop={IN_BEDRAG} feiten={h.onderdelen}/>
     <Posten kop={NIET_GEBRUIKT} feiten={h.niet_gebruikt}/>
+    <Postgroepen h={h}/>
     {h.bevestigd && h.bevestigd.length > 0 && <p {...BEWIJS}>Ook bevestigd in {opsomming.format(h.bevestigd)}.</p>}
   </div>;
 }
