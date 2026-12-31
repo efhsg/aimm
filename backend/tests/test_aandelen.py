@@ -61,6 +61,9 @@ def test_ontbrekend_isin_alleen_na_bewijs(monkeypatch):
              for code, beurs in (("NKE", "US"), ("NKE", "BA"), ("NKE", "F"), ("NKE", "STU"))]
     monkeypatch.setattr(app, "zoek_noteringen", lambda *_: Antwoord(nu, json.dumps(rijen).encode()))
 
+    monkeypatch.setattr(app, "zoek_cusips", lambda: [])
+    monkeypatch.setattr(app, "zoek_kenmerken", lambda code: Antwoord(nu, b'{"data": []}'))
+
     def kiesbaar(tekst, koppeling):
         monkeypatch.setattr(app, "zoek_koppeling", lambda gevraagd: Antwoord(nu, koppeling))
         groepen = app.zoek(tekst=tekst, id=None, beurs=None)
@@ -87,3 +90,54 @@ def test_ontbrekend_isin_alleen_na_bewijs(monkeypatch):
         rijen[-1]["ISIN"] = ongeldig
         for tekst in ("NKE", ongeldig, isin):
             assert kiesbaar(tekst, bewijs) == kiesbaar(tekst, None) == []
+
+
+def test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden(monkeypatch):
+    import json
+    from datetime import UTC, datetime
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from aimm import app
+    from aimm.ophalen.web import Antwoord
+
+    c, a, nu = "US02079K1079", "US02079K3059", datetime.now(UTC)
+    rijen = [{"ISIN": None, "Name": "Alphabet", "Code": code, "Exchange": "US", "Currency": "USD"} for code in ("GOOG", "GOOGL")]
+    monkeypatch.setattr(app, "zoek_noteringen", lambda *_: Antwoord(nu, json.dumps(rijen).encode()))
+
+    def sec(*regels):
+        bestand = BytesIO()
+        with ZipFile(bestand, "w") as pakket:
+            pakket.writestr("cnsfails", "\n".join(["SETTLEMENT DATE|CUSIP|SYMBOL", *(f"20261130|{r}" for r in regels)]))
+        return bestand.getvalue()
+
+    lei = {}
+    monkeypatch.setattr(app, "zoek_kenmerken", lambda code: Antwoord(nu, json.dumps({"data": [{"symbol": code, **lei}]}).encode()))
+    monkeypatch.setattr(app, "zoek_isins", lambda leis: Antwoord(nu, json.dumps(
+        {"facet_counts": {"facet_fields": {"isin": [c.lower(), 9, a.lower(), 9]}}}).encode()))
+
+    def kiesbaar(bestanden, koppelingen):
+        def zoek_cusips():
+            if bestanden is None:
+                raise ValueError("SEC niet bereikbaar")
+            return bestanden
+        monkeypatch.setattr(app, "zoek_cusips", zoek_cusips)
+        monkeypatch.setattr(app, "zoek_koppeling", lambda isin: Antwoord(nu, None if koppelingen.get(isin) is None else json.dumps(
+            {"data": [{"symbol": s} for s in koppelingen[isin]]}).encode()))
+        groepen = app.zoek(tekst="GOOG", id=None, beurs="US")
+        assert all(g["isin"] or g["uitleg"] for g in groepen)
+        return {o["notering"]["ticker"]: o["notering"]["isin"] for g in groepen for o in g["opties"] if o["bewijs"]}
+
+    beide, eigen = [sec("02079K107|GOOG", "02079K305|GOOGL")], {c: ["GOOG.US"], a: ["GOOGL.US"]}
+    assert kiesbaar(beide, eigen) == {"GOOG": c, "GOOGL": a}
+    # Valt het bewijs voor één klasse weg, bij EODHD of bij de SEC, dan blijft alleen die dicht.
+    assert kiesbaar(beide, {**eigen, c: None}) == kiesbaar(beide, {**eigen, c: []}) == {"GOOGL": a}
+    assert kiesbaar([sec("02079K305|GOOGL")], eigen) == kiesbaar([sec("02079K107|GOOG", "02079K305|GOOG", "02079K305|GOOGL")], eigen) == {"GOOGL": a}
+    # Koppelt EODHD een klasse aan het ISIN van de andere, dan spreken de bronnen elkaar tegen.
+    assert kiesbaar(beide, {c: [], a: ["GOOG.US", "GOOGL.US"]}) == {"GOOGL": a}
+    assert kiesbaar(None, eigen) == kiesbaar([b"geen zip"], eigen) == {}
+    # Zonder SEC geeft FIRDS beide ISIN's van de onderneming. EODHD wijst elke notering haar eigen klasse toe.
+    lei["lei"] = "5493006MHB84DD0ZWV18"
+    assert kiesbaar(None, eigen) == {"GOOG": c, "GOOGL": a}
+    assert kiesbaar(None, {**eigen, c: None}) == {"GOOGL": a}
+    assert kiesbaar(None, {**eigen, c: ["GOOG.US", "GOOGL.US"]}) == {"GOOG": c}

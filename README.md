@@ -25,6 +25,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 
 - `frontend`: het scherm in de [huisstijl](frontend/app/globals.css).
 - `backend/aimm/ophalen`: ophalen bij EODHD, ESEF en SEC, en de rente op staatsleningen bij Eurostat en US Treasury.
+  Laat EODHD bij het zoeken een ISIN leeg, dan leveren de SEC en ESMA FIRDS kandidaten en bevestigt EODHD de notering.
   Alleen ophalen; het antwoord blijft ongewijzigd.
 - [Normalisatie](backend/aimm/normalisatie/__init__.py) normaliseert één levering tot jaarcijfers. [Jaarreeks](backend/aimm/normalisatie/jaarreeks.py)
   kiest de publicaties per post. De [ondernemingsregels](backend/aimm/normalisatie/ondernemingen/) toetsen onder meer

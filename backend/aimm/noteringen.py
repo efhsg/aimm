@@ -2,7 +2,10 @@
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
+from io import BytesIO
+from zipfile import BadZipFile, ZipFile
 
 # EODHD-beurscodes voor Europa en de VS (exchanges-list, 16 december 2026).
 # `US` bundelt meerdere Amerikaanse beurzen.
@@ -100,16 +103,61 @@ def geldig_isin(tekst: str) -> str | None:
     return isin if som % 10 == 0 else None
 
 
-def gekoppeld(inhoud: bytes, isin: str) -> dict[str, set[str]]:
-    """De ISIN's per noteringscode die EODHD in ID Mapping aan dit ISIN koppelt: dit ISIN en elk ander dat erbij staat.
+def isins_uit_cusips(bestanden: Iterable[bytes], codes: set[str]) -> dict[str, str]:
+    """Per Amerikaanse noteringscode het ISIN dat volgt uit de CUSIP die de SEC bij precies die ticker noemt.
 
-    Alleen voor de beurzen van AIMM: daarbuiten koppelt EODHD ook certificaten met een eigen ISIN, zoals NKE.BA."""
+    Het nieuwste bestand met de ticker beslist; noemt het er twee CUSIP's bij, dan volgt er geen ISIN. De SEC schrijft
+    BRK-B als BRKB. Een CUSIP die met een letter begint is van een buitenlands effect en zit meestal niet in het ISIN."""
+    tickers = {re.sub(r"[^A-Z0-9]", "", code.removesuffix(".US")): code for code in codes if code.endswith(".US")}
+    isins = {}
+    for inhoud in bestanden:
+        try:
+            with ZipFile(BytesIO(inhoud)) as pakket:
+                regels = pakket.read(pakket.namelist()[0]).decode("latin-1").splitlines()
+        except (BadZipFile, IndexError) as fout:
+            raise ValueError("Ongeldig SEC-bestand") from fout
+        if not regels or regels[0].split("|")[1:3] != ["CUSIP", "SYMBOL"]:
+            raise ValueError("Ongeldig SEC-bestand")
+        cusips = {}
+        for _, cusip, ticker, *_ in (r for regel in regels[1:] if len(r := regel.split("|")) > 2):
+            if ticker in tickers:
+                cusips.setdefault(tickers[ticker], set()).add(cusip)
+        for code, genoemd in cusips.items():
+            isins.setdefault(code, genoemd)
+        if len(isins) == len(tickers):
+            break
+    return {code: next(i for c in range(10) if (i := geldig_isin(f"US{cusip}{c}"))) for code, (cusip, *rest) in isins.items()
+            if not rest and re.fullmatch(r"[0-9][A-Z0-9]{7}[0-9]", cusip)}
+
+
+def leis_uit_kenmerken(inhoud: bytes) -> set[str]:
+    """De LEI's die EODHD in ID Mapping bij een notering noemt."""
+    return {lei for r in _koppelrijen(inhoud) if re.fullmatch("[A-Z0-9]{20}", lei := str(r.get("lei")))}
+
+
+def isins_uit_firds(inhoud: bytes) -> set[str]:
+    """De geldige ISIN's uit de telling van ESMA FIRDS, die ze in kleine letters geeft."""
+    try:
+        telling = json.loads(inhoud)["facet_counts"]["facet_fields"]["isin"]
+        return {isin for tekst in telling[::2] if (isin := geldig_isin(tekst))}
+    except (AttributeError, KeyError, TypeError) as fout:
+        raise ValueError("Ongeldig antwoord van FIRDS") from fout
+
+
+def _koppelrijen(inhoud):
     antwoord = json.loads(inhoud)
     rijen = antwoord.get("data") if isinstance(antwoord, dict) else None
     if not isinstance(rijen, list) or not all(isinstance(r, dict) and isinstance(r.get("symbol"), str) for r in rijen):
         raise ValueError("Ongeldige koppeling")
+    return rijen
+
+
+def gekoppeld(inhoud: bytes, isin: str) -> dict[str, set[str]]:
+    """De ISIN's per noteringscode die EODHD in ID Mapping aan dit ISIN koppelt: dit ISIN en elk ander dat erbij staat.
+
+    Alleen voor de beurzen van AIMM: daarbuiten koppelt EODHD ook certificaten met een eigen ISIN, zoals NKE.BA."""
     koppeling = {}
-    for r in rijen:
+    for r in _koppelrijen(inhoud):
         if beursnaam(r["symbol"].rpartition(".")[2]):
             koppeling.setdefault(r["symbol"], {isin}).add(str(r.get("isin") or isin).strip().upper())
     return koppeling

@@ -43,3 +43,65 @@ na herladen Microsoft met US5949181045?
 Zoek ook op ‘GOOG’ in de VS. EODHD geeft zowel GOOG als GOOGL zonder ISIN.
 Blijven klasse C (GOOG, US02079K1079) en klasse A (GOOGL, US02079K3059) gescheiden,
 ook als voor een van de twee het bewijs wegvalt?
+
+## Reparatie
+
+### Oorzaak
+
+`bewijs_isin` in `backend/aimm/app.py` vulde een leeg ISIN alleen aan als de zoekterm zelf een volledig ISIN was.
+Het bewijs, EODHD ID Mapping gevraagd op ISIN, bestond al. Bij zoeken op naam of ticker ontbrak alleen een kandidaat.
+
+### Herstel
+
+`zoek_koppelingen` in `backend/aimm/app.py` zoekt kandidaten en laat elke kandidaat door ID Mapping bevestigen.
+Een kandidaat is nooit zelf bewijs. Alleen de exacte noteringscode die EODHD aan het ISIN koppelt, krijgt het.
+
+1. **SEC, voor Amerikaanse noteringen.** De halfmaandbestanden met [mislukte leveringen](https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data)
+   noemen per aandelenklasse de ticker en de CUSIP. Het ISIN is `US`, de CUSIP en het controlecijfer. AIMM leest van nieuw
+   naar oud, hooguit een half jaar, en stopt zodra elke ticker is gevonden.
+2. **ESMA FIRDS, voor wat dan nog open is, op elke beurs van AIMM.** EODHD noemt bij de notering de LEI. FIRDS geeft alle
+   ISIN's van aandelen en certificaten van die onderneming.
+
+- Koppelt EODHD een notering aan twee ISIN's, of aan een andere CUSIP dan de SEC noemt, dan blijft zij dicht.
+- Valt een bron uit, dan telt wat de andere bron bewijst. De uitleg onderscheidt uitval van ontbrekend bewijs.
+- Het scherm vinkt een enige keuze niet meer vooraf aan als ernaast een treffer zonder bewijs staat. Anders stond bij
+  zoeken op GOOG de klasse GOOGL klaar zodra het bewijs voor GOOG wegviel. Dit geldt ook bij zoeken op volledig ISIN en
+  bij **Beursnotering wijzigen**; daar kost het dan één klik.
+- Toevoegen, beurswijziging, ondertekening en de servercontrole zijn verder ongewijzigd.
+
+### Bewijs op 31 december 2026, echte bronnen
+
+| Zoeken | Uitkomst |
+|---|---|
+| Microsoft, Verenigde Staten, in de browser | `MSFT.US` in USD staat aangevinkt; na toevoegen en herladen staat Microsoft er met US5949181045 |
+| GOOG, Verenigde Staten, in de browser | GOOG US02079K1079 en GOOGL US02079K3059 als aparte keuzes, niets vooraf aangevinkt |
+| GOOG zonder bewijs, nagebootst in de browser | GOOG dicht met uitleg, GOOGL te kiezen maar niet aangevinkt, Toevoegen uit |
+| Microsoft, Xetra en Frankfurt | `MSF.XETRA` en `MSF.F` met US5949181045; certificaat `MSF0.F` houdt CA59516M1041 |
+| AYI en Arcutis, beide zonder LEI bij EODHD | Te kiezen; zij staan niet in de twee nieuwste SEC-bestanden, wel in oudere |
+| Bank, Verenigde Staten | Van 8 naar 48 van de 50 noteringen te kiezen |
+| Energy, Verenigde Staten | Van 6 naar 49 van de 50 noteringen te kiezen |
+
+- Bij geen van de beproefde zoekopdrachten verviel een treffer die al te kiezen was, ook niet bij `AD.AS`, Shopify en Spotify.
+- `test_isin_bij_zoeken_op_naam_houdt_klassen_gescheiden` bewaakt met nagebootste antwoorden wegvallend bewijs per klasse,
+  tegenspraak, uitval van de SEC en de route via FIRDS.
+- `check.sh` (518 tests en TypeScript) en `architectuur.sh` slagen op de eindversie van de code.
+
+### Bronkeuze
+
+Beide bronnen zijn nodig. Van 42 Amerikaanse treffers op Bank zonder ISIN vond FIRDS er 25 en de SEC 40. FIRDS dekt juist
+Xetra, Frankfurt, `ASML.US` en `BRK-A.US`. Fondsposities en de SEC-lijst 13(f) noemen geen ticker, alleen een naam. Zij zijn
+daarom niet gebruikt.
+
+### Grenzen
+
+- Twaalf SEC-bestanden noemen 92% van de 7.583 tickers op Nasdaq, NYSE en CBOE. De eerste ontbrekende tickers lijken vooral
+  preferente aandelen, units en warrants; dat is niet per ticker nagegaan. Met een LEI kan FIRDS er nog een deel van vinden.
+- Zonder bewijs blijven onder meer dicht: `NKE.MU`, `UNLYF.US`, `BAC-PL.US`, `ET.US` en certificaten buiten de beurzen van AIMM.
+- De bevestiging komt van EODHD. Een fout daar valt alleen op als de SEC een andere CUSIP noemt of EODHD twee ISIN's koppelt.
+- Zoeken met een leeg ISIN duurt langer: bij de laatste proef ongeveer 3 tot 4 seconden voor één onderneming en tot
+  11 seconden voor een algemeen woord met 50 treffers. Bij een eerdere proef duurde Bank op Frankfurt 15 seconden.
+  Bij een trage bron kan het langer duren.
+- Uitval van een bron is nagebootst in de test, niet bij de echte bron.
+- Een Europese notering van een Amerikaans aandeel is nu ook op naam te kiezen. De eerder vastgestelde grens bij het ophalen
+  van haar jaarcijfers hoort bij Normalisatie en is hier niet gewijzigd
+  ([zoeken-zonder-isin](../.archive/zoeken-zonder-isin/report.md)).

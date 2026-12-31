@@ -16,8 +16,8 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .bronlevering import bevestigingen, lever
-from .ophalen import haal_prijsbron, zoek_koppeling, zoek_noteringen
-from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, normaliseer, geldig_isin
+from .ophalen import haal_prijsbron, zoek_cusips, zoek_isins, zoek_kenmerken, zoek_koppeling, zoek_noteringen
+from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, geldig_isin, isins_uit_cusips, isins_uit_firds, leis_uit_kenmerken, normaliseer
 from .opslag import (Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
                      bereikbaar, broncache as _broncache, vul_kernen)
 from .opruimen import ruim_op
@@ -163,24 +163,69 @@ def beurzen():
     return [{"code": code, "naam": beursnaam(code)} for code in ZOEKBEURZEN]
 
 
+def lees_bron(antwoord, lees):
+    """Het gelezen antwoord. ValueError als de bron niet of onleesbaar antwoordt."""
+    if antwoord.inhoud is None:
+        raise ValueError(antwoord.fout)
+    return lees(antwoord.inhoud)
+
+
+def zoek_koppelingen(codes: set[str]) -> tuple[dict[str, set[str]], bool]:
+    """De ISIN's die EODHD aan deze noteringscodes koppelt, en of elke bron antwoordde.
+
+    Andere bronnen leveren alleen kandidaten: de SEC het ISIN uit de CUSIP bij een Amerikaanse ticker, en voor wat dan nog
+    open is ESMA FIRDS alle ISIN's van de onderneming waarvan EODHD bij die notering de LEI noemt. Alleen ID Mapping,
+    gevraagd per ISIN, bewijst welke notering bij welk ISIN hoort."""
+    koppeling, getoetst, volledig = {}, set(), True
+
+    def probeer(vraag):
+        nonlocal volledig
+        try:
+            return vraag()
+        except ValueError:
+            volledig = False
+
+    def alle(vraag, waarden):
+        return [a for taak in [uitvoerder.submit(vraag, w) for w in waarden] if (a := probeer(taak.result))]
+
+    def toets(isins):
+        for antwoord in alle(lambda isin: lees_bron(zoek_koppeling(isin), lambda inhoud: gekoppeld(inhoud, isin)), isins - getoetst):
+            for code, genoemd in antwoord.items():
+                koppeling.setdefault(code, set()).update(genoemd)
+        getoetst.update(isins)
+
+    with ThreadPoolExecutor(max_workers=16) as uitvoerder:
+        amerikaans = {code for code in codes if code.endswith(".US")}
+        sec = amerikaans and probeer(lambda: isins_uit_cusips(zoek_cusips(), amerikaans)) or {}
+        toets(set(sec.values()))
+        leis = set().union(*alle(lambda code: lees_bron(zoek_kenmerken(code), leis_uit_kenmerken), codes - koppeling.keys()))
+        toets(leis and probeer(lambda: lees_bron(zoek_isins(leis), isins_uit_firds)) or set())
+    # Noemt de SEC bij de ticker een andere CUSIP dan in het gekoppelde ISIN zit, dan spreken de bronnen elkaar tegen.
+    for code, isin in sec.items():
+        if any(genoemd[2:11] != isin[2:11] for genoemd in koppeling.get(code, ())):
+            koppeling[code].add(isin)
+    return koppeling, volledig
+
+
 def bewijs_isin(inhoud: bytes, tekst: str):
-    """De treffers, en waarom een treffer zonder ISIN niet te kiezen is. Alleen het volledige ISIN uit de zoekterm
-    kan een ontbrekend ISIN aanvullen, en alleen als EODHD de notering daaraan koppelt. Noemt het zoeken bij dat
-    ISIN een ander ISIN, dan toetst dezelfde koppeling ook die treffer."""
+    """De treffers, en waarom een treffer zonder ISIN niet te kiezen is. Een ontbrekend ISIN komt uit de zoekterm als die een
+    volledig ISIN is, en anders uit `zoek_koppelingen`; het telt alleen als EODHD de notering daaraan koppelt.
+    Noemt het zoeken bij een gezocht ISIN een ander ISIN, dan toetst dezelfde koppeling ook die treffer."""
     groepen = normaliseer(inhoud)
     isin = geldig_isin(tekst)
     if all(groep.isin and isin in (None, groep.isin) for groep in groepen):
         return groepen, None
-    if not isin:
-        return groepen, "EODHD noemt hier geen eenduidig ISIN. Zoek op het volledige en juiste ISIN van het aandeel om de notering te kunnen kiezen."
-    antwoord = zoek_koppeling(isin)
-    try:
-        if antwoord.inhoud is None:
-            raise ValueError(antwoord.fout)
-        koppeling = gekoppeld(antwoord.inhoud, isin)
-    except ValueError:
-        return groepen, f"AIMM kon niet controleren of {isin} bij deze notering hoort. Probeer het later opnieuw."
-    return normaliseer(inhoud, koppeling), f"Niet eenduidig bevestigd dat {isin} bij deze notering hoort. Kies een andere notering of controleer het ISIN."
+    if isin:
+        try:
+            koppeling = lees_bron(zoek_koppeling(isin), lambda inhoud: gekoppeld(inhoud, isin))
+        except ValueError:
+            return groepen, f"AIMM kon niet controleren of {isin} bij deze notering hoort. Probeer het later opnieuw."
+        return normaliseer(inhoud, koppeling), f"Niet eenduidig bevestigd dat {isin} bij deze notering hoort. Kies een andere notering of controleer het ISIN."
+    koppeling, volledig = zoek_koppelingen({t.notering.code for groep in groepen if not groep.isin for t in groep.treffers
+                                            if t.notering.ticker and beursnaam(t.notering.beurs)})
+    return normaliseer(inhoud, koppeling), (
+        "AIMM vond geen eenduidig bevestigd ISIN bij deze notering. Zoek op het volledige ISIN van het aandeel om haar te kunnen kiezen." if volledig else
+        "AIMM kon een ontbrekend ISIN nu niet opzoeken of controleren. Probeer het later opnieuw of zoek op het volledige ISIN van het aandeel.")
 
 
 @app.get("/api/v1/aandelen/zoeken")

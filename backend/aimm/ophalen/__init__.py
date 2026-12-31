@@ -19,6 +19,19 @@ def zoek_koppeling(isin: str):
     return Eodhd(os.environ["EODHD_API_KEY"]).koppeling(isin)
 
 
+def zoek_cusips() -> Iterable[bytes]:
+    """De SEC-bestanden met ticker en CUSIP per Amerikaans genoteerd effect, de nieuwste eerst. ValueError bij het lezen als de SEC niet levert."""
+    return Sec(os.getenv("SEC_CONTACT", "")).mislukte_leveringen()
+
+
+def zoek_kenmerken(code: str):
+    return Eodhd(os.environ["EODHD_API_KEY"]).kenmerken(code)
+
+
+def zoek_isins(leis: set[str]):
+    return esef.isins(leis, seconden=10)
+
+
 def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
     antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
     if antwoord.inhoud is None:
