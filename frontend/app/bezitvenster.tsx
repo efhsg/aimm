@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import venster from "./aandelen.module.css";
-import { aantalTekst, isNul, korteDag, standTekst, stuks, type Positie } from "./bezit";
+import { aantalTekst, geldTekst, isNul, korteDag, standTekst, stuks, type Positie } from "./bezit";
 import styles from "./bezit.module.css";
 import { beginInvoer, Boekingvelden, Gevolgen, isGeld, Perioden, rekeningnaam, SOORTNAAM, uitInvoer, useToets, Voorgeschiedenistekst,
   type Bezit, type Boeking, type Invoer, type Wijziging } from "./boekingformulier";
@@ -147,7 +147,7 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
     {melding && <Melding soort={melding.soort} kop={melding.kop}>{melding.tekst}</Melding>}
     <Samenvatting bezit={bezit}/>
     <div className={styles.kop}>
-      <div><h3>Transacties</h3><p className="muted">Handmatig · {bezit.geboekt} {bezit.geboekt === 1 ? "boeking" : "boekingen"}</p></div>
+      <div><h3>Transacties</h3><p className="muted">{!bezit.boekingen.some(uitImport) && "Handmatig · "}{bezit.geboekt} {bezit.geboekt === 1 ? "boeking" : "boekingen"}</p></div>
       <button type="button" className="btn-primary" onClick={() => ga({ soort: "boeken" })}>{bezit.geboekt ? "+ Transactie" : "Positie invoeren"}</button>
     </div>
     {bezit.voorgeschiedenis.map(v => <div key={v.rekening} className={styles.gevolgen}>
@@ -195,18 +195,25 @@ function Weghalen({ aandeel, bezit, boeking, vervangt, bezig, kop, terug, bewaar
   const wijziging = { vervangt: boeking.id }, toets = useToets(aandeel.id, bezit.versie, wijziging);
   return <>
     {kop}
-    <p>{boeking.soort ? SOORTNAAM[boeking.soort] : "Boeking"} · {boeking.datum ? korteDag(boeking.datum) : "zonder datum"}{boeking.stuks && ` · ${stuks(boeking.stuks)}`}
+    <p>{soortnaam(boeking)} · {boeking.datum ? korteDag(boeking.datum) : "zonder datum"}{boeking.stuks && ` · ${stuks(boeking.stuks)}`}
       {boeking.bedrag && isGeld(boeking.soort) && ` · ${bedrag(boeking)}`}{boeking.rekening && ` · ${rekeningnaam(bezit, boeking.rekening)}`}</p>
+    {uitImport(boeking) && <p className="muted">Deze boeking komt uit een export. Bij een volgende import blijft zij weg, tenzij je haar daar opnieuw opneemt.</p>}
     <Gevolgen {...{ wijziging, toets }}/>
     <div className={venster.acties}><button type="button" disabled={bezig} onClick={terug}>Annuleren</button>
       <button type="button" className={vervangt ? "btn-primary" : "btn-danger"} disabled={bezig || !toets.past} onClick={() => bewaar(wijziging)}>{vervangt ? "Beginpositie vervangen" : "Verwijderen"}</button></div>
   </>;
 }
 
-/** Een bedrag in de valuta van de boeking, met al zijn decimalen en minstens twee. */
-function bedrag({ bedrag, valuta }: Boeking) {
-  const [heel, deel = ""] = bedrag!.split(".") as [string, string?];
-  return `${naarVeld(`${heel}.${deel.replace(/0+$/, "").padEnd(2, "0")}`)} ${valuta ?? ""}`;
+const bedrag = (b: Boeking) => geldTekst(b.bedrag!, b.valuta);
+const soortnaam = (b: Boeking) => (b.soort ? SOORTNAAM[b.soort] : "Boeking") + (isGeld(b.soort) && b.bedrag?.startsWith("-") ? " · tegenboeking" : "");
+const uitImport = (b: Boeking) => b.bronnen.some(bron => bron.aangemaakt);
+
+/** Waar een boeking vandaan komt. Een gekoppelde eigen boeking houdt ook haar eigen herkomst. */
+function Herkomst({ b }: { b: Boeking }) {
+  if (!b.bronnen.length) return null;
+  return <>{!uitImport(b) && <small>Handmatig</small>}
+    {b.bronnen.map(bron => <small key={bron.bestand + bron.vindplaats + bron.detail}>{bron.broker} · CSV · {bron.rekening} · {bron.overzicht} · {bron.bestand}, {bron.vindplaats}{bron.detail && ` · ${bron.detail}`}
+      {bron.verschil && <span className={styles.onzeker}> {bron.verschil}</span>}</small>)}</>;
 }
 
 function Samenvatting({ bezit: { status, totaal, bekend, brokers, rekeningen, te_kiezen_brokers, perioden, redenen } }: { bezit: Bezit }) {
@@ -221,14 +228,14 @@ function Samenvatting({ bezit: { status, totaal, bekend, brokers, rekeningen, te
     </>}
     {totaal && !isNul(totaal) && <div className={styles.balk} aria-hidden="true">{brokers.filter(b => !isNul(b.bekend)).map(({ broker, bekend }) => <span key={broker} data-broker={te_kiezen_brokers.indexOf(broker)} style={{ flexGrow: Number(bekend.waarde) }}/>)}</div>}
     {rekeningen.length > 0 && <ul>{perBroker.flatMap(([broker, r]) => [r.length > 1 && <li key={broker} data-broker={te_kiezen_brokers.indexOf(broker)}><strong>{broker} samen</strong>
-        <strong>{standTekst(samen(broker))}</strong></li>, ...r.map(({ id, naam, aantal, bekend_vanaf }) => <li key={id} data-broker={te_kiezen_brokers.indexOf(broker)}>
-      <strong>{broker}</strong><small>{naam}{bekend_vanaf && ` · bekend vanaf ${korteDag(bekend_vanaf)}`}</small><strong>{aantal ? `${aantalTekst(aantal)} st.` : "Onbekend"}</strong></li>)])}</ul>}
+        <strong>{standTekst(samen(broker))}</strong></li>, ...r.map(({ id, naam, aantal, bekend_vanaf, laatst_bevestigd }) => <li key={id} data-broker={te_kiezen_brokers.indexOf(broker)}>
+      <strong>{broker}</strong><small>{naam}{bekend_vanaf && ` · bekend vanaf ${korteDag(bekend_vanaf)}`}{laatst_bevestigd && ` · laatst bevestigd ${aantalTekst(laatst_bevestigd)} st.`}</small><strong>{aantal ? `${aantalTekst(aantal)} st.` : "Onbekend"}</strong></li>)])}</ul>}
     <Perioden perioden={perioden}/>
   </section>;
 }
 
 function Regel({ b, naam, wijzig, aanvullen }: { b: Boeking; naam: (r: number | null) => string; wijzig: () => void; aanvullen: () => void }) {
-  const geld = isGeld(b.soort), soort = b.soort ? SOORTNAAM[b.soort] : "Boeking", datum = b.datum ? korteDag(b.datum) : "Zonder datum";
+  const geld = isGeld(b.soort), soort = soortnaam(b), datum = b.datum ? korteDag(b.datum) : "Zonder datum";
   const mutatie = b.wijzigt[0]?.mutatie;
   return <li>
     <span className={styles.datum}>{datum}</span>
@@ -239,6 +246,7 @@ function Regel({ b, naam, wijzig, aanvullen }: { b: Boeking; naam: (r: number | 
         : b.soort === "splitsing" ? <small>{naarVeld(b.aantal)} nieuw voor {naarVeld(b.deler)} oud</small>
         : b.soort === "beginpositie" ? <small>Aantal aan het einde van de dag</small>
         : (b.soort === "koop" || b.soort === "verkoop") && <small>{aantalTekst(b.stuks!)} × {bedrag(b)} · {b.code}</small>}
+      <Herkomst b={b}/>
       {b.in_beginpositie.map(r => <small key={r} className={styles.onzeker}>Zit al in de beginpositie van {naam(r)}</small>)}
       {b.soort === "beginpositie" && b.datum && <button type="button" className={styles.link} onClick={aanvullen}>Voorgeschiedenis aanvullen</button>}
     </div>

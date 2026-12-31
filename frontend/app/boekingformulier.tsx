@@ -11,13 +11,16 @@ export const SOORTNAAM: Record<Soort, string> = {
 };
 export const isGeld = (soort: Soort | null) => soort === "dividend" || soort === "dividendbelasting" || soort === "kosten";
 type Rekening = { id: number; broker: string; naam: string };
-export type Rekeningstand = Rekening & { /** Ontbreekt als de stand niet vaststaat, met de `reden`. */ aantal: Aantal | null; bekend_vanaf: string | null; reden: string | null };
+export type Rekeningstand = Rekening & { /** Ontbreekt als de stand niet vaststaat, met de `reden`. */ aantal: Aantal | null; bekend_vanaf: string | null; reden: string | null;
+  /** De stand volgens de boekingen, als alleen een open bronregel haar onzeker maakt. */ laatst_bevestigd: Aantal | null };
 export type Periode = { van: string; bekend_vanaf: boolean; tot: string | null; /** Wanneer niet vaststaat of er stukken waren. */ onzeker: { van: string; tot: string | null }[] };
 /** Eén boeking met wat zij wijzigde en de gezamenlijke stand erna. */
 export type Boeking = {
   id: number; soort: Soort | null; datum: string | null; volgorde: number | null; rekening: number | null; naar: number | null; stuks: Aantal | null;
   aantal: string | null; deler: string | null; bedrag: string | null; valuta: string | null; code: string | null; gebrek: string | null;
   bekend: Aantal; totaal: Aantal | null; /** De rekeningen waar deze boeking al in de beginpositie zit. */ in_beginpositie: number[];
+  /** Waar de boeking in een export staat. `aangemaakt`: de import maakte haar; anders is eigen invoer aan de bron gekoppeld. `verschil`: wat de belegger daarna wijzigde. */
+  bronnen: { broker: string; rekening: string; overzicht: string; bestand: string; vindplaats: string; aangemaakt: boolean; detail: string; verschil: string | null }[];
   wijzigt: { rekening: number; mutatie: Aantal & { teken: "" | "+" | "-" }; stand: Aantal | null }[];
 };
 /** Waar de boekingen van vóór een beginpositie op uitkomen. */
@@ -203,8 +206,9 @@ export function Boekingvelden({ bezit, invoer: i, zet, bestaand, bezig, notering
       verkoop: "De prijs op de notering waarop je handelde.",
       splitsing: "De verhouding geldt eenmaal voor alle rekeningen, vóór de handel van deze dag. Bij een samenvoeging van 3 naar 1 vul je 1 en 3 in.",
       overboeking: "Beide rekeningen wijzigen samen. Je gezamenlijke aantal blijft gelijk.",
-      dividend: "Het bedrag vóór inhouding van belasting. Het aantal stukken verandert niet.", dividendbelasting: "Het ingehouden bedrag. Het aantal stukken verandert niet.",
-      kosten: "Losse kosten bij dit aandeel. Het aantal stukken verandert niet.",
+      dividend: "Het bedrag vóór inhouding van belasting. Een tegenboeking krijgt een minteken. Het aantal stukken verandert niet.",
+      dividendbelasting: "Het ingehouden bedrag. Een tegenboeking krijgt een minteken. Het aantal stukken verandert niet.",
+      kosten: "Losse kosten bij dit aandeel. Een teruggave krijgt een minteken. Het aantal stukken verandert niet.",
     }[i.soort]}</p>
     {eerste && <label className={styles.vink}><input type="checkbox" checked={i.volgen} onChange={e => zet({ volgen: e.target.checked })} disabled={bezig}/>
       <span>Blijven volgen na de laatste verkoop</span></label>}

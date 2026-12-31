@@ -1,5 +1,6 @@
 import styles from "./bezit.module.css";
 import type { Aandeel, Keuze } from "./overzicht";
+import { MIN } from "./verdienkracht/notatie";
 import { naarVeld } from "./waardering/model";
 
 /** Een aantal stukken zoals Analyse het geeft: `waarde` om te tonen, `exact` om mee te boeken. Een breuk zonder einde staat in `exact` als 100/3. */
@@ -9,12 +10,22 @@ export type Positie = {
   volgen: boolean; /** Het aantal boekingen. */ geboekt: number; status: "geen" | "open" | "gesloten" | "onbekend"; bekend: Aantal; totaal: Aantal | null;
   /** Elke broker met een rekening in de registratie; zonder `aantal` staat zijn stand niet vast. */ brokers: { broker: string; aantal: Aantal | null; bekend: Aantal }[]; verkocht_op: string | null; redenen: string[];
 };
-export type Posities = { brokers: string[]; aandelen: Record<number, Positie> };
+export type Posities = {
+  brokers: string[]; rekeningen: { id: number; broker: string; naam: string }[];
+  /** Per rekening de bronregels van een import die nog te controleren zijn. `zonder_aandeel`: het deel dat aan geen aandeel is toe te wijzen. */
+  open: { id: number; broker: string; naam: string; open: number; zonder_aandeel: number }[];
+  aandelen: Record<number, Positie>;
+};
 
 /** Een aantal zonder eenheid; “≈” als het een breuk zonder einde is. */
 export const aantalTekst = ({ waarde, exact }: Aantal) => `${exact.includes("/") ? "≈ " : ""}${naarVeld(waarde)}`;
 export const stuks = (a: Aantal) => `${aantalTekst(a)} ${a.exact === "1" ? "stuk" : "stuks"}`;
 export const isNul = (a: Aantal) => a.exact === "0";
+/** Een bedrag in zijn eigen valuta, met al zijn decimalen en minstens twee. */
+export function geldTekst(bedrag: string, valuta: string | null) {
+  const [heel, deel = ""] = bedrag.split(".") as [string, string?];
+  return `${naarVeld(`${heel}.${deel.replace(/0+$/, "").padEnd(2, "0")}`).replace("-", MIN)} ${valuta ?? ""}`;
+}
 /** Een stand met wat er zeker van is: “150 st.”, “onbekend, 100 st. zeker” of “onbekend”. */
 export const standTekst = ({ totaal, bekend }: Pick<Positie, "totaal" | "bekend">) => totaal ? `${aantalTekst(totaal)} st.` : isNul(bekend) ? "onbekend" : `onbekend, ${aantalTekst(bekend)} st. zeker`;
 export const metStukken = (p: Positie) => p.brokers.filter(b => !isNul(b.bekend));
