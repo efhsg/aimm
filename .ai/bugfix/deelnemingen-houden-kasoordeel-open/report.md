@@ -120,3 +120,19 @@ Startversie `3570fef1` tegenover de werkmap, zonder netwerk, op dezelfde leverin
 - **Verwante begrippen.** De tabellen missen `us-gaap:ProceedsFromSaleOfEquityMethodInvestments` (Disney, Micron) en
   `ifrs-full:OtherCashReceiptsFromSalesOfInterestsInJointVenturesClassifiedAsInvestingActivities`. Zij houden bij geen vergeleken onderneming
   een jaar open en zijn daarom niet toegevoegd.
+
+### Herstel van de rode opslagcontrole
+
+**Oorzaak.** De controle verwerkte 40 van 41 leveringen. De ene levering die in de eerdere vergelijking stopte, is Samsung: `_kas` in
+`normalisatie/herkomst.py` las een periode in een kasopgave die alleen een reden heeft. Die fout bestond al in de startversie. De
+reparatie uit `.ai/bugfix/kasopgave-zonder-periode` stond nog niet op `main` toen deze branch `main` ophaalde.
+
+**Herstel.** De drie regels van die reparatie zijn letterlijk overgenomen uit `main` (`8e550413`); `herkomst.py` is daarmee gelijk aan
+`main`. De reparatie voor deelnemingen is niet gewijzigd.
+
+**Bewijs.** Registerlevering `2bf83ef798d2` van Samsung geeft weer geldige JSON voor jaarcijfers en analyse: zes jaren (2020–2025), elk met de
+reden "Geen eenduidige periode, valuta of grondslag voor de kasstromen". De startversie met alleen deze drie regels geeft exact dezelfde
+uitkomst, op `PUBLICATIEKEUZE` na. Daarmee vervalt het open punt over Samsung hierboven: de reparatie voor deelnemingen wijzigt daar niets.
+De vergelijking dekt nu 29 leveringen van 24 ondernemingen. De regels raken alleen een kasopgave zonder periode, waarop de verwerking eerder
+altijd stopte; de andere uitkomsten blijven dus geldig. De architectuurcontrole vindt geen schendingen. De volledige opslagcontrole is
+in deze stap niet opnieuw gedraaid.

@@ -275,6 +275,9 @@ def _brug(bron, brug, periode):
 
 
 def _kas(bron, kas):
+    if "start" not in kas:
+        # Een onbesliste kasopgave heeft alleen een reden: geen periode, bedragen of bronposten om te herleiden.
+        return
     ruw = kas.pop("herkomst", {})
     if "posten" in kas.get("brug", {}):
         kas["brug"] = _brug(bron, kas["brug"], (kas["start"], kas["datum"], kas["valuta"]))
