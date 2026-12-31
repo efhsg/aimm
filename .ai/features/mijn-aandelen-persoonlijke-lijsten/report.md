@@ -15,22 +15,23 @@ De belegger zet een aandeel op een of meer eigen lijsten en combineert die in el
   indelen door. Een tweede vergrendeling, een noteringswissel en verwijderen wachten nog steeds.
 - De knop “Filter en sorteer” is vervallen: filters en, in de lijst op een smal scherm, de sortering staan direct in de kop. [design.md](../../../docs/ontwerp/design.md#mijn-aandelen) is bijgewerkt.
 
-## Herstel R1-F1: een oude indeling bij nieuwe aandelen
+## Herstel: wanneer geldt een indeling (R1-F1, R2-F2)
 
-De aanname was dat een eerder gelezen indeling bruikbaar blijft naast later gelezen aandelen. Zij besliste op vier plekken in [page.tsx](../../../frontend/app/page.tsx):
+De aanname was dat een indeling uit de ene lezing iets zegt over aandelen uit een andere. Het eerste herstel sloot losse gevallen uit; bij vervangen besliste nog het ISIN, terwijl lidmaatschappen aan het aandeelnummer hangen.
+De aanname besliste bij een mislukte lezing, bij toevoegen en vervangen in `klaar`, en bij het antwoord op een lijstwijziging.
 
-- Een mislukte lijstlezing liet de oude indeling staan. Nu vervalt die bij elke lezing zonder indeling en geldt “Lijsten niet geladen”, ook als de aandelen zelf niet te lezen zijn. De gekozen lijst blijft onthouden
-  en geldt weer na een geslaagde lezing.
-- Aandelen en lijsten werden tegelijk gelezen. De lijsten volgen nu op de aandelen, zodat de indeling nooit ouder is dan de aandelen.
-- Bij een wijziging tijdens het lezen verviel alleen de gelezen indeling. Nu wordt alles opnieuw gelezen.
-- Een aandeel dat bij toevoegen al in een ander venster bleek toegevoegd, kwam zonder zijn lijsten in beeld. Nu wordt het samen met zijn lijsten gelezen.
+- **Opslag noemt waarvoor de indeling geldt.** `Lijsten.alle` leest de lijsten en alle aandeelnummers in één opdracht. Elk antwoord met lijsten bevat beide.
+- **Eén regel in [page.tsx](../../../frontend/app/page.tsx).** De lijsten gelden alleen als de indeling elk getoond nummer kent. Anders toont het scherm “Lijsten niet geladen” en leest het aandelen en lijsten samen opnieuw.
+  De losse regel voor een elders toegevoegd aandeel is vervallen.
+- Een mislukte lezing laat de vorige indeling vervallen. De gekozen lijst blijft onthouden en geldt weer na een geslaagde lezing.
 
-## Herstel R1-F2: geen antwoord is geen weigering
+## Herstel: is een wijziging bewaard (R1-F2, R2-F1)
 
-De aanname was dat een wijziging zonder geslaagd antwoord niet is bewaard. Zij besliste in `bewaar` in [lijstvenster.tsx](../../../frontend/app/lijstvenster.tsx) voor maken, hernoemen, verwijderen en indelen.
-Alleen een antwoord 4xx is nu een weigering. Bij een weggevallen verbinding, een serverfout of een onleesbaar antwoord meldt het venster “Nog niet bevestigd.” en beslissen de opnieuw gelezen lijsten. Staat de wijziging
-erin, dan gaat het venster verder zoals na een gewoon antwoord. Zo niet, dan meldt het dat, met behoud van invoer. Weigert de server een volgende poging, zoals bij een naam die door de eerste poging al bestaat,
-dan beslissen ook dan eerst de gelezen lijsten.
+De aanname was dat Rapportage zelf kan afleiden wat Opslag deed: eerst dat geen antwoord mislukt betekent, daarna via een kopie van de naamregels in [lijstvenster.tsx](../../../frontend/app/lijstvenster.tsx). Die kopie is weg.
+
+- Een antwoord 4xx is een weigering. Zonder bruikbaar antwoord vervalt de indeling en worden de lijsten opnieuw gelezen.
+- **Maken en hernoemen** blijven dan “Nog niet bevestigd.”, met de herlezen lijsten in de melding en behoud van de invoer. Die lijsten blijven ook staan als Opslag een volgende poging weigert omdat de naam al bestaat.
+- **Verwijderen en indelen** beslist het scherm met nummers uit de herlezen lijsten. Daar is geen naamregel bij nodig.
 
 ## Bewijs
 
@@ -48,21 +49,24 @@ Op 31 december 2026 in de testomgeving, in Chromium, met GOOGL.US, NFLX.US, DIS.
 | Twaalf breedtes van 1280 tot 320 px, met een lijstnaam van 58 tekens | Geen schuifbalk opzij. Van 1220 tot 1280 px staat de kop op één regel |
 | Zonder aandelen (nagebootst) | Lijsten beheren blijft bereikbaar |
 
-Voor het herstel, dezelfde dag en omgeving. Bij R1-F1 zijn de antwoorden met aandelen en lijsten nagebootst. Bij R1-F2 ging de wijziging echt naar de database en viel daarna het antwoord weg, of kwam het verzoek nooit aan.
+Voor het herstel, dezelfde dag en omgeving, op de versie met beide herstelde regels en de echte database. Alleen het wegvallen van antwoorden is nagebootst: het verzoek kwam wel of niet aan. Acceptatietest 1 tot en met 3 is daarop herhaald met dezelfde uitkomst.
 
 | Proef | Uitkomst |
 |---|---|
-| Netflix elders toegevoegd en op Kooplijst gezet; bij terugkeer mislukt de lijstlezing | “Lijsten niet geladen” met alle vier aandelen, nergens “Zonder lijst”. Na herlezen geldt Kooplijst weer, met Alphabet en Netflix |
-| Bij terugkeer mislukken de aandelen | Beide meldingen, geen indeling; na herlezen Kooplijst met Alphabet en Netflix |
-| Netflix toevoegen terwijl het elders al is toegevoegd en ingedeeld | Netflix staat meteen onder Kooplijst |
-| Maken, hernoemen, verwijderen en indelen: bewaard, antwoord weg | Het venster gaat verder met de bewaarde uitkomst, zonder foutmelding |
-| Maken met een serverfout na het bewaren, lezen mislukt, nogmaals maken | “Nog niet bevestigd.”, ook na de geweigerde tweede poging; na herlezen staat de lijst er één keer |
-| Verwijderen: bewaard, antwoord weg, lezen mislukt | “Nog niet bevestigd.”; na herlezen sluit het venster en geldt Alle lijsten |
-| Maken, verwijderen en indelen: verzoek nooit aangekomen | “Lijst niet gemaakt.”, “Lijst niet verwijderd.” en “Indeling niet opgeslagen.”; naam en vinkje blijven staan en opnieuw proberen lukt |
+| Netflix elders verwijderd, opnieuw toegevoegd (nummer 2 wordt 6) en op Kooplijst gezet; daarna in het achtergebleven scherm toegevoegd | Netflix staat onder Kooplijst |
+| Hetzelfde, maar de lijsten zijn niet te herlezen | “Lijsten niet geladen” met alle vier aandelen, nergens “Zonder lijst”; na herstel onder Kooplijst |
+| Hetzelfde met Kooplijst als filter | Na herstel geldt Kooplijst weer, met Netflix |
+| Elders vervangen, waarna het achtergebleven scherm Shell indeelt | Netflix onder Kooplijst, Shell onder Kijklijst |
+| Maken en hernoemen met U+FEFF, dubbele spaties of U+2003: bewaard, antwoord weg | “Nog niet bevestigd.” met de naam zoals Opslag die bewaarde; nogmaals hernoemen slaagt, nogmaals maken wordt geweigerd met de lijsten ernaast |
+| Maken: verzoek nooit aangekomen | “Nog niet bevestigd.”; de naam ontbreekt in de getoonde lijsten, de invoer blijft staan en nogmaals maken lukt |
 | Bestaande naam met andere hoofdletters | Direct geweigerd met de reden; de invoer blijft staan |
+| Verwijderen: bewaard, antwoord weg, lezen mislukt, nogmaals verwijderen geweigerd | Na herlezen sluit het venster en geldt Alle lijsten |
+| Indelen: bewaard, antwoord weg | Het venster sluit met de bewaarde indeling |
+| Verwijderen en indelen: verzoek nooit aangekomen | “Lijst niet verwijderd.” en “Indeling niet opgeslagen.”; het vinkje blijft staan en opnieuw indelen lukt |
 
 ## Grenzen
 
+- Na een weggevallen antwoord bij maken of hernoemen beoordeelt de belegger zelf aan de getoonde lijsten of de naam erbij staat.
 - Een aandeel verwijderen uit Mijn aandelen gebruikt het bestaande venster. Valt daar het antwoord weg, dan meldt dat nog “Verwijderen mislukt.”; na heropenen klopt het overzicht.
 
 - Een lijstnaam die niet op twee regels van de filterknop past, eindigt daar op “…”. In het menu en boven het blok staat zij voluit.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Aandeelpagina, adres } from "./aandeel";
 import { Aandeelmenu } from "./aandeelmenu";
 import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
@@ -11,7 +11,7 @@ import styles from "./aandelen.module.css";
 import { useKoersen, type Gelezen } from "./koersen";
 import { Lijstvenster, type Lijstconcept } from "./lijstvenster";
 import { Melding } from "./melding";
-import { useOverzicht, type Aandeel, type Indeling, type Lijst, type Notering } from "./overzicht";
+import { useOverzicht, type Aandeel, type Indeling, type Indelingen, type Notering } from "./overzicht";
 import { Vergelijking } from "./vergelijking";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
@@ -100,7 +100,12 @@ function Aandelen() {
   const [laadfout, zetLaadfout] = useState(false);
   const [bestaand, zetBestaand] = useState<Aandeel>();
   /** Ontbreekt zolang de laatste lezing geen indeling gaf. */
-  const [lijsten, zetLijsten] = useState<Lijst[]>();
+  const [indeling, zetIndeling] = useState<Indelingen>();
+  /** De lijsten met de getoonde aandelen. Kent de indeling een getoond nummer niet, dan zegt zij niets over dat aandeel en geldt zij niet. */
+  const lijsten = useMemo(() => {
+    if (!lijst?.every(a => indeling?.aandelen.includes(a.id))) return;
+    return indeling?.lijsten.map(l => ({ ...l, aandelen: l.aandelen.filter(id => lijst.some(a => a.id === id)) }));
+  }, [lijst, indeling]);
   /** Telt elke wijziging van de lijsten, ook een onbevestigde: wat eerder is opgevraagd, geldt daarna niet meer. */
   const wijziging = useRef(0);
   const [lijstvenster, openLijstvenster] = useState(() => {
@@ -136,7 +141,7 @@ function Aandelen() {
     zetLaden(true);
     const { signal } = controller, bij = wijziging.current;
     async function lees() {
-      let rijen: Aandeel[] | undefined, indeling: Lijst[] | undefined;
+      let rijen: Aandeel[] | undefined, indeling: Indelingen | undefined;
       try {
         rijen = await vraag(pad, { signal });
         // Pas na de aandelen: zo mist de indeling nooit een aandeel dat wel in beeld komt.
@@ -145,8 +150,8 @@ function Aandelen() {
       if (signal.aborted) return;
       // Intussen gewijzigd: een deel hiervan is ouder dan die wijziging.
       if (bij !== wijziging.current) return zetPoging(n => n + 1);
-      // Een indeling van een eerdere lezing zegt niets zekers over de aandelen van nu, dus zij vervalt. De gekozen lijst blijft onthouden.
-      zetLijsten(indeling);
+      // Zonder nieuwe indeling vervalt de vorige: elders kan zij zijn gewijzigd. De gekozen lijst blijft onthouden.
+      zetIndeling(indeling);
       zetLaadfout(!rijen);
       if (rijen) {
         zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
@@ -196,12 +201,8 @@ function Aandelen() {
     const rest = lijst.filter((rij) => rij.isin !== aandeel.isin);
     if (verwijderen) {
       zetLijst(rest);
-      zetLijsten(lijsten?.map(l => ({ ...l, aandelen: l.aandelen.filter(id => id !== aandeel.id) })));
       wijziging.current++;
       toevoegen.current?.focus();
-    } else if (nieuw === false && rest.length === lijst.length) {
-      // In een ander venster toegevoegd en daar misschien ingedeeld: lees het samen met zijn lijsten.
-      zetPoging(n => n + 1);
     } else if (rest.length === lijst.length) {
       zetLijst([...lijst, aandeel]);
     } else {
@@ -212,14 +213,16 @@ function Aandelen() {
     sluit();
   }
 
-  function nieuweLijsten(nieuw: Lijst[]) {
+  /** Het antwoord op een wijziging, of niets als dat ontbreekt: dan geldt geen indeling tot zij opnieuw is gelezen. */
+  function naWijziging(nieuw?: Indelingen) {
     wijziging.current++;
-    zetLijsten(nieuw);
+    zetIndeling(nieuw);
+    if (!nieuw) zetPoging(n => n + 1);
   }
-  function herleesLijsten() {
-    wijziging.current++;
-    zetPoging(n => n + 1);
-  }
+  // De aandelen of de indeling zijn elders gewijzigd: lees ze samen opnieuw. Een mislukte lezing geeft geen indeling en herhaalt zich niet.
+  useEffect(() => {
+    if (opLijst && lijst && indeling && !lijsten) zetPoging(n => n + 1);
+  }, [lijst, indeling]);
   // Verdween met de wijziging ook het vlak met de knop die het venster opende, dan gaat de cursor na het sluiten naar het zoekveld.
   useEffect(() => {
     if (lijstvenster) return () => { if (document.activeElement === document.body) zoekveld.current?.focus({ preventScroll: true }); };
@@ -246,7 +249,7 @@ function Aandelen() {
       </Melding>}
       {standfout && !!lijst?.length && <Melding soort="info" kop="Koersen, rendementen en beslissingen zijn niet geladen."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel.</Melding>}
-      {lijst && !lijsten && <Melding soort="fout" kop="Je lijsten zijn niet geladen."
+      {lijst && !indeling && <Melding soort="fout" kop="Je lijsten zijn niet geladen."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel, zonder indeling.</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <>
@@ -270,7 +273,7 @@ function Aandelen() {
         </div>}
       </>}
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
-      {lijst && lijstvenster && <Lijstvenster begin={lijstvenster} lijsten={lijsten} herlees={herleesLijsten} klaar={nieuweLijsten}
+      {lijst && lijstvenster && <Lijstvenster begin={lijstvenster} lijsten={lijsten} klaar={naWijziging}
         sluit={() => openLijstvenster(undefined)}/>}
     </section>
   );

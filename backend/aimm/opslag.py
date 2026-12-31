@@ -1082,11 +1082,14 @@ class Lijsten:
             """)
 
     def alle(self):
-        """Elke lijst met de nummers van haar aandelen, in de volgorde van aanmaken."""
-        return self.db.execute("""
-            SELECT id, naam, ARRAY(SELECT aandeel FROM lidmaatschappen WHERE lijst = lijsten.id ORDER BY aandeel) AS aandelen
-            FROM lijsten ORDER BY id
+        """Elke lijst met de nummers van haar aandelen, in de volgorde van aanmaken, en in `aandelen` alle nummers waarvoor dit geldt.
+        Eén opdracht leest beide: een nummer dat niet in `aandelen` staat, was er toen niet en is dus niet zonder lijst."""
+        rijen = self.db.execute("""
+            SELECT bekend, id, naam, ARRAY(SELECT aandeel FROM lidmaatschappen WHERE lijst = lijsten.id ORDER BY aandeel) AS aandelen
+            FROM (SELECT ARRAY(SELECT id FROM aandelen ORDER BY id) AS bekend) b LEFT JOIN lijsten ON true ORDER BY id
         """).fetchall()
+        return {"aandelen": rijen[0]["bekend"],
+                "lijsten": [{veld: r[veld] for veld in ("id", "naam", "aandelen")} for r in rijen if r["id"] is not None]}
 
     def _naam(self, naam, eigen=None):
         """De naam zoals zij wordt bewaard. ValueError met uitleg als zij leeg, gereserveerd of al in gebruik is; hoofdletters en
@@ -1100,7 +1103,7 @@ class Lijsten:
         if gelijk(naam) in self._GERESERVEERD:
             raise ValueError("Deze naam is gereserveerd voor het filter. Kies een andere naam.")
         self.db.execute("LOCK TABLE lijsten IN SHARE ROW EXCLUSIVE MODE")
-        if any(gelijk(lijst["naam"]) == gelijk(naam) for lijst in self.alle() if lijst["id"] != eigen):
+        if any(gelijk(lijst["naam"]) == gelijk(naam) for lijst in self.alle()["lijsten"] if lijst["id"] != eigen):
             raise ValueError("Er is al een lijst met deze naam. Kies een andere naam.")
         return naam
 

@@ -12,6 +12,8 @@ export type Indeling = {
 export type Aandeel = Notering & { id: number; code: string; beursnaam: string | null; indeling: Indeling };
 /** Een persoonlijke lijst met de nummers van haar aandelen. */
 export type Lijst = { id: number; naam: string; aandelen: number[] };
+/** De lijsten van één moment, met in `aandelen` de nummers van alle aandelen waarvoor zij gelden. */
+export type Indelingen = { aandelen: number[]; lijsten: Lijst[] };
 /** Aandelen die bij elkaar staan, met wat hen onderscheidt als kop. In Per groep ook `lijst`, de sleutel van de lijst: een aandeel kan daar in
     meer blokken staan. */
 export type Blok = { kop?: string; lijst?: string; rijen: Aandeel[] };

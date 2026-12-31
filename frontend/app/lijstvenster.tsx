@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./aandelen.module.css";
 import { Melding } from "./melding";
-import { aandelen, type Aandeel, type Lijst } from "./overzicht";
+import { aandelen, type Aandeel, type Indelingen, type Lijst } from "./overzicht";
 import { haal } from "./toegang";
 import { vensterOvergenomen, voorHerladen } from "./versie";
 
@@ -11,16 +11,15 @@ export type Lijstconcept = { stap: Stap; naam?: string; /** Per lijst of het aan
 
 type Opdracht = {
   /** De kop als het niet lukt. */ mislukt: string; method: "POST" | "PUT" | "DELETE"; pad: string; invoer?: object;
-  /** Of de lijsten van `nu` de wijziging bevatten, met die van vóór de eerste poging ernaast. */ bewaard: (nu: Lijst[], voor: Lijst[]) => boolean;
+  /** Of de lijsten van `nu` de wijziging bevatten. Ontbreekt bij een naam: alleen Opslag bepaalt hoe die wordt bewaard. */ bewaard?: (nu: Lijst[]) => boolean;
   /** De volgende stap; zonder stap sluit het venster. */ daarna?: Stap;
 };
-type Onbevestigd = Pick<Opdracht, "mislukt" | "daarna"> & { bewaard: (nu: Lijst[]) => boolean; reden: string };
 
 const BEHEREN: Stap = { soort: "beheren" };
 
 /** Lijsten maken, hernoemen en verwijderen, en één aandeel op lijsten zetten. De server bewaart, keurt de naam en geeft daarna alle lijsten terug. */
-export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
-  begin: Lijstconcept; /** Ontbreekt als de lijsten niet zijn gelezen. */ lijsten?: Lijst[]; herlees: () => void; klaar: (lijsten: Lijst[]) => void; sluit: () => void;
+export function Lijstvenster({ begin, lijsten, klaar, sluit }: {
+  begin: Lijstconcept; /** Ontbreekt als de lijsten niet zijn gelezen. */ lijsten?: Lijst[]; /** Verwerkt het antwoord op een wijziging; zonder antwoord leest het de lijsten opnieuw. */ klaar: (nieuw?: Indelingen) => void; sluit: () => void;
 }) {
   const id = useId();
   const dialoog = useRef<HTMLDialogElement>(null);
@@ -29,10 +28,8 @@ export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
   const [vinkjes, zetVinkjes] = useState(begin.vinkjes ?? {});
   const [bezig, zetBezig] = useState(false);
   const [fout, zetFout] = useState<[kop: string, tekst: string]>();
-  /** De wijziging waarop geen antwoord kwam, tot de lijsten opnieuw zijn gelezen. */
-  const [onbevestigd, zetOnbevestigd] = useState<Onbevestigd>();
-  /** De lijsten van vóór de eerste onbevestigde poging in deze stap. */
-  const vooraf = useRef<Lijst[]>(undefined);
+  /** De wijziging waarop geen antwoord kwam. */
+  const [onbevestigd, zetOnbevestigd] = useState<Opdracht>();
 
   useEffect(() => {
     const venster = dialoog.current!;
@@ -55,7 +52,6 @@ export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
   function ga(naar: Stap) {
     zetFout(undefined);
     zetOnbevestigd(undefined);
-    vooraf.current = undefined;
     zetNaam(naar.soort === "hernoemen" ? naar.lijst.naam : "");
     zetStap(naar);
   }
@@ -70,9 +66,10 @@ export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
     else dicht();
   }
 
-  /** Bewaart één wijziging. Een weigering van de server staat vast. Zonder bruikbaar antwoord kan de wijziging wel zijn bewaard; dan beslissen de
-      opnieuw gelezen lijsten met `bewaard`, ook als de server een volgende poging weigert, zoals bij een naam die intussen bestaat. */
-  async function bewaar({ mislukt, method, pad, invoer, bewaard, daarna }: Opdracht) {
+  /** Bewaart één wijziging. Een weigering van de server staat vast. Zonder bruikbaar antwoord kan de wijziging wel zijn bewaard: dan vervallen de
+      lijsten van nu en worden zij opnieuw gelezen. */
+  async function bewaar(opdracht: Opdracht) {
+    const { mislukt, method, pad, invoer, daarna } = opdracht;
     zetBezig(true);
     zetFout(undefined);
     zetOnbevestigd(undefined);
@@ -88,20 +85,19 @@ export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
       klaar(await antwoord.json());
       rondAf(daarna);
     } catch {
-      if (weigering && !vooraf.current) zetFout([mislukt, weigering]);
-      else {
-        const voor = vooraf.current ??= lijsten ?? [];
-        zetOnbevestigd({ mislukt, daarna, bewaard: nu => bewaard(nu, voor), reden: weigering ?? "De wijziging staat niet in de opnieuw gelezen lijsten. Probeer het opnieuw." });
-      }
-      herlees();
+      if (weigering) zetFout([mislukt, weigering]);
+      // Ook na een weigering kan een eerdere poging zijn bewaard, zoals bij een naam die daardoor al bestaat.
+      if (!weigering || onbevestigd) zetOnbevestigd(opdracht);
+      klaar();
     }
     zetBezig(false);
   }
+  // De herlezen lijsten beslissen waar een nummer dat kan. Een naam blijft onbevestigd; daar staan de lijsten in de melding.
   useEffect(() => {
-    if (!onbevestigd || !lijsten) return;
+    if (!onbevestigd?.bewaard || !lijsten) return;
     zetOnbevestigd(undefined);
     if (onbevestigd.bewaard(lijsten)) rondAf(onbevestigd.daarna);
-    else zetFout([onbevestigd.mislukt, onbevestigd.reden]);
+    else zetFout(eerder => eerder ?? [onbevestigd.mislukt, "De wijziging staat niet in de opnieuw gelezen lijsten. Probeer het opnieuw."]);
   }, [lijsten]);
 
   const terug = stap.soort === "nieuw" ? stap.terug : stap.soort === "hernoemen" || stap.soort === "verwijderen" ? BEHEREN : undefined;
@@ -114,12 +110,8 @@ export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
     inhoud = <form id={id} onSubmit={event => {
       event.preventDefault();
       if (bezig) return;
-      // Zo bewaart de server de naam: zonder extra spaties.
-      const heet = (lijst: Lijst) => lijst.naam === naam.trim().replace(/\s+/g, " ");
-      if (stap.soort === "nieuw") bewaar({ mislukt: "Lijst niet gemaakt.", method: "POST", pad: "lijsten", invoer: { naam }, daarna: stap.terug,
-        bewaard: (nu, voor) => nu.some(l => heet(l) && !voor.some(v => v.id === l.id)) });
-      else bewaar({ mislukt: "Lijst niet hernoemd.", method: "PUT", pad: `lijsten/${stap.lijst.id}`, invoer: { naam }, daarna: BEHEREN,
-        bewaard: nu => nu.some(l => l.id === stap.lijst.id && heet(l)) });
+      if (stap.soort === "nieuw") bewaar({ mislukt: "Lijst niet gemaakt.", method: "POST", pad: "lijsten", invoer: { naam }, daarna: stap.terug });
+      else bewaar({ mislukt: "Lijst niet hernoemd.", method: "PUT", pad: `lijsten/${stap.lijst.id}`, invoer: { naam }, daarna: BEHEREN });
     }}>
       <label htmlFor={`${id}-naam`}>Naam van de lijst</label>
       <input id={`${id}-naam`} type="text" value={naam} onChange={event => zetNaam(event.target.value)} autoComplete="off"/>
@@ -133,7 +125,7 @@ export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
     const aandeel = stap.soort === "indelen" ? stap.aandeel : undefined;
     titel = aandeel ? "Lijsten" : "Lijsten beheren";
     const nieuw = <button type="button" className="btn-primary" onClick={() => ga({ soort: "nieuw", terug: stap })}>+ Nieuwe lijst</button>;
-    if (!lijsten) inhoud = <Melding soort="fout" kop="Je lijsten zijn niet geladen." knop={<button type="button" onClick={herlees}>Opnieuw proberen</button>}>{aandeel && "Je keuzes in dit venster blijven staan."}</Melding>;
+    if (!lijsten) inhoud = <Melding soort="fout" kop="Je lijsten zijn niet geladen." knop={<button type="button" onClick={() => klaar()}>Opnieuw proberen</button>}>{aandeel && "Je keuzes in dit venster blijven staan."}</Melding>;
     else if (!aandeel) inhoud = <>
       <p className="muted">Kies bij een aandeel <strong>⋮ → Lijsten</strong> om het in te delen.</p>
       {lijsten.length ? <ul className={styles.lijstjes}>{lijsten.map(lijst => <li key={lijst.id}>
@@ -172,9 +164,10 @@ export function Lijstvenster({ begin, lijsten, herlees, klaar, sluit }: {
   }}>
     <h2 id={`${id}-titel`}>{titel}</h2>
     {inhoud}
-    {onbevestigd && <Melding soort="info" kop="Nog niet bevestigd." knop={(lijsten || terug) && <button type="button" onClick={herlees}>Opnieuw lezen</button>}>
-      AIMM gaf geen antwoord. De opnieuw gelezen lijsten tonen of je wijziging is bewaard.</Melding>}
     {fout && <Melding soort="fout" kop={fout[0]}>{fout[1]}</Melding>}
+    {onbevestigd && <Melding soort="info" kop="Nog niet bevestigd." knop={!lijsten && terug && <button type="button" onClick={() => klaar()}>Opnieuw lezen</button>}>
+      AIMM gaf geen antwoord op je wijziging. {!lijsten ? "De opnieuw gelezen lijsten tonen of zij is bewaard."
+        : `Dit zijn je lijsten nu: ${lijsten.map(l => `“${l.naam}”`).join(", ") || "geen"}. Staat je wijziging erbij, dan is zij bewaard. Anders kun je het opnieuw proberen.`}</Melding>}
     <div className={styles.acties}>
       <button type="button" disabled={bezig} onClick={() => terug ? ga(terug) : dicht()}>{knop ? "Annuleren" : "Sluiten"}</button>
       {knop && <button type={knop[1] ? "button" : "submit"} form={knop[1] ? undefined : id} disabled={bezig} onClick={knop[1]}
