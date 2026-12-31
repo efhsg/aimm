@@ -8,7 +8,7 @@ from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.esef import register
 from . import banken, boekwaarde, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
-from .prijs import (EENHEID, HANDEL, KOERS, bronkern, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
+from .prijs import (EENHEID, HANDEL, KOERS, SPLITSINGEN, bronkern, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
 

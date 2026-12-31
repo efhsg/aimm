@@ -50,5 +50,5 @@ def test_de_grens_is_de_nieuwste_geldige_rente(monkeypatch, december, bewaard, d
     reeks = {"model": "onderneming", "jaren": [{"kas": {"valuta": "USD"}}]}
     monkeypatch.setattr(app, "haal_prijsbron", lambda _, identificatie: {"202612": december, "202611": NOVEMBER}[identificatie[1]])
     bronnen = normalisatie.rentebron(reeks, date(2026, 12, 5))
-    nieuw, fouten = app._haal_prijsbronnen(bronnen, {"rente USD": bewaard} if bewaard else {}, "", "")
+    nieuw, fouten = app._haal_prijsbronnen(bronnen, {"rente USD": bewaard} if bewaard else {}, "", "", "USD")
     assert (rente.normaliseer(reeks, nieuw).get("datum"), bool(fouten)) == (dag, dag is None)
