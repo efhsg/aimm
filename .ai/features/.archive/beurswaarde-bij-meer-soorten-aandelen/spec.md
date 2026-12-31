@@ -1,7 +1,7 @@
 # Wat is het hele bedrijf waard als er meer soorten aandelen zijn?
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md) · [bronproef](../../../docs/onderzoek/aandelensoorten.md) ·
-weergave volgens [design.md](../../../docs/ontwerp/design.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md) · [bronproef](../../../../docs/onderzoek/aandelensoorten.md) ·
+weergave volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -94,7 +94,7 @@ De kleinste automatische test bewaakt punt 3.
 ## Bronproef
 
 Nagerekend op 31 december 2026 met de 10-K's en Companyfacts in de broncache; de volledige tabel en de tegenproeven staan in het
-[onderzoek](../../../docs/onderzoek/aandelensoorten.md).
+[onderzoek](../../../../docs/onderzoek/aandelensoorten.md).
 
 | | Alphabet | Nike | Ford |
 |---|---:|---:|---:|
