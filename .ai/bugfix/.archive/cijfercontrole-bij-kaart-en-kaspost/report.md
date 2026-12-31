@@ -1,8 +1,11 @@
 # Een juiste cijferlink krijgt de waarschuwing ‘ander begrip’
 
+**Vervangen op 31 december 2026** door [Naam bij de cijferlink](../../naam-bij-cijferlink/report.md). AIMM-lus #337 stopte op
+besluit van Erwin na negen afgekeurde reviews. Er is niets van uitgebracht.
+
 ## Symptoom
 
-Live na [D9](../../features/.archive/d9-actieve-beurt/spec.md), AIMM #336, 30 december 2026.
+Live na [D9](../../../features/.archive/d9-actieve-beurt/spec.md), AIMM #336, 30 december 2026.
 Shell PLC, SHELL.AS, Euronext Amsterdam, 2021–2025. De Sectorkenner via Codex bespreekt
 *Van bedrijfsresultaat naar groepswinst*. Bij vraag één kan ik de belastinglast controleren.
 Bij vraag twee wijst AIMM dezelfde post af. Bij beide vragen wijst het ook de operationele betaling af.
@@ -25,7 +28,7 @@ Op de kaart [Van bedrijfsresultaat naar groepswinst](aimm:winstbrug) staat voor 
 ```
 
 In Shells ESEF 2025 is f-40 de belastinglast, f-402 het operationele deel van de betaling.
-De [bronproef van D9](../../features/.archive/d9-actieve-beurt/spec.md#bronproef) onderbouwt ook
+De [bronproef van D9](../../../features/.archive/d9-actieve-beurt/spec.md#bronproef) onderbouwt ook
 waarom de totale betaling van 11.884 miljoen USD buiten die twee links valt.
 
 ## Oorzaak
