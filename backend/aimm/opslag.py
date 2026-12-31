@@ -1134,8 +1134,8 @@ class Lijsten:
 
 
 class Bezit:
-    """De boekingen van de belegger per aandeel, zijn rekeningen en of hij een aandeel blijft volgen. Bewaart alleen de invoer; Analyse bepaalt
-    wat daaruit volgt. De boekingen houden een aandeel vast: zolang zij bestaan, is het niet te verwijderen."""
+    """De boekingen van de belegger per aandeel, zijn rekeningen en of hij een aandeel blijft volgen, met de uitkomst die Analyse
+    daaruit bepaalde. De boekingen houden een aandeel vast: zolang zij bestaan, is het niet te verwijderen."""
 
     BROKERS = ("DEGIRO", "ING")
     _VELDEN = ("soort", "datum", "volgorde", "rekening", "naar", "aantal", "deler", "bedrag", "valuta", "code")
@@ -1156,22 +1156,35 @@ class Bezit:
                 soort text, datum date, volgorde int, rekening bigint REFERENCES rekeningen, naar bigint REFERENCES rekeningen,
                 aantal numeric, deler numeric, bedrag numeric, valuta text, code text
             );
+            ALTER TABLE bezit ADD COLUMN IF NOT EXISTS uitkomst jsonb, ADD COLUMN IF NOT EXISTS grondslag text;
             CREATE INDEX IF NOT EXISTS boekingen_aandeel ON boekingen (aandeel);
         """)
 
     def alle(self, aandeel=None):
-        """Per aandeel de volgkeuze, de versie en de boekingen. Zonder eigen keuze volgt de belegger het aandeel."""
+        """Per aandeel de volgkeuze, de versie, de boekingen en hun vastgelegde uitkomst. Zonder eigen keuze volgt de belegger het aandeel.
+        De uitkomst ontbreekt als zij niet bij precies deze boekingen hoort."""
         rijen = self.db.execute("""
-            SELECT a.id AS van, coalesce(z.volgen, true) AS volgen, coalesce(z.versie, 0) AS versie, b.*
+            SELECT a.id AS van, coalesce(z.volgen, true) AS volgen, coalesce(z.versie, 0) AS versie, z.uitkomst, z.grondslag, b.*
             FROM aandelen a LEFT JOIN bezit z ON z.aandeel = a.id LEFT JOIN boekingen b ON b.aandeel = a.id
             WHERE a.id = coalesce(%s, a.id) ORDER BY a.id, b.id
         """, (aandeel,)).fetchall()
         uit = {}
         for r in rijen:
-            deze = uit.setdefault(r["van"], {"volgen": r["volgen"], "versie": r["versie"], "boekingen": []})
+            deze = uit.setdefault(r["van"], {"volgen": r["volgen"], "versie": r["versie"], "boekingen": [], "uitkomst": r["uitkomst"], "grondslag": r["grondslag"]})
             if r["id"] is not None:
                 deze["boekingen"].append({veld: r[veld] for veld in ("id", *self._VELDEN)})
+        for deze in uit.values():
+            if deze.pop("grondslag") != self._grondslag(deze["boekingen"]):
+                deze["uitkomst"] = None
         return uit
+
+    @staticmethod
+    def _grondslag(boekingen):
+        return sha256(json.dumps(boekingen, default=str, sort_keys=True).encode()).hexdigest()
+
+    def leg_uitkomst_vast(self, aandeel, boekingen, uitkomst):
+        """Bewaar wat Analyse uit deze boekingen bepaalde, onder `vergrendel`."""
+        self.db.execute("UPDATE bezit SET uitkomst = %s, grondslag = %s WHERE aandeel = %s", (Jsonb(uitkomst), self._grondslag(boekingen), aandeel))
 
     def rekeningen(self):
         """Per nummer de broker en de naam."""

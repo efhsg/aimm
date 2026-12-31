@@ -32,6 +32,19 @@ def test_elk_stuk_telt_eenmaal():
     assert boek(reeks, "verkoop", "2025-11-19", ING, 12, bedrag=100) is reeks
 
 
+def test_overboeking_vanuit_beginpositie_vraagt_aansluitende_voorgeschiedenis():
+    """Een ontvangst telt pas als de bronkant, die al in haar beginpositie zit, daar aantoonbaar op uitkomt."""
+    for gekocht, over, status in ((10, 14, "tekort"), (10, 4, "verschil"), (14, 4, "sluit aan")):
+        reeks = boek(boek([], "beginpositie", "2026-01-10", ING, 10), "koop", "2026-01-05", ING, gekocht, bedrag=30)
+        na = boek(reeks, "overboeking", "2026-01-08", ING, over, naar=DEGIRO)
+        assert (na is reeks) == (status != "sluit aan"), status
+    assert standen(bezit(na, REKENINGEN)) == {"DEGIRO": "4", "ING": "10"}
+    # Een latere correctie van de aankoop of de overboeking verbreekt de aansluiting niet ongemerkt.
+    for b in na[1:]:
+        _, gevolg = wijzig_bezit(na, REKENINGEN, {**b, "aantal": b["aantal"] - 1}, b["id"], None, date(2026, 12, 31))
+        assert gevolg["fouten"]
+
+
 def test_onbekende_stand_sluit_geen_periode():
     reeks = boek(boek([], "koop", "2026-01-05", ING, 50, bedrag=30), "verkoop", "2026-01-08", ING, 50, bedrag=31)
     assert bezit(reeks, REKENINGEN)["status"] == "gesloten"
@@ -41,3 +54,6 @@ def test_onbekende_stand_sluit_geen_periode():
     # Een onleesbare boeking bewijst geen verkoop; wat elders vaststaat, blijft zichtbaar.
     uit = bezit([{**b, "aantal": None} if b["soort"] == "verkoop" else b for b in boek(reeks, "beginpositie", "2026-01-10", DEGIRO, 100)], REKENINGEN)
     assert (uit["status"], uit["totaal"], uit["bekend"]["exact"]) == ("onbekend", None, "100")
+    # Ook als van de enige boeking niet te lezen is wat zij is, staat er nergens nul.
+    uit = bezit([{**reeks[0], "soort": None, "rekening": None}], REKENINGEN)
+    assert (uit["status"], uit["boekingen"][0]["totaal"]) == ("onbekend", None)

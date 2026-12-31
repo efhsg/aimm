@@ -372,8 +372,8 @@ def indelen(id: int, keuze: Lijstkeuze):
         return Lijsten(db).alle()
 
 
-# Getallen blijven tekst tot zij een Decimal zijn: zo rekent en bewaart AIMM precies wat de belegger invulde.
-Hoeveelheid = Annotated[Decimal, Field(ge=0, max_digits=60, decimal_places=20, allow_inf_nan=False)]
+# Getallen blijven tekst tot zij een Decimal zijn: zo rekent en bewaart AIMM precies wat de belegger invulde. Of het bedrag kan, beslist Analyse.
+Hoeveelheid = Annotated[Decimal, Field(max_digits=60, decimal_places=20, allow_inf_nan=False)]
 
 
 class Rekeningkeuze(BaseModel):
@@ -408,35 +408,47 @@ class Volgkeuze(BaseModel):
     volgen: bool
 
 
-def _toon_bezit(registratie, rekeningen):
-    return {"volgen": registratie["volgen"], "versie": registratie["versie"], "geboekt": len(registratie["boekingen"]),
-            **analyse.bezit(registratie["boekingen"], rekeningen)}
+def _registraties(db, id=None):
+    """Per aandeel de registratie met haar vastgelegde uitkomst. Alleen wat na een wijziging of met een oudere rekenregel ontbreekt, bepaalt
+    Analyse eenmaal; lezen rekent niet. Lukt dat niet, dan ontbreekt de uitkomst en blijven de andere aandelen bruikbaar."""
+    opslag = Bezit(db)
+    registraties = opslag.alle(id)
+    for n in [n for n, r in registraties.items() if analyse.bezit_verouderd(r["uitkomst"])]:
+        registraties[n]["uitkomst"] = None
+        try:
+            with db.transaction():
+                opslag.vergrendel(n)
+                nu = opslag.alle(n)[n]
+                nu["uitkomst"] = analyse.bezit(nu["boekingen"], opslag.rekeningen())
+                opslag.leg_uitkomst_vast(n, nu["boekingen"], nu["uitkomst"])
+            registraties[n] = nu
+        except Exception as fout:  # noqa: BLE001 - één onleesbare registratie houdt de andere aandelen niet tegen
+            print(f"aandeel {n}: bezit niet te bepalen: {fout!r}", flush=True)
+    return registraties
 
 
 def _bezit(db, id):
     opslag = Bezit(db)
-    if not (registratie := opslag.alle(id).get(id)):
+    if not (registratie := _registraties(db, id).get(id)):
         raise HTTPException(404, "Dit aandeel staat niet meer in Mijn aandelen.")
+    if not registratie["uitkomst"]:
+        raise HTTPException(500, "AIMM kon de boekingen niet lezen.")
     # Alleen een rekening waarop iets staat, is te kiezen: een vergissing in een naam verdwijnt zo met haar laatste boeking.
     rekeningen, gebruikt = opslag.rekeningen(), opslag.gebruikte_rekeningen()
-    return {**_toon_bezit(registratie, rekeningen), "te_kiezen": [{"id": r, **wat} for r, wat in rekeningen.items() if r in gebruikt], "te_kiezen_brokers": opslag.BROKERS}
+    return {**registratie["uitkomst"], "volgen": registratie["volgen"], "versie": registratie["versie"], "geboekt": len(registratie["boekingen"]),
+            "op_lijst": any(id in lijst["aandelen"] for lijst in Lijsten(db).alle()["lijsten"]),
+            "te_kiezen": [{"id": r, **wat} for r, wat in rekeningen.items() if r in gebruikt], "te_kiezen_brokers": opslag.BROKERS}
 
 
 @app.get("/api/v1/bezit")
 def lees_bezit():
     """Per aandeel wat de belegger volgens zijn boekingen bezit, los van de aandelen: is dit niet te lezen, dan blijft Mijn aandelen bruikbaar."""
-    uit = {}
+    onbekend = {"status": "onbekend", "bekend": {"waarde": "0", "exact": "0"}, "totaal": None, "brokers": [], "verkocht_op": None,
+                "redenen": ["AIMM kon de boekingen niet lezen."]}
     with verbinding() as db:
-        registraties, rekeningen = Bezit(db).alle(), Bezit(db).rekeningen()
-    for id, registratie in registraties.items():
-        kern = {"volgen": registratie["volgen"], "geboekt": len(registratie["boekingen"])}
-        try:
-            uit[id] = {**kern, **analyse.bezitskern(analyse.bezit(registratie["boekingen"], rekeningen))}
-        except Exception as fout:  # noqa: BLE001 - één onleesbare registratie houdt de andere aandelen niet tegen
-            print(f"aandeel {id}: bezit niet te bepalen: {fout!r}", flush=True)
-            uit[id] = {**kern, "status": "onbekend", "bekend": {"waarde": "0", "exact": "0"}, "totaal": None, "brokers": [], "verkocht_op": None,
-                       "redenen": ["AIMM kon de boekingen niet lezen."]}
-    return {"brokers": Bezit.BROKERS, "aandelen": uit}
+        registraties = _registraties(db)
+    return {"brokers": Bezit.BROKERS, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
+                                                   for id, r in registraties.items()}}
 
 
 @app.get("/api/v1/aandelen/{id}/bezit")
@@ -994,7 +1006,7 @@ def _werk_prijs_bij(id, code, kies=None):
 
 # ------------------------------------------------------------ de economische waarde, de prijsgrenzen en de positiegrootte bij aannames van de belegger
 
-# Getallen blijven tekst: zo rekent en bewaart AIMM precies wat de belegger invulde.
+# Getallen blijven tekst: zo rekent en bewaart AIMM precies wat de belegger invulde. Of het bedrag kan, beslist Analyse.
 Getal = Annotated[str, Field(pattern=r"^-?\d{1,15}(\.\d{1,20})?$")]
 Tekst = Annotated[str, Field(max_length=5000)]
 Pad = Literal[*analyse.PADEN]

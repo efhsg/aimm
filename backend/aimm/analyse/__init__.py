@@ -12,6 +12,7 @@ from . import beslissing as beslissing
 from .aandeelcijfers import met_aandeelcijfers
 from .bezit import BOEKINGSOORTEN as BOEKINGSOORTEN
 from .bezit import bezit as bezit
+from .bezit import bezit_verouderd as bezit_verouderd
 from .bezit import bezitskern as bezitskern
 from .bezit import wijzig_bezit as wijzig_bezit
 from .groeicijfers import met_groeicijfers

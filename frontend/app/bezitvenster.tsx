@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import venster from "./aandelen.module.css";
-import { aantalTekst, isNul, korteDag, stuks, type Positie } from "./bezit";
+import { aantalTekst, isNul, korteDag, standTekst, stuks, type Positie } from "./bezit";
 import styles from "./bezit.module.css";
-import { beginInvoer, Boekingvelden, Gevolgen, isGeld, periodetekst, rekeningnaam, SOORTNAAM, uitInvoer, useToets, Voorgeschiedenistekst,
+import { beginInvoer, Boekingvelden, Gevolgen, isGeld, Perioden, rekeningnaam, SOORTNAAM, uitInvoer, useToets, Voorgeschiedenistekst,
   type Bezit, type Boeking, type Invoer, type Wijziging } from "./boekingformulier";
 import { Melding } from "./melding";
 import type { Aandeel } from "./overzicht";
@@ -27,8 +27,8 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
   const [bezig, zetBezig] = useState(false);
   const [laadfout, zetLaadfout] = useState(false);
   const [melding, meld] = useState<{ soort: "fout" | "info"; kop: string; tekst: string }>();
-  /** De versie waarop een wijziging zonder antwoord was gebaseerd. */
-  const onbevestigd = useRef<number>(undefined);
+  /** Een wijziging zonder antwoord: of zij in de herlezen registratie staat, en wat er dan volgt. */
+  const onbevestigd = useRef<{ bewaard: (nu: Bezit) => boolean; daarna: () => void }>(undefined);
 
   async function lees() {
     zetLaadfout(false);
@@ -39,11 +39,9 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
       zetBezit(nieuw);
       klaar(nieuw);
       if (onbevestigd.current !== undefined) {
-        if (nieuw.versie === onbevestigd.current) meld({ soort: "fout", kop: "Niet opgeslagen.", tekst: "AIMM gaf geen antwoord en er is niets gewijzigd. Probeer het opnieuw." });
-        else {
-          zetStap({ soort: "transacties" });
-          meld({ soort: "info", kop: "Je boekingen zijn gewijzigd.", tekst: "AIMM gaf geen antwoord op je wijziging. Controleer hieronder of zij erbij staat." });
-        }
+        const { bewaard, daarna } = onbevestigd.current;
+        if (bewaard(nieuw)) daarna();
+        else meld({ soort: "fout", kop: "Niet opgeslagen.", tekst: "AIMM gaf geen antwoord en er is niets gewijzigd. Probeer het opnieuw." });
         onbevestigd.current = undefined;
       }
       return nieuw;
@@ -82,9 +80,8 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
     sluit();
   }
 
-  /** Eén wijziging. Een weigering staat vast; zonder antwoord beslist de herlezen versie of er iets is bewaard. */
-  async function bewaar(method: "POST" | "PUT", pad: string, body?: object, daarna: () => void = () => ga({ soort: "transacties" })) {
-    const was = bezit!.versie;
+  /** Eén wijziging. Een weigering staat vast; zonder antwoord beslist de herlezen registratie of zij is `bewaard`. */
+  async function bewaar(method: "POST" | "PUT", pad: string, body: object | undefined, bewaard: (nu: Bezit) => boolean, daarna: () => void, zonderAntwoord = daarna) {
     zetBezig(true);
     meld(undefined);
     let antwoord: Response | undefined, inhoud;
@@ -101,11 +98,17 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
       // Elders gewijzigd: de gevolgen worden opnieuw berekend op de boekingen van nu.
       if (antwoord.status === 409) await lees();
     } else {
-      onbevestigd.current = was;
+      onbevestigd.current = { bewaard, daarna: zonderAntwoord };
       await lees();
     }
     zetBezig(false);
   }
+
+  const boek = (w: Wijziging) => bewaar("POST", "bezit", { versie: bezit!.versie, ...w }, nu => nu.versie !== bezit!.versie, () => ga({ soort: "transacties" }), () => {
+    ga({ soort: "transacties" });
+    // Een andere versie kan ook van elders komen.
+    meld({ soort: "info", kop: "Je boekingen zijn gewijzigd.", tekst: "AIMM gaf geen antwoord op je wijziging. Controleer hieronder of zij erbij staat." });
+  });
 
   const bestaand = stap.soort === "boeken" || stap.soort === "weghalen" ? bezit?.boekingen.find(b => b.id === stap.id) : undefined;
   const verdwenen = !!bezit && (stap.soort === "boeken" || stap.soort === "weghalen") && stap.id !== undefined && !bestaand;
@@ -125,17 +128,16 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
     // Een aandeel dat al werd gevolgd, blijft dat standaard; wie begint met een positie, kiest dat zelf.
     const i = invoer ?? beginInvoer(bezit, aandeel, !direct && bezit.volgen, bestaand, stap.deel);
     inhoud = <Boeken {...{ aandeel, bezit, bestaand, bezig, terug }} kop={kop(bestaand ? "Boeking wijzigen" : bezit.geboekt ? "Nieuwe transactie" : "Positie invoeren")} invoer={i}
-      zet={deel => zetInvoer({ ...i, ...deel })} bewaar={w => bewaar("POST", "bezit", { versie: bezit.versie, ...w })}
+      zet={deel => zetInvoer({ ...i, ...deel })} bewaar={boek}
       weghalen={() => bestaand && ga({ soort: "weghalen", id: bestaand.id })}/>;
   } else if (stap.soort === "weghalen") {
     const vervangt = bezit.voorgeschiedenis.some(v => v.beginpositie === bestaand!.id);
-    inhoud = <Weghalen {...{ aandeel, bezit, bezig, terug }} kop={kop(vervangt ? "Beginpositie vervangen?" : "Boeking verwijderen?")} boeking={bestaand!} vervangt={vervangt}
-      bewaar={w => bewaar("POST", "bezit", { versie: bezit.versie, ...w })}/>;
+    inhoud = <Weghalen {...{ aandeel, bezit, bezig, terug }} kop={kop(vervangt ? "Beginpositie vervangen?" : "Boeking verwijderen?")} boeking={bestaand!} vervangt={vervangt} bewaar={boek}/>;
   } else if (stap.soort === "stoppen") inhoud = <>
     {kop("Stoppen met volgen?")}
     <p>{aandeel.naam} verdwijnt van al je lijsten en uit het standaardoverzicht. Alle boekingen blijven bewaard bij Eerder in portefeuille.</p>
     <div className={venster.acties}><button type="button" disabled={bezig} onClick={dicht}>Annuleren</button>
-      <button type="button" className="btn-danger" disabled={bezig} onClick={() => bewaar("POST", "stoppen", undefined, dicht)}>Stoppen met volgen</button></div>
+      <button type="button" className="btn-danger" disabled={bezig} onClick={() => bewaar("POST", "stoppen", undefined, nu => !nu.volgen && !nu.op_lijst, dicht)}>Stoppen met volgen</button></div>
   </>;
   else inhoud = <>
     <div className={styles.kop}>
@@ -158,7 +160,7 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
         aanvullen={() => ga({ soort: "boeken", deel: { soort: "koop", datum: b.datum!, rekening: String(b.rekening) } })}/>)}
     </ul> : <p className="muted">Begin met je eerste aankoop, of voer het aantal op een peildag in. Bij een beginpositie mag de aankoopprijs onbekend zijn.</p>}
     {bezit.geboekt > 0 && <label className={styles.vink}><input type="checkbox" checked={bezit.volgen} disabled={bezig}
-      onChange={e => bewaar("PUT", "volgen", { volgen: e.target.checked }, () => {})}/><span>Blijven volgen na de laatste verkoop</span></label>}
+      onChange={({ target: { checked: volgen } }) => bewaar("PUT", "volgen", { volgen }, nu => nu.volgen === volgen, () => {})}/><span>Blijven volgen na de laatste verkoop</span></label>}
   </>;
 
   return <dialog ref={dialoog} aria-labelledby={`${id}-titel`} className={`${venster.venster} ${stap.soort === "transacties" ? styles.ruim : ""}`} onCancel={event => {
@@ -182,7 +184,7 @@ function Boeken({ aandeel, bezit, bestaand, invoer, zet, bezig, kop, terug, bewa
   }}>
     {kop}
     <Boekingvelden {...{ bezit, invoer, zet, bestaand, bezig }} notering={aandeel}/>
-    <Gevolgen {...{ wijziging, toets }} geld={isGeld(invoer.soort)}/>
+    <Gevolgen {...{ wijziging, toets }}/>
     {bestaand && <div><button type="button" className={`${styles.link} ${styles.weg}`} disabled={bezig} onClick={weghalen}>Boeking verwijderen</button></div>}
     <div className={venster.acties}><button type="button" disabled={bezig} onClick={terug}>Annuleren</button>
       <button className="btn-primary" disabled={bezig || !toets.past}>Opslaan</button></div>
@@ -195,7 +197,7 @@ function Weghalen({ aandeel, bezit, boeking, vervangt, bezig, kop, terug, bewaar
     {kop}
     <p>{boeking.soort ? SOORTNAAM[boeking.soort] : "Boeking"} · {boeking.datum ? korteDag(boeking.datum) : "zonder datum"}{boeking.stuks && ` · ${stuks(boeking.stuks)}`}
       {boeking.bedrag && isGeld(boeking.soort) && ` · ${bedrag(boeking)}`}{boeking.rekening && ` · ${rekeningnaam(bezit, boeking.rekening)}`}</p>
-    <Gevolgen {...{ wijziging, toets }} geld={isGeld(boeking.soort)}/>
+    <Gevolgen {...{ wijziging, toets }}/>
     <div className={venster.acties}><button type="button" disabled={bezig} onClick={terug}>Annuleren</button>
       <button type="button" className={vervangt ? "btn-primary" : "btn-danger"} disabled={bezig || !toets.past} onClick={() => bewaar(wijziging)}>{vervangt ? "Beginpositie vervangen" : "Verwijderen"}</button></div>
   </>;
@@ -209,6 +211,7 @@ function bedrag({ bedrag, valuta }: Boeking) {
 
 function Samenvatting({ bezit: { status, totaal, bekend, brokers, rekeningen, te_kiezen_brokers, perioden, redenen } }: { bezit: Bezit }) {
   const perBroker = te_kiezen_brokers.map(broker => [broker, rekeningen.filter(r => r.broker === broker)] as const).filter(([, r]) => r.length);
+  const samen = (broker: string) => { const { aantal: totaal, bekend } = brokers.find(b => b.broker === broker)!; return { totaal, bekend }; };
   return <section className={styles.samenvatting} aria-label="Positie">
     <p className="muted">{status === "gesloten" ? "Eerder in portefeuille" : "Gezamenlijke positie"}</p>
     <strong className={styles.totaal}>{status === "geen" ? "Geen registratie" : totaal ? stuks(totaal) : "Onbekend"}</strong>
@@ -216,13 +219,11 @@ function Samenvatting({ bezit: { status, totaal, bekend, brokers, rekeningen, te
       {!isNul(bekend) && <p>Zeker: {stuks(bekend)}.</p>}
       {redenen.map(r => <p key={r} className={styles.onzeker}>{r}</p>)}
     </>}
-    {totaal && !isNul(totaal) && <div className={styles.balk} aria-hidden="true">{brokers.map(({ broker, aantal }) => <span key={broker} data-broker={te_kiezen_brokers.indexOf(broker)} style={{ flexGrow: Number(aantal.waarde) }}/>)}</div>}
+    {totaal && !isNul(totaal) && <div className={styles.balk} aria-hidden="true">{brokers.filter(b => !isNul(b.bekend)).map(({ broker, bekend }) => <span key={broker} data-broker={te_kiezen_brokers.indexOf(broker)} style={{ flexGrow: Number(bekend.waarde) }}/>)}</div>}
     {rekeningen.length > 0 && <ul>{perBroker.flatMap(([broker, r]) => [r.length > 1 && <li key={broker} data-broker={te_kiezen_brokers.indexOf(broker)}><strong>{broker} samen</strong>
-        <strong>{r.some(({ aantal }) => !aantal) ? "Onbekend" : `${aantalTekst(brokers.find(b => b.broker === broker)?.aantal ?? { waarde: "0", exact: "0" })} st.`}</strong></li>, ...r.map(({ id, naam, aantal, bekend_vanaf }) => <li key={id} data-broker={te_kiezen_brokers.indexOf(broker)}>
+        <strong>{standTekst(samen(broker))}</strong></li>, ...r.map(({ id, naam, aantal, bekend_vanaf }) => <li key={id} data-broker={te_kiezen_brokers.indexOf(broker)}>
       <strong>{broker}</strong><small>{naam}{bekend_vanaf && ` · bekend vanaf ${korteDag(bekend_vanaf)}`}</small><strong>{aantal ? `${aantalTekst(aantal)} st.` : "Onbekend"}</strong></li>)])}</ul>}
-    {perioden.length > 0 && <div className={styles.perioden}><strong>{perioden.length === 1 ? "Bezitsperiode" : "Bezitsperioden"}</strong>
-      {perioden.map(p => <div key={p.van + p.tot}>{periodetekst(p)}
-        {p.onzeker.map(o => <small key={o.van}>Van {korteDag(o.van)} tot {o.tot ? korteDag(o.tot) : "nu"} staat niet vast of je bezit onderbroken was.</small>)}</div>)}</div>}
+    <Perioden perioden={perioden}/>
   </section>;
 }
 

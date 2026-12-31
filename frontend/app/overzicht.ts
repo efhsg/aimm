@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { leesstand, matenVan, standVan, type Standen } from "./aandelenstand";
-import { isNul, type Posities, type Positie } from "./bezit";
+import { isNul, metStukken, type Posities, type Positie } from "./bezit";
 import { gelijkvormig } from "./dialoog/keuzelijst";
 import { klein } from "./verdienkracht/notatie";
 
@@ -105,7 +105,7 @@ function positiekeuzesVan(posities: Posities | undefined, lijsten: Lijst[] | und
       return p?.status !== "gesloten" || p.volgen || !lijsten || lijsten.some(l => l.aandelen.includes(a.id));
     } },
     { sleutel: "open", naam: "In portefeuille", past: bij(p => !isNul(p.bekend)) },
-    ...posities.brokers.map(broker => ({ sleutel: `broker ${broker}`, naam: broker, onder: true, broker, past: bij(p => p.brokers.some(b => b.broker === broker)) })),
+    ...posities.brokers.map(broker => ({ sleutel: `broker ${broker}`, naam: broker, onder: true, broker, past: bij(p => metStukken(p).some(b => b.broker === broker)) })),
     { sleutel: "niet", naam: "Niet in portefeuille", past: bij(p => p.status === "geen" || p.status === "gesloten") },
     { sleutel: "eerder", naam: "Eerder in portefeuille", past: bij(p => p.status === "gesloten") },
   ];
