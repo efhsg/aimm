@@ -1,6 +1,6 @@
 # Een juiste cijferlink krijgt de waarschuwing ‘ander begrip’
 
-**Vervangen op 31 december 2026** door [Naam bij de cijferlink](../../naam-bij-cijferlink/report.md). AIMM-lus #337 stopte op
+**Vervangen op 31 december 2026** door [Naam bij de cijferlink](../naam-bij-cijferlink/report.md). AIMM-lus #337 stopte op
 besluit van Erwin na negen afgekeurde reviews. Er is niets van uitgebracht.
 
 ## Symptoom

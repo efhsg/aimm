@@ -1,6 +1,6 @@
 # Een juiste cijferlink krijgt de waarschuwing ‘ander begrip’
 
-Vervangt [Cijfercontrole bij kaartnaam en kaspost](../.archive/cijfercontrole-bij-kaart-en-kaspost/report.md).
+Vervangt [Cijfercontrole bij kaartnaam en kaspost](../cijfercontrole-bij-kaart-en-kaspost/report.md).
 
 ## Symptoom
 
@@ -19,7 +19,7 @@ Op de kaart [Van bedrijfsresultaat naar groepswinst](aimm:winstbrug) staat voor 
 ```
 
 De links zijn juist. In Shells ESEF 2025 is −11.637 de belastinglast (f-40) en −11.638 het operationele deel van
-de betaling (f-402), zie de [bronproef van D9](../../features/.archive/d9-actieve-beurt/spec.md#bronproef).
+de betaling (f-402), zie de [bronproef van D9](../../../features/.archive/d9-actieve-beurt/spec.md#bronproef).
 
 **Het gebeurt vaker, en de controle ving niets.** Op 31 december 2026 zijn alle 291 cijferlinks in de opgeslagen
 antwoorden nagerekend met `uitspraak.ts` van `166853b3` en de cijfers die bij elk antwoord horen. Tien links
@@ -105,3 +105,47 @@ en de webapp opnieuw gebouwd. De backend is niet gewijzigd en haar tests zijn ni
 - De 24 afwijzingen op jaar, waarde, eenheid of status uit het symptoom blijven zoals zij waren.
 - De levering `SHEL.LSE` uit de standaardlijst noemt de betaling *Income Taxes Paid Classified As Operating Activities*. Voor de naam
   uit de acceptatie is dus SHELL.AS uit het register nodig.
+
+<!-- promptmanager-loop-run-trace run=938 -->
+### Runspoor AIMM #343
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #343 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #343
+- Keten: `Bugfix`
+- Branch: `delivery/run-938-naam-bij-cijferlink` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `d7d2d57ffa9f`, spec `6e1c3643904a`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-31 02:50:25 na een positieve acceptatieproef (item #16323).
+- Releasecommit: `3d7a2ed5d06e`
+- Mergecommit: `a950f3d3d8df`
+- Gedeployde commit: `a950f3d3d8df`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d7d2d57ffa9f`, spec `6e1c3643904a`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d7d2d57ffa9f`, spec `6e1c3643904a`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d7d2d57ffa9f`, spec `6e1c3643904a`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `d7d2d57ffa9f`, spec `6e1c3643904a`, bevindingen: 1
+  - middel: Bij '\[−11.637\](aimm:31c8-40) miljoen USD' bevestigt de bestaande controle terecht het bedrag, maar scherm en kopie plaatsen de postnaam tussen −11.637 en miljoen USD, waardoor de belegger de schaal en valuta minder gemakkelijk bij het bedrag leest.
+  - Tegelijk met de controles (item #16318): controles green in 32 s, review in 54 s
+
+#### Acceptatieproeven
+
+- Versie `3d7a2ed5d06e`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
