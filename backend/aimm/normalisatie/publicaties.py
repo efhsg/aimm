@@ -29,6 +29,17 @@ def laatste(versies):
                   key=lambda p: p.referentie)
 
 
+def geldend(versies, bron):
+    """(versies, reden): de versies van één ESEF-jaarverslag die niet aantoonbaar door een latere zijn vervangen, en waarom de valuta van het
+    verslagjaar toch openblijft, of None. Dan vult een andere versie het jaar niet ongemerkt aan."""
+    recent = laatste(versies)
+    if reden := next((r for p in recent if (r := bron.valutareden(p.referentie, p.verslagperiode))), None):
+        return recent, reden
+    munten = sorted({m for p in recent for m in bron.valuta(p.referentie, p.verslagperiode)}) if len(recent) > 1 else []
+    return recent, (f"Indieningen over hetzelfde boekjaar staan in {' en '.join(munten)}. Welke de laatste is, staat niet vast."
+                    if len(munten) > 1 else None)
+
+
 def actuele_opgaven(sleutels):
     """Bewaar alle contexten van elke mogelijk laatste publicatie van een post."""
     recent = laatste({pub for pub, _ in sleutels})

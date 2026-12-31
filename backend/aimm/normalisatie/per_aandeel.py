@@ -28,7 +28,7 @@ from .lezers import identificatie as eodhd_lezer
 from .lezers.sec import aandelenfeiten, indieningen, regels, standaardfeiten
 from .lezers.toelichting import enige_soort
 from .lezers.xbrl import DEI, US_GAAP, aandelensoort, beste_feit, boekjaar, per_aandeel, samengesteld, valuta, zelfde_bedrag
-from .publicaties import laatste
+from .publicaties import geldend
 
 _IFRS = koppeltabellen.ifrs("gedeeld")["per_aandeel"]
 _US = koppeltabellen.us_gaap("gedeeld")["per_aandeel"]
@@ -82,6 +82,20 @@ def _jaren(opgaven, eind, begrippen):
     return {"reden": f"Het jaarverslag over {jaar} meldt geen verwaterde winst per aandeel als XBRL-bedrag."}
 
 
+def _herhaald(vervangen, geldend):
+    """Van een vervangen indiening alleen de jaren die een geldende gelijk herhaalt: die waren al bekend. De indiening zelf blijft in het
+    verslag staan, zodat vaststaat wanneer het boekjaar voor het eerst bekend was."""
+    def opgave(versie, jaar):
+        return versie["valuta"], versie["voortgezet"], jaar["jaar"], {s: b["waarde"] and Decimal(b["waarde"]) for s, b in jaar["bedragen"].items()}
+
+    if "reden" in vervangen:
+        return vervangen
+    bekend = [opgave(v, j) for v in geldend for j in v.get("jaren", ())]
+    if gelijk := [j for j in vervangen["jaren"] if opgave(vervangen, j) in bekend]:
+        return {**vervangen, "jaren": gelijk}
+    return {"reden": "Een latere indiening over hetzelfde boekjaar heeft deze vervangen."}
+
+
 def _winst(jaren, eind, controle):
     """Het laatste boekjaar en het jaar ervoor uit de uitkomst van `_jaren`, met hun controleperiode."""
     open_ = {"boekjaar": boekjaar(date.fromisoformat(eind)), "eind": eind}
@@ -129,13 +143,15 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     per_eind = {e: sorted((p for p in publicaties if p.verslagperiode == e), key=lambda p: p.referentie) for e in einden}
     recent = per_eind[eind]
     opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pubs in per_eind.values() for pub in pubs}
-    jaren = {pub: {"reden": reden} if (reden := bron.valutareden(pub.referentie, pub.verslagperiode))
-             else _jaren(o, pub.verslagperiode, _IFRS) for pub, o in opgaven.items()}
-    # Een aantoonbaar latere indiening over hetzelfde boekjaar vervangt de eerdere, net als bij de jaarbedragen.
-    geldig = laatste(recent)
-    winsten = [_winst(jaren[pub], eind, _controle(pub, eind, bestanden)) for pub in geldig]
-    # Staat in een geldende indiening de valuta niet vast, dan vult een andere haar niet ongemerkt aan.
-    winst = next((w for pub, w in zip(geldig, winsten) if bron.valutareden(pub.referentie, eind)), None) or _uit_een_indiening(winsten)
+    # Eén keuze per verslagjaar, voor de actuele winst en elke historische reeks. De geldende indieningen staan vooraan.
+    jaren = {}
+    for e, pubs in per_eind.items():
+        geldig, reden = geldend(pubs, bron)
+        gelezen = {pub: {"reden": reden} if reden else _jaren(opgaven[pub], e, _IFRS) for pub in pubs}
+        actueel = {pub: gelezen[pub] for pub in geldig}
+        jaren[e] = actueel | {pub: _herhaald(o, actueel.values()) for pub, o in gelezen.items() if pub not in actueel}
+        if e == eind:
+            winst = _uit_een_indiening([_winst(o, eind, _controle(pub, eind, bestanden)) for pub, o in actueel.items()])
     verklaard = {pub: v for e, pubs in per_eind.items() for pub in pubs if (v := bron.verklaringen(pub.referentie, e))}
 
     def omruil(pub):
@@ -144,9 +160,9 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
             return {}
         return {"goedgekeurd": v.goedgekeurd, "een_op_een": v.een_op_een, "link": bron.feit(pub.referentie, None, pub.verslagperiode, None, None)[2]}
 
-    verslagen = [_verslag(e, [{**jaren[pub], **omruil(pub), "referentie": pub.referentie, "soort": "ESEF",
-                               "bekend_op": _controle(pub, e, bestanden)["bekend_op"], "bekend_soort": _bekend_soort(pub)} for pub in pubs])
-                 for e, pubs in per_eind.items()]
+    verslagen = [_verslag(e, [{**o, **omruil(pub), "referentie": pub.referentie, "soort": "ESEF",
+                               "bekend_op": _controle(pub, e, bestanden)["bekend_op"], "bekend_soort": _bekend_soort(pub)} for pub, o in per_pub.items()])
+                 for e, per_pub in jaren.items()]
     soorten = {soort for pub in recent for _, _, dag, _, soort, *_ in opgaven[pub] if dag == eind}
     vervangen = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
                  for pub, v in verklaard.items() if pub in recent and v.vervanging]

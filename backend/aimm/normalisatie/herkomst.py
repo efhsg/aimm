@@ -8,7 +8,7 @@ Alles staat onder de sleutel `herkomst`.
 
 from decimal import Decimal, InvalidOperation
 
-from . import koppeltabellen
+from . import koppeltabellen, verslagvaluta
 from .identificatie import sec_bron
 from .lezers import esef as esef_lezer, jaarverslag, sec as sec_lezer
 from .lezers.xbrl import IFRS, SRT, US_GAAP, in_woorden, kies_label, voorvoegsel
@@ -71,6 +71,11 @@ class _Esef(_Bron):
         """Waarom de verslaggevingsvaluta van dit boekjaar in dit verslag niet vaststaat, of None."""
         keuze = self._valutakeuze(referentie, eind)
         return keuze.reden if keuze and keuze.valuta is None else None
+
+    def valuta(self, referentie, eind):
+        """De valuta's waarin dit verslag de kernposten van dit boekjaar geeft, na de keuze tussen parallelle valuta's."""
+        plaats = self.vindplaatsen.get(referentie)
+        return {munt for _, dag, munt, begrip in plaats.ids if dag == eind and begrip in verslagvaluta.KERNPOSTEN} if plaats else set()
 
     def valuta_uitleg(self, referentie, eind, valuta):
         """Waarom dit bedrag in deze valuta telt, of None als het verslag geen parallelle bedragen geeft."""

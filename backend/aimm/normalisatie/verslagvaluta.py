@@ -30,6 +30,7 @@ _POSTEN = {_IFRS["omzet"]: ("omzet", "omzet"), _GEDEELD["voor_belasting"]: ("voo
            _GEDEELD["activa"]: ("activa", "balanstotaal"),
            _GEDEELD["eigen_vermogen"]["aandeelhouders"]: ("aandeelhouders", "eigen vermogen van de aandeelhouders"),
            _IFRS["operationeel"]: ("operationeel", "operationele kasstroom")}
+KERNPOSTEN = _POSTEN.keys()
 # Eén gelijk bedrag kan toeval zijn.
 _SAMENHANG = 2
 # EODHD dateert een jaarcijfer op het einde van de maand; een wekenjaar sluit enkele dagen eerder of later.

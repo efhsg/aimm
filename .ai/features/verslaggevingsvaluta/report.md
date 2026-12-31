@@ -29,8 +29,11 @@ kasstroom). Elk rapportpakket krijgt per boekjaar zijn eigen keuze.
    méér verschillen dan de afronding. Het valutalabel van EODHD telt niet.
 3. Anders blijft het boekjaar open, met de reden. Een ouder verslag of een ander pakket vult het niet stil aan.
 
-Zijn er meer pakketten over hetzelfde jaar, dan bepaalt de bestaande publicatievolgorde welk pakket geldt, ook voor de winst per aandeel.
-Staat die volgorde niet vast en spreken de pakketten elkaar tegen, dan blijft het jaar open.
+Zijn er meer pakketten over hetzelfde jaar, dan beslist `publicaties.geldend` eenmaal per verslagjaar welke gelden. Een aantoonbaar
+vervangen pakket telt dan niet meer voor de actuele winst per aandeel, de reeksen van Verdienkracht en Prijs en de winst voor
+aandeelhouders. Zijn datum blijft bewaard, zodat vaststaat wanneer het boekjaar bekend werd. Herhaalt het nieuwe pakket een bedrag
+gelijk, dan blijft ook de eerste dag van dat bedrag staan. Is de valuta van een geldend pakket onbeslist, of staan geldende pakketten
+in verschillende valuta's, dan blijft het jaar open met de reden.
 
 Ontbreekt een post in de gekozen valuta, dan blijft alleen die post open.
 
@@ -43,8 +46,9 @@ registreert de testopzet in `test_verdienkracht.py` beide pakketten nu pas na he
 
 | Bevinding | Aanname die niet klopte | Waar zij besliste | Herstel |
 |---|---|---|---|
-| R1-F1 | versie 173 was nog vrij | elke al opgeslagen reeks bij openen | `PUBLICATIEKEUZE` is 174 |
+| R1-F1 | versie 173 was nog vrij | elke al opgeslagen reeks bij openen | `PUBLICATIEKEUZE` is verhoogd, nu 175 |
 | R1-F2 | pakketten met dezelfde einddatum zijn één verslag | samenvoegen vóór de valutakeuze; winst per aandeel woog ook een vervangen pakket | keuze per pakket en boekjaar, daarna de publicatievolgorde |
+| R2-F1 | wie de actuele winst kiest, kiest ook de reeksen | `per_aandeel.esef` gaf elk pakket door aan de jaarreeks, de prijshistorie en de wisselcontrole; `aandeelhouders` nam juist het eerst bekende pakket | één keuze per verslagjaar in `publicaties.geldend`, gebruikt door beide |
 | R1-F3 | een ontbrekend bedrag is een verschillend bedrag | vergelijking met een ander verslag, vergelijking met EODHD en een vergelijkingsjaar waarvan de posten over de valuta's verdeeld zijn | alleen aantoonbaar verschillende bedragen van dezelfde posten tellen |
 
 ## Bewijs
@@ -53,7 +57,7 @@ Invoer: de Samsung-levering in de gedeelde broncache, zonder nieuwe opvraag. Rou
 `analyse.analyseer`.
 
 **Openen van een oude reeks.** Een wegwerpdatabase kreeg de Samsung-reeks en analyse zoals main ze met versie 173 maakt. Na
-`open_verdienkracht` staat er versie 174, met omzet 2025 333.605.938 mln KRW, kasstroom 85.315.148 mln KRW en omzet 2022
+`open_verdienkracht` stond er versie 174 (nu 175), met omzet 2025 333.605.938 mln KRW, kasstroom 85.315.148 mln KRW en omzet 2022
 302.231.360 mln KRW. Dezelfde proef met versienummer 173 laat alles open.
 
 | Nagebootste variant | Uitkomst |
@@ -62,6 +66,12 @@ Invoer: de Samsung-levering in de gedeelde broncache, zonder nieuwe opvraag. Rou
 | Diezelfde herziening in slechts één van die twee ongedateerde pakketten | omzet 2022 open: twee versies spreken elkaar tegen |
 | XBRL-feit noemt USD voor 2025 | omzet 2025 234.622.273 duizend USD, winst per aandeel 4,64 USD; 2024 blijft KRW |
 | R1-F2: later pakket over 2025 noemt USD, eerder pakket is KRW | 234.622.273 duizend USD en 4,64 USD per aandeel (vóór herstel KRW) |
+| R2-F1: hetzelfde, in de reeksen | jaarreeks en prijshistorie 4,64 USD, bekend sinds 20 maart; het boekjaar zelf sinds 10 maart (vóór herstel een conflict) |
+| R2-F1: later pakket met onbekende valuta, in de reeksen | groei, prijshistorie, gemiddelde winst en aandeelhouderswinst over 2025 open met reden (vóór herstel 6.603 KRW) |
+| Later pakket met dezelfde bedragen | 6.603 KRW, bekend sinds de eerste indiening |
+| Later pakket met 7.000 KRW per aandeel | 7.000 KRW in de actuele winst en alle reeksen |
+| Gecorrigeerd pakket over 2024 in USD | 2024 is 3,63 USD, 2025 blijft 6.603 KRW |
+| KRW- en USD-pakket over 2025 zonder datum | winst per aandeel en aandeelhouderswinst open: de volgorde staat niet vast |
 | Zelfde pakketten in omgekeerde volgorde / zonder datum | KRW / 2025 open met reden |
 | Later pakket noemt een onbekende valuta | 2025 open met reden, ook de winst per aandeel |
 | R1-F3: 2024 herhaald met omzet en kasstroom alleen in KRW, zonder EODHD 2024 | 2024 open met reden (vóór herstel KRW) |
@@ -87,8 +97,12 @@ vond ook vier financiële instellingen. De cijfers wijzigen in zes leveringen:
   aantoonbaar latere verslag over 2023. Winst vóór belasting in mln EUR: ASR −2.323 (eerst gemeld 929), NN 1.747 (1.660),
   Sampo 2.744 (1.863) en Nordea 4.762 (4.768).
 
+Het herstel van R2-F1 is daarna met alle 41 leveringen vergeleken met de versie ervoor: elke uitkomst is gelijk. In de broncache staat
+dus nog geen correctie die een eerder pakket over hetzelfde jaar tegenspreekt; dat gedrag is alleen met nagebootste varianten bewezen.
+
 **Tests.** De twee tests over parallelle valuta's dekken bewijs via EODHD, een genoemde valuta, een open jaar, een keuze per pakket, een
-ontbrekende tegenhanger en een afrondingsverschil. Alle 537 backendtests slagen, met database. De architectuurcontrole is schoon.
+ontbrekende tegenhanger en een afrondingsverschil. Een derde test dekt de vervanging in de actuele winst en de reeksen, met de
+bekendheidsdatums. Alle 539 backendtests slagen, met database. De architectuurcontrole is schoon.
 Prijs is in de eerste bouwronde berekend met de bewaarde koersbestanden. De schermen zijn niet in de browser bekeken.
 
 ## Resterende risico's

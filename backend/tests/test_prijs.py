@@ -229,6 +229,9 @@ class Bron:
 
     valutareden = valuta_uitleg = naam
 
+    def valuta(self, *_):
+        return ()
+
 
 @pytest.mark.parametrize("herpublicatie, vorige", [
     ({2025: "3.00"}, "2.53"),  # zonder vergelijkingsbedrag: beide jaren uit de eerste indiening
@@ -247,6 +250,28 @@ def test_beide_jaren_komen_uit_dezelfde_indiening(herpublicatie, vorige):
     else:
         assert [(b["waarde"], b["feit"]["referentie"]) for j in winst["jaren"] for b in j["bedragen"].values()] == [
             ("3.00", "eerste"), (vorige, "eerste")]
+
+
+@pytest.mark.parametrize("correctie, onbeslist, verwacht", [
+    ({2025: "4.64", 2024: "2.53"}, None, {2025: ("4.64", "2026-03-20"), 2024: ("2.53", "2026-03-10")}),   # een gelijk bedrag was al bekend
+    ({}, "De valuta staat niet vast.", {})])                                                          # het vervangen bedrag vult niets aan
+def test_een_latere_indiening_vervangt_de_winst_in_elke_reeks(correctie, onbeslist, verwacht):
+    class Keuze(Bron):
+        def valutareden(self, referentie, _):
+            return onbeslist if referentie == "later" else None
+
+    def pub(naam, dag):
+        return Indiening(naam, gepubliceerd=dag, ook_ongedateerd=False, bekend_op=dag)
+
+    feiten = {pub(naam, dag): [SimpleNamespace(begrip=per_aandeel._IFRS["winst"][0], periode=(f"{jaar}-01-01", date(jaar, 12, 31)), id=None, waarde=waarde,
+                                               valuta_per_aandeel="USD", uitsplitsing={}) for jaar, waarde in bedragen.items()]
+              for naam, dag, bedragen in (("eerst", "2026-03-10", {2025: "3.00", 2024: "2.53"}), ("later", "2026-03-20", correctie))}
+    aandeel = per_aandeel.esef(list(feiten), feiten, {}, Keuze(), {"EODHD": bestand({}), "ESEF-register": bestand({})})
+    assert {j["jaar"]: b["waarde"] for j in aandeel["winst"].get("jaren", ()) for b in j["bedragen"].values()} == {j: w for j, (w, _) in verwacht.items()}
+    assert {j["jaar"]: b["waarde"] for j in aandeel["boekjaren"] for b in j["bedragen"].values()} == {j: w for j, (w, _) in verwacht.items()}
+    winsten = historie.Winsten(aandeel["verslagen"], [])
+    assert {j: b["bekend"]["op"] for j in verwacht for b in winsten.uit(0, j)[1].values()} == {j: dag for j, (_, dag) in verwacht.items()}
+    assert historie._bekend(aandeel["verslagen"][0]["versies"])["op"] == "2026-03-10"   # het boekjaar zelf was bij de eerste indiening bekend
 
 
 GEPLAATST, INGEKOCHT = per_aandeel._IFRS["geplaatst_lid"], per_aandeel._IFRS["ingekocht_lid"]
