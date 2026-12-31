@@ -1,7 +1,7 @@
 # Deelnemingen houden Kas tegenover winst open
 
-**Status:** open · [bronproef](../../../docs/onderzoek/investeringen-met-bovengrens.md) ·
-[roadmap](../../../docs/roadmap.md#wat-staat-nog-open)
+**Status:** open · [bronproef](../../../../docs/onderzoek/investeringen-met-bovengrens.md) ·
+[roadmap](../../../../docs/roadmap.md#wat-staat-nog-open)
 
 ## Symptoom
 
@@ -136,3 +136,57 @@ uitkomst, op `PUBLICATIEKEUZE` na. Daarmee vervalt het open punt over Samsung hi
 De vergelijking dekt nu 29 leveringen van 24 ondernemingen. De regels raken alleen een kasopgave zonder periode, waarop de verwerking eerder
 altijd stopte; de andere uitkomsten blijven dus geldig. De architectuurcontrole vindt geen schendingen. De volledige opslagcontrole is
 in deze stap niet opnieuw gedraaid.
+
+<!-- promptmanager-loop-run-trace run=949 -->
+### Runspoor AIMM #354
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #354 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #354
+- Keten: `Bugfix`
+- Branch: `delivery/run-949-deelnemingen-houden-kasoordeel-open` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `4ab7968cfd46`, spec `9b7825e7ddea`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-31 15:29:34 na een positieve acceptatieproef (item #16507).
+- Releasecommit: `0b06e515db77`
+- Mergecommit: `e1d744997492`
+- Gedeployde commit: `e1d744997492`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4ab7968cfd46`, spec `9b7825e7ddea`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4ab7968cfd46`, spec `9b7825e7ddea`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4ab7968cfd46`, spec `9b7825e7ddea`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `0ed825f8934b` samengevoegd vóór de review: merge `8c89a836f842`
+- Controles op het samengevoegde resultaat (item #16485): uitkomst red
+- Hoofdbranch `5066efb41c60` samengevoegd vóór de review: merge `2225c9ae9efe`
+- Controles op het samengevoegde resultaat (item #16498): uitkomst green
+- Hoofdbranch `7bc8f32c0353` samengevoegd na de acceptatie: merge `0b06e515db77`
+- Controles op het samengevoegde resultaat (item #16523): overgenomen van item #16498, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `89d98df83751`, spec `9b7825e7ddea`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16485): controles red in 765 s, review in 31 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `4ab7968cfd46`, spec `9b7825e7ddea`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16498): controles green in 332 s, review in 24 s
+
+#### Acceptatieproeven
+
+- Versie `2225c9ae9efe`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

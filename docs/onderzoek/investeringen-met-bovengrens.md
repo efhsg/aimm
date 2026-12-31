@@ -24,7 +24,7 @@ De herinvestering blijft bij deze ondernemingen open omdat de vergelijkbare afsc
 
 AIMM kent deelnemingen niet op twee plaatsen waar het verslag ze met standaardbegrippen aanwijst. Beide correcties zijn beproefd met een
 tijdelijke wijziging in een wegwerpcontainer. Het herstel staat in het
-[bugfixrapport](../../.ai/bugfix/deelnemingen-houden-kasoordeel-open/report.md).
+[bugfixrapport](../../.ai/bugfix/.archive/deelnemingen-houden-kasoordeel-open/report.md).
 
 | | Micron | Sligro |
 |---|---|---|
