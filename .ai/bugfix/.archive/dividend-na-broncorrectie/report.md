@@ -141,3 +141,64 @@ de regressietest toegevoegd. De backendtests (523) en de architectuurcontrole sl
   verkeerd bedrag. Prijs toont de perioden die daarop rusten dan als niet bevestigd, zonder rendement.
 - Een gewijzigd bedrag op dezelfde ex-datum geldt niet als verdwenen betaling en wordt aanvaard, zoals voorheen.
   Klopt het niet met de koers, dan staan alleen de perioden open die ervan afhangen.
+
+<!-- promptmanager-loop-run-trace run=935 -->
+### Runspoor AIMM #340
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #340 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #340
+- Keten: `Bugfix`
+- Branch: `delivery/run-935-dividend-na-broncorrectie` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `37671785365d`, spec `c1a5ef2aa8c7`
+
+#### Release
+
+- Automatisch geaccepteerd op 2026-12-31 01:42:54 na een positieve acceptatieproef (item #16233).
+- Releasecommit: `d4676eb623d5`
+- Mergecommit: `26b52c37b654`
+- Gedeployde commit: `26b52c37b654`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run:
+  - 2026-12-31 01:15:48: PromptManager wees af de release: Release — Expected: Gewenst gedrag in het rapport: een nabije betaling op zichzelf bewijst geen correctie, en een onvoldoende onderbouwde levering mag de bewaarde reeks niet vervangen. Spreekt de koers de levering tegen, dan blijft de vorige reeks met haar bevestigde perioden staan. Observed: De ge…
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `37671785365d`, spec `c1a5ef2aa8c7`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `37671785365d`, spec `c1a5ef2aa8c7`
+- Opdracht `sh scripts/opslagcontrole.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `37671785365d`, spec `c1a5ef2aa8c7`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `bf45dc972d63` samengevoegd vóór de review: merge `6677c8e1de8c`
+- Controles op het samengevoegde resultaat (item #16223): uitkomst green
+- Hoofdbranch `6354b1857ef0` samengevoegd na de acceptatie: merge `c7f3aeeea8cd`
+- Controles op het samengevoegde resultaat (item #16243): uitkomst green; deze controles gaven de geaccepteerde release vrij
+- Hoofdbranch `44dc5ee86c38` samengevoegd na de acceptatie: merge `d4676eb623d5`
+- Controles op het samengevoegde resultaat (item #16249): overgenomen van item #16243, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 7, gecontroleerde versie inhoud `b8ac6a4a7b37`, spec `c1a5ef2aa8c7`, bevindingen: 3
+  - middel: Een nieuwe ex-datum binnen 31 dagen geldt nog zelfstandig als bewijs voor een verdwenen betaling, waardoor een geconstrueerde combinatie van echte Nike-regels uit de leveringen van 29 en 30 december met 0,25 USD op 5 juni 1995 in plaats van 0,00781 USD op 6 juni wordt bewaard ondanks tegenspraak va…
+  - middel: Bij Nike doorloopt de controle de volledige koershistorie achtmaal voor drie verdwenen datums, doordat \_dividend beide reeksen al toetst en klopt de ongewijzigde nieuwe reeks per datum opnieuw toetst, terwijl één gedeelde uitkomst voor die reeks volstaat.
+  - middel: Elke dividendopvraag wacht nu ook op FIRDS, rente en wisselkoersen terwijl alleen de beoordeling van een verdwenen betaling de geldende koers en splitsingen nodig heeft, waardoor een trage onafhankelijke bron het verversen onnodig verlengt.
+  - Tegelijk met de controles (item #16168): controles green in 384 s, review in 90 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 7, gecontroleerde versie inhoud `37671785365d`, spec `c1a5ef2aa8c7`, bevindingen: 2
+  - middel: Bij naspeling met de opgeslagen Nike-bestanden en geval B uit A1-F1 volstaat het ontbreken van de gecorrigeerde koers op 30 oktober 2026 om de verschoven en verdubbelde betaling te aanvaarden, doordat één onbevestigde toetsdag van de vorige reeks als toestemming geldt, hoewel de overige koersen de …
+  - middel: De volledige koerstoets van de vorige reeks in \_dividend levert een ongebruikte uitkomst op en bij weersproken verschuivingen wordt dezelfde aangevulde reeks opnieuw per datum getoetst, waardoor de verversing onnodig de hele koershistorie doorloopt.
+  - Tegelijk met de controles (item #16223): controles green in 544 s, review in 93 s
+
+#### Acceptatieproeven
+
+- Versie `d9af0cbda60c`: AFKEUREN
+- Versie `6677c8e1de8c`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
