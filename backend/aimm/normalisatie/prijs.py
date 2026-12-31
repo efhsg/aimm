@@ -88,9 +88,10 @@ def onvolledig(bron, bestanden, vandaag):
 _ZEKERHEID = {"onbevestigd": 0, "vervangen": 1, "wisseling": 1, "beurs": 2}
 
 
-def controleer(soort, bestand, vorige, isin, code):
+def controleer(soort, bestand, vorige, isin, code, valuta, bestanden):
     """ValueError als een zojuist opgehaald bestand niet bruikbaar is of een eerdere bevestiging van FIRDS mist; het
-    vervangt dan het vorige bestand niet."""
+    vervangt dan het vorige bestand niet. `bestanden` zijn de geldende bestanden van deze notering: aan de koers en splitsingen
+    daarin blijkt of een verdwenen dividend een correctie van de bron is."""
     if soort == "koersen":
         if not slotkoersen(bestand.inhoud):
             raise ValueError("EODHD noemt geen slotkoers.")
@@ -98,8 +99,9 @@ def controleer(soort, bestand, vorige, isin, code):
         splitsingen(bestand.inhoud)
     elif soort == "dividenden":
         nu, eerder = dividenden(bestand.inhoud), _leesbaar(vorige) if vorige else None
-        if eerder and (weg := _weggevallen(*(_per_dag(d, vorige.opgehaald_op.date().isoformat()) for d in (eerder, nu)))):
-            raise ValueError(f"EODHD noemt een eerder geleverd dividend niet of niet volledig meer (ex-datum {weg[0]}).")
+        weg = _weggevallen(*(_per_dag(d, vorige.opgehaald_op.date().isoformat()) for d in (eerder, nu))) if eerder else []
+        if weg and (dag := _onbevestigd_weg(weg, bestand, vorige, bestanden, valuta)):
+            raise ValueError(f"EODHD noemt een eerder geleverd dividend niet of niet volledig meer (ex-datum {dag}).")
     elif soort == "handel":
         nu, eerder = (_ZEKERHEID[koersreeks.begin(lezer.handel(b.inhoud), isin, lezer.beurscode(code))["soort"]] if b else 0
                       for b in (bestand, vorige))
@@ -271,6 +273,30 @@ def _weggevallen(eerder, nu):
         else:
             weg.append(dag)
     return weg
+
+
+def _onbevestigd_weg(weg, bestand, vorige, bestanden, valuta):
+    """De laatste van deze weggevallen ex-datums waarvan de koers niet bevestigt dat de betaling terecht verdween, of None.
+
+    De koers bevestigt dat als de nieuwe reeks vanaf de dag vóór de ex-datum klopt en met de verdwenen betaling erbij niet. Zonder die
+    tweede eis zou een betaling die kleiner is dan de afronding van de koers ongemerkt kunnen verdwijnen. EODHD levert koers en dividend
+    onder dezelfde code; het begin van de handel onder dit ISIN beperkt deze vergelijking daarom niet."""
+    if KOERS not in bestanden:
+        return weg[-1]
+    dagen = dagkoersen(bestanden[KOERS].inhoud)
+    splits = _splitsingen({**bestanden, DIVIDEND: bestand}, dagen)
+    punten = koersreeks.vergelijkbaar(dagen, hoofdvaluta(valuta)[1], {"soort": "onbevestigd"}, splits)["punten"]
+    nu, eerder = (_dividend(b, punten, splits.get("lijst", []), dagen)["lijst"] for b in (bestand, vorige))
+
+    def klopt(lijst, dag):
+        return not any(o["van"] <= dag <= o["tot"] for o in _onbevestigd(dagen, punten, lijst))
+
+    def terecht(dag):
+        verschil = sum(Decimal(d["waarde"]) * teken for lijst, teken in ((eerder, 1), (nu, -1)) for d in lijst if d["datum"] == dag)
+        ervoor = max((d for d, _ in punten if d < dag), default=None)
+        return verschil > 0 and ervoor and klopt(nu, ervoor) and not klopt([*nu, {"datum": dag, "waarde": str(verschil)}], ervoor)
+
+    return next((dag for dag in reversed(weg) if not terecht(dag)), None)
 
 
 # EODHD rondt een gecorrigeerde koers in stappen af op vier decimalen en een omgerekend dividend op vijf.

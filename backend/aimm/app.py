@@ -717,7 +717,7 @@ def _werk_prijs_bij(id, code, kies=None):
     # Zonder open transactie: een trage bron houdt geen vergrendeling vast.
     rente = normalisatie.rentebron(reeks, datetime.now(TIJDZONE).date())
     bronnen = normalisatie.prijsbronnen(reeks, *notering) | rente
-    nieuw, fouten = _haal_prijsbronnen({b: i for b, i in bronnen.items() if not kies or kies(b)}, bestanden, *notering[:2])
+    nieuw, fouten = _haal_prijsbronnen({b: i for b, i in bronnen.items() if not kies or kies(b)}, bestanden, *notering)
     with verbinding() as db:
         controleer_notering(db, id, code)
         prijzen = Prijzen(db)
@@ -1209,9 +1209,10 @@ def _aan_de_beurt(bron, bestanden, nu):
             or nu - opgehaald_op >= timedelta(hours=1) and normalisatie.prijsbron_onvolledig(bron, bestanden, nu.date()))
 
 
-def _haal_prijsbronnen(bronnen, bestanden, isin, code):
+def _haal_prijsbronnen(bronnen, bestanden, isin, code, valuta):
     """(nieuwe bestanden, reden per mislukte bron) van de bronnen die aan de beurt zijn. Na een mislukte opvraag geldt het vorige bestand.
-    De koers gaat voor: een nieuwe koers brengt splitsingen en dividend aan de beurt, en alleen wat daarna is opgevraagd bevestigt haar."""
+    De koers gaat voor: een nieuwe koers brengt splitsingen en dividend aan de beurt, en alleen wat daarna is opgevraagd bevestigt haar.
+    Het dividend komt als laatste: Normalisatie toetst een herziene reeks aan de koers en de splitsingen die dan gelden."""
     nu = datetime.now(TIJDZONE)
 
     def haal(bron):
@@ -1220,17 +1221,20 @@ def _haal_prijsbronnen(bronnen, bestanden, isin, code):
             if soort == "rente":
                 return bron, _haal_rente(identificatie, bestanden.get(bron)), None
             bestand = haal_prijsbron(soort, identificatie)
-            normalisatie.controleer_prijsbron(soort, bestand, bestanden.get(bron), isin, code)
+            normalisatie.controleer_prijsbron(soort, bestand, bestanden.get(bron), isin, code, valuta, bestanden)
             return bron, bestand, None
         except (KeyError, TypeError, ValueError) as fout:
             return bron, None, str(fout) if type(fout) is ValueError else "De bron gaf een onleesbaar antwoord."
 
-    uitkomsten = [haal(b) for b in bronnen if b == normalisatie.KOERS and _aan_de_beurt(b, bestanden, nu)]
-    bestanden = bestanden | {bron: bestand for bron, bestand, _ in uitkomsten if bestand}
+    nieuw, fouten = {}, {}
+    apart = normalisatie.KOERS, normalisatie.DIVIDEND
     with ThreadPoolExecutor(max_workers=4) as uitvoerder:
-        uitkomsten += uitvoerder.map(haal, [b for b in bronnen if b != normalisatie.KOERS and _aan_de_beurt(b, bestanden, nu)])
-    return ({bron: bestand for bron, bestand, _ in uitkomsten if bestand},
-            {bron: fout for bron, _, fout in uitkomsten if fout})
+        for ronde in ([apart[0]], [b for b in bronnen if b not in apart], [apart[1]]):
+            uitkomsten = list(uitvoerder.map(haal, [b for b in ronde if b in bronnen and _aan_de_beurt(b, bestanden, nu)]))
+            nieuw |= {bron: bestand for bron, bestand, _ in uitkomsten if bestand}
+            fouten |= {bron: fout for bron, _, fout in uitkomsten if fout}
+            bestanden = bestanden | nieuw
+    return nieuw, fouten
 
 
 class Verdienkracht:
@@ -1307,7 +1311,7 @@ class Verdienkracht:
             groep = [a for a in aandelen.values() if a["id"] == self.id or opslag.onderneming(a["id"]) in sleutels]
             bronnen = {a["id"]: Prijzen(db).bronnen(a["id"], a["code"]) for a in groep}
         koers = {b: i for b, i in normalisatie.prijsbronnen(None, eigen["isin"], eigen["code"], eigen["valuta"]).items() if b == normalisatie.KOERS}
-        nieuw, _ = _haal_prijsbronnen(koers, bronnen[self.id], eigen["isin"], eigen["code"])
+        nieuw, _ = _haal_prijsbronnen(koers, bronnen[self.id], eigen["isin"], eigen["code"], eigen["valuta"])
         if nieuw:
             with verbinding() as db:
                 controleer_notering(db, self.id, eigen["code"])

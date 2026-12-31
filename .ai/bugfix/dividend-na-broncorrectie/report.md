@@ -55,3 +55,44 @@ de verandering −44,3%, zonder dividend −46,9%. Over Alles is de dividendsom
 Laat bij dezelfde verversing ook de 0,41 USD van 1 december 2026 uit de nieuwe reeks
 weg. De koers spreekt die levering tegen. De vorige reeks blijft bewaard en er
 verschijnt geen rendement met een te lage dividendsom.
+
+## Reparatie
+
+**Oorzaak.** `controleer` keurde een levering af zodra een eerdere ex-datum ontbrak, zonder
+de koers te raadplegen die een broncorrectie van een verlies kan onderscheiden.
+
+**Herstel.** De beslissing blijft in `normalisatie/prijs.py`. Mist een nieuwe reeks een eerdere
+betaling, dan toetst `_onbevestigd_weg` elke verdwenen ex-datum met de bestaande koerstoets.
+De nieuwe reeks moet kloppen vanaf de koersdag vóór de ex-datum tot de laatste koers.
+Met de verdwenen betaling erbij mag zij niet kloppen. Die tweede eis voorkomt dat een betaling
+verdwijnt die kleiner is dan de afronding van de koers. De melding noemt nu de laatste ex-datum
+die de koers niet bevestigt. In `app.py` komt het dividend na de koers en de splitsingen
+aan de beurt, zodat de toets de geldende bestanden gebruikt.
+
+**Bereik.** Prijs openen en Mijn aandelen bijwerken gebruiken dezelfde ophaalfunctie en controle.
+Kaart, tabel, gekopieerd cijferpakket en dialoog lezen de uitkomst die daaruit volgt; daar is
+niets gewijzigd.
+
+**Bewijs.** Invoer: de op `main` bewaarde Nike-bestanden (dividend van 29 december, koers en
+splitsingen van 30 december 2026) en een verse dividendlevering van EODHD met 164 ex-datums.
+De verversing liep via `open_prijs` in de eigen testomgeving, met deze bestanden als bronantwoord.
+
+| Vorige reeks | Nieuwe levering | Uitkomst |
+|---|---|---|
+| Echte levering van 29 december | 164 ex-datums | Bewaard, geen dividendfout |
+| Kopie met de drie verdwenen regels | 164 ex-datums | Bewaard, geen dividendfout |
+| Dezelfde kopie | Ook zonder 1 december 2026 | Geweigerd op 2026-12-01, vorige reeks bewaard, met dividend open in elke periode |
+
+Bij de aanvaarde levering gaat de koers over één jaar van 61,19 naar 32,47 USD: −44,3% met
+1,64 USD dividend, −46,9% zonder. Over Alles is de dividendsom 16,88908 USD. De verandering
+zonder dividend is in alle drie de gevallen gelijk.
+
+De controle zelf weigerde bij Nike ook een lege reeks, alleen de laatste twintig regels en een reeks
+waaruit ook 1989-03-13 ontbrak. Bij de tien andere bewaarde noteringen met dividend is verspreid over de
+reeks telkens één regel weggelaten, vier tot zes keer per notering; geen enkele keer werd dat aanvaard.
+Regressietest: `test_alleen_de_koers_bewijst_dat_een_verdwenen_dividend_een_correctie_is`.
+De backendtests en de architectuurcontrole slagen. De rente viel buiten de naspeling en het
+scherm is niet in een browser bekeken.
+
+**Open.** Een verdwenen betaling van vóór de eerste bruikbare koers, of te klein voor de afronding,
+blijft de levering blokkeren: de koers bewijst dan geen correctie.
