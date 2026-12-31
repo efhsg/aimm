@@ -5,7 +5,7 @@
 De aantallen per ISIN sluiten zonder verschillen aan op de onafhankelijke portefeuilleoverzichten van
 31 december 2025 en 31 december 2026. Dezelfde uitkomst volgt bij verwerking van de overlappende
 transactieoverzichten met behoud van het aantal uitvoeringen per bestand. Dit is een lokale controle
-van de invoer voor [stap 3](../../.ai/features/mijn-aandelen-degiro-csv/spec.md). De import in
+van de invoer voor [stap 3](../../.ai/features/.archive/mijn-aandelen-degiro-csv/spec.md). De import in
 AIMM moet nog afzonderlijk worden beproefd.
 
 De proef gebruikte twee Nederlandse transactieoverzichten en twee rekeningoverzichten van dezelfde

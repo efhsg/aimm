@@ -8,13 +8,13 @@ Wat de bron niet bewijst, blijft open en is later te hervatten.
 
 ## Keuzes
 
-- **Normalisatie leest** ([degiro.py](../../../backend/aimm/normalisatie/lezers/degiro.py)). De kolommen bepalen het overzicht, niet de bestandsnaam. Alleen een Order ID of uitvoeringsplaats bewijst een uitgevoerde order.
-- **Analyse beslist per regel** ([bronimport.py](../../../backend/aimm/analyse/bronimport.py)). Zij gebruikt voor standen dezelfde regels als handmatig boeken ([bezit.py](../../../backend/aimm/analyse/bezit.py)). Een bronregel is dezelfde als haar bronvelden gelijk zijn;
+- **Normalisatie leest** ([degiro.py](../../../../backend/aimm/normalisatie/lezers/degiro.py)). De kolommen bepalen het overzicht, niet de bestandsnaam. Alleen een Order ID of uitvoeringsplaats bewijst een uitgevoerde order.
+- **Analyse beslist per regel** ([bronimport.py](../../../../backend/aimm/analyse/bronimport.py)). Zij gebruikt voor standen dezelfde regels als handmatig boeken ([bezit.py](../../../../backend/aimm/analyse/bezit.py)). Een bronregel is dezelfde als haar bronvelden gelijk zijn;
   gelijke regels binnen één bestand tellen elk mee.
 - **Opslag bewaart** die bronregels, hun koppeling met boekingen en de open regels in één transactie met de boekingen. Een open mutatie in stukken maakt de stand onbekend, met de laatst bevestigde stand erbij.
 - **Bevestigen geldt voor het getoonde voorstel.** Is er intussen iets gewijzigd, dan wordt er niets opgeslagen, staat het nieuwe voorstel er en vervallen de vinkjes.
 - **Bestanden blijven in het tabblad** en gaan bij elke controle opnieuw mee. De server bewaart geen bestand, alleen de bronregels bij een boeking, koppeling of open punt. Bij herladen begint de import opnieuw.
-- [design.md](../../../docs/ontwerp/design.md#mijn-aandelen) en de README zijn bijgewerkt.
+- [design.md](../../../../docs/ontwerp/design.md#mijn-aandelen) en de README zijn bijgewerkt.
 
 ## Bewijs
 
@@ -78,7 +78,7 @@ De zes bevindingen volgen uit drie aannames die niet kloppen. Vastgelegd vóór 
 - **F3.** Elke post houdt haar eigen koppeling. “Opnieuw opnemen” voegt alleen toe wat ontbreekt en is er ook als alleen de kosten weg zijn.
 - **F4.** Eigen kosten worden nooit vanzelf gekoppeld. Stap 2 toont beide bedragen en vraagt “Aan deze kosten koppelen” of “Kosten apart opnemen”.
 - **F5.** Analyse geeft per post het gevolg: nieuw, gekoppeld of ongewijzigd. De telling en stap 3 volgen daaruit. Een gekoppelde transactie met nieuwe kosten staat onder Nieuw. “Gekoppeld” telt nu per boeking in plaats van per regel.
-- **F6.** Opslag levert de bronregels met hun koppeling. `open_punten` in [bezit.py](../../../backend/aimm/analyse/bezit.py) toetst die bij elke stand en elke correctie, ook in de voorvertoning. Klopt de boeking niet meer met de bron, dan is de stand onbekend met de reden. Herstelt de belegger zijn boeking, dan klopt de koppeling weer zonder nieuwe import.
+- **F6.** Opslag levert de bronregels met hun koppeling. `open_punten` in [bezit.py](../../../../backend/aimm/analyse/bezit.py) toetst die bij elke stand en elke correctie, ook in de voorvertoning. Klopt de boeking niet meer met de bron, dan is de stand onbekend met de reden. Herstelt de belegger zijn boeking, dan klopt de koppeling weer zonder nieuwe import.
 
 ### Bewijs van dit herstel
 

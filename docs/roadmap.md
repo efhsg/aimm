@@ -58,7 +58,7 @@ Van de vier stappen voor **Mijn aandelen** staan de eerste twee live.
    voegt bezit en broker aan de selectie toe. De belegger kan een beginpositie of de volledige
    historie invoeren en eerdere posities terugvinden. [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-portefeuille-en-transacties/report.md)
    in AIMM #347, live sinds 31 december 2026.
-3. [CSV-import van DEGIRO](../.ai/features/mijn-aandelen-degiro-csv/spec.md) laat de belegger
+3. [CSV-import van DEGIRO](../.ai/features/.archive/mijn-aandelen-degiro-csv/spec.md) laat de belegger
    boekingen vóór import controleren op overlap met eerdere imports en eigen invoer.
    De [Nederlandse exports](onderzoek/degiro-csv-bronproef.md) sluiten per ISIN aan op de eindstanden
    van 2025 en 2026. De import in AIMM moet nog worden beproefd.

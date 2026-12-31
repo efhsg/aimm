@@ -3,7 +3,7 @@
 **Status:** draft · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
 [portefeuille en transacties](../.archive/mijn-aandelen-portefeuille-en-transacties/spec.md) ·
-[CSV-import van DEGIRO](../mijn-aandelen-degiro-csv/spec.md)
+[CSV-import van DEGIRO](../.archive/mijn-aandelen-degiro-csv/spec.md)
 
 ## Resultaat
 
@@ -21,7 +21,7 @@ dan kan ik de ING-regel eraan koppelen en blijft het totaal 150.
 ## Schermontwerp
 
 [Open de klikproef met ING](../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html?broker=ING).
-Ik doorloop [dezelfde drie stappen als bij DEGIRO](../mijn-aandelen-degiro-csv/spec.md#schermontwerp)
+Ik doorloop [dezelfde drie stappen als bij DEGIRO](../.archive/mijn-aandelen-degiro-csv/spec.md#schermontwerp)
 met fictieve bestanden. Ik vink bij beide bestanden **Hoort bij ING · Beleggen** aan
 en kies **Regels controleren**.
 
@@ -39,7 +39,7 @@ kan ik deze gedeeltelijke import bevestigen. In **Mijn aandelen** kan ik daarna 
 
 Ik kies of maak één ING-beleggingsrekening en bied de Nederlandstalige CSV-bestanden
 uit het transactieoverzicht aan. Per bestand zie ik welk overzicht AIMM herkent.
-Vóór het samenvoegen geldt de [rekeningcontrole van stap 3](../mijn-aandelen-degiro-csv/spec.md#rekening-controleren).
+Vóór het samenvoegen geldt de [rekeningcontrole van stap 3](../.archive/mijn-aandelen-degiro-csv/spec.md#rekening-controleren).
 
 Ik kan meerdere perioden aanleveren, ook met overlap. Het voorstel toont per overzicht
 de periode uit de export of de grenzen die ik zelf opgeef. Zonder die grenzen zie ik
@@ -72,7 +72,7 @@ of een onbekende indeling levert geen transacties op. Ik zie welk bestand ik kan
   beurs, valuta en ISIN. Ik kan het juiste aandeel kiezen of op een volledig ISIN zoeken.
   Een al gevolgd aandeel krijgt geen voorrang als bewijs. Een strijdig ISIN moet eerst
   worden opgehelderd. Een mogelijke omzetting tussen twee ISIN's blijft volgens
-  [stap 3](../mijn-aandelen-degiro-csv/spec.md#controleren) open. Ik kan die niet
+  [stap 3](../.archive/mijn-aandelen-degiro-csv/spec.md#controleren) open. Ik kan die niet
   oplossen door beide regels aan dezelfde aandelenklasse toe te wijzen.
 - Ik zie welke regels mijn keuze raakt en kan alleen de bij elkaar horende regels
   samen bevestigen. Twee regels met dezelfde naam kunnen bij verschillende klassen
@@ -85,8 +85,8 @@ of een onbekende indeling levert geen transacties op. Ik zie welk bestand ik kan
 
 ## Controleren en bevestigen
 
-De [controle](../mijn-aandelen-degiro-csv/spec.md#controleren) en
-[bevestiging](../mijn-aandelen-degiro-csv/spec.md#bevestigen) van stap 3 gelden ook
+De [controle](../.archive/mijn-aandelen-degiro-csv/spec.md#controleren) en
+[bevestiging](../.archive/mijn-aandelen-degiro-csv/spec.md#bevestigen) van stap 3 gelden ook
 hier. Ik zie **Nieuw**, **Al verwerkt**, **Te controleren** en **Buiten de selectie**,
 de stand van deze rekening op de gekozen einddatum en de huidige gezamenlijke stand
 vóór en na import. Latere boekingen tellen alleen mee in de huidige stand.
@@ -157,7 +157,7 @@ Controleer een buitenlandse koers en euroafrekening zodra die voorkomen.
 
 Behoud de koppen, lege velden, tekens, valuta, datums en de samenhang tussen vervangen
 referenties. Vervang aanwezige rekeningkenmerken zoals in de
-[bronproef van stap 3](../mijn-aandelen-degiro-csv/spec.md#bronproef) en leg vast welke
+[bronproef van stap 3](../.archive/mijn-aandelen-degiro-csv/spec.md#bronproef) en leg vast welke
 kenmerken de export levert. Verwijder persoonsgegevens, echte rekeningnummers en inloggegevens.
 Leg per boekingssoort vast welke regel de stukken of het bedrag bewijst, waar beide bestanden
 overlappen en hoe de aantallen per ISIN aansluiten. Blijft een soort onbewezen, toon
@@ -184,7 +184,7 @@ van de aandelenanalyse.
    dat eerdere keuzes intact zijn en nieuwe keuzes niet zijn opgeslagen. Bied de bestanden
    opnieuw aan en bevestig. Zoek de koop of verkoop met kosten en
    het dividend met inhouding terug tot op de bronregels. Doe de
-   [rekeningproef](../mijn-aandelen-degiro-csv/spec.md#rekeningproef). Bied de bestanden in omgekeerde
+   [rekeningproef](../.archive/mijn-aandelen-degiro-csv/spec.md#rekeningproef). Bied de bestanden in omgekeerde
    volgorde en met overlap aan. Elke uitvoering en elk bedrag telt precies eenmaal.
 2. Gebruik de bevestigde CSV-indeling met twee fictieve gelijke koopregels van elk
    één stuk *Alphabet* zonder ISIN of klasse. Volg vooraf alleen GOOGL, zonder bezit.
