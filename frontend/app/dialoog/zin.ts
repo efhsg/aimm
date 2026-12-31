@@ -20,7 +20,7 @@ export const knipZinnen = (tekst: string) => [...knipper.segment(tekst)].reduce<
 
 const alsTekst = (delen: Zindeel[]) => delen.map(d => d.tekst).join("");
 /** De leesbare tekst, zonder nadruk maar met doorhalingen. Een regeleinde binnen een alinea beëindigt geen zin. */
-function plat({ type, tagName, value, properties, children = [] }: Knoop): Zindeel[] {
+export function plat({ type, tagName, value, properties, children = [] }: Knoop): Zindeel[] {
   if (type === "text") return [{ tekst: String(value).replace(/\s/g, " ") }];
   if (tagName === "br") return [{ tekst: " " }];
   if (tagName === "img") return [{ tekst: String(properties?.alt ?? "") }];

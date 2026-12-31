@@ -439,7 +439,8 @@ alleen een vraag die het citeert. Voorvertoning en verzending hebben dus ook de 
 
 Een getal in een antwoord is te controleren via een link die AIMM meegeeft. [verwijzing.py](backend/aimm/duiding/verwijzing.py) maakt per beurt de lijst met
 links uit het gesprekspakket; Opslag bewaart haar bij de beurt. Een link wordt pas actief als zij in die lijst staat, de vastgelegde uitkomst haar bevestigt
-en de tekst eromheen geen ander getal, begrip, jaar of andere eenheid noemt. Dat laatste beslist [uitspraak.ts](frontend/app/dialoog/uitspraak.ts).
+en de tekst eromheen geen ander getal, ander jaar, andere eenheid of andere status noemt. Dat laatste beslist [uitspraak.ts](frontend/app/dialoog/uitspraak.ts).
+Achter een bevestigd getal zet het scherm de naam en periode van het vastgelegde cijfer, ook in de kopie. Of de zin die post goed omschrijft, beoordeelt de belegger.
 Een mislukte verwijzing, ook naar een kaart of passage, krijgt een teken; `duid` in [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) bepaalt de reden voor scherm, lijst en kopie.
 [onderbouwing.tsx](frontend/app/dialoog/onderbouwing.tsx) wijst het cijfer aan op de kaart of toont die reden. In een grafiek markeert `beeld(…)` uit `cijferkenmerk.ts` de tekst.
 
@@ -460,7 +461,7 @@ Claude geeft ze niet herkenbaar apart; dan toont het scherm alleen naam, stippen
 Elke beurt heeft een rij met het begin van de vraag, de eerste zin van het antwoord en de aantallen gebruikte cijfers en vermeldingen met het teken. [zin.ts](frontend/app/dialoog/zin.ts) beslist
 wat een zin is, ook bij citeren, en slaat koppen en vette labels vóór de eerste zin over. De rij toont bij twijfel meer, niet minder.
 
-**Kopiëren** geeft de opgeslagen Markdown van het antwoord met de vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
+**Kopiëren** geeft de opgeslagen Markdown van het antwoord met de namen en vindplaatsen van het scherm en bij een mislukte verwijzing de reden als tekst; [antwoord.tsx](frontend/app/dialoog/antwoord.tsx) vervangt
 alleen de links. [kopie.ts](frontend/app/dialoog/kopie.ts) zet daar de vraag, de gebruikte cijfers, de geopende webpagina's en de herkomst van die beurt omheen, nooit die van het scherm.
 
 De specialist zoekt en leest zelf op het web, met het gereedschap van haar dienst. [raadpleging.py](backend/aimm/duiding/raadpleging.py) houdt bij waarop zij zocht en welke

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type RefCallback } from
 import { createPortal } from "react-dom";
 import { Kopiemelding, useKopie } from "../kopieren";
 import { Melding } from "../melding";
-import { Antwoord, duid, leesAntwoord, Teken, Zin, type Betekenis, type Omgeving } from "./antwoord";
+import { Antwoord, duid, leesAntwoord, Post, Teken, Zin, type Betekenis, type Omgeving } from "./antwoord";
 import { boekjaren } from "./basis";
 import { cijfernaam, noemtWaarde, waardetekst, type Cijferverwijzing } from "./cijfers";
 import { Bericht, berichtregel } from "./editor";
@@ -22,15 +22,14 @@ import styles from "./dialoog.module.css";
 const STAND = { wacht: "In de wachtrij", bezig: "Bezig", klaar: "", gestopt: "Gestopt", mislukt: "Mislukt", onderbroken: "Onderbroken" } as const;
 
 /** Welk gegeven een verwijzing aanwijst, of waarom dat niet vaststaat. Zij telt pas als de link bij deze beurt hoort, de vastgelegde
-    uitkomst het cijfer bevestigt en de tekst eromheen dat cijfer niet tegenspreekt. */
+    uitkomst het cijfer bevestigt en de tekst eromheen getal, eenheid, status en jaar niet tegenspreekt. */
 function controleer(vindplaats: Vindplaats, vindplaatsen: Vindplaats[], { verwijzingen }: Gegevens, { gegevens }: Vast): { doel: Doel; reden?: undefined } | { doel?: undefined; reden: string } {
   const cijfer = verwijzingen[vindplaats.sleutel];
   if (!cijfer) return { reden: "geen gegeven uit het pakket van deze vraag" };
   const gegeven = gegevens?.get(cijfer.id);
   if (gegeven && !noemtWaarde(cijfer, waardetekst(gegeven.cijfer))) return { reden: "de vastgelegde uitkomst bevestigt dit gegeven niet" };
   const basis = [...gegevens?.values().map(g => g.cijfer) ?? []];
-  const reden = afwijkendeWeergave(vindplaats, cijfer, { vindplaatsen, cijferVan: sleutel => verwijzingen[sleutel],
-    begrippen: [...basis, ...Object.values(verwijzingen)].map(c => c.begrip), basis });
+  const reden = afwijkendeWeergave(vindplaats, cijfer, { vindplaatsen, cijferVan: sleutel => verwijzingen[sleutel], basis });
   return reden ? { reden } : { doel: { cijfer, gegeven } };
 }
 
@@ -102,7 +101,7 @@ export function Beurt({ gesprek, beurt: b, begin: begonnen, ontvangst, boven, me
     kies: id => keuze.kies(doelen.find(d => d.doel.cijfer.id === id)!.plek), sluit: keuze.sluit, toonAlles: toonCijfers };
   const onvolledig = (b.status === "gestopt" || b.status === "onderbroken" || b.status === "mislukt") && !!b.antwoord;
   const betekenis: Betekenis = { kaarten, geopend, passages: voorlopig ? undefined : b.passages,
-    cijfer: plek => { const u = uitslagen.get(plek); return u && (u.doel ? { naam: `${cijfernaam(u.doel.cijfer)}: ${waardetekst(u.doel.cijfer)}` } : { reden: u.reden }); } };
+    cijfer: plek => { const u = uitslagen.get(plek); return u && (u.doel ? { naam: cijfernaam(u.doel.cijfer), waarde: waardetekst(u.doel.cijfer) } : { reden: u.reden }); } };
   /** Elke mislukte verwijzing in leesvolgorde. Alleen deze krijgen het teken; zij staan pas vast als de controle niet meer loopt. */
   const twijfels = useMemo(() => beantwoord && (vast || fout || !verwijst) ? links.flatMap(link => {
     const { reden } = duid(link, betekenis);
@@ -160,8 +159,9 @@ export function Beurt({ gesprek, beurt: b, begin: begonnen, ontvangst, boven, me
         <button type="button" onClick={opnieuw.neemOver}>Vraag overnemen</button>
         <small className="muted">Opnieuw proberen gaat met {opnieuw.met}. Voor een ander model of een andere denktijd neem je de vraag over.</small></div>}
       {!actief && voorlopig && <p className={styles.klein} role="status">De controle van dit antwoord wordt nog geladen.</p>}
-      {!voorlopig && b.antwoord && <p className={styles.uitleg}>Een AI-antwoord kan fouten bevatten. Een getal met een <span className={styles.voorbeeldgetal}>stippellijn</span> klopt met de cijfers. Een vermelding
-        met <Teken/> kon AIMM niet controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd, ook niet in een link naar een webpagina (↗) of naar een passage of kaart (›). De uitleg keurt AIMM niet.</p>}
+      {!voorlopig && b.antwoord && <p className={styles.uitleg}>Een AI-antwoord kan fouten bevatten. Een getal met een <span className={styles.voorbeeldgetal}>stippellijn</span> klopt met de cijfers;
+        AIMM zet erachter welke post en periode het is, zoals<Post>Omzet 2025</Post>. Of de zin die post goed omschrijft, beoordeel je zelf. Een vermelding met <Teken/> kon AIMM niet
+        controleren. Getallen zonder streep of teken heeft AIMM niet gecontroleerd, ook niet in een link naar een webpagina (↗) of naar een passage of kaart (›). De uitleg keurt AIMM niet.</p>}
       {beantwoord && !vast && (verwijst || fout) && <p className={styles.klein} role="status">{fout
         ? <>{verwijst ? "De getallen zijn nog niet te controleren." : "De herkomst van dit antwoord is nog niet te lezen."} {fout} <button type="button" className={styles.verwijzing} onClick={laadOpnieuw}>Opnieuw</button></> : "Getallen controleren…"}</p>}
       {!voorlopig && <div className={styles.bronregel}>
