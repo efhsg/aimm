@@ -65,3 +65,43 @@ Speel in de testomgeving één antwoord na met de Shell-cijfers uit de gedeelde 
    Beide getallen houden het teken *niet te controleren* met hun reden.
 4. Op 375 px zijn de namen in zin en tabel volledig te lezen en blijft zichtbaar bij welk getal ze horen.
    In de gekopieerde tekst staan dezelfde namen bij dezelfde getallen.
+
+## Reparatie
+
+**Oorzaak weg.** `anderBegrip` en de regels die alleen het begrip dienden, zijn uit `frontend/app/dialoog/uitspraak.ts` verwijderd.
+Zij stond als laatste in de rij controles. De controles op waarde, teken, eenheid, status en jaar stonden ervoor en houden dezelfde
+regels en volgorde. `weerlegd` leest nu alleen nog jaren.
+
+**De naam bij het getal.** `duid` in `frontend/app/dialoog/antwoord.tsx` geeft bij een bevestigd cijfer de naam uit het vastgelegde
+cijfer (`cijfernaam`: begrip en periode). Die ene beslissing bereikt elke plek waar de belegger het antwoord leest:
+
+- zin, lijst, kop en tabelcel: kleiner en tussen haakjes achter het getal, in een cel eronder;
+- de kolomkop die een smalle tabel bij elke cel herhaalt, en de eerste zin in de ingeklapte rij, allebei via `Zin`;
+- de kopie, daar als `(AIMM: Winstbelasting 2025)`, want zonder opmaak zijn haakjes van AIMM en van de specialist niet te onderscheiden.
+
+De naam is een toevoeging zoals een webadres en valt dus buiten elk citaat. De uitleg onder het antwoord, **Let op** in de kopie en de
+README zeggen dat AIMM de post noemt en dat de belegger zelf beoordeelt of de zin die goed omschrijft.
+
+**Bewijs.** Eigen testomgeving, SHELL.AS toegevoegd via Zoeken, cijfers uit het register van de gedeelde cache, periode 2021–2025.
+De nagebootste modeldienst van `scripts/proef_dialoog.py` gaf één antwoord met de fragmenten en varianten hieronder.
+
+| Invoer | Uitkomst |
+|---|---|
+| Drie fragmenten uit het symptoom | Geen waarschuwing. *Winstbelasting 2025* bij −11.637; *Income taxes paid, classified as operating activities 2025* bij −11.638, in zin en tabel |
+| −11.637 als groepswinst van 2025 | Geen waarschuwing, *Winstbelasting 2025* |
+| −11.637 bij 2024 | *Niet te controleren*: de verwijzing gaat over 2025 |
+| −11.673 met dezelfde link | *Niet te controleren*: AIMM legde −11.637 miljoen USD vast |
+| Twee getallen in één zin, cel of kolomkop | Elk getal zijn eigen naam |
+| 375 px en 760 px, tabellen met 2, 3, 4 en 6 kolommen | Namen volledig leesbaar, geen horizontale overloop |
+| Kopie | Dezelfde namen bij dezelfde getallen |
+| Citaat over een zin en een tabel, daarna verstuurd | Zonder namen, door de server aanvaard |
+
+De typecontrole en `scripts/architectuur.sh` slagen. De typecontrole liep vóór de laatste stijlwijziging; daarna is alleen CSS gewijzigd
+en de webapp opnieuw gebouwd. De backend is niet gewijzigd en haar tests zijn niet gedraaid. Er is geen automatische test toegevoegd.
+
+**Open.**
+
+- De 291 opgeslagen cijferlinks zijn niet opnieuw nagerekend. Dat de andere controles gelijk blijven, volgt uit de code.
+- De 24 afwijzingen op jaar, waarde, eenheid of status uit het symptoom blijven zoals zij waren.
+- De levering `SHEL.LSE` uit de standaardlijst noemt de betaling *Income Taxes Paid Classified As Operating Activities*. Voor de naam
+  uit de acceptatie is dus SHELL.AS uit het register nodig.

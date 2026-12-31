@@ -46,6 +46,7 @@ export function antwoordkopie({ beurt: b, dienst, tegenvraag, antwoord, stand, v
     !!b.raadpleging?.zoekopdrachten.length && `Gezocht op: ${b.raadpleging.zoekopdrachten.map(z => `“${z}”`).join(" · ")}`,
     "## Let op",
     `Een AI-antwoord kan fouten bevatten. AIMM keurt de uitleg niet en controleert webpagina's niet.${cijfers.length ? " AIMM heeft alleen de cijfers onder Gebruikte cijfers bij hun verwijzing bevestigd. "
+      + "Achter zo'n getal noemt AIMM de post. Of de zin die post goed omschrijft, beoordeel je zelf. "
       + "Getallen zonder verwijzing zijn niet gecontroleerd, ook als dezelfde waarde in de lijst staat." : ""}`,
   ];
   return zonderAdres(delen.filter(Boolean).join("\n\n")) + "\n";

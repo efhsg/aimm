@@ -6,20 +6,22 @@ import type { Gekozen } from "./kaarten";
 import { geopendAdres, type Geopend } from "./raadpleging";
 import { PLEK, PLEKKEN, sleutelVan, verzamel, type Vindplaats } from "./uitspraak";
 import { passageVan, type Aangehaald } from "./verslagtekst";
-import { eersteZin, formuleRond, knipZinnen, type Zindeel } from "./zin";
+import { eersteZin, formuleRond, knipZinnen, plat, type Zindeel } from "./zin";
 import styles from "./dialoog.module.css";
 
 // Eén ~ betekent ongeveer en blijft staan; alleen ~~ streept door.
 const UITBREIDINGEN = [[remarkGfm, { singleTilde: false }]] satisfies Options["remarkPlugins"];
 /** Wat AIMM aan het antwoord toevoegt, hoort niet in een citaat. */
 const Toevoeging = ({ children }: { children: React.ReactNode }) => <span data-toevoeging=""> ({children})</span>;
+/** De naam die AIMM achter een bevestigd getal zet: welke post en periode het volgens het vastgelegde cijfer is. */
+export const Post = ({ children }: { children: ReactNode }) => <span className={styles.post} data-toevoeging=""> ({children})</span>;
 
 /** Een link in een antwoord met haar tekst; `plek` alleen bij een verwijzing binnen AIMM. */
 export type Link = { href: string; tekst: string; plek?: number };
 /** Waaruit volgt wat een link betekent. `cijfer` geeft per plek het gecontroleerde gegeven of de reden waarom dat ontbreekt; zolang het
     antwoord binnenkomt of de controle loopt, geen van beide. */
 export type Betekenis = {
-  kaarten: readonly Gekozen[]; cijfer: (plek: number) => { naam: string; reden?: undefined } | { naam?: undefined; reden: string } | undefined;
+  kaarten: readonly Gekozen[]; cijfer: (plek: number) => { naam: string; waarde: string; reden?: undefined } | { naam?: undefined; waarde?: undefined; reden: string } | undefined;
   /** De aangehaalde passages; zolang het antwoord binnenkomt nog niet bekend. */ passages?: Record<string, Aangehaald>;
   /** De adressen van de pagina's die de specialist tot en met deze beurt opende. */ geopend: Geopend;
 };
@@ -34,7 +36,7 @@ export type Omgeving = Betekenis & {
 const Beurtbron = createContext<Omgeving | undefined>(undefined);
 
 /** Wat een link aanwijst, of waarom AIMM haar niet bevestigt. Dat volgt alleen uit wat bij deze beurt hoort. */
-export function duid({ href, plek }: Link, { kaarten, passages, cijfer }: Betekenis): { passage?: Aangehaald; kaart?: Gekozen; naam?: string; reden?: string } {
+export function duid({ href, plek }: Link, { kaarten, passages, cijfer }: Betekenis): { passage?: Aangehaald; kaart?: Gekozen; naam?: string; waarde?: string; reden?: string } {
   const verslag = passageVan(href);
   if (verslag) return !passages ? {} : passages[verslag] ? { passage: passages[verslag] } : { reden: "geen meegegeven passage" };
   if (sleutelVan(href)) return cijfer(plek!) ?? {};
@@ -63,7 +65,7 @@ const plekVan = (node: ExtraProps["node"], naam: string) => node?.properties[naa
 function Verwijzing({ node, href = "", children }: Deel<"a">) {
   const omgeving = useContext(Beurtbron)!, { gekozen, kies, twijfel } = omgeving;
   const link: Link = { href, tekst: tekstVan(node!), plek: plekVan(node, PLEK) as number | undefined }, { tekst, plek } = link;
-  const { passage, kaart, naam } = duid(link, omgeving), bij = vindplaats(link, omgeving.geopend, passage), erachter = bij && <Toevoeging>{bij}</Toevoeging>;
+  const { passage, kaart, naam, waarde } = duid(link, omgeving), bij = vindplaats(link, omgeving.geopend, passage), erachter = bij && <Toevoeging>{bij}</Toevoeging>;
   /** Een knop die toont wat er achter deze plek zit. Mijn tekstselectie voor een citaat blijft staan. */
   const controle: ComponentProps<"button"> = { type: "button", "aria-pressed": plek === gekozen, onMouseDown: event => event.preventDefault(), onClick: event => {
     event.currentTarget.focus({ preventScroll: true });
@@ -74,8 +76,8 @@ function Verwijzing({ node, href = "", children }: Deel<"a">) {
   const adres = geopendAdres(href, omgeving.geopend);
   if (adres) return <a className={styles.naarWeb} href={adres} target="_blank" rel="noreferrer" title={adres}>{children}</a>;
   if (kaart) return <button type="button" className={`${styles.verwijzing} ${styles.naarBron}`} onClick={() => omgeving.openKaart(kaart.id)}>{children}</button>;
-  if (naam !== undefined) return <button {...controle} className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek}
-    aria-label={`${tekst}, controleer ${naam}`} title={naam}>{children}</button>;
+  if (naam !== undefined) return <><button {...controle} className={`${styles.verwijzing} ${styles.getal}`} data-plek={plek}
+    aria-label={`${tekst}, controleer ${naam}: ${waarde}`} title={`${naam}: ${waarde}`}>{children}</button><Post>{naam}</Post></>;
   if (twijfel(plek)) return <><span className={styles.twijfel}>{children}</span><button {...controle} className={styles.teken} data-plek={plek} data-toevoeging=""
     aria-label={`niet te controleren: ${tekst}, toon de reden`} title="Niet te controleren"/></>;
   return <>{children}{erachter}</>;
@@ -102,9 +104,9 @@ function Rij({ node, children }: Deel<"tr">) {
 }
 const Rijbeeld = createContext<ReactNode>(undefined);
 function Cel({ node, children, style }: Deel<"td">) {
-  const beeld = useContext(Rijbeeld), { twijfel } = useContext(Beurtbron)!, kop = plekVan(node, KOP) as Kop | undefined;
-  return <td style={style}>{kop && <span className={styles.celkop} data-toevoeging="">{kop.tekst}{kop.plekken.some(twijfel) && <Teken/>}</span>}
-    {children}{plekVan(node, EERSTE) ? beeld : null}</td>;
+  const beeld = useContext(Rijbeeld), omgeving = useContext(Beurtbron)!, kop = plekVan(node, KOP) as Zindeel[] | undefined;
+  return <td style={style}>{kop && <span className={styles.celkop} data-toevoeging=""><Zin delen={kop} omgeving={omgeving}/></span>}
+    {kop ? <span>{children}</span> : children}{plekVan(node, EERSTE) ? beeld : null}</td>;
 }
 
 // Vast, zodat een keuze de tekst en mijn selectie daarin laat staan.
@@ -182,15 +184,12 @@ function leestekst(boom: Boom) {
 }
 
 const LIJST = "aimmLijst", KOP = "aimmKop", EERSTE = "aimmEerste";
-/** De kop bij een cel: haar tekst en de plekken van haar links, zodat ook hier een teken staat als AIMM er een niet kon controleren. */
-type Kop = { tekst: string; plekken: number[] };
-/** Geef elke cel de kop van haar kolom mee, zodat een brede tabel op een smal vak rij voor rij leesbaar blijft. De koprij zelf blijft dan staan
+/** Geef elke cel de kop van haar kolom mee, met haar links, zodat ook daar staat wat AIMM bij een getal zet en een brede tabel op een smal vak rij voor rij leesbaar blijft. De koprij zelf blijft dan staan
     voor de eerste kop, zoals de eenheid, en voor elke kop met een verwijzing. */
 const benoemCellen = () => (boom: unknown) => {
   for (const tabel of alle(boom as Boom).filter(k => k.tagName === "table")) {
     const rijen = alle(tabel).filter(k => k.tagName === "tr").map(rij => rij.children!.filter(k => k.tagName));
-    const koppen = rijen[0]?.map((cel): Kop => ({ tekst: zonderWit(tekstVan(cel)).trim(),
-      plekken: alle(cel).flatMap(k => typeof k.properties?.[PLEK] === "number" ? [k.properties[PLEK]] : []) })) ?? [];
+    const koppen = rijen[0]?.map(cel => plat(cel)) ?? [];
     tabel.properties = { ...tabel.properties, [LIJST]: koppen.length > 6 ? "lang" : koppen.length > 3 ? "kort" : undefined };
     for (const rij of rijen.slice(1)) rij.forEach((cel, i) => { cel.properties = { ...cel.properties, ...i ? { [KOP]: koppen[i] } : { [EERSTE]: true } }; });
   }
@@ -230,9 +229,9 @@ export function leesAntwoord(tekst: string) {
   const alsMarkdown = (betekenis: Betekenis) => {
     /** Buiten het scherm is een kaart niet te openen; dan zegt haar naam welke het is. */
     const erachter = (link: Link) => {
-      const { passage, kaart, reden } = duid(link, betekenis);
+      const { passage, kaart, naam, reden } = duid(link, betekenis);
       const bij = reden ? `${sleutelVan(link.href) ? "niet te controleren: " : ""}${reden}`
-        : vindplaats(link, betekenis.geopend, passage) ?? (kaart && !link.tekst.includes(kaart.naam) ? `kaart ${kaart.naam}` : undefined);
+        : naam !== undefined ? `AIMM: ${naam}` : vindplaats(link, betekenis.geopend, passage) ?? (kaart && !link.tekst.includes(kaart.naam) ? `kaart ${kaart.naam}` : undefined);
       return bij ? ` (${bij})` : "";
     };
     return vervang(tekst, wissels.map(w => ({ ...w, door: typeof w.door === "string" ? w.door : erachter(w.door) }))).trim();
@@ -240,13 +239,13 @@ export function leesAntwoord(tekst: string) {
   return { inhoud, vindplaatsen, links, begin, alsMarkdown, leestekst: () => leestekst(boom) };
 }
 
-/** De eerste zin van een antwoord zonder nadruk, met doorhalingen, de vindplaats van een passage en het teken. */
+/** De eerste zin van een antwoord zonder nadruk, met doorhalingen, de naam bij een bevestigd getal, de vindplaats van een passage en het teken. */
 export const Zin = ({ delen, omgeving }: { delen: Zindeel[]; omgeving: Omgeving }) => <>{delen.map(({ tekst, link, weg }, i) => {
   // Een link kan uit meer stukken bestaan; wat AIMM erachter zet, volgt op het laatste dat zichtbaar is.
   const einde = link && link !== delen[i + 1]?.link ? link : undefined, twijfel = einde && omgeving.twijfel(einde.plek);
-  const bij = einde?.plek !== undefined && vindplaats(einde, omgeving.geopend, duid(einde, omgeving).passage);
+  const { passage, naam } = einde ? duid(einde, omgeving) : {}, bij = einde?.plek !== undefined && vindplaats(einde, omgeving.geopend, passage);
   const zichtbaar = weg ? <del>{tekst}</del> : tekst;
-  return <Fragment key={i}>{twijfel ? <><span className={styles.twijfel}>{zichtbaar}</span><Teken/></> : <>{zichtbaar}{bij && <Toevoeging>{bij}</Toevoeging>}</>}</Fragment>;
+  return <Fragment key={i}>{twijfel ? <><span className={styles.twijfel}>{zichtbaar}</span><Teken/></> : <>{zichtbaar}{naam !== undefined && <Post>{naam}</Post>}{bij && <Toevoeging>{bij}</Toevoeging>}</>}</Fragment>;
 })}</>;
 
 /** `citeerbaar` is de beurt waaruit ik kan citeren. */

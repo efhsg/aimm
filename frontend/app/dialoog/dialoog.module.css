@@ -1405,6 +1405,15 @@
   text-decoration-color: var(--brand);
 }
 
+/* De naam die AIMM achter een bevestigd getal zet, kleiner dan de tekst van de specialist. Een lange naam breekt af. */
+.post {
+  color: var(--text-2);
+  font-size: 0.85em;
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Een tabel in een antwoord past in haar vak. Is dat te smal voor haar kolommen, dan staat elke rij onder elkaar met de kop bij het bedrag. */
 .tabelvak {
   container-type: inline-size;
@@ -1413,6 +1422,13 @@
 .tabelvak :is(th, td) {
   padding: var(--s1) var(--s2);
   font-size: var(--fs-2);
+}
+
+/* In een cel staat de naam onder haar getal. De kolommen houden zo de breedte die de tekst van de specialist vraagt. */
+.tabelvak .post {
+  display: block;
+  width: 0;
+  min-width: max(100%, 10em);
 }
 
 .celkop {
