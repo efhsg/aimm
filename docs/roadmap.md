@@ -21,14 +21,16 @@ D3 blijft doorlopend onderzoek.
 Op 30 december zijn onder meer de volgende fouten hersteld. Bij een opslagfout blijft de
 bewaarde analyse zichtbaar (#323). Ontbreekt een noodzakelijk rapportpakket, dan blijft het
 bedrag open (#331). Na verversen volgt de vergelijking de uitkomsten op de kaarten (#332).
+Op 31 december kregen Micron en Sligro een oordeel over [kas tegenover winst](../.ai/bugfix/.archive/deelnemingen-houden-kasoordeel-open/report.md)
+(#354) en opent [Samsung](../.ai/bugfix/.archive/kasopgave-zonder-periode/report.md) weer zonder verwerkingsfout (#355).
 De [audit](#architectuur-bekende-afwijkingen) bevat de proeven en de resterende beperkingen.
 
 ## Wat staat nog open?
 
 De aantallen hieronder komen uit afzonderlijke bronproeven. De
 [dekking over de hele broncache](../.ai/features/.archive/dekking-per-onderneming/bronproef.md) is op 30 december
-eenmaal geteld. Van 22 reguliere ondernemingen is in het laatste jaar bij 11 de vergelijking van kas met winst
-open en was bij 10 die van kas met de verplichtingen open; dat zijn er nu 7. Marge en winst per aandeel staan bijna overal vast.
+eenmaal geteld. Van 22 reguliere ondernemingen was in het laatste jaar bij 11 de vergelijking van kas met winst
+open en bij 10 die van kas met de verplichtingen. Na de reparaties zijn dat er 9 en 7. Marge en winst per aandeel staan bijna overal vast.
 
 | Open punt | Gevolg voor de belegger |
 |---|---|
@@ -45,8 +47,8 @@ De vaste opslagcontrole blijft actief.
 ## Wat komt hierna?
 
 **Verdienkracht en Prijs.** [Verslaggevingsvaluta bij parallelle bedragen](../.ai/features/verslaggevingsvaluta/spec.md)
-is een concept. Bij Samsung staan dezelfde jaarcijfers in KRW en USD.
-De verwerking van een onbesliste kasopgave loopt afzonderlijk in AIMM #355.
+is in aanbouw in AIMM #357. Bij Samsung staan dezelfde jaarcijfers in KRW en USD. Tot de oplevering blijven
+omzet, bedrijfsresultaat en kasstromen daar open.
 
 Van de vier stappen voor **Mijn aandelen** staan de eerste drie live.
 
