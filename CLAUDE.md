@@ -140,14 +140,14 @@ gemakkelijk onopgemerkt blijft. Een ontbrekende test is op zichzelf geen bevindi
 
 Neem technische beslissingen zelf. Leg alleen keuzes over scope, risico of onomkeerbare
 gevolgen aan Erwin voor. Laat het resultaat onafhankelijk beoordelen.
-Bij review wegen bronproeven met echte publicaties en het effect op het oordeel
-het zwaarst. Een bedacht voorbeeld helpt als het een aannemelijk risico blootlegt.
+Bij review wegen bronproeven met echte publicaties en het effect op het oordeel het zwaarst.
 
 **Gebruik de bugfixloop van PromptManager voor elke bug die de belegger raakt**, ook als
 Erwin daar niet expliciet om vraagt. Start haar vóór je de reparatie uitvoert. Dat geldt voor
 een fout bij echte gegevens of gewoon gebruik. Het geldt ook voor een nagebootste fout die een
-verkeerd bedrag, onterechte zekerheid of gegevensverlies kan geven. Elk ander nagebootst geval
-blijft een open punt bij de Loop die het vond. Doet het zich later echt voor, start dan alsnog
+verkeerd bedrag, onterechte zekerheid of gegevensverlies kan geven. Dezelfde afweging geldt voor
+een herstelronde. Een expliciete eis blijft gelden. Elk ander nagebootst geval blijft een open
+punt bij de Loop die het vond. Doet het zich later echt voor, start dan alsnog
 en verwijs naar dat punt.
 
 In een Loop bepaalt PromptManager de werkmap voor elke stap.
@@ -181,9 +181,10 @@ Controleer Git vóór je een commit of push meldt. Meld een deployment apart.
 
 - Geef de specreview met `--focus` één toetsbare vraag over de belangrijkste belofte.
   Erwins eigen focus gaat voor.
-- De monitor toetst die vraag tijdens de eerste bouw op oorspronkelijke invoer,
-  buiten de werkmap van de bouwer. Leid de vraag zo nodig af uit de spec of het
-  bugfixrapport. Meld een wezenlijke fout via `loop/steer` in één bericht met de
+- Bouwer, monitor, review en acceptatie delen het bewijs voor dezelfde versie en invoer.
+  De bouwer vermeldt invoer, route en uitkomst in het verslag. De monitor toetst tijdens de
+  eerste bouw alleen wat nog onzeker is en het oordeel kan veranderen, op oorspronkelijke
+  invoer buiten de werkmap van de bouwer. Meld een wezenlijke fout via `loop/steer` met de
   reproductie, verwachte en werkelijke uitkomst en verwante gevallen.
 - Bij een tweede fout in dezelfde regel heroverwegen bouwer en monitor eerst de
   gedeelde aanname volgens [Doel](#doel) en [Principes](#principes). Toets het

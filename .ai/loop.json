@@ -10,7 +10,8 @@
     ],
     [
       "sh",
-      "scripts/opslagcontrole.sh"
+      "scripts/opslagcontrole.sh",
+      "--bij-wijziging"
     ]
   ],
   "structure_checks": [

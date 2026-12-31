@@ -21,11 +21,12 @@ scherm. Schrijf pas als je weet welke keuze de fout mogelijk maakte.
 - *Symptoom.* Wat de belegger nu ziet, met aandeel, periode en bedrag van de startversie.
 - *Oorzaak.* De keuze die de fout mogelijk maakte en waar zij doorwerkt. Beschrijf de soort; de bouwer zoekt
   de verwante gevallen.
-- *Gewenst gedrag.* De uitkomst voor de belegger, wie erover beslist en wat erbuiten valt, niet de bewerking.
-  Staat er "er verandert niets" naast een beginsel, zeg dan welke voorgaat.
+- *Gewenst gedrag.* Benoem de uitkomst voor de belegger, wie erover beslist en de grens van het herstel.
+  Neem alleen garanties op die nodig zijn voor het oordeel of de betrouwbaarheid ervan.
 - *Acceptatie.* De kleinste proef die laat zien dat de oorzaak weg is: het gemelde geval en het geval dat het
-  eerst misgaat als alleen het gemelde is hersteld. De bouwer levert in zodra zij klopt, in de testomgeving van
-  de lus. De hele soort staat als beginsel onder Gewenst gedrag; daar toetst de review haar aan.
+  eerst misgaat als alleen het gemelde is hersteld. De bouwer legt de uitkomst in de testomgeving vast.
+  Acceptatie gebruikt dat bewijs voor de oorspronkelijke eisen. Een tegenvoorbeeld uit de review kan een eis
+  weerleggen, maar voegt geen eis toe.
 
 **Laat toetsen.** Eén reproduceerbaar symptoom met een bekende oorzaak kan direct de lus in. Elk ander
 rapport gaat eerst door de specreview: `start-loop spec .ai/bugfix/<naam>` ([start-loop](start-loop.md)). Zij
