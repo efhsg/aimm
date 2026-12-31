@@ -1,7 +1,7 @@
 # Mijn aandelen met persoonlijke lijsten
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
-[ontwerp van Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#wat-komt-hierna) ·
+[ontwerp van Mijn aandelen](../../../../docs/ontwerp/design.md#mijn-aandelen)
 
 ## Resultaat
 
@@ -17,27 +17,27 @@ besluiten. Een lijstkeuze zegt niets over bezit en verandert mijn beslissing nie
 
 ## Schermontwerp
 
-[Open de klikproef](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/voorbeeld.html) in een browser.
-De [compacte kop](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/compact.png)
+[Open de klikproef](../../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/voorbeeld.html) in een browser.
+De [compacte kop](../../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/compact.png)
 toont op 1280 px breed de titel, het zoekveld, beide filters, de drie weergaven en
 **+ Aandeel** op één regel. De teller staat onder de titel. Bij een actieve filterkeuze
 staat **Filters wissen** naast de teller of, bij nul treffers, in de melding.
 
 Ik zie de gekozen lijst en sector of industrie op de filterknoppen. Een actieve keuze staat
 vet en krijgt een vinkje in het geopende menu. Onderaan het
-[lijstfilter](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/desktop.png)
+[lijstfilter](../../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/desktop.png)
 staat **Lijsten beheren**, ook als ik al een lijst heb gekozen.
 
 Op een smaller scherm mag de kop over meer regels lopen.
-[Op de telefoon](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/mobiel.png)
+[Op de telefoon](../../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/mobiel.png)
 staan de filters direct naast elkaar onder het zoekveld, met de weergaven eronder.
 Via **⋮ → Lijsten** kan ik
-[Netflix op meerdere lijsten zetten](../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/telefoon.png).
+[Netflix op meerdere lijsten zetten](../../../../docs/ontwerp/mijn-aandelen-persoonlijke-lijsten/telefoon.png).
 
 De klikproef toont bij de eerste keer de vier aandelen uit de bronproef in **Per groep**.
 Met **Voorbeeld instellen → Begin zonder indeling** start ik de acceptatieproef in **Lijst**.
 De klikproef bewaart mijn indeling lokaal in de browser. De cijfers komen uit het
-[eerdere lijstontwerp](../../../docs/ontwerp/mijn-aandelen-licht-rendement/lijst.html).
+[eerdere lijstontwerp](../../../../docs/ontwerp/mijn-aandelen-licht-rendement/lijst.html).
 Toevoegen en Verdienkracht zijn vereenvoudigd voor de proef. In de app blijven de bestaande
 zoekfunctie voor nieuwe aandelen en de volledige analyse beschikbaar.
 
@@ -100,7 +100,7 @@ de lijsten met de bestaande GICS-indeling. **Per groep** laat de overlap tegelij
 Opslag bewaart lijsten en lidmaatschappen bij de bestaande aandelen. De applicatie coördineert
 lezen en wijzigen. Rapportage biedt het beheer en past de selectie en weergave toe. De compacte
 kop en de filters in alle drie de weergaven gaan voor op het huidige ontwerp. Werk bij de bouw
-[Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) bij.
+[Mijn aandelen](../../../../docs/ontwerp/design.md#mijn-aandelen) bij.
 
 Geen nieuwe bronopvraag of berekening voor lijsten. Sector, industrie, analyses en besluiten
 houden hun bestaande betekenis. Portefeuille, brokerfilter en transacties volgen in stap 2.
@@ -118,10 +118,10 @@ De laatste kolom is de invoer voor de proef.
 | DIS.US | Communication Services | Entertainment | Kijklijst |
 | SHELL.AS | Energy | Oil, Gas & Consumable Fuels | Geen |
 
-Op `d697c336` gebruikt [het overzicht](../../../frontend/app/overzicht.ts) de sectorkeuze alleen
-in **Lijst**. De markering, [de rij](../../../frontend/app/aandelenlijst.tsx) en
-[het menu](../../../frontend/app/aandeelmenu.tsx) herkennen een aandeel aan zijn nummer.
-Dat alleen onderscheidt de twee plaatsen van Netflix niet. [Opslag](../../../backend/aimm/opslag.py)
+Op `d697c336` gebruikt [het overzicht](../../../../frontend/app/overzicht.ts) de sectorkeuze alleen
+in **Lijst**. De markering, [de rij](../../../../frontend/app/aandelenlijst.tsx) en
+[het menu](../../../../frontend/app/aandeelmenu.tsx) herkennen een aandeel aan zijn nummer.
+Dat alleen onderscheidt de twee plaatsen van Netflix niet. [Opslag](../../../../backend/aimm/opslag.py)
 houdt bij een noteringswissel hetzelfde aandeel aan.
 
 ## Acceptatietest eigenaar

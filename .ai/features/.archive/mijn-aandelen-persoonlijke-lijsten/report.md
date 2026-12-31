@@ -7,13 +7,13 @@ De belegger zet een aandeel op een of meer eigen lijsten en combineert die in el
 
 ## Keuzes
 
-- **Opslag** ([opslag.py](../../../backend/aimm/opslag.py), `Lijsten`) bewaart lijsten en lidmaatschappen bij het nummer van het aandeel. Een noteringswissel houdt dat nummer, dus ook de lijsten.
+- **Opslag** ([opslag.py](../../../../backend/aimm/opslag.py), `Lijsten`) bewaart lijsten en lidmaatschappen bij het nummer van het aandeel. Een noteringswissel houdt dat nummer, dus ook de lijsten.
   Kooplijst en Kijklijst ontstaan samen met de tabel; daarom keert een verwijderde lijst na een herstart niet terug. Alleen Opslag keurt een naam. Hoofdletters en extra spaties maken geen verschil.
 - **De applicatie** leest de lijsten via een eigen route. Zijn zij onleesbaar, dan blijven de aandelen bruikbaar. Bij indelen gaat alleen mee wat is gewijzigd, zodat een keuze uit een ander venster blijft staan.
-- **Rapportage** ([overzicht.ts](../../../frontend/app/overzicht.ts)) past de selectie op één plek toe, vóór de weergave. In Per groep hoort een plek bij lijst én aandeel. Markering, Enter en ⋮ gebruiken die plek.
+- **Rapportage** ([overzicht.ts](../../../../frontend/app/overzicht.ts)) past de selectie op één plek toe, vóór de weergave. In Per groep hoort een plek bij lijst én aandeel. Markering, Enter en ⋮ gebruiken die plek.
 - **Lichter slot op het aandeel.** Indelen wachtte in de eerste proef meer dan 5 seconden op de verwerking van jaarcijfers, omdat `Aandelen.lees` de rij met `FOR UPDATE` vasthield. Met `FOR NO KEY UPDATE` gaat
   indelen door. Een tweede vergrendeling, een noteringswissel en verwijderen wachten nog steeds.
-- De knop “Filter en sorteer” is vervallen: filters en, in de lijst op een smal scherm, de sortering staan direct in de kop. [design.md](../../../docs/ontwerp/design.md#mijn-aandelen) is bijgewerkt.
+- De knop “Filter en sorteer” is vervallen: filters en, in de lijst op een smal scherm, de sortering staan direct in de kop. [design.md](../../../../docs/ontwerp/design.md#mijn-aandelen) is bijgewerkt.
 
 ## Herstel: wanneer geldt een indeling (R1-F1, R2-F2, R3-F1)
 
@@ -21,7 +21,7 @@ De aanname was dat een indeling uit de ene lezing iets zegt over aandelen uit ee
 De aanname besliste bij een mislukte lezing, bij toevoegen en vervangen in `klaar`, en bij het antwoord op een lijstwijziging.
 
 - **Opslag noemt waarvoor de indeling geldt.** `Lijsten.alle` leest de lijsten en alle aandeelnummers in één opdracht. Elk antwoord met lijsten bevat beide.
-- **Eén regel in [page.tsx](../../../frontend/app/page.tsx).** De lijsten gelden alleen als de indeling precies de getoonde nummers kent. Het vorige herstel keek één kant op: het liet extra nummers toe en filterde
+- **Eén regel in [page.tsx](../../../../frontend/app/page.tsx).** De lijsten gelden alleen als de indeling precies de getoonde nummers kent. Het vorige herstel keek één kant op: het liet extra nummers toe en filterde
   ze weg, waardoor een gevulde lijst leeg leek. Die filtering is weg. Een nummer te veel, te weinig of vervangen geeft “Lijsten niet geladen”, ook in het beheer, en één gezamenlijke herlezing.
   Ook na het verwijderen van een aandeel geldt deze regel; daar is geen uitzondering voor.
 - **Het herlezen eindigt.** Verschillen de nummers binnen één lezing, dan geldt de indeling als niet gelezen en blijft **Opnieuw proberen** over.
@@ -29,7 +29,7 @@ De aanname besliste bij een mislukte lezing, bij toevoegen en vervangen in `klaa
 
 ## Herstel: is een wijziging bewaard (R1-F2, R2-F1)
 
-De aanname was dat Rapportage zelf kan afleiden wat Opslag deed: eerst dat geen antwoord mislukt betekent, daarna via een kopie van de naamregels in [lijstvenster.tsx](../../../frontend/app/lijstvenster.tsx). Die kopie is weg.
+De aanname was dat Rapportage zelf kan afleiden wat Opslag deed: eerst dat geen antwoord mislukt betekent, daarna via een kopie van de naamregels in [lijstvenster.tsx](../../../../frontend/app/lijstvenster.tsx). Die kopie is weg.
 
 - Een antwoord 4xx is een weigering. Zonder bruikbaar antwoord vervalt de indeling en worden de lijsten opnieuw gelezen.
 - **Maken en hernoemen** blijven dan “Nog niet bevestigd.”, met de herlezen lijsten in de melding en behoud van de invoer. Die lijsten blijven ook staan als Opslag een volgende poging weigert omdat de naam al bestaat.

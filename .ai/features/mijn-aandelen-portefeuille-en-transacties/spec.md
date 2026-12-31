@@ -2,7 +2,7 @@
 
 **Status:** draft · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
-vervolg op [persoonlijke lijsten](../mijn-aandelen-persoonlijke-lijsten/spec.md)
+vervolg op [persoonlijke lijsten](../.archive/mijn-aandelen-persoonlijke-lijsten/spec.md)
 
 ## Resultaat
 

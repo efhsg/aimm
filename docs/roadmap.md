@@ -46,7 +46,7 @@ De vaste opslagcontrole blijft actief.
 
 Voor **Mijn aandelen** zijn er vier conceptspecs. De bouw is nog niet gestart.
 
-1. [Persoonlijke lijsten](../.ai/features/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
+1. [Persoonlijke lijsten](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
    overlappen en zijn te combineren met sector of industrie.
 2. [Portefeuille en transacties](../.ai/features/mijn-aandelen-portefeuille-en-transacties/spec.md)
    voegt bezit en broker aan de selectie toe. De belegger kan een beginpositie of de volledige
