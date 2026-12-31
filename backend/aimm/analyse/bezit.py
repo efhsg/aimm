@@ -12,14 +12,16 @@ from decimal import Decimal, localcontext
 from fractions import Fraction
 
 from .kerncijfers import dagtekst
-from .notatie import opsomming
+from .notatie import getal, opsomming
 
 GELDSOORTEN = ("dividend", "dividendbelasting", "kosten")
 BOEKINGSOORTEN = ("beginpositie", "koop", "verkoop", "splitsing", "overboeking", *GELDSOORTEN)
 # Een splitsing geldt vóór de handel van haar dag, een beginpositie na alles op haar dag.
 _RANG = {"splitsing": 0, "beginpositie": 2}
+# Een splitsing of overboeking verwerkt een broker soms later; zoveel dagen kan zij van de bronregel afwijken.
+DAGEN_MUTATIE = 10
 # Hoger zodra dezelfde boekingen een andere uitkomst geven; een oudere vastgelegde uitkomst wordt dan opnieuw bepaald.
-VERSIE = 3
+VERSIE = 8
 
 
 def _dag(d):
@@ -55,6 +57,11 @@ def _positief(waarde, nul=False):
     return waarde is not None and waarde.is_finite() and (waarde > 0 or nul and waarde == 0)
 
 
+def _geldbedrag(waarde):
+    """Een negatief bedrag boekt een eerder dividend, een eerdere inhouding of eerdere kosten terug."""
+    return waarde is not None and waarde.is_finite() and waarde != 0
+
+
 def _gebrek(b, rekeningen):
     """Wat er aan een boeking niet klopt, en of daardoor een stand openblijft."""
     def mist(wat):
@@ -74,7 +81,7 @@ def _gebrek(b, rekeningen):
     if not geld and not (_positief(b["aantal"]) and _positief(b["deler"])):
         return mist("een geldig aantal"), True
     if geld or soort in ("koop", "verkoop"):
-        if not _positief(b["bedrag"], nul=not geld):
+        if not (_geldbedrag(b["bedrag"]) if geld else _positief(b["bedrag"], nul=True)):
             return mist("een geldig bedrag" if geld else "een geldige prijs"), False
         if not b["valuta"]:
             return mist("de valuta"), False
@@ -122,9 +129,13 @@ class _Stand:
 class _Reeks:
     """De boekingen van één ISIN op volgorde. Elke rekening heeft een stand vanaf haar beginpositie (`na`) en daarnaast een voorgeschiedenis
     (`voor`) van wat al in die beginpositie zit. Voor beide geldt dezelfde voorwaarde: wat eraf gaat, moet er op die dag zijn. Of een boeking
-    nog bij een beginpositie komt, doet daar niet toe."""
+    nog bij een beginpositie komt, doet daar niet toe.
 
-    def __init__(self, boekingen, rekeningen):
+    `open_punten`: bronregels die nog te controleren zijn en stukken kunnen wijzigen. Zij boeken niets, maar vanaf hun dag staat de stand van
+    hun rekening niet vast, tenzij een beginpositie die dag al bevat."""
+
+    def __init__(self, boekingen, rekeningen, open_punten=()):
+        self.heropend = [p["id"] for p in open_punten if p.get("strijdig") and p["id"]]
         self.rekeningen = rekeningen
         self.boekingen = sorted(boekingen, key=_orde)
         self.fouten, self.gebreken, ongeldig = [], {}, []
@@ -149,6 +160,15 @@ class _Reeks:
                 self._sluit_uit(b, f"{self.naam(b['rekening'])} heeft al een beginpositie op {_dag(self.begin[b['rekening']]['datum'])}. Wijzig die.", [b["rekening"]])
             else:
                 self.begin[b["rekening"]] = b
+        # Per rekening het eerste open punt, en elk punt waarin haar boekingen de bron tegenspreken.
+        self.punten, self.strijdig = {}, []
+        for punt in sorted(open_punten, key=lambda p: p["vanaf"] or date.min):
+            begin = self.begin.get(punt["rekening"])
+            if not (begin and punt["vanaf"] and punt["vanaf"] <= begin["datum"]):
+                self.punten.setdefault(punt["rekening"], punt)
+                if punt.get("strijdig"):
+                    self.strijdig.append(punt)
+        self.met_stukken = [r for r in rekeningen if r in self.met_stukken or r in self.punten]
         for b in ongeldig:
             if self._op_moment(b):
                 self._fout(b, self.gebreken[b["id"]], twijfel=True)
@@ -300,7 +320,19 @@ class _Reeks:
         nog_niet = {r for r in self.na if r in self.begin}
         self.rijen, self.perioden = [], []
         open_ = bool(self.alles_open or nog_niet or self.altijd_open)
-        for b in self.boekingen:
+        punten = sorted([*self.punten.values(), *(p for p in self.strijdig if p is not self.punten[p["rekening"]])], key=lambda p: p["vanaf"] or date.min)
+        deze_dag = []
+        for b in [*self.boekingen, None]:
+            # Een open bronregel heeft geen plaats binnen haar dag: vóór en na elke boeking van die dag staat niets vast.
+            while punten and (b is None or (punten[0]["vanaf"] or date.min) <= (b["datum"] or date.min)):
+                punt, ervoor = punten.pop(0), open_
+                deze_dag.append(punt)
+                self._zet_open(punt)
+                open_ = True
+                if punt["vanaf"]:
+                    self._volg_periode(self.perioden, punt["vanaf"].isoformat(), self._bekend(), True, ervoor)
+            if b is None:
+                break
             ervoor, buiten, wijzigt = open_, [], {}
             if b["id"] not in self.ongeldig:
                 for r in self.met_stukken if b["soort"] == "splitsing" else _raakt(b):
@@ -322,6 +354,9 @@ class _Reeks:
                     if not _erbij(b, r):
                         s.zeker = Fraction(0)
                     self.alles_open |= not telt
+            for punt in deze_dag:
+                if punt["vanaf"] == b["datum"]:
+                    self._zet_open(punt)
             bekend = self._bekend()
             open_ = bool(self.alles_open or nog_niet or any(s.open for s in self.na.values()))
             if b["datum"] and b["soort"] in BOEKINGSOORTEN and b["soort"] not in GELDSOORTEN:
@@ -330,6 +365,21 @@ class _Reeks:
                                "in_beginpositie": buiten,
                                "wijzigt": [{"rekening": r, "mutatie": {"teken": "+" if v > 0 else "-" if v < 0 else "", **_uit(abs(v))},
                                             "stand": None if self.na[r].open else _uit(self.na[r].stand)} for r in self.met_stukken if (v := wijzigt.get(r)) is not None]})
+
+    def _zet_open(self, punt):
+        """Vanaf een open bronregel staat van haar rekening niets meer vast. De stand volgens de boekingen blijft bekend als de laatst bevestigde."""
+        s, tekst = self.na[punt["rekening"]], self.punttekst(punt)
+        s.open, s.zeker = s.open or tekst, Fraction(0)
+        self._fout({"id": None}, tekst, twijfel=True)
+
+    def punttekst(self, punt):
+        moment = f" van {_dag(punt['datum'])}" if punt["datum"] else ""
+        return f"Voor {self.naam(punt['rekening'])} staat een bronregel{moment} nog open. {punt['tekst']}"
+
+    def laatst_bevestigd(self, r):
+        """De stand volgens de boekingen, als alleen een open bronregel haar onzeker maakt. Spreekt een boeking ergens haar bron tegen, dan is ook die stand niet bevestigd."""
+        s = self.na[r]
+        return _uit(s.stand) if r in self.punten and all(p["rekening"] != r for p in self.strijdig) and s.open == self.punttekst(self.punten[r]) and s.stand >= 0 else None
 
     def _bekend(self):
         return sum((s.zeker for s in self.na.values()), Fraction(0))
@@ -368,18 +418,88 @@ class _Reeks:
                             for naam, delen in brokers.items()],
                 "verkocht_op": perioden[-1]["tot"] if status == "gesloten" else None,
                 "redenen": list(dict.fromkeys(f["tekst"] for f in self.fouten)),
-                "rekeningen": [{"id": r, **self.rekeningen[r], "aantal": None if s.open else _uit(s.stand),
+                "rekeningen": [{"id": r, **self.rekeningen[r], "aantal": None if s.open else _uit(s.stand), "laatst_bevestigd": self.laatst_bevestigd(r),
                                 "bekend_vanaf": self.begin[r]["datum"].isoformat() if r in self.begin else None, "reden": s.open} for r, s in self.na.items()],
-                "perioden": perioden, "boekingen": self.rijen,
+                "perioden": perioden, "boekingen": self.rijen, "heropend": self.heropend,
                 "voorgeschiedenis": [v for r in self.begin if (v := self.voorgeschiedenis(r))]}
 
 
 _KERN = ("status", "bekend", "totaal", "brokers", "verkocht_op", "redenen")
 
 
-def bezit(boekingen, rekeningen):
-    """De uitkomst van alle boekingen bij één ISIN. `rekeningen`: per nummer de broker en de naam."""
-    return _Reeks(boekingen, rekeningen).uitkomst()
+def met_teken(q):
+    return ("+" if q > 0 else "") + getal(Decimal(q.numerator) / q.denominator, 6)
+
+
+def tegenspraak(boekingen, rekeningen, id, rekening, regels):
+    """Waarom een splitsing of overboeking deze bronregels samen niet verklaart, of None als zij dat precies doet. `regels`: per bronregel de dag en het aantal."""
+    b = next((b for b in boekingen if b["id"] == id), None)
+    if not b:
+        return "De boeking die haar verklaarde, is verwijderd."
+    if b["soort"] not in ("splitsing", "overboeking") or b["soort"] == "overboeking" and rekening not in (b["rekening"], b["naar"]) \
+            or not b["datum"] or any(abs((b["datum"] - dag).days) > DAGEN_MUTATIE for dag, _ in regels):
+        return "De boeking die haar verklaarde, is gewijzigd en past er niet meer bij."
+    reeks = _Reeks(boekingen, rekeningen)
+    if begin := reeks.begin.get(rekening):
+        bevat = {dag <= begin["datum"] for dag in (b["datum"], *(dag for dag, _ in regels))}
+        if bevat == {True}:
+            return None     # de beginpositie bevat zowel de boeking als de regels
+        if len(bevat) > 1:
+            return f"De beginpositie van {_dag(begin['datum'])} valt tussen de gekoppelde bronregels en je {b['soort']}. Daardoor staat niet vast of zij dubbel tellen."
+    in_bron = sum((Fraction(aantal) for _, aantal in regels), Fraction(0))
+    rij = next((r for r in reeks.rijen if r["id"] == id), None)
+    deel = rij and next((w for w in rij["wijzigt"] if w["rekening"] == rekening and w["stand"]), None)
+    geboekt = deel and Fraction(deel["mutatie"]["exact"]) * (-1 if deel["mutatie"]["teken"] == "-" else 1)
+    if geboekt is not None and geboekt == in_bron:
+        return None
+    verschil = "die stand staat niet vast" if geboekt is None else f"je {b['soort']} wijzigt hier {met_teken(geboekt)}"
+    return f"De gekoppelde bronregels wijzigen samen {met_teken(in_bron)} stuks, maar {verschil}."
+
+
+def open_punten(boekingen, rekeningen, bronregels):
+    """De bronregels die een stand onzeker maken: wat nog te controleren is (`tekst`), en wat gekoppeld was aan een `boeking` die haar niet meer verklaart of die er niet meer is.
+    Een koppeling bewijst dus alleen iets zolang de boekingen er nu op uitkomen. `vanaf`: de eerste dag waarop de regel of haar boeking de stand kan
+    raken; wat al in een beginpositie zit, doet dat niet."""
+    uit, gekoppeld = [{**r, "vanaf": r["datum"]} for r in bronregels if r["tekst"]], {}
+    for r in bronregels:
+        if not r["tekst"]:
+            gekoppeld.setdefault((r["boeking"], r["rekening"]), []).append(r)
+    for (id, rekening), regels in gekoppeld.items():
+        if fout := tegenspraak(boekingen, rekeningen, id, rekening, [(r["datum"], r["regel"]["aantal"]) for r in regels]):
+            boeking = next((b for b in boekingen if b["id"] == id and b["datum"]), None)
+            begin = max((b["datum"] for b in boekingen if b["soort"] == "beginpositie" and b["rekening"] == rekening and b["datum"]), default=date.min)
+            for r in regels:
+                dagen = [r["datum"], *([boeking["datum"]] if boeking else [])]
+                uit.append({**r, "tekst": fout, "strijdig": True, "vanaf": min((d for d in dagen if d > begin), default=r["datum"])})
+    return uit
+
+
+def bezit(boekingen, rekeningen, bronregels=()):
+    """De uitkomst van alle boekingen bij één ISIN. `rekeningen`: per nummer de broker en de naam. `bronregels`: zie `open_punten`."""
+    return _Reeks(boekingen, rekeningen, open_punten(boekingen, rekeningen, bronregels)).uitkomst()
+
+
+def stand_op_dag(boekingen, rekeningen, bronregels, rekening, dag):
+    """De stand van één rekening aan het einde van een dag, of None als die niet vaststaat."""
+    reeks = _Reeks([b for b in boekingen if b["datum"] is None or b["datum"] <= dag or b["soort"] == "beginpositie"], rekeningen,
+                   [p for p in open_punten(boekingen, rekeningen, bronregels) if p["vanaf"] is None or p["vanaf"] <= dag])
+    if rekening not in reeks.na:
+        return _uit(Fraction(0))
+    begin = reeks.begin.get(rekening)
+    s = reeks.na[rekening]
+    return None if s.open or begin and begin["datum"] > dag else _uit(s.stand)
+
+
+def boek_bij(boekingen, rekeningen, nieuwe):
+    """De boekingen met de nieuwe erbij, elk achteraan haar dag, en waarom dat niet kan. Een fout die er al was, telt niet."""
+    na = boekingen
+    for b in nieuwe:
+        na = _op_plaats(na, b, None, None)
+    oud, nieuw = _Reeks(boekingen, rekeningen), _Reeks(na, rekeningen)
+    eerder = {(f["boeking"], f["tekst"]) for f in oud.fouten}
+    eigen = {b["id"] for b in nieuwe}
+    fouten = [f["tekst"] for f in nieuw.fouten if (f["boeking"], f["tekst"]) not in eerder]
+    return na, list(dict.fromkeys([*(tekst for id, tekst in nieuw.gebreken.items() if id in eigen), *fouten]))
 
 
 def bezit_verouderd(uitkomst):
@@ -429,17 +549,18 @@ def _aansluiting(oud, nieuw, gewijzigd):
     return None
 
 
-def wijzig_bezit(boekingen, rekeningen, boeking, vervangt, plaats, vandaag):
+def wijzig_bezit(boekingen, rekeningen, boeking, vervangt, plaats, vandaag, bronregels=()):
     """Eén boeking toevoegen (`boeking`), wijzigen (met het nummer dat zij `vervangt`) of weghalen (alleen `vervangt`).
 
     Geeft de nieuwe boekingen, waarom de wijziging niet kan en wat zij verandert. Een nieuwe boeking heeft nummer 0. Een fout die er al was, houdt
-    het herstel van een andere boeking niet tegen."""
+    het herstel van een andere boeking niet tegen. Of een wijziging kan, volgt alleen uit de boekingen; een open bronregel maakt de stand onzeker
+    en is juist met een boeking op te helderen."""
     vorige = next((b for b in boekingen if b["id"] == vervangt), None)
     rest = [b for b in boekingen if b["id"] != vervangt]
     id = vervangt or 0
     na = _op_plaats(rest, {**boeking, "id": id}, vorige, plaats) if boeking else rest
     oud, nieuw = _Reeks(boekingen, rekeningen), _Reeks(na, rekeningen)
-    was, wordt = oud.uitkomst(), nieuw.uitkomst()
+    was, wordt = ((_Reeks(b, rekeningen, open_punten(b, rekeningen, bronregels)) if bronregels else reeks).uitkomst() for b, reeks in ((boekingen, oud), (na, nieuw)))
     eerder = {(f["boeking"], f["tekst"]) for f in oud.fouten if f["boeking"] != vervangt or not boeking}
     # Wie een onleesbare boeking herstelt, hoeft niet eerst een andere te herstellen. Voor de boeking zelf geldt die ruimte niet.
     herstel = vervangt in oud.ongeldig

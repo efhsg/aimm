@@ -119,7 +119,7 @@ er staan en in welke volgorde, [aandelenlijst.tsx](../../frontend/app/aandelenli
 [aandelenstand.tsx](../../frontend/app/aandelenstand.tsx) de velden van één aandeel.
 Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart weergave en sortering pas als de belegger er een kiest.
 
-- **Bovenrand.** Vanaf 1220 px op één regel: titel, zoekveld, de filters voor lijst, positie en sector of industrie, de drie weergaven en “+ Aandeel”. De teller staat onder de titel, met “Filters wissen” ernaast
+- **Bovenrand.** Vanaf 1220 px op één regel: titel, zoekveld, de filters voor lijst, positie en sector of industrie, de drie weergaven en “+ Aandeel” met de link “CSV importeren” eronder. De teller staat onder de titel, met “Filters wissen” ernaast
   zodra een filter geldt. Bij nul treffers staat die knop in de melding. De gekozen weergave is gevuld en vet. Smaller loopt de bovenrand over meer regels.
 - **Filters** ([kiesknop.tsx](../../frontend/app/kiesknop.tsx)). De knop toont de keuze van nu. Een actieve keuze staat vet in `--brand` op `--info-bg`, en in het menu ook met een vinkje. Onderaan het lijstfilter staat “Lijsten beheren”.
   Lijst, positie, sector of industrie en zoekterm gelden samen, in elke weergave dezelfde. “Filters wissen” zet de drie filters terug en behoudt de zoekterm.
@@ -133,6 +133,15 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
   Op de telefoon staat elke boeking onder elkaar in plaats van in kolommen.
 - **Boeken** ([boekingformulier.tsx](../../frontend/app/boekingformulier.tsx)) toont vóór het opslaan de gevolgen: samen, per rekening en de bezitsperiode, met dezelfde onzekerheid als in de historie. Opslaan kan pas als die berekend zijn; een tekort of andere weigering staat er met de reden.
   Komt er geen antwoord, dan leest het venster de boekingen opnieuw en zegt het of er iets is gewijzigd. De invoer blijft staan als er niets is bewaard.
+- **Herkomst van een boeking.** Uit een export staat onder de boeking “DEGIRO · CSV”, de rekening, het soort overzicht, het bestand en de regel. Een gekoppelde eigen boeking houdt daarboven “Handmatig”.
+  Wijkt een boeking door een eigen wijziging af van de bron, dan staat in `--warn` wat de bron noemt. Een negatief geldbedrag heet “tegenboeking”.
+- **CSV importeren** ([csvimport.tsx](../../frontend/app/csvimport.tsx)) is een eigen pagina met drie stappen: Bestanden, Controleren en Bevestigen. De balk onderaan zegt wat erbij komt en heeft links terug en rechts de volgende stap.
+  Bestanden: per bestand het overzicht, de periode en een vinkje voor de rekening. Dat vervalt bij een andere rekening. Controleren: links de bronregels met een filter per uitkomst, rechts de gekozen regel met de reden, de vergelijking en de keuzes.
+  De kosten bij een transactie krijgen een eigen vraag als de belegger rond die dag zelf kosten boekte, ook als hij de transactie apart opneemt. Bevestigen noemt per boeking of zij nieuw is, gekoppeld wordt of blijft staan.
+  Tot 940 px opent die regel als venster. Bevestigen: per aandeel de stand vóór en na, op de peildatum bij deze rekening en nu bij alle brokers samen.
+- **Uitkomst van een bronregel** is een merk met teken en tekst: “! Te controleren” in `--warn`, “+ Nieuw” in `--ok`, “✓ Al verwerkt” en “– Buiten de selectie” in `--text-2`.
+- **Open bronregels** staan per rekening als melding boven de lijst, met “Controle hervatten”. De melding noemt de rekening onvolledig als een regel nog aan geen aandeel is toe te wijzen.
+  In Transacties staat dan “Onbekend”, met de laatst bevestigde stand bij de rekening. Is een gekoppelde splitsing of overboeking verwijderd of spreekt zij haar bronregels tegen, dan ontbreekt die stand en staat de reden er.
 - **Lijsten beheren** ([lijstvenster.tsx](../../frontend/app/lijstvenster.tsx)) maakt, hernoemt en verwijdert lijsten. Achter ⋮ → “Lijsten” staan de vinkjes per aandeel. Weigert de server een wijziging, dan blijft het venster open met de reden en de invoer.
   Komt er geen antwoord, dan staat er “Nog niet bevestigd.” en worden de lijsten opnieuw gelezen; bij een naam staan zij in de melding. Zijn de lijsten niet gelezen of gelden zij niet voor precies de getoonde aandelen, dan heet het filter “Lijsten niet geladen”, staan alle aandelen er en noemt een melding dat; zij heten nooit “Zonder lijst”.
 - **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is en er niets gemarkeerd is, “Enter” zodra er een markering is en niets zonder treffer. Op een aanraakscherm

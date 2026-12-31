@@ -1,8 +1,8 @@
 # Mijn aandelen bijwerken met CSV van DEGIRO
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
-[Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
-vervolg op [portefeuille en transacties](../.archive/mijn-aandelen-portefeuille-en-transacties/spec.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#wat-komt-hierna) ·
+[Mijn aandelen](../../../../docs/ontwerp/design.md#mijn-aandelen) ·
+vervolg op [portefeuille en transacties](../mijn-aandelen-portefeuille-en-transacties/spec.md)
 
 ## Resultaat
 
@@ -12,7 +12,7 @@ ISIN-wissel zie ik welke posities onzeker blijven en welke ik al kan overnemen.
 Vóór bevestiging zie ik per aandeel wat er op deze rekening en bij alle brokers samen
 verandert. Daarna vind ik elke boeking terug bij **⋮ → Transacties**.
 
-In het [voorbeeld van stap 2](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/transacties.png)
+In het [voorbeeld van stap 2](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/transacties.png)
 heb ik 100 Shell bij DEGIRO en 50 bij ING. Na import van de verkoop van 100 staat Shell
 alleen nog bij ING. Ook als ik de volgende maand een overlappende periode exporteer,
 blijven er samen 50. Had ik de verkoop al met de hand vastgelegd, dan kan ik de bron
@@ -20,23 +20,23 @@ aan die boeking koppelen. Mijn eerdere correcties blijven herkenbaar.
 
 ## Schermontwerp
 
-[Open de gezamenlijke klikproef](../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html)
-in een browser. DEGIRO en [ING](../mijn-aandelen-ing-csv/spec.md#schermontwerp) delen drie stappen.
+[Open de gezamenlijke klikproef](../../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html)
+in een browser. DEGIRO en [ING](../../mijn-aandelen-ing-csv/spec.md#schermontwerp) delen drie stappen.
 De proef gebruikt fictieve bestanden en één voorbeeldrekening per broker. Bij DEGIRO
 veronderstelt ze een al bevestigde koppeling met de rekening. Bij ING ontbreekt het
 rekeningkenmerk. De proef leest geen eigen CSV’s. Bij herladen vervallen mijn wijzigingen.
 
-1. **Bestanden**. Ik controleer de [rekening, bestanden en peildatum](../../../docs/ontwerp/mijn-aandelen-csv-import/bestanden.png).
-   Via **Bestanden kiezen → Betaalrekening.csv** zie ik [waarom dit bestand afvalt](../../../docs/ontwerp/mijn-aandelen-csv-import/geweigerd.png).
+1. **Bestanden**. Ik controleer de [rekening, bestanden en peildatum](../../../../docs/ontwerp/mijn-aandelen-csv-import/bestanden.png).
+   Via **Bestanden kiezen → Betaalrekening.csv** zie ik [waarom dit bestand afvalt](../../../../docs/ontwerp/mijn-aandelen-csv-import/geweigerd.png).
 2. **Controleren**. Van de 100 Shell bij DEGIRO heb ik al een verkoop van 50 geboekt.
-   Ik kies **Regels controleren** en vergelijk de [twee verkopen van 50](../../../docs/ontwerp/mijn-aandelen-csv-import/degiro.png)
-   met mijn invoer. Op de [telefoon](../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-verkoop.png)
+   Ik kies **Regels controleren** en vergelijk de [twee verkopen van 50](../../../../docs/ontwerp/mijn-aandelen-csv-import/degiro.png)
+   met mijn invoer. Op de [telefoon](../../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-verkoop.png)
    tik ik op een regel voor dezelfde vergelijking. Bij één verkoop kies ik **Aan eigen invoer koppelen**.
-3. **Bevestigen**. Via **Voorstel bekijken** zie ik op [desktop](../../../docs/ontwerp/mijn-aandelen-csv-import/voorstel.png)
-   en [telefoon](../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-voorstel.png) dat alleen de tweede verkoop
+3. **Bevestigen**. Via **Voorstel bekijken** zie ik op [desktop](../../../../docs/ontwerp/mijn-aandelen-csv-import/voorstel.png)
+   en [telefoon](../../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-voorstel.png) dat alleen de tweede verkoop
    mijn positie verlaagt. DEGIRO gaat van 50 naar 0, samen van 100 naar 50. De 50 bij ING blijven staan.
 
-Na **Import bevestigen** kan ik in het [verkorte overzicht](../../../docs/ontwerp/mijn-aandelen-csv-import/resultaat.png)
+Na **Import bevestigen** kan ik in het [verkorte overzicht](../../../../docs/ontwerp/mijn-aandelen-csv-import/resultaat.png)
 via **Transacties** het bestand en het regelnummer terugvinden. Bij **Dezelfde bestanden opnieuw controleren**
 zie ik nul nieuwe boekingen.
 
@@ -168,10 +168,10 @@ portefeuilleoverzicht dient bij de proef alleen als onafhankelijke controle van 
 
 ## Bronproef
 
-In AIMM controleert [Noteringen](../../../backend/aimm/noteringen.py) vorm en
-controlecijfer van een ISIN. De [applicatie](../../../backend/aimm/app.py) controleert de
-koppeling met een notering. [Opslag](../../../backend/aimm/opslag.py) bewaart één aandeel
-per ISIN. De [handmatige registratie van stap 2](../.archive/mijn-aandelen-portefeuille-en-transacties/report.md) is in gebruik.
+In AIMM controleert [Noteringen](../../../../backend/aimm/noteringen.py) vorm en
+controlecijfer van een ISIN. De [applicatie](../../../../backend/aimm/app.py) controleert de
+koppeling met een notering. [Opslag](../../../../backend/aimm/opslag.py) bewaart één aandeel
+per ISIN. De [handmatige registratie van stap 2](../mijn-aandelen-portefeuille-en-transacties/report.md) is in gebruik.
 
 De [gepubliceerde Nederlandse kolomindelingen](https://raw.githubusercontent.com/sleousis/Stonks/main/docs/design/degiro.md)
 laten een belangrijk verschil zien. Bij **Koers** volgt de valuta op het bedrag. Bij
@@ -184,7 +184,7 @@ controleerbaar. De ISIN's komen overeen met het register van de gedeelde broncac
 - [ASML, 16 september 2024](https://forum.portfolio-performance.info/t/degiro-import-transactions/38539/17).
   `ASML.AS`, ISIN `NL0010273215`. Twee stukken tegen € 733,60 geven € 1.467,20.
   Met € 3 kosten is de afschrijving € 1.470,20, gelijk aan het overzicht. De koers blijft
-  € 733,60. Het [AIMM-onderzoek naar ISIN's](../../../docs/onderzoek/isin-bij-zoeken.md)
+  € 733,60. Het [AIMM-onderzoek naar ISIN's](../../../../docs/onderzoek/isin-bij-zoeken.md)
   bevestigt dat `ASML.US` met `USN070592100` een ander effect is.
   Hetzelfde DEGIRO-overzicht toont op 31 januari 2022 voor Shell tegengestelde aantallen
   van 213 onder twee verschillende ISIN's. Ook de vermelde koers van € 22,7950 en
@@ -197,7 +197,7 @@ controleerbaar. De ISIN's komen overeen met het register van de gedeelde broncac
   Het afschrift noemt 16 december als valutadatum en 17 december als boekingsdatum.
   De europrijzen van de aankopen blijven los van het dividend in dollars.
 
-De [Nederlandse bronproef](../../../docs/onderzoek/degiro-csv-bronproef.md) legt de werkelijke
+De [Nederlandse bronproef](../../../../docs/onderzoek/degiro-csv-bronproef.md) legt de werkelijke
 kolommen en controles vast. De twee paren exports bevatten geen rekeningkenmerk. Bevestig
 dus elk bestand, ook al toont de klikproef een eerder bevestigde rekening. Vanuit de stand
 van eind 2024 sluiten beide jaren per ISIN exact aan, ook met de overlap. De geldkant
@@ -213,7 +213,7 @@ van stap 2. Opslag bewaart bevestigde boekingen, bronverwijzingen en de koppelin
 met rekeningen en eerdere boekingen. De applicatie coördineert de controle
 en bevestiging via de publieke interfaces. Rapportage toont de uitkomsten en keuzes.
 Persoonlijke exports blijven buiten de gedeelde broncache, Git, logboeken en Duiding.
-Werk bij de bouw [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) bij.
+Werk bij de bouw [Mijn aandelen](../../../../docs/ontwerp/design.md#mijn-aandelen) bij.
 
 Geen brokerlogin, automatische synchronisatie, import van portefeuillestanden, rendement,
 geldrekening of nieuwe financiële methode. ING volgt in stap 4.

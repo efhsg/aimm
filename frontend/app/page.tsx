@@ -12,16 +12,16 @@ import { Positieknop, type Posities, type Positie } from "./bezit";
 import { Bezitvenster, type Bezitconcept } from "./bezitvenster";
 import { useKoersen, type Gelezen } from "./koersen";
 import { Lijstvenster, type Lijstconcept } from "./lijstvenster";
+import { Importeren, type Resultaat } from "./csvimport";
 import { Melding } from "./melding";
-import { useOverzicht, type Aandeel, type Indeling, type Indelingen, type Notering } from "./overzicht";
+import { Beurs, Noteringen, type Groep, type Optie } from "./noteringen";
+import { useOverzicht, type Aandeel, type Indeling, type Indelingen } from "./overzicht";
 import { Vergelijking } from "./vergelijking";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
 import { ophaaldatum } from "./verdienkracht/notatie";
 
-type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
 type Beurskeuze = { code: string; naam: string };
-type Groep = { naam: string; isin: string; opties: Optie[]; uitleg: string | null };
 type Actie = { soort: "toevoegen"; /** Waarop de belegger al zocht. */ tekst?: string } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
 
 type Concept = {
@@ -37,18 +37,6 @@ type Concept = {
 type Uitkomst = { soort: "fout" | "info"; kop: string; tekst?: string };
 
 const pad = "/api/v1/aandelen";
-const landen = new Intl.DisplayNames("nl", { type: "region", fallback: "none" });
-
-/** Het land uit de eerste twee letters van de ISIN. */
-function land(isin: string) {
-  return /^[A-Z]{2}/.test(isin) ? landen.of(isin.slice(0, 2)) : undefined;
-}
-
-/** De beursnaam met de broncode erachter, tenzij die hetzelfde zegt; zonder bekende naam alleen de code. */
-function Beurs({ naam, code }: { naam: string | null; code: string }) {
-  if (!naam || naam.toUpperCase() === code) return <>{naam ?? code}</>;
-  return <>{naam} <small className={`muted ${styles.code}`}>{code}</small></>;
-}
 
 const WAAROM = { nieuw: "Nog niet opgevraagd.", bezig: "Bezig met ophalen.", mislukt: "Ophalen mislukt.", onbekend: "", bekend: "" };
 
@@ -138,7 +126,11 @@ function Aandelen() {
   const [links, rechts] = ["vergelijk", "met"].map(deel => lijst?.find(a => String(a.id) === adresdelen.get(deel)));
   const vergeleken: [Aandeel, Aandeel] | undefined = vergelijk && links && rechts && links !== rechts ? [links, rechts] : undefined;
   // Alleen als Mijn aandelen zelf in beeld is. Een aandeel of een vergelijking werkt de koersen van de lijst niet bij.
-  const opLijst = !gekozen && !vergeleken;
+  const importeren = adresdelen.get("importeren");
+  const opLijst = !gekozen && !vergeleken && importeren === null;
+  /** De laatste import: wat zij opleverde en waarmee zij te herhalen is. */
+  const [resultaat, zetResultaat] = useState<Resultaat>();
+  const importeer = (wat: number | "" | "opnieuw" = "") => router.push(`/?importeren=${wat}`);
   const standen = useKoersen(lijst, opgeslagen, opLijst);
   const overzicht = useOverzicht(lijst, lijsten, posities, standen, mislukt, opLijst);
 
@@ -255,13 +247,22 @@ function Aandelen() {
   if (vergeleken) return <Vergelijking key={vergeleken.map(a => a.id + ":" + a.code).join("-")}
     aandelen={vergeleken} lijst={lijst!}/>;
 
+  if (importeren !== null) return <Importeren key={importeren} hervat={Number(importeren) || undefined} vorige={importeren === "opnieuw" ? resultaat?.vorige : undefined}
+    klaar={nieuw => { zetResultaat(nieuw); router.push("/"); }} sluit={() => router.push("/")}/>;
+
   const rijen = (aandelen: Aandeel[]) => aandelen.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
   return (
     <section>
-      <Bovenrand o={overzicht} veld={zoekveld} geladen={!!lijst} beheer={() => openLijstvenster({ stap: { soort: "beheren" } })} toevoegen={
+      <Bovenrand o={overzicht} veld={zoekveld} geladen={!!lijst} beheer={() => openLijstvenster({ stap: { soort: "beheren" } })} toevoegen={<div className={styles.toevoegen}>
         <button ref={toevoegen} disabled={!lijst} className="btn-primary" aria-label="Aandeel toevoegen" onClick={() => kies({ soort: "toevoegen" })}>
           + Aandeel
-        </button>}/>
+        </button>
+        <button type="button" disabled={!lijst} onClick={() => importeer()}>CSV importeren</button>
+      </div>}/>
+      {resultaat && <Melding soort="info" kop="Import bevestigd." knop={<button type="button" onClick={() => importeer("opnieuw")}>Dezelfde bestanden opnieuw controleren</button>}>{resultaat.tekst}</Melding>}
+      {posities?.open.map(r => <Melding key={r.id} soort="info" kop={`${r.broker} · ${r.naam}: ${r.open} ${r.open === 1 ? "bronregel" : "bronregels"} nog te controleren.`}
+        knop={<button type="button" onClick={() => importeer(r.id)}>Controle hervatten</button>}>
+        {r.zonder_aandeel > 0 && `De rekening is onvolledig: ${r.zonder_aandeel === 1 ? "1 regel is" : `${r.zonder_aandeel} regels zijn`} nog niet aan een aandeel toe te wijzen.`}</Melding>)}
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Er is niets gewijzigd.</Melding>}
@@ -275,7 +276,7 @@ function Aandelen() {
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel, zonder indeling.</Melding>}
       {lijst && !posities && <Melding soort="fout" kop="Je posities zijn niet geladen."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel. Of je ze bezit, is nu niet bekend.</Melding>}
-      {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
+      {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd. Voeg er een toe, of haal je transacties op met CSV importeren.</div>}
       {!!lijst?.length && <>
         <Aandelenlijst o={overzicht} veld={zoekveld} standen={standen} mislukt={mislukt} voegToe={tekst => kies({ soort: "toevoegen", tekst })}
           positie={a => <Positieknop aandeel={a} positie={posities?.aandelen[a.id]} filter={overzicht.positie} open={() => openBezit({ bezitVan: a, stap: { soort: "transacties" } })}/>}
@@ -482,45 +483,5 @@ function Venster({ actie, concept, sluit, klaar }: {
         </button>}
       </div>
     </dialog>
-  );
-}
-
-/** De noteringen van één ISIN: eerst de primaire en anders de eerste die te kiezen is, de rest na een klik. */
-function Noteringen({ groep, alles, bezig, keuze, kies }: {
-  groep: Groep;
-  alles: boolean;
-  bezig: boolean;
-  keuze?: Optie;
-  kies: (optie: Optie) => void;
-}) {
-  const [open, zetOpen] = useState(alles);
-  const eerste = groep.opties.findIndex(o => o.bewijs);
-  const compact = eerste < 0 ? groep.opties : groep.opties.filter((o, i) => i <= eerste || o.primair || o === keuze);
-  const meer = groep.opties.length - compact.length;
-
-  return (
-    <fieldset disabled={bezig}>
-      <legend>{[groep.naam, groep.isin, land(groep.isin)].filter(Boolean).join(" · ")}</legend>
-      <div className={`${styles.regel} muted`}>
-        <span/><span>Ticker</span><span>Beurs</span><span>Valuta</span>
-      </div>
-      {(open ? groep.opties : compact).map((optie) => (
-        <label className={styles.regel} key={groep.opties.indexOf(optie)}>
-          {optie.bewijs ? <input type="radio" name="notering" checked={keuze === optie}
-            onChange={() => kies(optie)}/> : <span/>}
-          <span>{optie.notering.ticker}</span>
-          <span><Beurs naam={optie.beursnaam} code={optie.notering.beurs}/></span>
-          <span>{optie.notering.valuta}</span>
-          {optie.primair && <strong>Primair</strong>}
-          {optie.ontbreekt.map(veld => <small key={veld} className={styles.ontbreekt}>{veld} ontbreekt</small>)}
-        </label>
-      ))}
-      {!alles && meer > 0 && <button type="button" className={styles.meer} aria-expanded={open}
-        onClick={() => zetOpen(!open)}>
-        {open ? "Andere noteringen verbergen"
-          : `${meer} andere ${meer === 1 ? "notering" : "noteringen"} tonen`}
-        <span className="visually-hidden"> van {groep.naam || groep.isin}</span>
-      </button>}
-    </fieldset>
   );
 }
