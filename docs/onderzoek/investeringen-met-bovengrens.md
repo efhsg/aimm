@@ -40,5 +40,6 @@ van nul kan bovendien aankopen en verkopen tegen elkaar wegstrepen. De verankeri
 
 - **Overheidssteun bij Micron.** Een ontvangst van 710 in 2023 telt niet mee in de kas, zoals subsidies bij IFRS ook niet meetellen. Telt zij
   wel, dan is de kas −5.516 tegen een winst van −5.833. In 2024 tot en met 2026 verandert het oordeel er niet door.
-- De correcties zijn alleen op Micron en Sligro beproefd. Of andere ondernemingen gelijk blijven, toont de bugfix aan.
+- De correcties zijn op 31 december opgeleverd. Bij 29 leveringen van 24 ondernemingen veranderen alleen Micron en Sligro.
+  Banken en verzekeraars zijn niet vergeleken.
 - Een netto-ontvangst die als betaling is gemeld, zoals bij Philip Morris in 2023 en 2025, is niet verder onderzocht.
