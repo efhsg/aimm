@@ -47,26 +47,17 @@ small,.sub,footer,.counter,.help {color:var(--text-2);font-size:13px;font-weight
 header .sub {padding-left:12px;border-left:1px solid var(--border)}
 header button {font-size:13px}
 main {padding-block:24px 32px}
-h1 {font-size:26px;line-height:1.3}
+h1 {line-height:1.3}
 h2 {font-size:20px;line-height:1.3}
 h3 {font-size:16px;font-weight:600}
-.controls {display:flex;align-items:center;gap:12px;margin:16px 0 24px}
-.find {flex:1 1 270px;max-width:320px;position:relative;min-width:0}
-.find input {width:100%;padding-right:60px}
 kbd {position:absolute;right:10px;top:12px;min-width:20px;text-align:center;padding:0 5px;
   font-weight:500;font-family:inherit;font-size:12px;line-height:18px;
   color:var(--text-2);border-radius:4px;border:1px solid var(--border);pointer-events:none}
-#filters {display:flex;gap:12px;flex:1 1 430px;min-width:0}
-#filters select {width:40%;max-width:208px;text-overflow:ellipsis}
-#filters #sector {width:60%;max-width:292px}
-#filters select.active {border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);font-weight:600}
-#clear {flex:none;white-space:nowrap;font-size:13px}
-.switch {display:flex;margin-left:auto}
 .switch button {border-radius:0;margin-left:-1px;white-space:nowrap}
 .switch button:first-child {border-radius:8px 0 0 8px;margin:0}
 .switch button:last-child {border-radius:0 8px 8px 0}
 .switch button:focus-visible,.switch button[aria-pressed=true] {position:relative}
-#mobile,#selection,#mobileSort {display:none}
+#mobileSort {display:none}
 #results {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 24px;align-items:start}
 #results.single {grid-template-columns:minmax(0,1fr)}
 .group {display:flex;align-items:baseline;gap:10px;padding:0 56px 7px 16px}
@@ -126,43 +117,20 @@ dialog .line {gap:8px}
 .stats {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stats b {display:block;font-size:20px}
 .sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-@media(min-width:1000px) and (max-width:1120px) {
-  .controls,#filters {gap:8px}
-  .find {flex-basis:218px}
-  .switch button {padding:0 9px}
-}
 @media(max-width:999px) {
-  .controls {display:grid;grid-template-columns:1fr auto;margin-bottom:16px;gap:8px}
-  .find {max-width:none}
-  .find input {padding-right:12px}
-  #mobile {display:block}
-  #filters {display:none;grid-column:1/-1;flex-wrap:wrap;gap:8px}
-  #filters.open {display:flex}
-  #filters select,#filters #sector {flex:1 1 200px;width:100%;max-width:none}
   #mobileSort {display:block}
-  #selection {display:block;grid-column:1/-1;overflow-wrap:anywhere}
-  .switch {grid-column:1/-1;margin:0}
-  .switch button {flex:1}
   kbd {display:none}
 }
 @media(max-width:760px) {
   .wrap {padding-inline:12px}
   main {padding-top:16px}
   #results {grid-template-columns:minmax(0,1fr);gap:16px}
-  .top {display:grid;grid-template-columns:1fr 1.15fr;gap:10px 8px}
-  .top h1 {grid-column:1/-1;grid-row:1}
-  .top .counter {margin:0;grid-column:1/-1;grid-row:1;justify-self:end}
-  h1 {font-size:20px}
-  .top button {padding-inline:8px;font-size:13px}
-  .controls {margin-top:10px}
-  .switch button {padding-inline:6px;font-size:13px}
   div.stock .titlelink {padding:12px 4px 12px 12px;flex-wrap:wrap}
   .stock .titlelink>span:first-child {flex:1 1 130px}
   .value {margin-left:auto}
   .group {padding:0 48px 6px 12px}
   .group h2,.group .sub {font-size:13px}
   .line {gap:8px}
-  #filters select,#filters #sector {flex-basis:100%}
   dialog form {padding:16px}
   .entry {gap:8px;flex-wrap:wrap}
   .entry span {flex-basis:100%}
@@ -170,46 +138,26 @@ dialog .line {gap:8px}
 }
 @media(max-width:420px) {
   header .sub {display:none}
-  .find input,#mobile {font-size:13px;padding-inline:8px}
-  .counter {font-size:12px}
-  .top button {padding:4px;font-size:12px}
-  .top #add {letter-spacing:-.3px}
+}
 
-}
-/* De schakelaar hoort alleen bij de klikproef. Beide varianten delen hun selectie. */
-.variant {margin-right:8px;display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px;cursor:pointer}
-.variant input {width:16px;height:16px;margin:0;accent-color:var(--brand)}
-@media(max-width:540px) {
-  header .sub {display:none}
-  header button,.variant {font-size:12px}
-  header .wrap {gap:4px}
-  header .variant {margin-right:3px}
-}
-@media(max-width:359px) {
-  header .logo {font-size:0;gap:0}
-}
-.summary {display:contents}
-.picker {display:none}
-.compact .top,.compact .controls,.compact #filters {display:contents}
-.compact :is(#manage,#lists,#sector,#mobile,#selection) {display:none}
-.compact .toolbar {
+/* De teller en de actie om de filters te wissen staan bij de titel. */
+.toolbar {
   display:grid;align-items:center;column-gap:12px;margin-bottom:20px;
   grid-template-columns:215px minmax(215px,1.3fr) minmax(132px,.8fr) minmax(175px,1fr) max-content max-content;
   grid-template-areas:"heading search lists sector view add" "status search lists sector view add";
 }
-.compact h1 {grid-area:heading;align-self:end;font-size:24px}
-.compact .summary {grid-area:status;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:26px}
-.compact #count {margin:0;line-height:22px}
-.compact #clear {min-height:26px;text-decoration:underline;text-underline-offset:3px;font-size:12px}
-.compact .find {grid-area:search;max-width:none}
-.compact .find input {padding-right:36px}
-@media(min-width:1000px) { .compact .find:has(kbd:not([hidden])) input:not(:placeholder-shown) {padding-right:62px} }
-.compact .switch {grid-area:view;margin:0}
-.compact .switch button {padding-inline:10px}
-.compact #add {grid-area:add;justify-self:end;white-space:nowrap}
-.compact #add .long {display:none}
-.compact #mobileSort {grid-area:sort;width:100%;padding-inline:6px}
-.compact .picker {display:block;min-width:0}
+h1 {grid-area:heading;align-self:end;font-size:24px}
+.summary {grid-area:status;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:26px}
+#count {margin:0;line-height:22px}
+#clear {min-height:26px;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+.find {grid-area:search;position:relative;min-width:0}
+.find input {width:100%;padding-right:36px}
+@media(min-width:1000px) { .find:has(kbd:not([hidden])) input:not(:placeholder-shown) {padding-right:62px} }
+.switch {grid-area:view;display:flex}
+.switch button {padding-inline:10px}
+#add {grid-area:add;justify-self:end;white-space:nowrap}
+#mobileSort {grid-area:sort;width:100%;padding-inline:6px}
+.picker {display:block;min-width:0}
 #pickLists {grid-area:lists}
 #pickSector {grid-area:sector}
 .picker>button {
@@ -237,52 +185,50 @@ dialog .line {gap:8px}
 .choices .rule {margin-top:4px;padding-top:4px}
 .choices small {display:block;padding:6px 10px}
 @media(max-width:1219px) {
-  .compact .toolbar {
+  .toolbar {
     grid-template-columns:1.35fr 1fr 1.35fr auto;row-gap:0;column-gap:8px;
     grid-template-areas:"heading view view add" "status view view add" "search lists sector sector";
   }
-  .compact .switch {justify-self:end}
-  .compact #count {font-size:12px}
-  .compact .find,.compact .picker {margin-top:10px}
+  .switch {justify-self:end}
+  #count {font-size:12px}
+  .find,.picker {margin-top:10px}
 }
 @media(min-width:761px) and (max-width:999px) {
-  .compact .toolbar {grid-template-columns:1.25fr 1fr 1.15fr;
+  .toolbar {grid-template-columns:1.25fr 1fr 1.15fr;
     grid-template-areas:"heading view add" "status view add" "search lists sector"}
-  .compact .toolbar:has(#mobileSort:not([hidden])) {
+  .toolbar:has(#mobileSort:not([hidden])) {
     grid-template-columns:1.4fr 1fr 1.2fr 1fr;
     grid-template-areas:"heading view view add" "status view view add" "search lists sector sort";
   }
-  .compact .switch {justify-self:center}
-  .compact .switch button {flex:none}
-  .compact .find input {padding-inline:8px}
-  .compact #mobileSort {margin-top:10px}
+  .switch {justify-self:center}
+  .find input {padding-inline:8px}
+  #mobileSort {margin-top:10px}
 }
 @media(max-width:760px) {
-  .compact .toolbar {
+  .toolbar {
     grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
     grid-template-areas:"heading add" "status status" "search search" "lists sector" "view view";
     margin-bottom:16px;
   }
-  .compact .toolbar:has(#mobileSort:not([hidden])) {
+  .toolbar:has(#mobileSort:not([hidden])) {
     grid-template-areas:"heading add" "status status" "search sort" "lists sector" "view view";
   }
-  .compact h1 {font-size:20px;align-self:center;white-space:nowrap;grid-column:1/-1;justify-self:start}
-  .compact #add {grid-column:1/-1;padding-inline:10px;font-size:13px}
-  .compact .summary {padding-right:104px;gap:0 10px;min-height:30px}
-  .compact #clear {min-height:30px}
-  .compact #count {line-height:30px}
-  .compact #add {grid-row:1/3;align-self:start}
-  .compact .find,.compact #mobileSort {margin-top:4px}
-  .compact .find input,.compact .picker>button,.compact #mobileSort {font-size:13px;padding-inline:8px}
-  .compact .picker {align-self:stretch;margin-top:8px}
-  .compact .picker>button {height:100%}
-  .compact .switch {justify-self:stretch;margin-top:8px}
-  .compact .switch button {padding-inline:6px}
-  .compact #mobileSort {text-overflow:ellipsis}
+  h1 {font-size:20px;align-self:center;white-space:nowrap;grid-column:1/-1;justify-self:start}
+  #add {grid-column:1/-1;grid-row:1/3;align-self:start;padding-inline:10px;font-size:13px}
+  .summary {padding-right:104px;gap:0 10px;min-height:30px}
+  #clear {min-height:30px}
+  #count {line-height:30px}
+  .find,#mobileSort {margin-top:4px}
+  .find input,.picker>button,#mobileSort {font-size:13px;padding-inline:8px}
+  .picker {align-self:stretch;margin-top:8px}
+  .picker>button {height:100%}
+  .switch {justify-self:stretch;margin-top:8px}
+  .switch button {flex:1;padding-inline:6px;font-size:13px}
+  #mobileSort {text-overflow:ellipsis}
 }
 @media(max-width:350px) {
-  .compact .summary {padding-right:90px}
-  .compact #add {padding-inline:6px}
+  .summary {padding-right:90px}
+  #add {padding-inline:6px}
 }
 </style>
 </head>
@@ -293,40 +239,31 @@ dialog .line {gap:8px}
     <path fill="#4ab8d5" d="M14 18l-3 3 5 5 10-12-3-2-7 8-2-2z"/>
   </svg>AIMM</strong>
   <span class="sub">Schermontwerp</span><span class="push"></span>
-  <label class="variant"><input type="checkbox" id="variant">Compacte kop</label>
   <button class="link" id="example">Voorbeeld instellen</button>
 </div></header>
 <main class="wrap">
   <div class="toolbar">
-  <div class="top line">
-    <h1>Mijn aandelen</h1><div class="summary"><span class="counter push" id="count" role="status"></span></div>
-    <button id="manage">Lijsten beheren</button>
-    <button id="add" class="primary" aria-label="Aandeel toevoegen">+ Aandeel<span class="long"> toevoegen</span></button>
-  </div>
-  <div class="controls">
-    <div class="find"><input id="query" type="search" aria-label="Zoek op naam of ticker" aria-keyshortcuts="/" placeholder="Zoek op naam of ticker" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
-    <button id="mobile" aria-expanded="false" aria-controls="filters">Filteren ▾</button>
-    <div id="filters">
-      <select id="lists" aria-label="Persoonlijke lijst"></select>
-      <select id="sector" aria-label="Sector of industrie"></select>
-      <div class="picker" id="pickLists">
-        <button popovertarget="groupChoices"></button>
-        <div class="choices" id="groupChoices" popover></div>
-      </div>
-      <div class="picker" id="pickSector">
-        <button popovertarget="sectorChoices"></button>
-        <div class="choices" id="sectorChoices" popover></div>
-      </div>
-      <select id="mobileSort" aria-label="Sorteer op"></select>
+    <h1>Mijn aandelen</h1>
+    <div class="summary">
+      <span class="counter" id="count" role="status"></span>
       <button id="clear" class="link" hidden>Filters wissen</button>
+    </div>
+    <div class="find"><input id="query" type="search" aria-label="Zoek op naam of ticker" aria-keyshortcuts="/" placeholder="Zoek op naam of ticker" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
+    <select id="mobileSort" aria-label="Sorteer op"></select>
+    <div class="picker" id="pickLists">
+      <button popovertarget="groupChoices"></button>
+      <div class="choices" id="groupChoices" popover></div>
+    </div>
+    <div class="picker" id="pickSector">
+      <button popovertarget="sectorChoices"></button>
+      <div class="choices" id="sectorChoices" popover></div>
     </div>
     <div class="switch" role="group" aria-label="Weergave">
       <button data-view="sector">Per sector</button>
       <button data-view="groep">Per groep</button>
       <button data-view="lijst">Lijst</button>
     </div>
-    <div class="sub" id="selection"></div>
-  </div>
+    <button id="add" class="primary" aria-label="Aandeel toevoegen">+ Aandeel</button>
   </div>
   <p id="feedback" class="sr" role="status"></p>
   <p id="unreadable" class="error" role="alert" hidden>Je opgeslagen indeling is onleesbaar. Je ziet een tijdelijk voorbeeld. De bewaarde versie blijft intact. <button id="reload" class="link">Opnieuw lezen</button></p>
@@ -354,7 +291,7 @@ const aandelen = [
 ].map(([id,name,sector,industry,roce,pe,year,earnings,note]) =>
   ({id,name,sector,industry,roce,pe,year,earnings,note,period:(year-4)+'–'+year}));
 const $ = id => document.getElementById(id);
-const query = $('query'), lists = $('lists'), sector = $('sector'), results = $('results');
+const query = $('query'), results = $('results');
 const panel = $('panel'), popup = $('popup'), mobile = matchMedia('(max-width:999px)');
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const get = id => aandelen.find(a => a.id === id);
@@ -387,24 +324,24 @@ $('retry').onclick=save;
 const membership = id => data.groups.filter(g=>g.ids.includes(id));
 const position = a => membership(a.id).map(g=>g.name).join(' · ') || 'Zonder lijst';
 const sortKeys = {name:'Aandeel',industry:'Industrie',roce:'Gem. rendement',pe:'Koers / winst',decision:'Beslissing'};
-let sort='name', descending=false, selected=null, visible=[], mark=-1;
+let sort='name', descending=false, selected=null, sector='', visible=[], mark=-1;
 function options(input,items,value){
   input.replaceChildren(...items.map(([v,name])=>new Option(name,v)));
   input.value=value;
   if(input.selectedIndex===-1) input.selectedIndex=0;
 }
-function choices(){
-  const value = selected==='none'?'none':data.groups.indexOf(selected);
-  options(lists,[['','Alle lijsten'],...data.groups.map((g,i)=>[i,g.name]),['none','Zonder lijst']],value);
-  if(!lists.value) selected=null;
+function listChoices(){
+  return [[null,'Alle lijsten'],...data.groups.map(g=>[g,g.name]),['none','Zonder lijst']];
+}
+function sectorChoices(){
   const items = data.ids.map(get);
   const fields = [['','Alle sectoren']];
   for(const s of [...new Set(items.map(a=>a.sector))].sort()){
     fields.push([s,s]);
     const industries=[...new Set(items.filter(a=>a.sector===s).map(a=>a.industry))].sort();
-    if(industries.length>1) for(const i of industries) fields.push([i,'  '+i]);
+    if(industries.length>1) for(const i of industries) fields.push([i,i,true]);
   }
-  options(sector,fields,sector.value);
+  return fields;
 }
 function ratio(a){
   return a.note?'<span class="note" title="'+a.note+'">'+num(a.roce)+'%</span>':num(a.roce)+'%';
@@ -443,32 +380,29 @@ function list(items){
     '<tbody>'+items.map(a=>row(a,true)).join('')+'</tbody></table></div>';
 }
 function render(){
-  const filterActive=!!(selected||sector.value), term=clean(query.value);
+  if(sector&&!sectorChoices().some(([value])=>value===sector))sector='';
+  const listName=selected==='none'?'Zonder lijst':selected?.name??'Alle lijsten';
+  const sectorName=sector||'Alle sectoren';
+  const filterActive=!!(selected||sector), term=clean(query.value);
   const items=data.ids.map(get).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
   const found=items.filter(a=>[a.id,a.name].some(s=>clean(s).includes(term)));
   const matches=found.filter(a=>
     (!selected||(selected==='none'?!membership(a.id).length:selected.ids.includes(a.id))) &&
-    (!sector.value||[a.sector,a.industry].includes(sector.value)));
+    (!sector||[a.sector,a.industry].includes(sector)));
   $('count').textContent=(filterActive||term?matches.length+' van '+count(items.length):count(items.length));
   $('clear').hidden=!filterActive||!matches.length;
-  query.placeholder=innerWidth<400||($('variant').checked&&innerWidth<1000)?'Naam of ticker':'Zoek op naam of ticker';
-  for(const el of [lists,sector]){
-    el.classList.toggle('active',!!el.value);
-    el.title=el.selectedOptions[0].textContent.trim();
-  }
-  updatePicker('pickLists',lists,'Persoonlijke lijst');
-  updatePicker('pickSector',sector,'Sector of industrie');
+  query.placeholder=mobile.matches?'Naam of ticker':'Zoek op naam of ticker';
+  updatePicker('pickLists',listName,!!selected,'Persoonlijke lijst');
+  updatePicker('pickSector',sectorName,!!sector,'Sector of industrie');
   for(const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',b.dataset.view===data.view);
   $('mobileSort').hidden=data.view!=='lijst';
-  $('selection').textContent=[lists.title,sector.title,data.view==='lijst'?sortKeys[sort]+(descending?' ↓':' ↑'):''].filter(Boolean).join(' · ');
-  $('mobile').textContent=(data.view==='lijst'&&innerWidth>=375?'Filter en sorteer':'Filteren')+($('filters').classList.contains('open')?' ▴':' ▾');
   results.classList.toggle('single',data.view==='lijst'||!matches.length);
   if(!matches.length){
     const outside=found.length>0;
     const message=!items.length?'Je hebt nog geen aandelen toegevoegd.':
       outside?'Geen aandelen binnen deze filters':term?'Geen aandeel met “'+esc(query.value.trim())+'”':'Geen aandelen';
     results.innerHTML='<section class="sheet blank"><h2>'+message+'</h2>'+
-      (outside?'<p>'+esc(lists.title)+' · '+esc(sector.title)+(term?' · “'+esc(query.value.trim())+'”':'')+'</p>'+
+      (outside?'<p>'+esc(listName)+' · '+esc(sectorName)+(term?' · “'+esc(query.value.trim())+'”':'')+'</p>'+
         '<p class="sub">'+(term?'Er is wel een treffer buiten je selectie.':'Kies andere filters of wijzig de indeling via ⋮ bij een aandeel.')+'</p>':'')+
       '<div class="line">'+(filterActive?'<button data-reset="filters">Filters wissen</button>':'')+
       (term?'<button data-reset="term">Zoekterm wissen</button>':'')+'</div></section>';
@@ -497,19 +431,11 @@ function highlight(n,scroll=false){
 }
 function clearFilters(){
   selected=null;
-  lists.value=sector.value='';
+  sector='';
   render(); query.focus();
 }
-lists.onchange=()=>{
-  selected=lists.value==='none'?'none':data.groups[lists.value]||null;
-  render();
-};
-sector.onchange=query.oninput=render;
+query.oninput=render;
 $('clear').onclick=clearFilters;
-$('mobile').onclick=()=>{
-  $('mobile').setAttribute('aria-expanded',$('filters').classList.toggle('open'));
-  render();
-};
 const sorts=Object.entries(sortKeys).flatMap(([v,l])=>[[v+'-0',l+' ↑'],[v+'-1',l+' ↓']]);
 options($('mobileSort'),sorts,'name-0');
 $('mobileSort').onchange=()=>{
@@ -517,8 +443,6 @@ $('mobileSort').onchange=()=>{
   sort=col;descending=d==='1';render();
 };
 mobile.onchange=render;
-matchMedia('(max-width:399px)').onchange=render;
-matchMedia('(max-width:374px)').onchange=render;
 document.querySelector('.switch').onclick=e=>{
   if(!e.target.dataset.view) return;
   data.view=e.target.dataset.view;save();render();
@@ -563,7 +487,7 @@ function openPanel(title,body,submit='',action=null,danger=false){
   panel.querySelector('[autofocus],button,input,select')?.focus({preventScroll:true});
 }
 function finish(){
-  panel.close();save();choices();render();
+  panel.close();save();render();
   if(document.activeElement===document.body)query.focus({preventScroll:true});
 }
 function menu(a,anchor){
@@ -625,7 +549,7 @@ function edit(group=null,next=manage){
       }
       if(group)group.name=name;
       else data.groups.push({name,ids:[]});
-      save();choices();render();next();
+      save();render();next();
     });
   $('cancel').onclick=next;
   $('name').select();
@@ -651,7 +575,6 @@ function manage(){
     $('cancel').onclick=manage;
   };
 }
-$('manage').onclick=manage;
 $('add').onclick=()=>{
   const free=aandelen.filter(a=>!data.ids.includes(a.id));
   openPanel('Aandeel toevoegen','<p>Deze klikproef gebruikt vijf voorbeeldaandelen.</p>'+
@@ -665,55 +588,40 @@ $('example').onclick=()=>{
     '<label class="check"><input type="radio" name="sample" checked id="filled"><span>Per groep met de voorbeeldindeling<br><small>Netflix staat op Kooplijst en Streaming.</small></span></label>'+
     '<label class="check"><input type="radio" name="sample"><span>Begin zonder indeling<br><small>Lijst met een lege Kooplijst en Kijklijst.</small></span></label>',
     'Opnieuw beginnen',()=>{
-      data=seed($('filled').checked);selected=null;sector.value=query.value='';
+      data=seed($('filled').checked);selected=null;sector=query.value='';
       sort='name';descending=false;$('mobileSort').value='name-0';
-      $('filters').classList.remove('open');$('mobile').setAttribute('aria-expanded','false');
       finish();
     });
 };
-// De compacte kop gebruikt dezelfde keuzelijsten en dezelfde filterregels.
-function setVariant(){
-  $('variant').checked=location.hash==='#compact';
-  document.querySelector('main').classList.toggle('compact',$('variant').checked);
-  document.querySelector($('variant').checked?'.summary':'#filters').append($('clear'));
-  // Op een breed scherm staat Toevoegen ook in de tabvolgorde na de weergave.
-  document.querySelector($('variant').checked?'.toolbar':'.top').append($('add'));
-  closeChoices();
-  render();
-}
-$('variant').onchange=()=>{
-  location.hash=$('variant').checked?'compact':'origineel';
-};
-window.addEventListener('hashchange',setVariant);
 function closeChoices(){
   for(const menu of document.querySelectorAll('.choices:popover-open')) menu.hidePopover();
 }
 window.addEventListener('resize',closeChoices);
-function updatePicker(id,source,label){
+function updatePicker(id,name,active,label){
   const button=$(id).querySelector('button');
-  button.textContent=source.title;
-  button.setAttribute('aria-label',label+' · '+source.title);
-  button.classList.toggle('active',!!source.value);
+  button.textContent=name;
+  button.setAttribute('aria-label',label+' · '+name);
+  button.classList.toggle('active',active);
 }
-function picker(id,source,label){
+function picker(id,label,choices,currentValue,select){
   const button=$(id).querySelector('button'),menu=$(button.getAttribute('popovertarget'));
   menu.addEventListener('beforetoggle',e=>{
     if(e.newState!=='open')return;
     menu.innerHTML='<small>'+label+'</small>';
-    for(const option of source.options){
+    for(const [value,name,industry] of choices()){
       const choice=document.createElement('button');
-      choice.textContent=option.text.trim();
-      choice.classList.toggle('industry',option.text.startsWith('\u00a0'));
-      choice.setAttribute('aria-current',option.selected);
+      choice.textContent=name;
+      if(industry)choice.classList.add('industry');
+      choice.setAttribute('aria-current',value===currentValue());
       choice.onclick=()=>{
         menu.hidePopover();
-        source.value=option.value;
-        source.onchange();
+        select(value);
+        render();
         button.focus();
       };
       menu.append(choice);
     }
-    if(source===lists){
+    if(id==='pickLists'){
       const area=document.createElement('div');
       area.className='rule';
       area.innerHTML='<button class="edit">Lijsten beheren</button>';
@@ -748,9 +656,9 @@ function picker(id,source,label){
     buttons[index]?.focus();
   };
 }
-picker('pickLists',lists,'Persoonlijke lijst');
-picker('pickSector',sector,'Sector of industrie');
-choices();setVariant();
+picker('pickLists','Persoonlijke lijst',listChoices,()=>selected,value=>selected=value);
+picker('pickSector','Sector of industrie',sectorChoices,()=>sector,value=>sector=value);
+render();
 </script>
 </body>
 </html>

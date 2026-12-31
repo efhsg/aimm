@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portefeuille en transacties · Mijn aandelen · AIMM</title>
+<style>
+/* Zelfstandige klikproef. Kleuren en maten uit frontend/app/globals.css. */
+:root {
+  color-scheme:light dark;
+  --page:light-dark(#f0f4f5,#0d1a1f); --surface:light-dark(white,#152328);
+  --elevated:light-dark(#f8fafa,#1a3038); --muted:light-dark(#e6eef0,#1a3540);
+  --text:light-dark(#1a3540,#e8eef0); --text-2:light-dark(#4d6c79,#a0b4bc);
+  --brand:light-dark(#1a4a55,#8fd0e2); --on-brand:light-dark(white,#0d1a1f);
+  --border:light-dark(#d0dce0,#36535d); --line:light-dark(#e6eef0,#2a4a55);
+  --strong:light-dark(#748e98,#69909c); --focus:light-dark(#1a7f9e,#8fd0e2);
+  --err:light-dark(#a5443f,#e08a84);
+  font:14px/1.5 Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  background:var(--page); color:var(--text);
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body,h1,h2,h3,p {margin:0}
+button,input,select {font:inherit;color:inherit;min-width:0}
+button,input:not([type=checkbox],[type=radio]),select {
+  background:var(--surface);border:1px solid var(--strong);border-radius:8px;
+  min-height:44px;padding:0 12px;
+}
+button,select,summary,label.check {cursor:pointer}
+button {font-weight:500;line-height:1.3}
+button:hover {background:var(--muted)}
+button.primary,button[aria-pressed=true] {background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:600}
+button.primary:hover,[aria-pressed=true]:hover {filter:brightness(1.15)}
+button.link,.dot,.titlelink,.sort {border:none;background:none;color:var(--brand);padding:0}
+.link:hover,.titlelink:hover,.sort:hover {text-decoration:underline}
+button.danger,.error {color:var(--err)}
+button.confirm {background:var(--err);border-color:var(--err);color:var(--surface)}
+:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+.wrap {width:min(100%,1280px);margin:auto;padding-inline:24px}
+.line {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.push {margin-right:auto}
+header {background:var(--surface);border-bottom:1px solid var(--border)}
+header .wrap {min-height:57px}
+.logo {display:flex;align-items:center;gap:8px;font-size:16px}
+.logo svg {fill:var(--brand)}
+small,.sub,footer,.counter,.help {color:var(--text-2);font-size:13px;font-weight:400}
+header .sub {padding-left:12px;border-left:1px solid var(--border)}
+header button {font-size:13px}
+main {padding-block:24px 32px}
+h1 {line-height:1.3}
+h2 {font-size:20px;line-height:1.3}
+h3 {font-size:16px;font-weight:600}
+kbd {position:absolute;right:10px;top:12px;min-width:20px;text-align:center;padding:0 5px;
+  font-weight:500;font-family:inherit;font-size:12px;line-height:18px;
+  color:var(--text-2);border-radius:4px;border:1px solid var(--border);pointer-events:none}
+.switch button {border-radius:0;margin-left:-1px;white-space:nowrap}
+.switch button:first-child {border-radius:8px 0 0 8px;margin:0}
+.switch button:last-child {border-radius:0 8px 8px 0}
+.switch button:focus-visible,.switch button[aria-pressed=true] {position:relative}
+#mobileSort {display:none}
+#results {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 24px;align-items:start}
+#results.single {grid-template-columns:minmax(0,1fr)}
+.group {display:flex;align-items:baseline;gap:10px;padding:0 56px 7px 16px}
+.group h2 {font-size:14px;font-weight:600;overflow-wrap:anywhere;flex:1}
+.count {font-size:12px;padding:1px 6px;border-radius:5px;color:var(--text-2);background:var(--muted);margin-left:6px;white-space:nowrap}
+.sheet {background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 2px #1a35400d;overflow:hidden}
+.stock {display:flex;align-items:center;gap:4px;padding-right:4px;cursor:pointer}
+.stock+.stock,tr+tr,.rule {border-top:1px solid var(--line)}
+.stock:hover,.stock.mark {background:var(--elevated)}
+.stock.mark {box-shadow:inset 3px 0 var(--brand)}
+.titlelink {color:var(--text);font-size:15px;font-weight:600;text-align:left;overflow-wrap:anywhere}
+.titlelink:focus-visible,.dot:focus-visible,.sort:focus-visible {outline-offset:-3px}
+div.stock .titlelink {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;padding:13px 10px 13px 16px;line-height:1.4}
+.stock .titlelink:hover {text-decoration:none}
+.stock .sub {display:block;margin-top:3px}
+.value {text-align:right;font-size:16px;white-space:nowrap}
+.kw {color:var(--text);font-size:14px;font-weight:600}
+.note {color:var(--text-2);font-weight:400;text-decoration:underline dotted;text-underline-offset:3px}
+.dot {font-size:22px;width:40px;line-height:1;flex:none;color:var(--text-2)}
+.dot:hover {background:var(--muted)}
+table {width:100%;border-collapse:collapse;text-align:left}
+thead {background:var(--elevated);color:var(--text-2);font-size:13px}
+th,td {padding:0 8px}
+th:first-child,td:first-child {padding-left:16px}
+td:last-child {padding:0 4px 0 0;width:44px}
+td {font-size:13px}
+tr.stock {display:table-row}
+tr .titlelink {margin-right:6px}
+tr td:nth-child(3),tr td:nth-child(4) {white-space:nowrap}
+.sort {font-size:13px;color:inherit;font-weight:600}
+.num {font-size:16px;font-weight:600;margin-right:8px}
+.bars {display:inline-flex;align-items:end;gap:1px;height:15px;margin-left:6px}
+.bars i {background:var(--strong);width:4px}
+.bars i:last-child {background:var(--text)}
+.blank {padding:24px;display:grid;gap:12px}
+footer {margin-top:24px;padding-top:12px;border-top:1px solid var(--border)}
+footer details {margin-top:6px}
+summary {color:var(--brand);font-weight:500}
+dialog {width:min(490px,calc(100% - 24px));max-width:none;max-height:90dvh;padding:0;
+  color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+dialog::backdrop {background:rgba(13,42,50,.4)}
+dialog form {padding:20px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+dialog input:not([type=checkbox],[type=radio]),dialog select {width:100%;margin-top:6px}
+dialog h2 small,.entry small {display:block;margin-top:4px}
+dialog .line {gap:8px}
+.actions {padding-top:16px;justify-content:end}
+.check,.entry {display:flex;align-items:center;gap:12px;min-height:52px;padding-block:6px}
+.entry+.entry,.check+.check {border-top:1px solid var(--line)}
+.entry span,.check span {flex:1;min-width:0}
+.entry button {font-size:13px}
+.check input {margin:0;width:18px;height:18px;accent-color:var(--brand);flex:none}
+.check small {white-space:nowrap}
+#popup {width:min(345px,calc(100% - 16px));margin:0;position:fixed}
+#popup form {gap:0;padding:16px}
+#popup .link {text-align:left;width:100%;border-radius:0}
+#popup p {margin:6px 0 12px}
+.stats {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats b {display:block;font-size:20px}
+.sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:999px) {
+  #mobileSort {display:block}
+  kbd {display:none}
+}
+@media(max-width:760px) {
+  .wrap {padding-inline:12px}
+  main {padding-top:16px}
+  #results {grid-template-columns:minmax(0,1fr);gap:16px}
+  div.stock .titlelink {padding:12px 4px 12px 12px;flex-wrap:wrap}
+  .stock .titlelink>span:first-child {flex:1 1 130px}
+  .value {margin-left:auto}
+  .group {padding:0 48px 6px 12px}
+  .group h2,.group .sub {font-size:13px}
+  .line {gap:8px}
+  dialog form {padding:16px}
+  .entry {gap:8px;flex-wrap:wrap}
+  .entry span {flex-basis:100%}
+  .entry button {min-height:34px}
+}
+@media(max-width:420px) {
+  header .sub {display:none}
+}
+
+/* De teller en de actie om de filters te wissen staan bij de titel. */
+.toolbar {
+  display:grid;align-items:center;column-gap:12px;margin-bottom:20px;
+  grid-template-columns:215px minmax(215px,1.3fr) minmax(132px,.8fr) minmax(175px,1fr) max-content max-content;
+  grid-template-areas:"heading search lists sector view add" "status search lists sector view add";
+}
+h1 {grid-area:heading;align-self:end;font-size:24px}
+.summary {grid-area:status;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:26px}
+#count {margin:0;line-height:22px}
+#clear {min-height:26px;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+.find {grid-area:search;position:relative;min-width:0}
+.find input {width:100%;padding-right:36px}
+@media(min-width:1000px) { .find:has(kbd:not([hidden])) input:not(:placeholder-shown) {padding-right:62px} }
+.switch {grid-area:view;display:flex}
+.switch button {padding-inline:10px}
+#add {grid-area:add;justify-self:end;white-space:nowrap}
+#mobileSort {grid-area:sort;width:100%;padding-inline:6px}
+.picker {display:block;min-width:0}
+#pickLists {grid-area:lists}
+#pickSector {grid-area:sector}
+.picker>button {
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  text-align:left;padding:6px 12px;gap:8px;overflow-wrap:anywhere;
+}
+.picker>button::after {
+  content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg);margin-right:2px;
+}
+.picker>button.active {color:var(--brand);background:var(--muted);border-color:var(--brand);font-weight:600}
+.picker>button.active:hover {background:var(--surface)}
+.choices {
+  position:fixed;inset:auto;margin:0;width:min(310px,calc(100vw - 24px));
+  background:var(--surface);color:var(--text);border:1px solid var(--border);
+  border-radius:12px;box-shadow:0 4px 16px #0d2a321a;padding:6px;overflow-y:auto;
+}
+.choices button {border:none;width:100%;display:flex;align-items:center;gap:8px;justify-content:space-between;
+  padding:7px 10px;text-align:left;overflow-wrap:anywhere}
+.choices button[aria-current=true] {color:var(--brand);background:var(--muted);font-weight:600}
+.choices button[aria-current=true]::after {content:"✓"}
+.choices button:focus-visible {outline-offset:-3px}
+.choices .industry {padding-left:30px;font-weight:400}
+.choices .edit {color:var(--brand);font-weight:600}
+.choices .rule {margin-top:4px;padding-top:4px}
+.choices small {display:block;padding:6px 10px}
+@media(max-width:1219px) {
+  .toolbar {
+    grid-template-columns:1.35fr 1fr 1.35fr auto;row-gap:0;column-gap:8px;
+    grid-template-areas:"heading view view add" "status view view add" "search lists sector sector";
+  }
+  .switch {justify-self:end}
+  #count {font-size:12px}
+  .find,.picker {margin-top:10px}
+}
+@media(min-width:761px) and (max-width:999px) {
+  .toolbar {grid-template-columns:1.25fr 1fr 1.15fr;
+    grid-template-areas:"heading view add" "status view add" "search lists sector"}
+  .toolbar:has(#mobileSort:not([hidden])) {
+    grid-template-columns:1.4fr 1fr 1.2fr 1fr;
+    grid-template-areas:"heading view view add" "status view view add" "search lists sector sort";
+  }
+  .switch {justify-self:center}
+  .find input {padding-inline:8px}
+  #mobileSort {margin-top:10px}
+}
+@media(max-width:760px) {
+  .toolbar {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+    grid-template-areas:"heading add" "status status" "search search" "lists sector" "view view";
+    margin-bottom:16px;
+  }
+  .toolbar:has(#mobileSort:not([hidden])) {
+    grid-template-areas:"heading add" "status status" "search sort" "lists sector" "view view";
+  }
+  h1 {font-size:20px;align-self:center;white-space:nowrap;grid-column:1/-1;justify-self:start}
+  #add {grid-column:1/-1;grid-row:1/3;align-self:start;padding-inline:10px;font-size:13px}
+  .summary {padding-right:104px;gap:0 10px;min-height:30px}
+  #clear {min-height:30px}
+  #count {line-height:30px}
+  .find,#mobileSort {margin-top:4px}
+  .find input,.picker>button,#mobileSort {font-size:13px;padding-inline:8px}
+  .picker {align-self:stretch;margin-top:8px}
+  .picker>button {height:100%}
+  .switch {justify-self:stretch;margin-top:8px}
+  .switch button {flex:1;padding-inline:6px;font-size:13px}
+  #mobileSort {text-overflow:ellipsis}
+}
+@media(max-width:350px) {
+  .summary {padding-right:90px}
+  #add {padding-inline:6px}
+}
+/* Eén extra filter en een directe ingang naar de boekingen. */
+#pickPos {grid-area:pos}
+#coverage {margin:-6px 0 16px}
+#posChoices .industry {padding-left:32px}
+@media(min-width:1220px) {
+  .toolbar {column-gap:9px;grid-template-columns:198px minmax(155px,1.15fr) minmax(123px,.85fr) minmax(138px,1fr) minmax(142px,1fr) auto auto;
+    grid-template-areas:"heading search lists pos sector view add" "status search lists pos sector view add"}
+  .summary {gap:6px}
+  .picker>button {padding-inline:10px}
+  #count {font-size:12px}
+}
+@media(min-width:761px) and (max-width:1219px) {
+  .toolbar,.toolbar:has(#mobileSort:not([hidden])) {grid-template-columns:1.2fr 1fr 1fr 1.15fr;
+    grid-template-areas:"heading heading view add" "status status view add" "search lists pos sector"}
+  .switch {justify-self:end}
+}
+@media(min-width:761px) and (max-width:999px) {
+  .toolbar:has(#mobileSort:not([hidden])) {grid-template-columns:1.1fr 1fr 1fr 1fr 1fr;
+    grid-template-areas:"heading heading view view add" "status status view view add" "search lists pos sector sort"}
+}
+@media(max-width:760px) {
+  .toolbar,.toolbar:has(#mobileSort:not([hidden])) {grid-template-columns:repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.04fr)) repeat(2,minmax(0,1.27fr));gap:0 6px;
+    grid-template-areas:"heading heading heading heading add add" "status status status status add add"
+    "search search search search search search" "lists lists pos pos sector sector" "view view view view view view"}
+  .toolbar:has(#mobileSort:not([hidden])) {grid-template-areas:"heading heading heading heading add add" "status status status status add add"
+    "search search search sort sort sort" "lists lists pos pos sector sector" "view view view view view view"}
+  .summary {padding-right:0}
+  .picker>button {font-size:12px;gap:4px;padding-inline:7px}
+}
+.auto {margin-left:9px;color:var(--text-2);font-size:12px;font-weight:400}
+.group {padding-left:12px}
+div.stock {display:grid;grid-template-columns:1fr auto 108px 40px;gap:4px}
+div.stock .titlelink {display:contents}
+.titlelink>span:first-child {padding:13px 6px 13px 16px}
+.titlelink:focus-visible>span:first-child {outline:2px solid var(--focus);outline-offset:-3px}
+.value {grid-column:3;grid-row:1;padding-right:10px}
+.holding {grid-column:2;grid-row:1;border:none;position:relative;text-align:left;background:none;padding:6px 21px 6px 9px;
+  min-width:126px;max-width:190px;color:var(--brand);font-weight:600;overflow-wrap:anywhere}
+.holding:after {content:"";position:absolute;right:9px;top:calc(50% - 3px);width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.holding small {display:block;font-size:12px;margin-top:3px}
+.holding.was {font-weight:500;color:var(--text-2)}
+.dot {grid-column:4;grid-row:1}
+tr td:nth-child(3) {white-space:normal}
+tr td:nth-child(5) {white-space:nowrap}
+tr .holding {margin-left:-9px}
+@media(max-width:1040px){
+  div.stock {grid-template-columns:1fr auto 38px;gap:0}
+  .value {grid-column:2;align-self:start;padding:12px 4px 0}
+  .dot {grid-column:3;align-self:start;margin-top:6px}
+  .titlelink>span:first-child {padding:12px}
+  div.stock:has(.holding) .titlelink>span:first-child {padding-bottom:0}
+  div.stock .holding {grid-row:2;grid-column:1/4;max-width:none;justify-self:start;margin:0 4px;padding-left:8px;font-size:13px}
+  div.stock .holding small {display:inline}
+  div.stock .holding small:before {content:" · "}
+  .auto {display:block;font-size:11px;margin:2px 0 0}
+  .group {padding-right:46px}
+}
+#panel.books {width:min(720px,calc(100% - 24px))}
+#panel.books form {gap:18px;padding:24px}
+.books .actions {display:none}
+.books h2 {font-size:24px}
+.books h2 span {font-size:14px;color:var(--text-2);font-weight:400}
+.books .line {gap:10px}
+.books .x {width:44px;background:var(--elevated);border:none;font-size:24px;align-self:start}
+.books .x:hover {background:var(--muted)}
+.summarybox {background:var(--elevated);border:1px solid var(--border);border-radius:10px;padding:16px}
+.balance {display:flex;align-items:center;justify-content:space-between;gap:14px}
+.balance b {display:block;font-size:26px;line-height:1.35}
+.allocation {display:flex;height:7px;border-radius:4px;overflow:hidden;margin:12px 0;gap:2px}
+.allocation span:first-child,.broker::before {background:var(--brand)}
+.allocation span+span,.broker.ing::before {background:light-dark(#4ba7ba,#4790aa)}
+.broker {display:flex;align-items:center;gap:8px;min-height:28px}
+.broker::before {content:"";width:9px;height:9px;border-radius:2px;flex:none}
+.broker small {overflow-wrap:anywhere}
+.broker strong {margin-left:auto;white-space:nowrap}
+.periods {font-size:13px;color:var(--text-2);padding-top:10px;margin-top:10px}
+.periods strong {color:var(--text);font-weight:500}
+.tx {display:grid;grid-template-columns:105px 1fr 106px 90px 64px;gap:8px;align-items:center;padding:9px 0}
+.tx small,.tx span {display:block}
+.tx small {font-size:12px}
+.tx .amt {text-align:right}
+.tx .link {font-size:13px;text-align:right}
+.tx.head {color:var(--text-2);font-size:12px;background:var(--elevated);margin-top:12px}
+.tx:not(.head) {border-bottom:1px solid var(--line);font-size:13px}
+.tx b {font-size:14px;font-weight:600}
+.tx .amt i {display:none}
+.check small {white-space:normal}
+@media(min-width:1000px){tr td:nth-child(4){white-space:normal}}
+@media(max-width:390px) {
+  .picker>button {padding-inline:6px;gap:3px}
+  .group {padding-right:42px}
+  .group .sub {font-size:12px}
+}
+.history .check {font-size:13px;padding:0;min-height:44px}
+.fields {display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}
+.fields label {min-width:0;font-size:13px;font-weight:500}
+.fields input,.fields select {font-size:14px;font-weight:400}
+.span {grid-column:1/-1}
+.preview {border-left:3px solid var(--brand);background:var(--elevated);padding:10px 12px;font-size:13px}
+.preview.error {border-color:var(--err)}
+.preview b {display:block;font-size:15px}
+button:disabled {opacity:.55;cursor:default}
+@media(max-width:680px) {
+  #panel.books form {padding:15px;gap:14px}
+  .books h2 {font-size:20px}
+  .summarybox {padding:12px}
+  .balance b {font-size:22px}
+  .books .primary {font-size:13px;padding-inline:9px}
+  .tx.head {display:none}
+  .tx {grid-template-columns:minmax(0,1fr) auto;gap:3px 6px}
+  .tx .date {font-size:12px;color:var(--text-2);grid-column:1/-1}
+  .tx .event {grid-row:2;grid-column:1}
+  .tx .amt {grid-column:2;grid-row:2;align-self:start}
+  .tx .amt.last {grid-column:1;grid-row:3;text-align:left}
+  .tx .amt i {display:inline;font-style:normal;color:var(--text-2)}
+  .tx .link {grid-column:2;grid-row:3;min-height:38px}
+  .fields {gap:12px 8px}
+  .fields input,.fields select {padding-inline:6px!important}
+  .actions {flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap line">
+  <strong class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 2L4 28h6l6-14 6 14h6L16 2zm0 8l4 10h-8l4-10z"/>
+    <path fill="#4ab8d5" d="M14 18l-3 3 5 5 10-12-3-2-7 8-2-2z"/>
+  </svg>AIMM</strong>
+  <span class="sub">Schermontwerp</span><span class="push"></span>
+  <button class="link" id="example">Voorbeeld instellen</button>
+</div></header>
+<main class="wrap">
+  <div class="toolbar">
+    <h1>Mijn aandelen</h1>
+    <div class="summary">
+      <span class="counter" id="count" role="status"></span>
+      <button id="clear" class="link" hidden>Filters wissen</button>
+    </div>
+    <div class="find"><input id="query" type="search" aria-label="Zoek op naam of ticker" aria-keyshortcuts="/" placeholder="Zoek op naam of ticker" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
+    <select id="mobileSort" aria-label="Sorteer op"></select>
+    <div class="picker" id="pickLists">
+      <button popovertarget="groupChoices"></button>
+      <div class="choices" id="groupChoices" popover></div>
+    </div>
+    <div class="picker" id="pickPos">
+      <button popovertarget="posChoices"></button>
+      <div class="choices" id="posChoices" popover></div>
+    </div>
+    <div class="picker" id="pickSector">
+      <button popovertarget="sectorChoices"></button>
+      <div class="choices" id="sectorChoices" popover></div>
+    </div>
+    <div class="switch" role="group" aria-label="Weergave">
+      <button data-view="sector">Per sector</button>
+      <button data-view="groep">Per groep</button>
+      <button data-view="lijst">Lijst</button>
+    </div>
+    <button id="add" class="primary" aria-label="Aandeel toevoegen">+ Aandeel</button>
+  </div>
+  <p id="feedback" class="sr" role="status"></p>
+  <p id="unreadable" class="error" role="alert" hidden>Het opgeslagen voorbeeld is onleesbaar. Je ziet een tijdelijk voorbeeld. De bewaarde versie blijft intact. <button id="reload" class="link">Opnieuw lezen</button></p>
+  <p id="storage" class="error" role="alert" hidden>Opslaan in deze browser lukt niet. Je wijzigingen gelden alleen op deze pagina. <button id="retry" class="link">Opnieuw proberen</button></p>
+  <p id="coverage" class="help" role="status" hidden></p>
+  <div id="results"></div>
+  <footer>
+    <p>Fictieve transacties · Slotkoersen van 28 en 29 december 2026 · Alleen lokaal opgeslagen in deze browser.</p>
+    <details><summary>Uitleg bij de cijfers</summary>
+      <p>Gemiddeld rendement op aangewend kapitaal over de vermelde boekjaren. Een gestippeld rendement heeft een toelichting achter ⋮.</p>
+      <p>Koers / winst is de slotkoers gedeeld door de winst per aandeel van het genoemde boekjaar. De staafjes tonen de winst per aandeel over vijf jaar, per aandeel op een eigen schaal.</p>
+    </details>
+  </footer>
+</main>
+<dialog id="popup" aria-labelledby="popTitle"></dialog>
+<dialog id="panel" aria-labelledby="heading"></dialog>
+<script>
+// Cijfers uit het bestaande ontwerp mijn-aandelen-licht-rendement/lijst.html.
+// De eerste vier aandelen vormen de proef. ASML is beschikbaar om toe te voegen.
+const aandelen = [
+  ['GOOGL','Alphabet Inc Class A','Communication Services','Interactive Media & Services',28.8,26.8,2025,[6.22,4.90,6.03,8.19,10.81]],
+  ['NFLX','Netflix Inc','Communication Services','Entertainment',21.2,25.5,2025,[1.18,1.03,1.24,2.01,2.53]],
+  ['DIS','Walt Disney Company','Communication Services','Entertainment',5.7,24,2026,[1.79,1.34,2.83,7.05,5.63],'Met deelnemingen 6,1%'],
+  ['SHELL','Shell PLC','Energy','Oil, Gas & Consumable Fuels',11.3,16.4,2025,[3.38,7.12,3.26,2.71,3.00],'Met deelnemingen 12,4%'],
+  ['ASML','ASML Holding N.V.','Information Technology','Semiconductors & Semiconductor Equipment',36.1,49.4,2025,[15.77,16.45,20.87,21.47,26.26]]
+].map(([id,name,sector,industry,roce,pe,year,earnings,note]) =>
+  ({id,name,sector,industry,roce,pe,year,earnings,note,period:(year-4)+'–'+year}));
+const $ = id => document.getElementById(id);
+const query = $('query'), results = $('results');
+const panel = $('panel'), popup = $('popup'), mobile = matchMedia('(max-width:999px)');
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const get = id => aandelen.find(a => a.id === id);
+const num = n => n.toFixed(1).replace('.',',');
+const count = n => n+(n===1?' aandeel':' aandelen');
+const clean = s => s.trim().replace(/\s+/g,' ').toLocaleLowerCase('nl');
+const key='aimm.ontwerp.portefeuille.v1';
+const accountNames=['DEGIRO · Privé','ING · Beleggen'];
+const broker=account=>account.split(' · ')[0];
+const entries = [
+  ['SHELL','2026-01-02','Beginpositie',0,100],
+  ['SHELL','2026-01-05','Koop',1,50,30],
+  ['NFLX','2025-11-10','Beginpositie',1,1],
+  ['NFLX','2025-11-17','Splitsing',1,10],
+  ['NFLX','2025-11-18','Overboeking',1,4],
+  ['DIS','2025-06-03','Koop',0,20,110],
+  ['DIS','2026-04-08','Verkoop',0,20,105],
+  ['SHELL','2026-01-06','Verkoop',0,100,31],
+  ['SHELL','2026-01-07','Verkoop',1,50,31],
+  ['SHELL','2026-01-08','Koop',1,10,30]
+].map(([id,date,type,index,q,price],i)=>({id,date,type,account:accountNames[index],q,price,
+  currency:id==='SHELL'?'EUR':'USD',to:type==='Overboeking'?accountNames[0]:'',base:1,order:1}));
+function seed(mode){
+  const blank=mode==='blank', filled=!blank;
+  return {ids:['GOOGL','NFLX','DIS','SHELL'],view:filled?'groep':'lijst',
+    groups:[{name:'Kooplijst',ids:['NFLX','SHELL']},{name:'Kijklijst',ids:filled?['DIS']:[]}],
+    follow:{SHELL:blank,DIS:false,GOOGL:true,NFLX:true},
+    trades:entries.slice(0,blank?0:mode==='again'?10:mode==='sold'?9:7),
+    unknown:mode==='partial'?'SHELL':null};
+}
+let pos='';
+const positions=[['','Standaard'],['open','In portefeuille'],['DEGIRO','DEGIRO',true],['ING','ING',true],
+  ['off','Niet in portefeuille'],['past','Eerder in portefeuille']];
+
+let data = seed('start');
+try {
+  const saved=localStorage.getItem(key);
+  if(saved!==null){
+    const value=JSON.parse(saved);
+    if(!Array.isArray(value.trades)||!value.follow||!value.ids.every(get)||!value.groups.every(g=>typeof g.name==='string'&&g.ids.every(get))||
+      !['groep','lijst','sector'].includes(value.view))throw Error();
+    data=value;
+  }
+} catch { $('unreadable').hidden=false }
+$('reload').onclick=()=>location.reload();
+function save(){
+  if(!$("unreadable").hidden)return;
+  try {localStorage.setItem(key,JSON.stringify(data)); $('storage').hidden=true}
+  catch { $('storage').hidden=false }
+}
+$('retry').onclick=save;
+const membership = id => data.groups.filter(g=>g.ids.includes(id));
+const position = a => membership(a.id).map(g=>g.name).join(' · ') || 'Zonder lijst';
+const sortKeys = {name:'Aandeel',industry:'Industrie',roce:'Gem. rendement',pe:'Koers / winst',decision:'Beslissing'};
+let sort='name', descending=false, selected=null, sector='', visible=[], mark=-1;
+function options(input,items,value){
+  input.replaceChildren(...items.map(([v,name])=>new Option(name,v)));
+  input.value=value;
+  if(input.selectedIndex===-1) input.selectedIndex=0;
+}
+function listChoices(){
+  return [[null,'Alle lijsten'],...data.groups.map(g=>[g,g.name]),['none','Zonder lijst']];
+}
+function sectorChoices(){
+  const items = data.ids.map(get);
+  const fields = [['','Alle sectoren']];
+  for(const s of [...new Set(items.map(a=>a.sector))].sort()){
+    fields.push([s,s]);
+    const industries=[...new Set(items.filter(a=>a.sector===s).map(a=>a.industry))].sort();
+    if(industries.length>1) for(const i of industries) fields.push([i,i,true]);
+  }
+  return fields;
+}
+function ratio(a){
+  return a.note?'<span class="note" title="'+a.note+'">'+num(a.roce)+'%</span>':num(a.roce)+'%';
+}
+function bars(a){
+  const values = a.earnings.map((n,i)=>(a.year-4+i)+' ≈ '+n.toFixed(2).replace('.',',')).join(' · ');
+  const title = 'Winst per aandeel in '+(a.id==='ASML'?'EUR':'USD')+' · '+values;
+  return '<span class="bars" role="img" aria-label="'+title+'" title="'+title+'">'+
+    a.earnings.map(n=>'<i style="height:'+Math.max(1,Math.round(15*n/Math.max(...a.earnings)))+'px"></i>').join('')+'</span>';
+}
+function row(a,table=false,group=''){
+  const action='<button class="dot" aria-label="Details en beheer van '+a.name+esc(group?' in '+group:'')+'" aria-haspopup="dialog">⋮</button>';
+  const holding=badge(a);
+  if(table) return '<tr class="stock" data-id="'+a.id+'"><td><button class="titlelink">'+a.name+'</button> <small>'+a.id+'</small></td>'+
+    '<td>'+holding+'</td><td>'+esc(a.industry)+'</td><td><span class="num">'+ratio(a)+'</span><small>'+a.period+'</small></td>'+
+    '<td><span class="num">'+num(a.pe)+'</span><small>'+a.year+'</small>'+bars(a)+'</td><td></td><td>'+action+'</td></tr>';
+  const industry=data.view==='lijst'?'<span class="sub">'+esc(a.industry)+'</span>':'';
+  return '<div class="stock" data-id="'+a.id+'"><button class="titlelink"><span>'+a.name+
+    '<span class="sub">'+a.id+' · <span class="kw">'+num(a.pe)+'</span> × winst '+a.year+'</span>'+industry+'</span>'+
+    '<span class="value">'+ratio(a)+'<span class="sub">'+a.period+'</span></span></button>'+holding+action+'</div>';
+}
+function block(name,items,auto=false){
+  if(!items.length) return '';
+  const title=name?'<div class="group"><h2>'+esc(name)+'<span class="count">'+items.length+'</span>'+(auto?'<span class="auto">Automatisch</span>':'')+'</h2><span class="sub">Gem. rendement</span></div>':'';
+  return '<section>'+title+'<div class="sheet">'+items.map(a=>row(a,false,name)).join('')+'</div></section>';
+}
+function list(items){
+  const direction=descending?-1:1;
+  items.sort((a,b)=>direction*(typeof a[sort]==='number'?a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]),'nl')));
+  if(mobile.matches) return block('',items);
+  const cols=Object.entries(sortKeys).map(([field,label])=>{
+    const active=field===sort;
+    const attr=active?' aria-sort="'+(descending?'descending':'ascending')+'"':'';
+    return '<th scope="col"'+attr+'><button class="sort" data-sort="'+field+'">'+label+' '+(active?(descending?'↓':'↑'):'↕')+'</button></th>';
+  });
+  cols.splice(1,0,'<th scope="col">Positie</th>');
+  return '<div class="sheet"><table><thead><tr>'+cols.join('')+'<th aria-label="Beheer"></th></tr></thead>'+
+    '<tbody>'+items.map(a=>row(a,true)).join('')+'</tbody></table></div>';
+}
+function render(){
+  if(sector&&!sectorChoices().some(([value])=>value===sector))sector='';
+  const listName=selected==='none'?'Zonder lijst':selected?.name??'Alle lijsten';
+  const sectorName=sector||'Alle sectoren';
+  const filterActive=!!(selected||sector||pos), term=clean(query.value);
+  const items=data.ids.map(get).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+  const found=items.filter(a=>[a.id,a.name].some(s=>clean(s).includes(term)));
+  const matches=found.filter(a=>fits(a) &&
+    (!selected||(selected==='none'?!membership(a.id).length:selected.ids.includes(a.id))) &&
+    (!sector||[a.sector,a.industry].includes(sector)));
+  $('count').textContent=(filterActive||term?matches.length+' van '+count(items.length):count(matches.length));
+  $('clear').hidden=!filterActive||!matches.length;
+  query.placeholder='Naam of ticker';
+  updatePicker('pickLists',listName,!!selected,'Persoonlijke lijst');
+  const posName=positions.find(([v])=>v===pos)[1];
+  updatePicker('pickPos',pos?posName:'Positie',!!pos,'Positie');
+  const incomplete=data.ids.some(id=>data.unknown===id);
+  $('coverage').hidden=!incomplete && pos!=='off';
+  $('coverage').textContent=(incomplete?'Selectie onvolledig. De registratie van Shell bij ING is onleesbaar. ':'')+
+    (pos==='off'?'Je ziet aandelen zonder open positie op de rekeningen die je hier bijhoudt.':'');
+  updatePicker('pickSector',sectorName,!!sector,'Sector of industrie');
+  for(const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',b.dataset.view===data.view);
+  $('mobileSort').hidden=data.view!=='lijst';
+  results.classList.toggle('single',data.view==='lijst'||!matches.length);
+  if(!matches.length){
+    const outside=found.length>0, past=term&&found.some(a=>state(a).closed)&&!['off','past'].includes(pos);
+    const message=!items.length?'Je hebt nog geen aandelen toegevoegd.':
+      outside?'Geen aandelen binnen deze filters':term?'Geen aandeel met “'+esc(query.value.trim())+'”':'Geen aandelen';
+    results.innerHTML='<section class="sheet blank"><h2>'+message+'</h2>'+
+      (outside?'<p>'+esc(listName)+' · '+posName+' · '+esc(sectorName)+(term?' · “'+esc(query.value.trim())+'”':'')+'</p>'+
+        '<p class="sub">'+(term?'Er is wel een treffer buiten je selectie.':'Kies andere filters of wijzig de indeling via ⋮ bij een aandeel.')+'</p>':'')+
+      '<div class="line">'+(past?'<button data-reset="past">Eerder in portefeuille</button>':'')+(filterActive?'<button data-reset="filters">Filters wissen</button>':'')+
+      (term?'<button data-reset="term">Zoekterm wissen</button>':'')+'</div></section>';
+  } else if(data.view==='lijst') results.innerHTML=list(matches);
+  else if(data.view==='sector') results.innerHTML=[...new Set(matches.map(a=>a.sector))].sort()
+    .map(s=>block(s,matches.filter(a=>a.sector===s))).join('');
+  else {
+    const groups=selected?[selected]:[...data.groups,'none'];
+    const auto=pos==='past'?'Eerder in portefeuille':'In portefeuille';
+    const automatic=selected?'':block(auto,matches.filter(a=>pos==='past'||state(a).total>0),true);
+    results.innerHTML=automatic+groups.map(g=>g==='none'?block('Zonder lijst',matches.filter(a=>!membership(a.id).length)):
+      block(g.name,matches.filter(a=>g.ids.includes(a.id)))).join('');
+  }
+  visible=[...results.querySelectorAll('.stock')];
+  highlight(term&&visible.length?0:-1);
+}
+function highlight(n,scroll=false){
+  visible[mark]?.classList.remove('mark');
+  mark=n;
+  const el=visible[n];
+  document.querySelector('kbd').textContent=el?'Enter':query.value?'':'/';
+  document.querySelector('kbd').hidden=!el&&!!query.value;
+  $('feedback').textContent=el?'Enter opent '+get(el.dataset.id).name+' · '+(n+1)+' van '+visible.length:'';
+  if(el) {
+    el.classList.add('mark');
+    if(scroll) el.scrollIntoView({block:'nearest'});
+  }
+}
+function clearFilters(){
+  selected=null;
+  sector=pos='';
+  render(); query.focus();
+}
+query.oninput=render;
+$('clear').onclick=clearFilters;
+const sorts=Object.entries(sortKeys).flatMap(([v,l])=>[[v+'-0',l+' ↑'],[v+'-1',l+' ↓']]);
+options($('mobileSort'),sorts,'name-0');
+$('mobileSort').onchange=()=>{
+  const [col,d]=$('mobileSort').value.split('-');
+  sort=col;descending=d==='1';render();
+};
+mobile.onchange=render;
+document.querySelector('.switch').onclick=e=>{
+  if(!e.target.dataset.view) return;
+  data.view=e.target.dataset.view;save();render();
+};
+document.addEventListener('keydown',e=>{
+  if(panel.open||popup.open||document.querySelector('.choices:popover-open')||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+  if(e.key==='/'&&e.target.tagName!=='SELECT'){e.preventDefault();query.focus();query.select();return}
+  if(e.target!==query&&e.target!==document.body)return;
+  if(e.key==='Escape'){query.value='';render()}
+  else if(e.key==='Enter'&&visible[mark]) detail(get(visible[mark].dataset.id));
+  else if(['ArrowDown','ArrowUp'].includes(e.key)&&!e.shiftKey&&visible.length&&(e.target===query||mark!==-1)){
+    const index=mark+(e.key==='ArrowDown'?1:-1);
+    if(visible[index])highlight(index,true);
+  } else return;
+  e.preventDefault();
+});
+results.onclick=e=>{
+  const target=e.target;
+  if(target.dataset.reset==='past'){selected=null;sector='';pos='past';render();return}
+  if(target.dataset.reset==='filters') return clearFilters();
+  if(target.dataset.reset==='term'){query.value='';render();query.focus();return}
+  const column=target.dataset.sort;
+  if(column){
+    descending=sort===column?!descending:column==='roce';
+    sort=column;$('mobileSort').value=sort+'-'+Number(descending);render();
+    results.querySelector('[data-sort="'+column+'"]').focus();return;
+  }
+  const el=target.closest('.stock');
+  if(!el)return;
+  const a=get(el.dataset.id);
+  if(target.closest('.holding'))return ledger(a);
+  if(target.closest('.dot')) menu(a,target.closest('.dot')); else detail(a);
+};
+// Alleen lokale voorbeeldgegevens. De vensters delen dezelfde inhoud bij overlap.
+function openPanel(title,body,submit='',action=null,danger=false){
+  panel.className='';
+  if(popup.open) popup.close();
+  panel.innerHTML='<form><h2 id="heading">'+title+'</h2>'+body+
+    '<div class="line actions rule"><button type="button" id="cancel">'+(submit?'Annuleren':'Sluiten')+'</button>'+
+    (submit?'<button class="'+(danger?'confirm':'primary')+'">'+submit+'</button>':'')+'</div></form>';
+  $('cancel').onclick=()=>panel.close();
+  panel.querySelector('form').onsubmit=e=>{e.preventDefault();action?.()};
+  if(!panel.open)panel.showModal();
+  panel.scrollTop=0;
+  panel.querySelector('[autofocus],button,input,select')?.focus({preventScroll:true});
+}
+function finish(){
+  panel.close();save();render();
+  if(document.activeElement===document.body)query.focus({preventScroll:true});
+}
+function menu(a,anchor){
+  const button=(id,label,style='')=>'<button type="button" class="link '+style+'" id="'+id+'">'+label+'</button>';
+  popup.innerHTML='<form><h3 id="popTitle">'+a.name+'</h3><small>'+a.id+' · '+esc(a.industry)+'</small>'+
+    (a.note?'<small>'+a.note+' over '+a.period+'</small>':'')+
+    '<p>'+esc(position(a))+'</p><div class="rule">'+button('book','Transacties')+button('assign','Lijsten')+button('show','Verdienkracht')+
+    button('remove','Verwijderen uit Mijn aandelen','danger')+'</div><button>Sluiten</button></form>';
+  popup.querySelector('form').onsubmit=e=>{e.preventDefault();popup.close()};
+  $('book').onclick=()=>ledger(a);
+  $('assign').onclick=()=>assign(a);
+  $('show').onclick=()=>detail(a);
+  if(state(a).rows.length||state(a).unknown){
+    if(!state(a).closed){
+      $('remove').outerHTML='<p class="help">Verwijderen is geblokkeerd zolang de positie open of onzeker is.</p>';
+    }else{
+      $('remove').textContent='Stoppen met volgen';
+      $('remove').onclick=()=>openPanel('Stoppen met volgen?', '<p>'+a.name+' verdwijnt uit je lijsten. Alle boekingen blijven bij Eerder in portefeuille.</p>', 'Stoppen met volgen',()=>{
+        data.follow[a.id]=false;
+        for(const g of data.groups)g.ids=g.ids.filter(id=>id!==a.id);
+        finish();
+      },true);
+    }
+  }else $('remove').onclick=()=>openPanel(a.name+' verwijderen uit Mijn aandelen?',
+    '<p>Hiermee verdwijnt dit aandeel ook uit alle persoonlijke lijsten.</p>','Verwijderen',()=>{
+      data.ids=data.ids.filter(id=>id!==a.id);delete data.follow[a.id];
+      for(const g of data.groups)g.ids=g.ids.filter(id=>id!==a.id);
+      finish();
+    },true);
+  popup.showModal();
+  const r=anchor.getBoundingClientRect(),h=popup.offsetHeight;
+  popup.style.left=Math.max(8,Math.min(innerWidth-popup.offsetWidth-8,r.right-popup.offsetWidth))+'px';
+  popup.style.top=Math.max(8,Math.min(innerHeight-h-8,r.bottom+h+8<innerHeight?r.bottom+4:r.top-h-4))+'px';
+}
+popup.onclick=e=>{if(e.target===popup)popup.close()};
+function detail(a){
+  openPanel('Verdienkracht<small>'+a.name+' · '+a.id+'</small>',
+    '<p>'+a.sector+' · '+esc(a.industry)+'</p><div class="stats">'+
+    '<div>Gem. rendement<b>'+ratio(a)+'</b><small>'+a.period+'</small></div>'+
+    '<div>Koers / winst<b>'+num(a.pe)+' ×</b><small>Winst '+a.year+'</small></div></div>'+
+    (a.note?'<p>'+a.note+'</p>':'')+'<p><strong>Lijsten</strong><br>'+esc(position(a))+'</p>'+
+    '<p class="sub">In AIMM opent hier de volledige analyse. Dit voorbeeld toont alleen de gegevens uit het overzicht.</p>',
+    'Terug naar Mijn aandelen',()=>panel.close());
+}
+function assign(a){
+  const checks=data.groups.map((g,i)=>'<label class="check"><input type="checkbox" value="'+i+'" '+
+    (g.ids.includes(a.id)?'checked':'')+'><span>'+esc(g.name)+'</span><small>'+count(g.ids.length)+'</small></label>').join('');
+  openPanel('Lijsten<small>'+a.name+' · '+a.id+'</small>',
+    checks?'<p>Kies een of meer lijsten. Een verkocht aandeel zonder lijst blijft vindbaar via Eerder in portefeuille.</p><div>'+checks+'</div>':
+    '<p>Maak eerst een lijst om dit aandeel in te delen.</p>',
+    checks?'Opslaan':'Nieuwe lijst',()=>{
+      if(!checks)return edit(null,()=>assign(a));
+      for(const input of panel.querySelectorAll('input')){
+        const g=data.groups[input.value];
+        g.ids=g.ids.filter(id=>id!==a.id);
+        if(input.checked)g.ids.push(a.id);
+      }
+      finish();
+    });
+}
+function edit(group=null,next=manage){
+  openPanel(group?'Lijst hernoemen':'Nieuwe lijst',
+    '<label>Naam van de lijst<input id="name" type="text" autocomplete="off" value="'+esc(group?.name||'')+'"></label>'+
+    '<p class="error" role="alert" id="problem" hidden></p>',group?'Opslaan':'Aanmaken',()=>{
+      const name=$('name').value.trim(),value=clean(name);
+      const error=!value?'Vul een naam in.':['alle lijsten','zonder lijst'].includes(value)?
+        'Deze naam is gereserveerd voor het filter.':data.groups.some(g=>g!==group&&clean(g.name)===value)?
+        'Er is al een lijst met deze naam. Kies een andere naam.':'';
+      if(error){
+        $('problem').hidden=false;$('problem').textContent=error;$('name').focus();return;
+      }
+      if(group)group.name=name;
+      else data.groups.push({name,ids:[]});
+      save();render();next();
+    });
+  $('cancel').onclick=next;
+  $('name').select();
+}
+function manage(){
+  const entries=data.groups.map((g,i)=>'<div class="entry"><span><strong>'+esc(g.name)+'</strong><small>'+count(g.ids.length)+'</small></span>'+
+    '<button type="button" class="link" data-edit="'+i+'" aria-label="Hernoem '+esc(g.name)+'">Hernoemen</button>'+
+    '<button type="button" class="link danger" data-delete="'+i+'" aria-label="Verwijder '+esc(g.name)+'">Verwijderen</button></div>').join('');
+  openPanel('Lijsten beheren','<p class="sub">Kies bij een aandeel <strong>⋮ → Lijsten</strong> om het in te delen.</p>'+
+    (entries?'<div>'+entries+'</div>':'<p>Je hebt nog geen lijsten.</p>')+
+    '<button type="button" class="primary" id="create">+ Nieuwe lijst</button>');
+  $('create').onclick=()=>edit();
+  for(const b of panel.querySelectorAll('[data-edit]'))b.onclick=()=>edit(data.groups[b.dataset.edit]);
+  for(const b of panel.querySelectorAll('[data-delete]'))b.onclick=()=>{
+    const group=data.groups[b.dataset.delete];
+    openPanel('Lijst “'+esc(group.name)+'” verwijderen?',
+      '<p>Je andere lijsten en alle transacties blijven behouden.</p>',
+      'Lijst verwijderen',()=>{
+        data.groups=data.groups.filter(g=>g!==group);
+        if(selected===group)selected=null;
+        finish();
+      },true);
+    $('cancel').onclick=manage;
+  };
+}
+// Alleen voor de klikproef. De app krijgt de standen en perioden uit Analyse.
+const fmt=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:10});
+const money=t=>t.price.toLocaleString('nl-NL',{style:'currency',currency:t.currency,maximumFractionDigits:6});
+const day=d=>new Date(d+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
+const code=a=>a.id+(['SHELL','ASML'].includes(a.id)?'.AS':'.US');
+const byDate=(x,y)=>x.date.localeCompare(y.date)||x.order-y.order;
+const rounded=n=>Math.round(n*1e10)/1e10;
+const cash=['Dividend','Dividendbelasting','Kosten'];
+function state(a,source=data.trades){
+  const unknown=data.unknown===a.id;
+  const trades=source.filter(t=>t.id===a.id&&(!unknown||broker(t.account)!=='ING')).sort(byDate);
+  const balances=new Map(),rows=[],periods=[];
+  let total=0,error='',open;
+  const starts=trades.filter(t=>t.type==='Beginpositie');
+  function add(account,n){
+    const value=rounded((balances.get(account)||0)+n);
+    balances.set(account,value);
+    return value;
+  }
+  for(const t of trades){
+    const {account,type,q,date}=t, before=total,old=balances.get(account)||0;
+    const start=starts.find(s=>s.account===account);
+    if(start&&start!==t&&type==='Beginpositie'){
+      error='Er is al een beginpositie voor '+account+'. Kies Wijzigen bij de bestaande beginpositie.';break;
+    }
+    if(start&&start!==t&&date<=start.date){
+      error='De beginpositie van '+account+' geldt tot en met '+day(start.date)+'. Kies een latere dag of kies Wijzigen bij de beginpositie.';break;
+    }
+    const delta=type==='Splitsing'?rounded(old*q/t.base-old):cash.includes(type)?0:
+      ['Verkoop','Overboeking'].includes(type)?-q:q;
+    if(type==='Splitsing'&&!old){error='Op '+day(date)+' zijn er geen stukken om te splitsen bij '+account+'.';break}
+    const left=add(account,delta);
+    if(left<0){error=account+' komt op '+day(date)+' '+fmt(-left)+' '+(-left===1?'stuk':'stukken')+' tekort. Beschikbaar op deze rekening is '+fmt(old)+'.';break}
+    if(type==='Overboeking'){
+      if(account===t.to){error='Kies een andere ontvangende rekening.';break}
+      if(starts.some(s=>s.account===t.to&&date<=s.date)){
+        error='Deze ontvangst kan al in de beginpositie zitten. De klikproef ondersteunt alleen overboekingen na beide peildagen.';break;
+      }
+      add(t.to,q);
+    }
+    total=rounded([...balances.values()].reduce((v,n)=>v+n,0));
+    if(!before&&total>0){
+      open={start:date,partial:type==='Beginpositie'};
+      periods.push(open);
+    }
+    if(before&&!total)open.end=date;
+    rows.push({t,total,delta,left,received:balances.get(t.to)});
+  }
+  const amounts={DEGIRO:0,ING:0};
+  for(const [account,n] of balances)amounts[broker(account)]=rounded(amounts[broker(account)]+n);
+  return {total,error,periods,rows,balances,amounts,unknown,closed:!unknown&&!!periods.length&&!total};
+}
+function fits(a){
+  const s=state(a);
+  if(pos==='open')return s.total>0;
+  if(pos==='past')return s.closed;
+  if(pos==='off')return !s.unknown&&!s.total;
+  if(pos)return s.amounts[pos]>0;
+  return !s.closed||data.follow[a.id]||membership(a.id).length>0;
+}
+function badge(a){
+  const s=state(a);
+  if(!s.rows.length&&!s.unknown)return '';
+  const split=Object.keys(s.amounts).filter(b=>s.amounts[b]>0);
+  const number=pos in s.amounts?fmt(s.amounts[pos])+' van '+fmt(s.total):fmt(s.total);
+  const label=s.unknown?'Positie onbekend':s.closed?'Verkocht':number+' st.';
+  const caption=s.unknown?fmt(s.total)+' bij DEGIRO':s.closed?day(s.periods.at(-1).end):pos in s.amounts?pos:split.join(' + ')||'Geen positie';
+  return `<button type="button" class="holding ${s.closed?'was':''}" aria-label="Transacties ${a.name} · ${label} · ${caption}">${label}<small>${caption}</small></button>`;
+}
+const followCheck=a=>`<label class="check"><input id="keep" type="checkbox" ${data.follow[a.id]?'checked':''}><span>Blijven volgen na de laatste verkoop</span></label>`;
+function ledger(a){
+  if(popup.open)popup.close();
+  const s=state(a),{total,unknown,rows,periods,balances,amounts}=s;
+  const allocation=total&&!unknown?`<div class="allocation">${Object.values(amounts).map(n=>`<span style="flex:${n}"></span>`).join('')}</div>`:'';
+  const accounts=Object.keys(amounts).map(b=>{
+    const accountsHere=[...balances.entries()].filter(([acc])=>broker(acc)===b);
+    const heading=accountsHere.length>1?`<div class="line"><strong class="push">${b} samen</strong><strong>${fmt(amounts[b])} st.</strong></div>`:'';
+    return heading+accountsHere.map(([acc,n])=>{
+      const name=acc.split(' · ')[1];
+      return `<div class="broker ${b==='ING'?'ing':''}"><strong style="margin-left:0">${b}</strong><small>${esc(name)}</small><strong>${fmt(n)} st.</strong></div>`;
+    }).join('');
+  }).join('');
+  const ranges=periods.map(p=>`<div>${p.partial?'Bekend vanaf ':''}${day(p.start)} – ${p.end?day(p.end):'nu'}</div>`).join('');
+  const head=`<div class="line"><div class="push"><h2 id="heading">${a.name} <span>· ${code(a)}</span></h2>
+      <small>${esc(position(a))}</small></div><button id="closeBooks" class="x" type="button" aria-label="Sluiten">×</button></div>`;
+  const summary=`<section class="summarybox"><div class="balance"><div><small>${s.closed?'Eerder in portefeuille':'Gezamenlijke positie'}</small>
+      <b>${unknown?'Onbekend':rows.length?fmt(total)+(total===1?' stuk':' stuks'):'Geen registratie'}</b></div></div>
+      ${allocation}${accounts}
+      ${unknown?'<p class="error">ING · Positie onbekend. Deze rekening is onleesbaar. Je ziet alleen de gegevens van DEGIRO.</p>':''}
+      ${ranges&&!unknown?`<div class="periods rule"><strong>${periods.length>1?'Bezitsperioden':'Bezitsperiode'}</strong>${ranges}</div>`:''}</section>`;
+  const events=rows.map(({t,total,delta,left,received},i)=>{
+    const transfer=t.type==='Overboeking';
+    const info=transfer?'Naar '+esc(t.to):t.type==='Splitsing'?fmt(t.q)+' voor '+fmt(t.base):
+      t.type==='Beginpositie'?'Aankoopprijs onbekend':cash.includes(t.type)?money(t):fmt(t.q)+' × '+money(t);
+    const change=t.type==='Beginpositie'?fmt(t.q):transfer?fmt(t.q)+' st.':cash.includes(t.type)?'—':(delta>0?'+':'')+fmt(delta);
+    return `<div class="tx"><span class="date">${day(t.date)}</span>
+      <div class="event"><b>${t.type}</b><small>${esc(t.account)}</small><small>${info}</small></div>
+      <div class="amt"><b>${change}</b><small>${fmt(left)} bij ${broker(t.account)}</small>${transfer?`<small>${fmt(received)} bij ${broker(t.to)}</small>`:''}</div>
+      <div class="amt last"><i>Stand daarna </i><b>${unknown?'Onbekend':fmt(total)+' st.'}</b></div>
+      ${unknown?'':`<button class="link" type="button" data-row="${i}" aria-label="Wijzig ${t.type} van ${day(t.date)}">Wijzigen</button>`}</div>`;
+  }).join('');
+  const history=`<section class="history"><div class="line"><div class="push"><h3>Transacties</h3><small>Handmatig · ${rows.length} ${rows.length===1?'boeking':'boekingen'}</small></div>
+    ${unknown?'':`<button type="button" class="primary" id="newTrade">${rows.length?'+ Transactie':'Positie invoeren'}</button>`}</div>
+    ${rows.length?`<div class="tx head"><span>Datum</span><span>Boeking</span><span class="amt">Mutatie</span><span class="amt">Stand na</span></div>${events}`:
+    '<p class="help rule" style="padding-top:12px;margin-top:12px">Begin met de eerste aankoop of voer het aantal op een peildatum in. Bij een beginpositie mag de aankoopprijs onbekend zijn.</p>'}
+    ${rows.length&&!unknown?followCheck(a):''}</section>`;
+  panel.className='books';
+  panel.innerHTML='<form>'+head+summary+history+'</form>';
+  if(!panel.open)panel.showModal();
+  panel.scrollTop=0;
+  $('closeBooks').onclick=()=>panel.close();
+  $('closeBooks').focus({preventScroll:true});
+  if($('keep'))$('keep').onchange=()=>{data.follow[a.id]=$('keep').checked;save();render()};
+  if($('newTrade'))$('newTrade').onclick=()=>trade(a);
+  for(const b of panel.querySelectorAll('[data-row]'))b.onclick=()=>trade(a,rows[b.dataset.row].t);
+}
+function trade(a,original=null,newStock=false){
+  const s=state(a),first=!s.rows.length,opening=original?.type==='Beginpositie';
+  const initial=original||{type:first?'Beginpositie':s.closed?'Koop':'Verkoop',date:new Date().toISOString().slice(0,10),
+    account:[...s.balances].find(([,n])=>n>0)?.[0]||accountNames[0],currency:code(a).endsWith('AS')?'EUR':'USD',order:1};
+  const known=[...new Set([...accountNames,...data.trades.flatMap(t=>[t.account,t.to]).filter(Boolean)])];
+  const field=(name,label,value='',attrs='')=>`<label>${label}<input id="${name}" value="${esc(value??'')}" ${attrs}></label>`;
+  const select=(name,label)=>`<label>${label}<select id="${name}"></select></label>`;
+  const choices=(id,items,val)=>options($(id),items.map(v=>[v,v]),val);
+  const body=`<div class="fields">${select('kind','Boeking') }${field('date','Datum',initial.date.split('-').reverse().join('-'),'placeholder="dd-mm-jjjj" required')}
+    <div class="span">${select('account','Rekening')}</div>
+    <div class="fields span" id="extra" hidden>${select('broker','Broker') }${field('alias','Naam van rekening','','maxlength="35"')}</div>
+    <div class="span" id="destination">${select('to','Naar rekening')}</div>
+    ${field('qty','Aantal stuks',initial.q,'inputmode="decimal" placeholder="0"')}
+    ${field('base','Oude stukken',initial.base||1,'inputmode="decimal"')}
+    ${field('price','Prijs per stuk',initial.price,'inputmode="decimal" placeholder="0,00"')}
+    ${select('currency','Valuta')}
+    ${field('order','Volgorde op deze dag',initial.order,'type="number" min="1" step="1" required')}
+    <small class="span" id="method"></small></div>
+    ${first?followCheck(a):''}
+    <div class="preview" id="preview" role="status"></div>
+    ${original?'<button id="erase" class="link danger" type="button">Boeking verwijderen</button>':''}`;
+  const back=()=>newStock?panel.close():ledger(a);
+  function commit(trades){
+    if(newStock)data.ids.push(a.id);
+    if(first)data.follow[a.id]=$('keep').checked;
+    data.trades=trades;save();render();ledger(a);
+  }
+  openPanel((original?'Boeking wijzigen':first?'Positie invoeren':'Nieuwe transactie')+'<small>'+a.name+' · '+code(a)+'</small>',body,'Opslaan',()=>{
+    const checked=preview();
+    if(checked)commit(checked);
+  });
+  $('cancel').onclick=back;
+  choices('kind',opening?['Beginpositie','Koop']:first?['Beginpositie','Koop']:['Beginpositie','Koop','Verkoop','Overboeking','Splitsing',...cash],initial.type);
+  choices('account',[...known,'Nieuwe rekening…'],initial.account);
+  choices('broker',['DEGIRO','ING'],'DEGIRO');
+  choices('to',known,initial.to||known.find(v=>v!==initial.account));
+  choices('currency',['EUR','USD','GBP'],initial.currency);
+  const val=id=>$(id).value;
+  const decimal=id=>Number(val(id).trim().replace(',','.'));
+  function preview(){
+    const type=val('kind'),split=type==='Splitsing',transfer=type==='Overboeking',amount=cash.includes(type);
+    if(opening&&type==='Koop')$('account').value=original.account;
+    const priced=amount||type==='Koop'||type==='Verkoop',custom=val('account')==='Nieuwe rekening…';
+    $('extra').hidden=!custom;$('destination').hidden=!transfer;
+    $('base').parentElement.hidden=!split;
+    $('qty').parentElement.hidden=amount;
+    $('qty').parentElement.firstChild.nodeValue=split?'Nieuwe stukken':'Aantal stuks';
+    $('price').parentElement.hidden=$('currency').parentElement.hidden=!priced;
+    $('price').parentElement.firstChild.nodeValue=amount?(type==='Dividend'?'Bruto dividend':'Bedrag'):'Prijs per stuk';
+    $('method').textContent=type==='Beginpositie'?'Aantal aan het einde van deze dag. De eerdere aankoopprijs mag onbekend zijn.':
+      transfer?'Beide rekeningen wijzigen samen.':split?'Geef de verhouding nieuw tegenover oud.':amount?'Deze boeking verandert het aantal stukken niet.':
+      type==='Koop'&&first?'Volledige historie vanaf je eerste aankoop.':'Handelsprijs op de gekozen notering.';
+    const replace=opening&&type==='Koop';
+    if(opening)$('method').textContent=replace?
+      'Vul de oorspronkelijke aankoop in. Dit voorbeeld ondersteunt één aankoop tot en met de peildag.':
+      'Wil je de voorgeschiedenis aanvullen met één aankoop? Kies Koop bij Boeking.';
+    $('account').disabled=replace;
+    const account=custom?val('broker')+' · '+val('alias').trim():val('account');
+    const t={id:a.id,date:val('date').trim().split('-').reverse().join('-'),type,account,q:amount?0:decimal('qty'),price:priced?decimal('price'):null,
+      base:split?decimal('base'):1,currency:val('currency'),to:transfer?val('to'):'',order:decimal('order')};
+    const box=$('preview'),submit=panel.querySelector('.actions .primary');
+    submit.textContent=replace?'Beginpositie vervangen':'Opslaan';
+    function fail(msg,err=false){box.className='preview'+(err?' error':'');box.textContent=msg;submit.disabled=true;return null}
+    const moment=new Date(t.date+'T12:00:00Z');
+    if(!Number.isFinite(moment.getTime())||moment.toISOString().slice(0,10)!==t.date)return fail('Vul de datum in als dd-mm-jjjj.');
+    if(!Number.isInteger(t.order)||t.order<1)return fail('Vul de datum en volgorde in.');
+    if(custom&&val('alias').includes('·'))return fail('Kies een rekeningnaam zonder middelpunt.');
+    if(custom&&!val('alias').trim())return fail('Geef de rekening een herkenbare naam.');
+    if(custom&&known.some(k=>clean(k)===clean(account)))return fail('Kies de bestaande rekening in het menu.',true);
+    if(!amount&&!(t.q>0&&Number.isFinite(t.q)&&rounded(t.q)>0)||!(t.base>0&&Number.isFinite(t.base))||priced&&!(t.price>0&&Number.isFinite(t.price)))
+      return fail('Vul de positieve waarden in om de nieuwe stand te zien.');
+    if(replace){
+      if(t.date>original.date)return fail('De aankoop moet op of voor '+day(original.date)+' liggen.',true);
+      if(t.q!==original.q)return fail('Op '+day(original.date)+' zijn er volgens deze aankoop '+fmt(t.q)+' stuks. De beginpositie van '+fmt(original.q)+' stuks blijft staan.',true);
+    }
+    const trades=data.trades.filter(x=>x!==original);
+    if(trades.some(x=>x.id===t.id&&x.date===t.date&&x.order===t.order))
+      return fail('Er staat al een boeking op die plek. Kies een andere volgorde voor '+day(t.date)+'.',true);
+    trades.push(t);
+    const after=state(a,trades);
+    if(after.error)return fail(after.error,true);
+    const b=after.amounts;
+    box.className='preview';
+    box.innerHTML=`<b>Samen &nbsp;${fmt(s.total)} → ${fmt(after.total)} st.</b>DEGIRO ${fmt(b.DEGIRO)} · ING ${fmt(b.ING)} · ${after.periods.length} ${after.periods.length===1?'periode':'perioden'}${after.closed?'<br>Na deze boeking staat het aandeel bij Eerder in portefeuille.':''}`;
+    if(replace)box.append(document.createElement('br'),'De aankoop sluit aan op de beginpositie van '+fmt(original.q)+' stuks op '+day(original.date)+'. Je vervangt die beginpositie.');
+    submit.disabled=false;return trades;
+  }
+  panel.querySelector('form').oninput=preview;
+  preview();
+  if(original)$('erase').onclick=()=>{
+    const left=data.trades.filter(t=>t!==original),after=state(a,left);
+    const message=after.error||'Na verwijderen blijven '+fmt(after.total)+' stuks en '+after.periods.length+' bezitsperioden over.';
+    openPanel(original.type+' weghalen?', '<p>'+esc(original.account)+' · '+day(original.date)+'</p><p>'+esc(message)+'</p>',
+      after.error?'':'Verwijderen',()=>commit(left),true);
+    $('cancel').onclick=()=>trade(a,original);
+  };
+}
+$('add').onclick=()=>{
+  const free=aandelen.filter(a=>!data.ids.includes(a.id)||state(a).closed);
+  openPanel('Aandeel toevoegen','<p>Deze klikproef gebruikt vijf voorbeeldaandelen.</p>'+
+    (free.length?'<label>Beschikbare aandelen<select id="candidate"></select></label><label class="check"><input id="direct" type="checkbox">Direct een positie invoeren</label>':'<p>Alle voorbeeldaandelen staan al in Mijn aandelen.</p>'),
+    free.length?'Verder':'',()=>{
+      const a=get($('candidate').value),fresh=!data.ids.includes(a.id);
+      if($('direct').checked)return trade(a,null,fresh);
+      if(fresh)data.ids.push(a.id);
+      data.follow[a.id]=true;finish();if(!fresh)ledger(a);
+    });
+  if(free.length)options($('candidate'),free.map(a=>[a.id,a.name+(state(a).closed?' · Eerder in portefeuille':'')]),free[0].id);
+};
+$('example').onclick=()=>{
+  const presets=[['start','Verdeeld over twee brokers','Shell en Netflix staan op Kooplijst.'],['sold','Na de laatste verkoop','Shell is verkocht en staat nog op Kooplijst.'],
+    ['again','Na heraankoop','Shell heeft nu twee bezitsperioden.'],['partial','Onvolledige registratie','De gegevens van Shell bij ING zijn onleesbaar.'],
+    ['blank','Begin zonder registraties','Start de proef met Shell en Netflix op Kooplijst.']];
+  openPanel('Voorbeeld instellen','<p>Dit vervangt alleen je wijzigingen in deze klikproef.</p><div>'+
+    presets.map(([id,label,hint],i)=>`<label class="check"><input type="radio" name="sample" value="${id}" ${i?'':'checked'}><span>${label}<br><small>${hint}</small></span></label>`).join('')+'</div>',
+    'Opnieuw beginnen',()=>{
+      data=seed(panel.querySelector('input:checked').value);selected=null;pos=sector=query.value='';
+      sort='name';descending=false;$('mobileSort').value='name-0';finish();
+    });
+};
+
+function closeChoices(){
+  for(const menu of document.querySelectorAll('.choices:popover-open')) menu.hidePopover();
+}
+window.addEventListener('resize',closeChoices);
+function updatePicker(id,name,active,label){
+  const button=$(id).querySelector('button');
+  button.textContent=name;
+  button.setAttribute('aria-label',label+' · '+name);
+  button.classList.toggle('active',active);
+}
+function picker(id,label,choices,currentValue,select){
+  const button=$(id).querySelector('button'),menu=$(button.getAttribute('popovertarget'));
+  menu.addEventListener('beforetoggle',e=>{
+    if(e.newState!=='open')return;
+    menu.innerHTML='<small>'+label+'</small>';
+    for(const [value,name,industry] of choices()){
+      const choice=document.createElement('button');
+      choice.textContent=name;
+      if(industry)choice.classList.add('industry');
+      choice.setAttribute('aria-current',value===currentValue());
+      choice.onclick=()=>{
+        menu.hidePopover();
+        select(value);
+        render();
+        button.focus();
+      };
+      menu.append(choice);
+    }
+    if(id==='pickLists'){
+      const area=document.createElement('div');
+      area.className='rule';
+      area.innerHTML='<button class="edit">Lijsten beheren</button>';
+      area.firstChild.onclick=()=>{
+        menu.hidePopover();
+        button.focus();
+        manage();
+      };
+      menu.append(area);
+    }
+  });
+  menu.addEventListener('toggle',e=>{
+    if(e.newState!=='open')return;
+    const rect=button.getBoundingClientRect();
+    const below=innerHeight-rect.bottom-18, above=rect.top-18;
+    const full=Math.max(below,above)<160;
+    const up=!full && above>below && below<menu.scrollHeight+2;
+    menu.style.maxHeight=(full?innerHeight-24:up?above:below)+'px';
+    menu.style.top=(full?12:up?rect.top-6-menu.offsetHeight:rect.bottom+6)+'px';
+    menu.style.left=Math.max(12,Math.min(rect.left,document.documentElement.clientWidth-menu.offsetWidth-12))+'px';
+    const current=menu.querySelector('[aria-current=true]');
+    current.focus({preventScroll:true});
+    menu.scrollTop=Math.max(0,current.offsetTop-menu.clientHeight/2);
+  });
+  menu.onkeydown=e=>{
+    const keys=['ArrowDown','ArrowUp','Home','End'];
+    if(!keys.includes(e.key))return;
+    e.preventDefault();
+    const buttons=[...menu.querySelectorAll('button')];
+    const next=buttons.indexOf(e.target)+(e.key==='ArrowDown'?1:-1);
+    const index=e.key==='Home'?0:e.key==='End'?buttons.length-1:next;
+    buttons[index]?.focus();
+  };
+}
+picker('pickPos','Positie',()=>positions,()=>pos,value=>pos=value);
+picker('pickLists','Persoonlijke lijst',listChoices,()=>selected,value=>selected=value);
+picker('pickSector','Sector of industrie',sectorChoices,()=>sector,value=>sector=value);
+render();
+</script>
+</body>
+</html>
