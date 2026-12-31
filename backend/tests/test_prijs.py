@@ -16,7 +16,7 @@ from fastapi import BackgroundTasks
 from aimm import analyse, app, normalisatie
 from aimm.analyse import gemiddeldewinst
 from aimm.analyse.koerswinst import koers_en_winst
-from aimm.analyse.prijs import _aantal, _basis, _beurswaarde, _herkomst, _jaarvakken, _nagerekend
+from aimm.analyse.prijs import _aantal, _alle_soorten, _basis, _beurswaarde, _herkomst, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import historie, koersreeks, per_aandeel, voor_esef, wissel
 from aimm.normalisatie.lezers import jaarverslag
@@ -314,6 +314,31 @@ def test_een_totaal_van_het_voorblad_telt_alleen_zolang_de_onderneming_het_meldt
     aantal = per_aandeel._voorblad(feiten, {"2_htm.xml": Bronbestand(NU, xml)}, Bron())
     uit = _aantal(aantal, {"datum": koersdag}, {})
     assert (uit["waarde"], "reden" in uit) == (waarde, waarde is None)
+
+
+@pytest.mark.parametrize("winst_a, telt", [("2.10", True), ("1.90", False)])
+def test_soorten_met_een_andere_winst_per_aandeel_krijgen_geen_gezamenlijke_beurswaarde(winst_a, telt):
+    """Anders krijgt elke soort dezelfde koers, ook als een aandeel A minder waard is dan een aandeel B, terwijl de aantallen passen."""
+    def context(id, soort, periode):
+        return (f'<context id="{id}"><entity><segment><m:explicitMember dimension="g:StatementClassOfStockAxis">g:CommonClass{soort}Member</m:explicitMember>'
+                f"</segment></entity><period>{periode}</period></context>")
+
+    jaar = "<startDate>2025-06-01</startDate><endDate>2026-05-31</endDate>"
+    xml = ('<x xmlns="http://www.xbrl.org/2003/instance" xmlns:e="http://xbrl.sec.gov/dei/2025" xmlns:g="http://fasb.org/us-gaap/2025" '
+           'xmlns:m="http://xbrl.org/2006/xbrldi" xmlns:i="http://www.xbrl.org/2003/iso4217">'
+           + "".join(context(f"n{s}", s, "<instant>2026-07-08</instant>") + context(f"j{s}", s, jaar) for s in "AB")
+           + '<unit id="s"><measure>shares</measure></unit>'
+           "<unit id=\"p\"><divide><unitNumerator><measure>i:USD</measure></unitNumerator><unitDenominator><measure>shares</measure></unitDenominator></divide></unit>"
+           + "".join(f'<e:EntityCommonStockSharesOutstanding contextRef="n{s}" unitRef="s" decimals="0">{n}</e:EntityCommonStockSharesOutstanding>'
+                     f'<g:EarningsPerShareBasic contextRef="j{s}" unitRef="p" decimals="2">{w}</g:EarningsPerShareBasic>' for s, n, w in (("A", 281, winst_a), ("B", 1202, "2.10"))) + "</x>")
+    jaarfeit = {"accn": "1", "form": "10-K", "filed": "2026-07-15", "start": "2025-06-01", "end": "2026-05-31", "val": 1}
+    gemeld = per_aandeel._voorblad({"us-gaap": {"NetIncomeLoss": {"units": {"USD": [jaarfeit]}}}}, {"1_htm.xml": Bronbestand(NU, xml.encode())}, Bron())
+    per_aandeel.vul_verwaterd(gemeld["soorten"], [{"jaar": 2026, "aantal": {"waarde": "1481", "feit": {"referentie": "1", "eind": "2026-05-31"}}}])
+    koers = {"waarde": "32.47", "valuta": "USD", "datum": "2026-12-21"}
+    aantal = _alle_soorten({**gemeld, "controle": {"datum": "2026-11-30", "waarde": "1487"}}, gemeld["soorten"], koers)
+    uit = _beurswaarde(koers, {"soort": "gewoon"}, aantal, {"tot": "2026-12-22", "lijst": []})
+    assert aantal["waarde"] == "1483"
+    assert ("waarde" in uit, "verschilt per soort" in uit.get("reden", "")) == (telt, not telt)
 
 
 def handel(*regels):

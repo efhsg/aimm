@@ -817,11 +817,19 @@
       "us-gaap:PreferredStockValue",
       "us-gaap:PreferredStockValueOutstanding"
     ],
+    "winst_onverwaterd_en_verwaterd": "us-gaap:EarningsPerShareBasicAndDiluted",
     "per_aandeel": {
       "winst": [
         "us-gaap:EarningsPerShareDiluted",
-        "us-gaap:EarningsPerShareBasicAndDiluted"
+        "winst_onverwaterd_en_verwaterd"
       ],
+      "winst_onverwaterd": [
+        "us-gaap:EarningsPerShareBasic",
+        "winst_onverwaterd_en_verwaterd",
+        "us-gaap:IncomeLossFromContinuingOperationsPerBasicShare"
+      ],
+      "soortas": "us-gaap:StatementClassOfStockAxis",
+      "totaal_balans": "us-gaap:CommonStockSharesOutstanding",
       "winst_voortgezet": [
         "us-gaap:IncomeLossFromContinuingOperationsPerDilutedShare"
       ],

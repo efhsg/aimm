@@ -49,9 +49,10 @@ def lidnaam(lid):
     return in_woorden(naam(lid).removesuffix("Member"))
 
 
-def lokale_naam(begrip):
-    """De naam na het voorvoegsel; leeg zonder voorvoegsel."""
-    return begrip.partition(":")[2]
+def aandelensoort(lid):
+    """Hoe een soort aandelen heet voor de belegger: `soort A` als de naam van het lid op `Class A` eindigt, anders die naam. Alleen voor weergave."""
+    gevonden = re.search(r"\bClass ([A-Z])$", woorden := lidnaam(lid))
+    return f"soort {gevonden.group(1)}" if gevonden else woorden
 
 
 def is_kop(begrip):
