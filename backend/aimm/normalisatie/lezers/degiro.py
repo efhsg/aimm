@@ -137,10 +137,11 @@ def _mutatie(cel, regel):
         # De omschrijving noemt een verkoop met een positief aantal. Met haar richting sluit dat aan op het teken van de mutatie, zoals bij een transactie.
         regel["label"], richting = afrekening["label"], "-" if afrekening["richting"].lower() == "verkoop" else ""
         if _getallen(cel["bedrag"]) in ([], [Decimal(0)]):  # bij een omzetting kan het geldbedrag ontbreken
-            aantal = _getal(richting + afrekening["aantal"], "Het aantal in de omschrijving")
+            aantal, koers = _getal(richting + afrekening["aantal"], "Het aantal in de omschrijving"), _getal(afrekening["koers"], "De koers in de omschrijving")
         else:
-            aantal, _ = _handel(richting + afrekening["aantal"], afrekening["koers"], cel["bedrag"])
-        return regel.update(aantal=str(aantal))
+            aantal, koers = _handel(richting + afrekening["aantal"], afrekening["koers"], cel["bedrag"])
+        # De koers hoort erbij: zij onderscheidt uitvoeringen van dezelfde order.
+        return regel.update(aantal=str(aantal), koers=str(koers), valuta=afrekening["valuta"].upper())
     bedrag = _getal(cel["bedrag"], "Het bedrag")
     if bedrag == 0:
         raise _Onleesbaar("Het bedrag is nul.")

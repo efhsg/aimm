@@ -20,7 +20,7 @@ type Bestand = { naam: string; inhoud: string; bevestigd: boolean };
 export type Vorige = { rekening: number; bestanden: Bestand[]; peildatum: string };
 export type Resultaat = { tekst: string; vorige: Vorige };
 
-type Regelkeuze = { soort: "koppel" | "los" | "apart" | "opnieuw" | "gewijzigd" | "kosten"; boeking?: number; /** Per kostenpost de eigen boeking, of 0 voor andere kosten. */ kosten?: Record<number, number> };
+type Regelkeuze = { soort?: "koppel" | "los" | "apart" | "opnieuw"; versie?: "gewijzigd" | "andere"; boeking?: number; /** Per kostenpost de eigen boeking, of 0 voor andere kosten. */ kosten?: Record<number, number> };
 type Beginstand = { datum: string; aantal: string };
 type Keuzes = { regels: Record<string, Regelkeuze>; noteringen: { notering: Optie["notering"]; bewijs: string | null }[]; begin: Record<string, Beginstand> };
 
@@ -32,7 +32,7 @@ type Regel = {
   datum: string | null; tijd: string | null; valutadatum: string | null; product: string | null; isin: string | null; aantal: string | null; koers: string | null; valuta: string | null;
   bedrag: string | null; kosten: { naam: string; bedrag: string; valuta: string }[]; omschrijving: string | null; beurs: string | null; soort: string; deel: [number, number] | null;
   aandeel: string | null; status: Status; reden: string | null; kandidaten: Kandidaat[]; wissel: { van: Kant; naar: Kant } | null; /** Regels die bij dezelfde mutatie horen. */ samen: string[];
-  acties: (Regelkeuze["soort"] | "terug")[]; vraag: "notering" | "begin" | null; wacht_op: string | null;
+  acties: (NonNullable<Regelkeuze["soort"] | Regelkeuze["versie"]> | "terug")[]; vraag: "notering" | "begin" | null; wacht_op: string | null;
   /** Wat de import per post doet; leeg als er niets verandert. */ gevolgen: { post: number; gevolg: "nieuw" | "gekoppeld" | "blijft" }[];
 };
 type Stand = { totaal: Aantal | null; bekend: Aantal };
@@ -367,7 +367,7 @@ function Paneel({ sluit, children }: { sluit: () => void; children: ReactNode })
 
 const GEVOLG = { nieuw: "nieuwe boeking", gekoppeld: "aan eigen invoer gekoppeld", blijft: "je boeking blijft staan" };
 const ACTIE: Record<Regel["acties"][number], string> = {
-  koppel: "Aan eigen invoer koppelen", apart: "Als aparte boeking opnemen", los: "Keuze ongedaan maken", terug: "Keuze ongedaan maken", opnieuw: "Opnieuw opnemen", gewijzigd: "Dezelfde boeking, nu gewijzigd", kosten: "Kosten apart opnemen",
+  koppel: "Aan eigen invoer koppelen", apart: "Als aparte boeking opnemen", los: "Keuze ongedaan maken", terug: "Keuze ongedaan maken", opnieuw: "Opnieuw opnemen", gewijzigd: "Dezelfde boeking, nu gewijzigd", andere: "Een andere boeking",
 };
 
 function Detail({ r, voorstel, rekening, keuzes, kiesRegels, kiesNotering, kiesBegin, naar, actueel }: Kies & { r: Regel; voorstel: Voorstel; rekening: string; naar: (key: string) => void; actueel: boolean }) {
@@ -376,9 +376,14 @@ function Detail({ r, voorstel, rekening, keuzes, kiesRegels, kiesNotering, kiesB
   const notering = keuzes.noteringen.find(n => n.notering.isin === r.isin)?.notering;
   const open = voorstel.regels.filter(x => x.status === "controleren" && !x.wacht_op), volgende = open[(open.findIndex(x => x.key === r.key) + 1) % open.length];
   const post = r.kandidaten[0]?.post ?? 0, kosten = post ? r.kosten[post - 1] : undefined;
-  // De vraag gaat over één post: een antwoord over de kosten laat de keuze voor de transactie zelf staan.
-  const doe = (actie: Regel["acties"][number], boeking?: number) => post && (actie === "koppel" || actie === "apart")
-    ? kiesRegels([r.key], { soort: "kosten", ...keuzes.regels[r.key], kosten: { ...keuzes.regels[r.key]?.kosten, [post]: boeking ?? 0 } }) : actie === "terug" ? kiesRegels([r.key]) : kiesRegels(actie === "koppel" || actie === "los" ? [r.key, ...r.samen] : [r.key], { soort: actie, boeking });
+  // Elke vraag heeft een eigen antwoord: de andere antwoorden op deze regel blijven staan.
+  const doe = (actie: Regel["acties"][number], boeking?: number) => {
+    const nu = keuzes.regels[r.key];
+    if (actie === "terug") kiesRegels([r.key]);
+    else if (actie === "gewijzigd" || actie === "andere") kiesRegels([r.key], { ...nu, versie: actie });
+    else if (post) kiesRegels([r.key], { ...nu, kosten: { ...nu?.kosten, [post]: boeking ?? 0 } });
+    else kiesRegels(actie === "koppel" || actie === "los" ? [r.key, ...r.samen] : [r.key], { ...nu, soort: actie, boeking });
+  };
   return <>
     <div><div className={styles.tussen}><h2>{naamVan(r)}</h2><Statusmerk status={r.status}/></div>
       <small>{r.bestand} · {r.vindplaats}{r.datum && ` · ${korteDag(r.datum)}`}{r.eerder && " · open van een eerdere import"}</small></div>
@@ -394,7 +399,7 @@ function Detail({ r, voorstel, rekening, keuzes, kiesRegels, kiesNotering, kiesB
     {r.wacht_op && <button type="button" onClick={() => naar(r.wacht_op!)}>Naar de regel waarop dit wacht</button>}
     {r.vraag === "notering" && r.isin && <Noteringkeuze isin={r.isin} kies={o => kiesNotering(r.isin!, o)}/>}
     {(r.vraag === "begin" || r.isin && keuzes.begin[r.isin]) && r.isin && <Beginkeuze key={r.isin} {...{ voorstel, keuzes, kiesBegin }} isin={r.isin} hier={hier} dag={r.datum}/>}
-    {r.acties.filter(a => a !== "koppel").map(a => <button key={a} type="button" disabled={!actueel} onClick={() => doe(a)}>{ACTIE[post && a === "apart" ? "kosten" : a]}</button>)}
+    {r.acties.filter(a => a !== "koppel").map(a => <button key={a} type="button" disabled={!actueel} onClick={() => doe(a)}>{post && a === "apart" ? "Kosten apart opnemen" : ACTIE[a]}</button>)}
     <div className={styles.feiten}>
       <Paar kop={r.soort}>{inhoudVan(r)}</Paar>
       {r.kosten.map(k => <Paar key={k.naam} kop={k.naam}>{geldTekst(k.bedrag, k.valuta)}</Paar>)}

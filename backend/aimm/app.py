@@ -450,6 +450,7 @@ def lees_bezit():
     with verbinding() as db:
         registraties, opslag = _registraties(db), Bezit(db)
         heropend = [n for r in registraties.values() if r["uitkomst"] for n in r["uitkomst"]["heropend"]]
+        heropend += [p["id"] for p in analyse.open_punten([], {}, opslag.losse_bronregels())]
         open_, gebruikt = opslag.open_rekeningen(heropend), opslag.gebruikte_rekeningen()
         rekeningen = [{"id": r, **wat} for r, wat in opslag.rekeningen().items() if r in gebruikt]
     return {"brokers": Bezit.BROKERS, "rekeningen": rekeningen, "open": open_, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
@@ -515,10 +516,13 @@ class Importbestand(BaseModel):
 
 
 class Regelkeuze(BaseModel):
-    soort: Literal["koppel", "los", "apart", "opnieuw", "gewijzigd", "kosten"]
+    """Elk veld beantwoordt één vraag. Een antwoord op de ene zegt niets over de andere."""
+    soort: Literal["koppel", "los", "apart", "opnieuw"] | None = None
     boeking: int | None = None
     # Per kostenpost van een transactie de eigen boeking die haar verklaart, of 0 als het andere kosten zijn.
     kosten: dict[int, int] = {}
+    # Bij een regel die op een eerdere lijkt: dezelfde, nu gewijzigd, of een andere.
+    versie: Literal["gewijzigd", "andere"] | None = None
 
 
 class Beginstand(BaseModel):

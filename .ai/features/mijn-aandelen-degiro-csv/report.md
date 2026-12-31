@@ -101,6 +101,42 @@ Er zijn twee tests bij en één is uitgebreid, voor fouten die stil een verkeerd
 
 ### Open
 
-- **Rode opslagcontrole.** De ene mislukte levering is Samsung (SSNLF.US): `KeyError('start')` bij een kasopgave zonder periode. Dat is de [afzonderlijke bugfix](../../bugfix/kasopgave-zonder-periode/report.md). Op aanwijzing is daar hier niets voor gewijzigd. De controle blijft op deze branch rood tot die reparatie via `main` binnenkomt.
-- **Echte exports.** De telling van F5 is volgens de monitor met de echte bestanden correct. Nieuw is dat een afrekening en haar kosten dezelfde dag moeten noemen als de uitvoering. Dat is hier alleen met fictieve invoer beproefd. Wijkt de dag in een echte export af, dan blijft de regel open en wordt de stand onbekend.
+- **Echte exports.** De monitor herhaalde de bronproef op `73722401b9cbf6ea`: exact, ook de telling, zonder extra open regels door de dagvergelijking. De koersvergelijking uit het herstel van R2 hieronder is nieuwer en alleen met fictieve invoer beproefd. Noteert een echte export de koers in beide overzichten anders, dan blijft de afrekening open.
 - **Snelheid.** Duizend transacties met kosten in één aandeel vragen ongeveer tien seconden per controle. Dat was vóór dit herstel ook zo; de tijd zit in het invoegen op volgorde in `bezit.py`.
+
+## Herstel van R2-F1 tot en met R2-F4
+
+Dezelfde aannames besloten nog op andere plaatsen. Vastgelegd vóór de codewijziging.
+
+| Aanname | Waar zij nog besliste |
+|---|---|
+| **Gelijkenis bewijst een paar.** | `_afrekening` nam zelf een eigen boeking van dezelfde dag en hetzelfde aantal (F1). Ook binnen één order vergeleek `_duid` afrekening en uitvoering alleen op dag en aantal, niet op koers. |
+| **Eén antwoord geldt voor alles op de regel.** | “Als aparte boeking opnemen” over de uitvoering sloeg de vraag over de kosten over (F2). Hetzelfde antwoord bij een gewijzigde bronregel sloeg de vraag over eigen invoer over. |
+| **Eén open regel zegt genoeg over de rekening.** | `_Reeks.punten` bewaarde per rekening alleen het eerste open punt, zodat een latere tegenspraak de laatst bevestigde stand niet raakte (F3). |
+| **Een verdwenen koppeling is een gewone open regel.** | Opslag besliste dat zelf in `_OPEN`, voor de stand, de import en de telling. Analyse zag daardoor vóór en na bewaren andere feiten (F4). |
+
+### Wat er nu beslist
+
+- **F1.** AIMM koppelt een afrekening niet meer aan een eigen boeking; die afleiding is geschrapt. Alleen een transactieregel van dezelfde order, dag, valuta, koers en hetzelfde aantal verklaart haar. Anders blijft zij open en is de stand onbekend.
+- **F2.** Elke vraag heeft een eigen antwoord: is dit een gewijzigde regel, is dit je eigen boeking, en per kostenpost, zijn dit je eigen kosten.
+- **F3.** Elke tegenspraak op een rekening telt mee en staat bij de redenen. Zolang er één is, noemt Transacties geen laatst bevestigde stand.
+- **F4.** Opslag levert de lege koppeling als feit; `_OPEN` is weg. Analyse beslist met dezelfde `open_punten` over de voorvertoning, de opgeslagen stand, de import en de telling.
+
+Gevolg van F1: wie zijn aankopen zelf boekt en alleen het rekeningoverzicht aanbiedt, ziet die positie als onbekend tot ook het transactieoverzicht is aangeboden.
+
+### Bewijs van dit tweede herstel
+
+Fictieve invoer via de routes van de applicatie, met dezelfde vergelijking van voorstel en opslag als hierboven.
+
+| Proef | Uitkomst |
+|---|---|
+| F1: uitvoering van 3, eigen koop van 2 tegen € 31, afrekeningen van 3 en van 2 tegen € 32 | Laatste afrekening open, stand onbekend, ook na hervatten. Met de ontbrekende transactie, gekoppeld aan de eigen koop: 5 stuks, niets open |
+| F1: zelfde order, dag en aantal, andere koers | Blijft open |
+| F2: eigen koop en € 3 eigen kosten, tweede koop apart | Vraag over de kosten volgt. Na koppelen één kostenboeking van € 3 en 4 stuks. Herimport nul |
+| F2: “Een andere boeking” bij een gewijzigde regel, met een eigen koop | Vraag over de eigen koop volgt |
+| F3: eerdere open mutatie, splitsing 10:1 gekoppeld en naar 5:1 gewijzigd | Vóór de wijziging laatst bevestigd 10, erna geen. Beide redenen zichtbaar |
+| F4: gekoppelde splitsing verwijderd | Voorvertoning en opgeslagen toestand gelijk: geen laatst bevestigde stand. Een nieuwe splitsing 10:1 koppelen geeft weer 10. Is het aandeel zelf weg, dan blijven de twee regels geteld |
+| Alle proeven van R1 en acceptatie 3 | Zelfde uitkomsten |
+| Browser, F2 op 390 px | Apart opnemen, kostenvraag, koppelen, ongedaan maken en bevestigen werken. Niets schuift zijwaarts |
+
+De tien tests in `test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen; drie bestaande tests zijn met deze gevallen uitgebreid. De webbouw met typecontrole slaagt en de architectuurcontrole meldt geen schendingen. De volledige testreeks is niet gedraaid. De versie begint met `ce881e02eb937af2`, met hetzelfde commando.

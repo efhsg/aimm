@@ -41,6 +41,10 @@ def stukregels(opgeslagen):
              "boeking": next((k["boeking"] for k in o["koppelingen"]), None)} for o in opgeslagen if o["onzeker"] and o["regel"]["isin"] == ISIN]
 
 
+def bevestigd(boekingen, opgeslagen):
+    return bezit(boekingen, REKENINGEN, stukregels(opgeslagen))["rekeningen"][0]["laatst_bevestigd"]
+
+
 def stand(boekingen, opgeslagen=()):
     totaal = bezit(boekingen, REKENINGEN, stukregels(opgeslagen))["totaal"]
     return totaal and totaal["exact"]
@@ -73,7 +77,11 @@ def test_stukken_zonder_order_zijn_geen_handel():
     voorstel, na, bewaard = importeer(gesplitst, [csv], {"0:2": koppel, "0:3": koppel})
     assert voorstel["aantallen"]["verwerkt"] == 2 and stand(na, bewaard) == "10"
     # Wijzigt de belegger de splitsing daarna, dan verklaart zij de bronregels niet meer.
-    assert stand([*begin, boeking(101, "splitsing", "2026-01-06", 5)], bewaard) is None
+    # Ook met een eerdere open regel, en als de splitsing weg is, is dan geen stand bevestigd.
+    anders = [*begin, boeking(101, "splitsing", "2026-01-06", 5)]
+    eerder = {**bewaard[0], "id": 1, "open": "Open.", "koppelingen": [], "regel": {**bewaard[0]["regel"], "datum": "2026-01-05"}}
+    assert stand(anders, bewaard) is None and bevestigd(gesplitst, [eerder]) and not bevestigd(anders, [eerder, *bewaard])
+    assert not bevestigd(begin, [{**o, "koppelingen": [{**k, "boeking": None} for k in o["koppelingen"]]} for o in bewaard])
 
 
 def test_een_open_of_verklaarde_regel_telt_niet_alsnog_mee():
@@ -82,13 +90,18 @@ def test_een_open_of_verklaarde_regel_telt_niet_alsnog_mee():
     voorstel, na, bewaard = importeer(na, [KOP + regel(2, "-64,00", koers="32,0000")], opgeslagen=bewaard)
     assert voorstel["aantallen"]["controleren"] == 1
     voorstel, weer, _ = importeer(na, [], opgeslagen=bewaard)
-    assert weer == na and voorstel["regels"][0]["acties"] == ["gewijzigd", "apart"]
+    assert weer == na and voorstel["regels"][0]["acties"] == ["gewijzigd", "andere"]
 
     def afrekening(tijd):
         return f'06-01-2026,{tijd},06-01-2026,Shell,{ISIN},"Koop 2 @ 31,00 EUR",,EUR,"-62,00",EUR,"1,00",o1\n'
     _, na, bewaard = importeer([], [KOP + regel(2, "-62,00"), KOP_REKENING + afrekening("09:45") + afrekening("09:46")])
     assert stand(na, bewaard) is None
     assert importeer(na, [], opgeslagen=bewaard)[0]["aantallen"]["controleren"] == 1
+    # Een eigen aankoop of een uitvoering tegen een andere koers verklaart een afrekening niet vanzelf.
+    eigen = {**boeking(100, "koop", "2026-01-06", 2), "bedrag": Decimal(31), "valuta": "EUR", "code": "X"}
+    for csv in (KOP + regel(3, "-93,00"), KOP + regel(2, "-64,00", koers="32,0000")):
+        _, na, bewaard = importeer([eigen], [csv, KOP_REKENING + afrekening("09:45")], {"0:2": {"soort": "apart"}})
+        assert stand(na, bewaard) is None
 
 
 def test_kosten_houden_hun_eigen_koppeling():
@@ -99,6 +112,8 @@ def test_kosten_houden_hun_eigen_koppeling():
     assert voorstel["aantallen"]["boekingen"] == len(na) - 1 == 1
     andere = {**eigen, "id": 101, "soort": "kosten", "aantal": None, "bedrag": Decimal(5), "code": None}
     voorstel, na, _ = importeer([eigen, andere], [csv], koppel)
+    assert na == [eigen, andere] and voorstel["regels"][0]["kandidaten"][0]["post"] == 1
+    voorstel, na, _ = importeer([eigen, andere], [csv], {"0:2": {"soort": "apart"}})
     assert na == [eigen, andere] and voorstel["regels"][0]["kandidaten"][0]["post"] == 1
     _, na, bewaard = importeer([], [csv])
     weg = next(b for b in na if b["soort"] == "koop")

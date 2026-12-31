@@ -15,6 +15,7 @@ from .bezit import BOEKINGSOORTEN as BOEKINGSOORTEN
 from .bezit import bezit as bezit
 from .bezit import bezit_verouderd as bezit_verouderd
 from .bezit import bezitskern as bezitskern
+from .bezit import open_punten as open_punten
 from .bezit import wijzig_bezit as wijzig_bezit
 from .bronimport import OVERZICHT as OVERZICHT
 from .bronimport import bronvermelding as bronvermelding
