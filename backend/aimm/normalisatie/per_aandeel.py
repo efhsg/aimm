@@ -28,6 +28,7 @@ from .lezers import identificatie as eodhd_lezer
 from .lezers.sec import aandelenfeiten, indieningen, regels, standaardfeiten
 from .lezers.toelichting import enige_soort
 from .lezers.xbrl import DEI, US_GAAP, aandelensoort, beste_feit, boekjaar, per_aandeel, samengesteld, valuta, zelfde_bedrag
+from .publicaties import laatste
 
 _IFRS = koppeltabellen.ifrs("gedeeld")["per_aandeel"]
 _US = koppeltabellen.us_gaap("gedeeld")["per_aandeel"]
@@ -130,7 +131,11 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pubs in per_eind.values() for pub in pubs}
     jaren = {pub: {"reden": reden} if (reden := bron.valutareden(pub.referentie, pub.verslagperiode))
              else _jaren(o, pub.verslagperiode, _IFRS) for pub, o in opgaven.items()}
-    winsten = [_winst(jaren[pub], eind, _controle(pub, eind, bestanden)) for pub in recent]
+    # Een aantoonbaar latere indiening over hetzelfde boekjaar vervangt de eerdere, net als bij de jaarbedragen.
+    geldig = laatste(recent)
+    winsten = [_winst(jaren[pub], eind, _controle(pub, eind, bestanden)) for pub in geldig]
+    # Staat in een geldende indiening de valuta niet vast, dan vult een andere haar niet ongemerkt aan.
+    winst = next((w for pub, w in zip(geldig, winsten) if bron.valutareden(pub.referentie, eind)), None) or _uit_een_indiening(winsten)
     verklaard = {pub: v for e, pubs in per_eind.items() for pub in pubs if (v := bron.verklaringen(pub.referentie, e))}
 
     def omruil(pub):
@@ -146,7 +151,7 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
     vervangen = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
                  for pub, v in verklaard.items() if pub in recent and v.vervanging]
     # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
-    return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
+    return {"winst": winst, "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
             "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
             "aantal": aantal({**_uitstaand(recent, feiten, bron), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,

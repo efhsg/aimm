@@ -101,12 +101,10 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     bestand = bestanden["ESEF-register"]
     gelezen = [(einde, verslag) for (einde, _), versies in sorted(groepen(bestand).items(), key=lambda paar: paar[0][0], reverse=True)
                if (verslag := _lees(versies, bestanden, lei, einde, bestand.opgehaald_op.date(), publicaties, toelichtingen or {}))]
-    per_einde = defaultdict(list)
+    keuzes = verslagvaluta.keuzes({verslag.publicatie: (einde, verslag.feiten) for einde, verslag in gelezen},
+                                  lambda: leverancier.groepsbedragen(bestanden["EODHD"].inhoud) if "EODHD" in bestanden else {})
     for einde, verslag in gelezen:
-        per_einde[einde].append(verslag.feiten)
-    keuzes = verslagvaluta.keuzes(per_einde, lambda: leverancier.groepsbedragen(bestanden["EODHD"].inhoud) if "EODHD" in bestanden else {})
-    for einde, verslag in gelezen:
-        yield einde, _feiten(verslag, einde, keuzes[einde], publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen or {},
+        yield einde, _feiten(verslag, einde, keuzes[verslag.publicatie], publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen or {},
                              per_aandeel, uitsplitsingen or {})
 
 

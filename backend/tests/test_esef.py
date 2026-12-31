@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
 from multiprocessing import get_context
@@ -10,7 +10,9 @@ import pytest
 
 from aimm import bronlevering, normalisatie
 from aimm.brondata import Bronbestand, Levering
+from aimm.normalisatie import verslagvaluta
 from aimm.normalisatie.banken import _esef_jaar
+from aimm.normalisatie.lezers.esef import Feit
 from aimm.normalisatie.ondernemingen import bedrijfsresultaat
 from aimm.normalisatie.publicaties import laatste
 from aimm.normalisatie.xbrl import Onbeslist, Publicatie, onbereikbaar
@@ -250,6 +252,33 @@ def test_parallelle_valuta_geeft_alleen_bedragen_in_de_bewezen_verslaggevingsval
         assert set(over_2025) == {in_2025}
     else:
         assert len(over_2025) == 1 and isinstance(over_2025[0], Onbeslist)
+
+
+def test_valutakeuze_geldt_per_pakket_en_alleen_op_een_aantoonbaar_verschil():
+    namen = {"ifrs-full": "https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full", "iso4217": "http://www.xbrl.org/2003/iso4217"}
+    posten = "Revenue", "CashFlowsFromUsedInOperatingActivities", "ProfitLossBeforeTax"
+
+    def feiten(jaar, tekst=None, decimalen=None, **per_munt):
+        def feit(begrip, waarde, **meer):
+            return Feit("f", {"value": str(waarde), "decimals": decimalen, "dimensions": {
+                "concept": f"ifrs-full:{begrip}", "entity": "l:LEI", "period": f"{jaar}-01-01T00:00:00/{jaar + 1}-01-01T00:00:00", **meer}}, namen)
+
+        return [feit(b, w, unit=f"iso4217:{munt}") for munt, waarden in per_munt.items() for b, w in zip(posten, waarden) if w] + (
+            [feit("DescriptionOfPresentationCurrency", tekst)] if tekst else [])
+
+    def valuta(verslagen, eodhd):
+        uit = verslagvaluta.keuzes(verslagen, lambda: eodhd)
+        return {pub: [k.valuta for k in keuzes if k.eind == "2024-12-31"] for pub, keuzes in uit.items()}
+
+    eind, bedragen = date(2024, 12, 31), dict(KRW=(300_000, 70_000), USD=(220_400, 51_400))
+    # Een gecorrigeerd pakket over hetzelfde jaar houdt zijn eigen keuze.
+    assert valuta({"eerst": (eind, feiten(2024, **bedragen)), "correctie": (eind, feiten(2024, "USD", **bedragen))},
+                  {eind: {"omzet": Decimal(300_000), "operationeel": Decimal(70_000)}}) == {"eerst": ["KRW"], "correctie": ["USD"]}
+    # Herhaalde bedragen bewijzen alleen iets als de andere valuta dezelfde posten aantoonbaar anders geeft.
+    for herhaald, keuze in ((feiten(2024, KRW=(300_000, 70_000), USD=(211_500, 49_000)), "KRW"),
+                            (feiten(2024, KRW=(300_000, 70_000, 9), USD=(None, None, 7)), None),              # ontbreekt in USD
+                            (feiten(2024, KRW=(300_000, 70_000), USD=(220_000, 51_000), decimalen=-3), None)):  # alleen afgerond
+        assert valuta({"eigen": (eind, feiten(2024, **bedragen)), "later": (date(2025, 12, 31), herhaald)}, {})["eigen"] == [keuze]
 
 
 @pytest.mark.parametrize("nu_gemeld, op_schijf, opgevraagd", [
