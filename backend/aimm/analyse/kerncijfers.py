@@ -61,7 +61,7 @@ def hiaat(rij, reden, verslag=None):
     return f'{reden.rstrip(". ")} (in {verslag}).'
 
 
-def _waarde(rij, maat):
+def maatwaarde(rij, maat):
     cijfer = rij.get("kapitaal", {}).get(maat, {})
     if "waarde" in cijfer:
         return Decimal(cijfer["waarde"]), None
@@ -115,7 +115,7 @@ def gemiddelde(bekend):
 def _tegenover_gemiddelde(reeks, maat):
     """Het nieuwste jaar tegenover het gemiddelde van alle bekende jaarwaarden van de periode, inclusief dat jaar."""
     nieuw = reeks[-1]
-    waarden = [(r["jaar"], _waarde(r, maat)) for r in reeks]
+    waarden = [(r["jaar"], maatwaarde(r, maat)) for r in reeks]
     bekend = {j: w for j, (w, _) in waarden if w is not None}
     uitkomst = {"jaar": nieuw["jaar"], "ontbreekt": {str(j): reden for j, (w, reden) in waarden if w is None},
                 "beperkt": [{"van": b["van"], "tot": b["tot"]} for r in reeks[1:]
@@ -123,7 +123,7 @@ def _tegenover_gemiddelde(reeks, maat):
     # De omzet zit in de marge en niet in het rendement.
     if maat == "marge" and (voorbehoud := _voorbehoud([r for r in reeks if r["jaar"] in bekend])):
         uitkomst["voorbehoud"] = voorbehoud
-    waarde, reden = _waarde(nieuw, maat)
+    waarde, reden = maatwaarde(nieuw, maat)
     if waarde is None:
         uitkomst["reden"] = f'{TEKST[maat]} {nieuw["jaar"]}: {reden}'
     else:
@@ -327,11 +327,11 @@ def omzetgroei(reeks):
 def _ontleding(reeks):
     """De waarden per maat en de logaritmische ontleding (LMDI) van het rendement over het eerste en laatste jaar."""
     eerste, nieuw = reeks[0], reeks[-1]
-    waarden = {maat: {rij["jaar"]: _waarde(rij, maat)[0] for rij in reeks} for maat in MATEN}
+    waarden = {maat: {rij["jaar"]: maatwaarde(rij, maat)[0] for rij in reeks} for maat in MATEN}
     uitkomst = {"eerste_jaar": eerste["jaar"], "jaar": nieuw["jaar"], "maten": {}}
     for maat in MATEN:
-        begin, begin_reden = _waarde(eerste, maat)
-        eind, eind_reden = _waarde(nieuw, maat)
+        begin, begin_reden = maatwaarde(eerste, maat)
+        eind, eind_reden = maatwaarde(nieuw, maat)
         regel = {"begin": None if begin is None else str(begin), "eind": None if eind is None else str(eind),
                  "waarden": {str(j): None if w is None else str(w) for j, w in waarden[maat].items()}}
         if begin_reden:
@@ -341,7 +341,7 @@ def _ontleding(reeks):
         regel["waarschuwingen"] = [
             {"jaar": rij["jaar"], **breuk} for rij in reeks[1:]
             if (breuk := rij.get("kapitaal", {}).get(maat, {}).get("breuk"))]
-        regel["ontbreekt"] = {str(rij["jaar"]): reden for rij in reeks if (reden := _waarde(rij, maat)[1])}
+        regel["ontbreekt"] = {str(rij["jaar"]): reden for rij in reeks if (reden := maatwaarde(rij, maat)[1])}
         uitkomst["maten"][maat] = regel
     uitkomst["bijdrage"] = _bijdrage(uitkomst["maten"], eerste, nieuw)
     if voorbehoud := _voorbehoud(reeks):

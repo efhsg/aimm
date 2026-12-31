@@ -1,8 +1,8 @@
 # Wat verdient het bedrijf zonder de opgepotte kas?
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
-[onderzoek](../../../docs/onderzoek/rendement-op-extra-kapitaal.md) · kaart volgens [design.md](../../../docs/ontwerp/design.md) ·
-[ontwerp](../../../docs/ontwerp/rendement-zonder-kas/kaart.html)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#wat-komt-hierna) ·
+[onderzoek](../../../../docs/onderzoek/rendement-op-extra-kapitaal.md) · kaart volgens [design.md](../../../../docs/ontwerp/design.md) ·
+[ontwerp](../../../../docs/ontwerp/rendement-zonder-kas/kaart.html)
 
 ## Resultaat
 
@@ -98,7 +98,7 @@ Alles is te bewijzen met de leveringen in de gedeelde broncache.
 ## Buiten deze stap
 
 - **Tegel, Mijn aandelen, vergelijking en beslissing** houden het rendement met kas. Wie daar van maat wil wisselen, kiest een andere stap.
-- **Een percentage rendement op nieuw kapitaal.** Het verspringt met het gekozen jaar; zie het [onderzoek](../../../docs/onderzoek/rendement-op-extra-kapitaal.md#waarom-geen-percentage).
+- **Een percentage rendement op nieuw kapitaal.** Het verspringt met het gekozen jaar; zie het [onderzoek](../../../../docs/onderzoek/rendement-op-extra-kapitaal.md#waarom-geen-percentage).
 - **Langlopende beleggingen** blijven in het kapitaal, omdat de kas van AIMM ze niet telt.
 - **Kortlopende schuld** gaat van het kapitaal af, zoals nu. Wat een verschuiving van lange naar korte schuld doet, is niet nagerekend.
 - **Goodwill, belasting en kapitaalkosten.** Zie het onderzoek.

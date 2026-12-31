@@ -44,7 +44,7 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-Voor **Mijn aandelen** zijn er drie conceptspecs. De bouw is nog niet gestart.
+Voor **Mijn aandelen** zijn er vier conceptspecs. De bouw is nog niet gestart.
 
 1. [Persoonlijke lijsten](../.ai/features/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
    overlappen en zijn te combineren met sector of industrie.
@@ -54,7 +54,9 @@ Voor **Mijn aandelen** zijn er drie conceptspecs. De bouw is nog niet gestart.
 3. [CSV-import van DEGIRO](../.ai/features/mijn-aandelen-degiro-csv/spec.md) laat de belegger
    boekingen vóór import controleren op overlap met eerdere imports en eigen invoer.
    De proef met Nederlandse exports en een controleerbare eindstand staat nog open.
-   ING volgt apart.
+4. [CSV-import van ING Nederland](../.ai/features/mijn-aandelen-ing-csv/spec.md) laat de
+   belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De proef met de
+   ING-bestanden moet nog uitwijzen welke exports nodig zijn en of de aantallen aansluiten.
 
 Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
@@ -62,7 +64,7 @@ Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Nu · [conceptspec](../.ai/features/rendement-zonder-kas/spec.md) | Wat levert [herinvestering](onderzoek/rendement-op-extra-kapitaal.md) op? | De rendementskaart krijgt een lijn zonder kas. Alleen als dat niet van het gekozen jaar afhangt, zegt zij of het rendement daalde of steeg terwijl er kapitaal bijkwam. De bouw is nog niet gestart. |
+| 1 · Nu · [conceptspec](../.ai/features/.archive/rendement-zonder-kas/spec.md) | Wat levert [herinvestering](onderzoek/rendement-op-extra-kapitaal.md) op? | De rendementskaart krijgt een lijn zonder kas. Alleen als dat niet van het gekozen jaar afhangt, zegt zij of het rendement daalde of steeg terwijl er kapitaal bijkwam. De bouw is nog niet gestart. |
 | 2 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
 | 3 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
 | 4 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
