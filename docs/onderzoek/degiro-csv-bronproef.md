@@ -1,0 +1,78 @@
+# Nederlandse DEGIRO-exports voor Mijn aandelen
+
+## Wat de bronproef aantoont
+
+De aantallen per ISIN sluiten zonder verschillen aan op de onafhankelijke portefeuilleoverzichten van
+31 december 2025 en 31 december 2026. Dezelfde uitkomst volgt bij verwerking van de overlappende
+transactieoverzichten met behoud van het aantal uitvoeringen per bestand. Dit is een lokale controle
+van de invoer voor [stap 3](../../.ai/features/mijn-aandelen-degiro-csv/spec.md). De import in
+AIMM moet nog afzonderlijk worden beproefd.
+
+De proef gebruikte twee Nederlandse transactieoverzichten en twee rekeningoverzichten van dezelfde
+opgegeven rekening. Het ene paar bestrijkt 2026. Het andere bevat de eerdere historie vanaf 2025
+en overlapt het eerste tot en met november 2026. De opgegeven peildagen horen bij de afzonderlijke
+portefeuillebestanden. De CSV-koppen bevatten geen periode, peildatum of rekeningnummer. De eerste
+en laatste regel bewijzen de grenzen niet. Bevestig de rekening per bestand.
+
+De controle gebeurde buiten Git, broncache en Duiding. Dezelfde orderreferentie kreeg in alle
+bestanden dezelfde fictieve UUID. De koppen, lege velden, volgorde en alle andere velden bleven
+gelijk. De onderstaande gegevens beschrijven de indeling en de uitkomsten van de controle.
+
+## Waargenomen indeling
+
+UTF-8, komma als scheidingsteken, decimale komma in getallen, datum in dag-maand-jaar met vier
+jaarcijfers en tijd in uren en minuten. Lees CSV met aanhalingstekens en behoud ook kolommen
+zonder naam. De twee orderkolommen verschillen in hoofdlettergebruik.
+
+| Overzicht | Kolomkoppen in volgorde, met lege koppen tussen de komma's |
+|---|---|
+| Transacties | `Datum,Tijd,Product,ISIN,Beurs,Uitvoeringsplaats,Aantal,Koers,,Lokale waarde,,Waarde EUR,Wisselkoers,AutoFX Kosten,Transactiekosten en/of kosten van derden EUR,Totaal EUR,Order ID` |
+| Rekening | `Datum,Tijd,Valutadatum,Product,ISIN,Omschrijving,FX,Mutatie,,Saldo,,Order Id` |
+| Portefeuille | `Product,Symbool/ISIN,Aantal,Slotkoers,Lokale waarde,,Waarde in EUR` |
+
+Bij Koers en Lokale waarde staat de valuta rechts van het bedrag. Bij Mutatie en Saldo staat het
+bedrag rechts van de valuta. Alleen de mutatie is een geldbeweging. Het portefeuilleoverzicht
+dient uitsluitend als onafhankelijke stand voor de proef.
+
+## Herhaalbare controles op de oorspronkelijke invoer
+
+1. Neem de aantallen per ISIN op 31 december 2024. Tel de getekende aantallen uit het
+   transactieoverzicht van 2025 erbij en vergelijk met 31 december 2025. Herhaal voor 2026 met
+   de bevestigde stand van 2025. Vergelijk over de vereniging van de ISIN's. Beide controles
+   geven nul verschillen. De regels zonder ISIN en zonder aantal leveren geen stukken.
+2. Vergelijk in het overlappende tijdvak de volledige CSV-regels per soort overzicht, met hun
+   multipliciteit. In beide overzichten komen de overlappende regels overeen. Neem per identieke
+   regel de hoogste frequentie uit beide bestanden voor deze proef. Ook vanuit 2024 volgt dan
+   exact de eindstand van 2026. Dit bewijst de aansluiting van deze bestanden. Voor gewijzigde
+   regels of gelijke deeluitvoeringen is de ordercode alleen onvoldoende bewijs.
+3. Vergelijk de ingevulde orderreferenties tussen handel en rekening. De verzamelingen komen
+   overeen. Per order is het ISIN terug te vinden. De koopprijs maal het aantal is de lokale
+   afschrijving vóór kosten. De som van Waarde EUR, AutoFX Kosten en de transactiekosten met
+   hun eigen teken is Totaal EUR en is gelijk aan de eurobewegingen van de order. Dezelfde
+   transactiekosten zijn ook als rekeningmutatie herkenbaar en tellen één keer. De geldkant
+   levert geen extra stukken.
+4. Controleer Dividend en Dividendbelasting op ISIN, boekingsdatum, tijd, valutadatum en valuta.
+   Bij de inhouding is daarmee één positieve dividendregel te vinden. Er is ook een even grote
+   tegengestelde belastingmutatie. Behoud beide bronregels en hun teken. De twee belastingmutaties
+   heffen elkaar op. Een blijvende netto-inhouding is in dit geval niet aangetoond. Alleen datum,
+   ISIN en valuta onderscheiden de dividendregels onvoldoende. Laat een onbewezen koppeling open.
+
+## Aandachtspunten uit AIMM #348
+
+- De [portefeuille van stap 2](../../.ai/features/.archive/mijn-aandelen-portefeuille-en-transacties/report.md)
+  is live. Gebruik de bestaande registratie en positieregels. De import moet de herkomst,
+  verwijzingen naar bronregels en herkenning van eerder verwijderde importboekingen toevoegen.
+- Toon bij een bestand zonder rekeningkenmerk ook gedeeltelijke overlap met een andere rekening
+  bij dezelfde broker. Geef de rekening en het aantal overeenkomsten. Alleen de gekozen rekening
+  bepaalt welke boekingen al verwerkt zijn.
+- Toets met fictieve orders in de gecontroleerde indeling dat een handmatige boeking van 100
+  twee uitvoeringen van 50 kan verklaren, en een boeking van 50 slechts één. Controleer herimport
+  en een andere regelvolgorde. Er is geen bewijs dat een ordernummer een uitvoering uniek maakt.
+- Toets de mogelijke ISIN-wissel afzonderlijk met de Shell-proef uit de spec. Als een vervallen
+  ISIN geen bevestigbare notering heeft, blijven de betrokken regels met reden open. Een bevestigde
+  beginstand op het nieuwe ISIN vanaf de wissel kan die positie vanaf de peildag onderbouwen.
+  De oude positie blijft onzeker en geldt niet als verkocht. Onbetwiste andere posities blijven staan.
+
+De fictieve gedragsproeven zijn geen bewijs dat zulke gevallen in de aangeleverde exports voorkomen.
+Gebruik bij de acceptatie ook de werkelijke bestanden in een afgeschermde omgeving en rapporteer
+alleen de uitkomsten van de vergelijking.
