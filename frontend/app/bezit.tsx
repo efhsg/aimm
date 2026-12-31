@@ -1,0 +1,35 @@
+import styles from "./bezit.module.css";
+import type { Aandeel, Keuze } from "./overzicht";
+import { naarVeld } from "./waardering/model";
+
+/** Een aantal stukken zoals Analyse het geeft: `waarde` om te tonen, `exact` om mee te boeken. Een breuk zonder einde staat in `exact` als 100/3. */
+export type Aantal = { waarde: string; exact: string };
+/** Wat de belegger volgens zijn boekingen van één aandeel bezit. Zonder `totaal` staat dat niet vast; `bekend` is het deel dat wel zeker is. */
+export type Positie = {
+  volgen: boolean; /** Het aantal boekingen. */ geboekt: number; status: "geen" | "open" | "gesloten" | "onbekend"; bekend: Aantal; totaal: Aantal | null;
+  /** Alleen brokers waar zeker stukken staan. */ brokers: { broker: string; aantal: Aantal }[]; verkocht_op: string | null; redenen: string[];
+};
+export type Posities = { brokers: string[]; aandelen: Record<number, Positie> };
+
+/** Een aantal zonder eenheid; “≈” als het een breuk zonder einde is. */
+export const aantalTekst = ({ waarde, exact }: Aantal) => `${exact.includes("/") ? "≈ " : ""}${naarVeld(waarde)}`;
+export const stuks = (a: Aantal) => `${aantalTekst(a)} ${a.exact === "1" ? "stuk" : "stuks"}`;
+export const isNul = (a: Aantal) => a.exact === "0";
+
+const kort = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+/** Een dag in de historie: 2 jan 2026. */
+export const korteDag = (datum: string) => kort.format(new Date(`${datum}T00:00:00Z`));
+
+/** Het aantal of de stand van een aandeel, dat zijn transacties opent. Zonder boekingen staat er niets. Bij een gekozen broker staat diens deel voorop. */
+export function Positieknop({ aandeel: { naam }, positie: p, filter, open }: { aandeel: Aandeel; positie?: Positie; /** De gekozen positie. */ filter: Keuze; open: () => void }) {
+  if (!p?.geboekt) return null;
+  const deel = filter.broker && p.brokers.find(b => b.broker === filter.broker);
+  const namen = p.brokers.map(b => b.broker).join(" + ");
+  const [tekst, eronder] = p.status === "gesloten" ? ["Verkocht", korteDag(p.verkocht_op!)]
+    : p.status === "onbekend" ? ["Positie onbekend", isNul(p.bekend) ? "zie transacties" : `${aantalTekst(p.bekend)} st. zeker · ${namen}`]
+      : p.status === "geen" ? ["Geen stukken", ""]
+        : deel ? [`${aantalTekst(deel.aantal)} van ${aantalTekst(p.bekend)} st.`, deel.broker] : [`${aantalTekst(p.bekend)} st.`, namen];
+  return <button type="button" className={`${styles.positie} ${p.status === "open" ? "" : p.status === "onbekend" ? styles.onzeker : styles.stil}`} onClick={open}>
+    <span className="visually-hidden">Transacties van {naam}: </span><span>{tekst}</span> {eronder && <small>{eronder}</small>}
+  </button>;
+}

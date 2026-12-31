@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { leesstand, matenVan, standVan, type Standen } from "./aandelenstand";
+import { isNul, type Posities, type Positie } from "./bezit";
 import { gelijkvormig } from "./dialoog/keuzelijst";
 import { klein } from "./verdienkracht/notatie";
 
@@ -14,9 +15,9 @@ export type Aandeel = Notering & { id: number; code: string; beursnaam: string |
 export type Lijst = { id: number; naam: string; aandelen: number[] };
 /** De lijsten van één moment, met in `aandelen` de nummers van alle aandelen waarvoor zij gelden. */
 export type Indelingen = { aandelen: number[]; lijsten: Lijst[] };
-/** Aandelen die bij elkaar staan, met wat hen onderscheidt als kop. In Per groep ook `lijst`, de sleutel van de lijst: een aandeel kan daar in
+/** Aandelen die bij elkaar staan, met wat hen onderscheidt als kop. In Per groep ook `lijst`, de sleutel van de lijst of de positie: een aandeel kan daar in
     meer blokken staan. */
-export type Blok = { kop?: string; lijst?: string; rijen: Aandeel[] };
+export type Blok = { kop?: string; lijst?: string; /** Volgt uit de positie en is dus geen eigen lijst. */ automatisch?: true; rijen: Aandeel[] };
 /** Waar een aandeel staat. Zonder lijst volgt de plek het aandeel naar een ander blok. */
 export const plekId = ({ lijst }: Blok, a: Aandeel) => lijst ? `${lijst}-${a.id}` : String(a.id);
 
@@ -80,7 +81,8 @@ function perSector(rijen: Aandeel[]): Blok[] {
 }
 const sectorenVan = (rijen: Aandeel[]) => [...new Set(rijen.map(a => a.indeling.sector))].sort(vergelijkBegrip);
 
-export type Keuze = { sleutel: string; naam: string; industrie?: boolean; past: (a: Aandeel) => boolean };
+export type Keuze = { sleutel: string; naam: string; /** Wat de knop toont in plaats van de naam. */ knop?: string; /** Springt in: de keuze valt binnen die erboven. */ onder?: boolean; /** Alleen wat bij deze broker staat. */ broker?: string;
+  past: (a: Aandeel) => boolean };
 const ALLE: Keuze = { sleutel: "", naam: "Alle sectoren", past: () => true };
 const ALLE_LIJSTEN: Keuze = { sleutel: "", naam: "Alle lijsten", past: () => true };
 /** Zonder gelezen indeling is niet bekend wie op een lijst staat; dat is iets anders dan Zonder lijst. */
@@ -92,10 +94,29 @@ function lijstkeuzesVan(lijsten: Lijst[] | undefined): Keuze[] {
     { sleutel: "zonder", naam: "Zonder lijst", past: a => !lijsten.some(l => l.aandelen.includes(a.id)) }];
 }
 
-/** Een blok per lijst, met Zonder lijst onderaan, of alleen de gekozen lijst. */
-function perLijst(rijen: Aandeel[], keuzes: Keuze[], keuze: Keuze): Blok[] {
-  return (keuze === ALLE_LIJSTEN ? keuzes.filter(k => k !== keuze) : [keuze])
-    .map(k => ({ kop: k.naam, lijst: k.sleutel, rijen: rijen.filter(k.past) })).filter(b => b.rijen.length);
+/** De keuzes op bezit. Een onzekere positie valt nooit bij Niet of Eerder in portefeuille; wat zeker in bezit is, telt wel. Een verkocht aandeel
+    verdwijnt alleen als vaststaat dat het op geen lijst staat en de belegger het niet blijft volgen. */
+function positiekeuzesVan(posities: Posities | undefined, lijsten: Lijst[] | undefined): Keuze[] {
+  if (!posities) return [{ sleutel: "", naam: "Posities niet geladen", past: () => true }];
+  const bij = (past: (p: Positie) => boolean) => (a: Aandeel) => !!posities.aandelen[a.id] && past(posities.aandelen[a.id]!);
+  return [
+    { sleutel: "", naam: "Standaard", knop: "Positie", past: a => {
+      const p = posities.aandelen[a.id];
+      return p?.status !== "gesloten" || p.volgen || !lijsten || lijsten.some(l => l.aandelen.includes(a.id));
+    } },
+    { sleutel: "open", naam: "In portefeuille", past: bij(p => !isNul(p.bekend)) },
+    ...posities.brokers.map(broker => ({ sleutel: `broker ${broker}`, naam: broker, onder: true, broker, past: bij(p => p.brokers.some(b => b.broker === broker)) })),
+    { sleutel: "niet", naam: "Niet in portefeuille", past: bij(p => p.status === "geen" || p.status === "gesloten") },
+    { sleutel: "eerder", naam: "Eerder in portefeuille", past: bij(p => p.status === "gesloten") },
+  ];
+}
+
+/** Een blok per lijst, met Zonder lijst onderaan, of alleen de gekozen lijst. Bij alle lijsten staat het blok van de positie bovenaan. */
+function perLijst(rijen: Aandeel[], keuzes: Keuze[], keuze: Keuze, positiekeuzes: Keuze[], positie: Keuze): Blok[] {
+  const bezit = keuze === ALLE_LIJSTEN && (positie.sleutel === "eerder" ? positie : positiekeuzes.find(k => k.sleutel === "open"));
+  return [...bezit ? [{ kop: bezit.naam, lijst: bezit.sleutel, automatisch: true as const, rijen: rijen.filter(bezit.past) }] : [],
+    ...(keuze === ALLE_LIJSTEN ? keuzes.filter(k => k !== keuze) : [keuze])
+      .map(k => ({ kop: k.naam, lijst: k.sleutel, rijen: rijen.filter(k.past) }))].filter(b => b.rijen.length);
 }
 
 /** Elke sector uit de lijst, met haar industrieën als zij er meer dan één heeft. */
@@ -104,7 +125,7 @@ function keuzesVan(rijen: Aandeel[]): Keuze[] {
     const binnen = rijen.filter(a => a.indeling.sector === sector);
     const industrieen = [...new Set(binnen.map(a => a.indeling.industrie))].filter(i => i !== null).sort(vergelijkNaam);
     return [{ sleutel: JSON.stringify([sector]), naam: sector ?? SECTOR_ONBEKEND, past: (a: Aandeel) => a.indeling.sector === sector },
-      ...industrieen.length > 1 ? industrieen.map(naam => ({ sleutel: JSON.stringify([sector, naam]), naam, industrie: true,
+      ...industrieen.length > 1 ? industrieen.map(naam => ({ sleutel: JSON.stringify([sector, naam]), naam, onder: true,
         past: (a: Aandeel) => a.indeling.sector === sector && a.indeling.industrie === naam })) : []];
   })];
 }
@@ -126,7 +147,7 @@ export function useBewaard<T extends object>(opslag: "localStorage" | "sessionSt
 }
 
 /** Onder deze breedte passen de kolommen van de lijst niet naast elkaar en geldt de telefoonweergave. */
-const SMAL = "(max-width: 999px)";
+const SMAL = "(max-width: 1119px)";
 function useSmal() {
   return useSyncExternalStore(meld => {
     const vraag = window.matchMedia(SMAL);
@@ -138,37 +159,42 @@ function useSmal() {
 export type Overzicht = ReturnType<typeof useOverzicht>;
 
 /** Wat Mijn aandelen toont: de gekozen weergave en volgorde, de zoekterm en de filters, en de aandelen die daarbij horen. De selectie is in
-    elke weergave dezelfde. `lijsten` ontbreekt als de persoonlijke lijsten niet zijn gelezen. */
-export function useOverzicht(lijst: Aandeel[] = [], lijsten: Lijst[] | undefined, standen: Standen | undefined, mislukt: boolean, /** Of de lijst zelf in beeld is. */ opLijst: boolean) {
+    elke weergave dezelfde. `lijsten` en `posities` ontbreken als zij niet zijn gelezen. */
+export function useOverzicht(lijst: Aandeel[] = [], lijsten: Lijst[] | undefined, posities: Posities | undefined, standen: Standen | undefined, mislukt: boolean, /** Of de lijst zelf in beeld is. */ opLijst: boolean) {
   // Onder de oude sleutel "aimm-aandelen" staat ook een weergave die niemand koos; die telt niet meer.
   const [beeld, zetBeeld] = useBewaard("localStorage", "aimm-mijn-aandelen", { weergave: "lijst" as "sector" | "groep" | "lijst", kolom: "naam" as Kolom, omgekeerd: false });
-  const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "", lijst: "" });
+  const [zoek, zetZoek] = useBewaard("sessionStorage", "aimm-aandelen", { term: "", keuze: "", lijst: "", positie: "" });
   /** De plek die de belegger met de pijltjes koos, en waarbij die keuze hoort. */
   const [gekozen, kies] = useState<{ id: string; bij: string }>();
   const smal = useSmal();
   const { weergave, kolom, omgekeerd } = beeld;
   const alle = lijst.toSorted((a, b) => vergelijkNaam(a.naam, b.naam));
   // Een keuze geldt zolang zij bestaat: de sector zolang er een aandeel bij hoort, de lijst tot zij is verwijderd.
-  const keuzes = keuzesVan(alle), lijstkeuzes = lijstkeuzesVan(lijsten);
+  const keuzes = keuzesVan(alle), lijstkeuzes = lijstkeuzesVan(lijsten), positiekeuzes = positiekeuzesVan(posities, lijsten);
   const keuze = keuzes.find(k => k.sleutel === zoek.keuze) ?? ALLE;
   const lijstkeuze = lijstkeuzes.find(k => k.sleutel === zoek.lijst) ?? lijstkeuzes[0]!;
+  const positie = positiekeuzes.find(k => k.sleutel === zoek.positie) ?? positiekeuzes[0]!;
   const term = gelijkvormig(zoek.term);
   const gevonden = alle.filter(a => [a.naam, a.ticker].some(tekst => gelijkvormig(tekst).includes(term)));
-  const rijen = gevonden.filter(a => keuze.past(a) && lijstkeuze.past(a));
-  const blokken = weergave === "sector" ? perSector(rijen) : weergave === "groep" ? perLijst(rijen, lijstkeuzes, lijstkeuze)
+  const rijen = gevonden.filter(a => keuze.past(a) && lijstkeuze.past(a) && positie.past(a));
+  const status = (a: Aandeel) => posities?.aandelen[a.id]?.status;
+  const gefilterd = !!(keuze.sleutel || lijstkeuze.sleutel || positie.sleutel);
+  const blokken = weergave === "sector" ? perSector(rijen) : weergave === "groep" ? perLijst(rijen, lijstkeuzes, lijstkeuze, positiekeuzes, positie)
     : rangschik(rijen, standen, mislukt, kolom, omgekeerd);
   const volgorde = blokken.flatMap(b => b.rijen.map(aandeel => ({ id: plekId(b, aandeel), aandeel, /** De lijst waarin het vlak staat. */ in: b.lijst && b.kop })));
   // Een andere term, keuze, weergave of sortering, een geopend aandeel of een verdwenen rij maakt de keuze ongeldig, ook als dat later terugdraait.
-  const bij = JSON.stringify([opLijst, zoek.term, keuze.sleutel, lijstkeuze.sleutel, weergave, kolom, omgekeerd]);
+  const bij = JSON.stringify([opLijst, zoek.term, keuze.sleutel, lijstkeuze.sleutel, positie.sleutel, weergave, kolom, omgekeerd]);
   const gemarkeerd = gekozen?.bij === bij ? volgorde.find(p => p.id === gekozen.id) : undefined;
   if (gekozen && !gemarkeerd) kies(undefined);
   const treffer = gemarkeerd ?? (term ? volgorde[0] : undefined);
   const plaats = treffer ? volgorde.indexOf(treffer) : -1;
   return {
     weergave, kolom, omgekeerd, zetBeeld, /** Of de lijst in kolommen staat. */ tabel: weergave === "lijst" && !smal, term: zoek.term, zetZoek, smal, alle,
-    keuzes, keuze, lijstkeuzes, lijstkeuze, /** Of een van beide filters iets weglaat. */ gefilterd: !!(keuze.sleutel || lijstkeuze.sleutel), blokken,
+    keuzes, keuze, lijstkeuzes, lijstkeuze, positiekeuzes, positie, /** Of een van de filters iets weglaat. */ gefilterd, blokken,
+    /** Wat de selectie op bezit onvolledig maakt. */ onzeker: alle.filter(a => status(a) === "onbekend"),
+    /** Of er buiten de selectie een verkocht aandeel bij de term past. */ verkocht: gevonden.some(a => status(a) === "gesloten" && !rijen.includes(a)),
     /** Elk getoond aandeel één keer, ook als het op meer lijsten staat. */ rijen,
-    aantal: rijen.length, beperkt: !!(term || keuze.sleutel || lijstkeuze.sleutel), /** Of de term wel buiten de filters past. */ elders: gevonden.length > 0,
+    aantal: rijen.length, beperkt: !!term || gefilterd, /** Of de term wel buiten de filters past. */ elders: gevonden.length > 0,
     /** De gemarkeerde plek, waarvan Enter het aandeel opent. */ treffer,
     /** Wijzigt zodra de markering een andere plaats in beeld kan hebben. */ plek: treffer && JSON.stringify([bij, smal, treffer.id, plaats]),
     /** Verplaatst de markering naar de volgende of vorige plek in beeld. */
@@ -177,6 +203,6 @@ export function useOverzicht(lijst: Aandeel[] = [], lijsten: Lijst[] | undefined
       if (naar) kies({ id: naar.id, bij });
     },
     /** Wist de zoekterm en de markering. */ wis: () => { zetZoek({ term: "" }); kies(undefined); },
-    /** Zet beide filters terug en behoudt de zoekterm. */ wisFilters: () => zetZoek({ keuze: "", lijst: "" }),
+    /** Zet de drie filters terug en behoudt de zoekterm. */ wisFilters: () => zetZoek({ keuze: "", lijst: "", positie: "" }),
   };
 }

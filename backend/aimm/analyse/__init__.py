@@ -1,6 +1,6 @@
 """Verdienkracht volgens het opgeslagen model, de prijs van een notering (`prijs`), de economische waarde bij aannames van
 de belegger (`waardeer`, met `waarderingsbasis` als grondslag) , de prijsgrenzen bij diens eigen keuzes (`prijsgrenzen`),
-de grootte van een belang op het gekozen stresspad (`positie`) de stand van een vastgelegd besluit (`beslissing`)
+de grootte van een belang op het gekozen stresspad (`positie`), wat de belegger volgens zijn boekingen bezit (`bezit`), de stand van een vastgelegd besluit (`beslissing`)
 en per aandeel in de lijst de ene indicator voor kwaliteit (`kwaliteit`) en die voor prijs (`prijsindicator`)."""
 
 from decimal import Decimal
@@ -10,6 +10,10 @@ from ..brondata import kies
 from . import banken, ondernemingen, verzekeraars
 from . import beslissing as beslissing
 from .aandeelcijfers import met_aandeelcijfers
+from .bezit import BOEKINGSOORTEN as BOEKINGSOORTEN
+from .bezit import bezit as bezit
+from .bezit import bezitskern as bezitskern
+from .bezit import wijzig_bezit as wijzig_bezit
 from .groeicijfers import met_groeicijfers
 from .jaarcijfers import met_jaarcijfers
 from .kerncijfers import PERIODEN, gemiddelde

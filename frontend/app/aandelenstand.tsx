@@ -213,7 +213,7 @@ function Staafjes({ reeks, id }: { reeks: Winstreeks; id: number }) {
 }
 
 /** Eén aandeel als regel van de lijst, met dezelfde velden als het vlak. De link vult de hele rij. */
-export function Aandeelrij({ rijId, treffer, children, ...vlak }: Vlak & { rijId: string; treffer?: boolean; children: ReactNode }) {
+export function Aandeelrij({ rijId, treffer, positie, children, ...vlak }: Vlak & { rijId: string; treffer?: boolean; positie: ReactNode; children: ReactNode }) {
   const { aandeel: { id, naam, ticker, indeling }, stand } = vlak;
   const { prijsstand, cijferstand, besluitstand, waarde, eronder, regel, bezig, signalen } = velden(vlak);
   const prijs = stand?.prijs;
@@ -223,6 +223,7 @@ export function Aandeelrij({ rijId, treffer, children, ...vlak }: Vlak & { rijId
       {bezig && <small className={styles.stil}>Bezig met ophalen</small>}
       {signalen.map(s => <small key={s} className={styles.let}>{s}</small>)}
     </th>
+    <td>{positie}</td>
     <td>{indeling.industrie ?? <span className={styles.stil}>Ontbreekt</span>}</td>
     <td className={styles.getal}>{regel
       // Boven de link van de rij, zodat aanwijzen de uitleg toont; daarom opent het getal zelf dezelfde pagina.

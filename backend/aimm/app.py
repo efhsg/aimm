@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -18,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .bronlevering import bevestigingen, lever
 from .ophalen import haal_prijsbron, zoek_cusips, zoek_isins, zoek_kenmerken, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, geldig_isin, isins_uit_cusips, isins_uit_firds, kenmerken, lees_bron, normaliseer
-from .opslag import (Aandelen, Beslissingen, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Lijsten, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
+from .opslag import (Aandelen, Beslissingen, Bezit, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Lijsten, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
                      bereikbaar, broncache as _broncache, vul_kernen)
 from .opruimen import ruim_op
 from . import analyse, dialoog, normalisatie
@@ -39,6 +40,7 @@ async def levensduur(app: FastAPI):
     with verbinding() as db:
         Aandelen(db).initialiseer()
         Lijsten(db).initialiseer()
+        Bezit(db).initialiseer()
         Gesprekken(db).initialiseer()
         Waarderingen(db).initialiseer()
         Beslissingen(db).initialiseer()
@@ -273,13 +275,20 @@ def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, b
     return resultaat
 
 
+class Toevoeging(Keuze):
+    met_positie: bool = False
+
+
 @app.post("/api/v1/aandelen")
-def toevoegen(keuze: Keuze):
+def toevoegen(keuze: Toevoeging):
     n = keuze.controleer()
     with verbinding() as db:
         aandeel, nieuw = Aandelen(db).voeg_toe(n)
         if not aandeel:
             raise HTTPException(409, "Aandeel inmiddels verwijderd.")
+        # Een verkocht aandeel kan uit het overzicht zijn verdwenen. Wie het opnieuw toevoegt, wil het weer volgen; een aankoop haalt het vanzelf terug.
+        if not nieuw and not keuze.met_positie and Bezit(db).vergrendel(aandeel["id"]) is not None and _bezit(db, aandeel["id"])["status"] == "gesloten":
+            Bezit(db).volg(aandeel["id"], True)
         return {"aandeel": met_indeling(db, aandeel)[0], "nieuw": nieuw}
 
 
@@ -301,6 +310,8 @@ def wijzigen(id: int, keuze: Keuze):
 @app.delete("/api/v1/aandelen/{id}", status_code=204)
 def verwijderen(id: int) -> None:
     with verbinding() as db:
+        if Bezit(db).alle(id).get(id, {}).get("boekingen"):
+            raise HTTPException(409, "Van dit aandeel zijn boekingen vastgelegd. Die blijven bewaard, dus verwijderen kan niet.")
         if not Aandelen(db).verwijder(id):
             raise HTTPException(404, "Aandeel niet gevonden.")
         Ophaalacties(db).vergeet(id)
@@ -359,6 +370,146 @@ def indelen(id: int, keuze: Lijstkeuze):
         if not Lijsten(db).deel_in(id, keuze.op, keuze.af):
             raise HTTPException(404, "Een gekozen lijst bestaat niet meer.")
         return Lijsten(db).alle()
+
+
+# Getallen blijven tekst tot zij een Decimal zijn: zo rekent en bewaart AIMM precies wat de belegger invulde.
+Hoeveelheid = Annotated[Decimal, Field(ge=0, max_digits=60, decimal_places=20, allow_inf_nan=False)]
+
+
+class Rekeningkeuze(BaseModel):
+    """Een bestaande rekening met haar nummer, of een nieuwe met broker en naam."""
+    id: int | None = None
+    broker: str = ""
+    naam: Annotated[str, Field(max_length=40)] = ""
+
+
+class Boeking(BaseModel):
+    soort: Literal[*analyse.BOEKINGSOORTEN]
+    datum: date
+    rekening: Rekeningkeuze | None = None
+    naar: Rekeningkeuze | None = None
+    aantal: Hoeveelheid | None = None
+    deler: Hoeveelheid = Decimal(1)
+    bedrag: Hoeveelheid | None = None
+    valuta: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
+    code: Annotated[str, Field(min_length=1, max_length=40)] | None = None
+
+
+class Bezitswijziging(BaseModel):
+    """Eén boeking erbij, anders of weg. `versie`: de registratie die de belegger voor zich had."""
+    versie: int
+    boeking: Boeking | None = None
+    vervangt: int | None = None
+    plaats: Annotated[int, Field(ge=1)] | None = None
+    volgen: bool | None = None
+
+
+class Volgkeuze(BaseModel):
+    volgen: bool
+
+
+def _toon_bezit(registratie, rekeningen):
+    return {"volgen": registratie["volgen"], "versie": registratie["versie"], "geboekt": len(registratie["boekingen"]),
+            **analyse.bezit(registratie["boekingen"], rekeningen)}
+
+
+def _bezit(db, id):
+    opslag = Bezit(db)
+    if not (registratie := opslag.alle(id).get(id)):
+        raise HTTPException(404, "Dit aandeel staat niet meer in Mijn aandelen.")
+    # Alleen een rekening waarop iets staat, is te kiezen: een vergissing in een naam verdwijnt zo met haar laatste boeking.
+    rekeningen, gebruikt = opslag.rekeningen(), opslag.gebruikte_rekeningen()
+    return {**_toon_bezit(registratie, rekeningen), "te_kiezen": [{"id": r, **wat} for r, wat in rekeningen.items() if r in gebruikt], "te_kiezen_brokers": opslag.BROKERS}
+
+
+@app.get("/api/v1/bezit")
+def lees_bezit():
+    """Per aandeel wat de belegger volgens zijn boekingen bezit, los van de aandelen: is dit niet te lezen, dan blijft Mijn aandelen bruikbaar."""
+    uit = {}
+    with verbinding() as db:
+        registraties, rekeningen = Bezit(db).alle(), Bezit(db).rekeningen()
+    for id, registratie in registraties.items():
+        kern = {"volgen": registratie["volgen"], "geboekt": len(registratie["boekingen"])}
+        try:
+            uit[id] = {**kern, **analyse.bezitskern(analyse.bezit(registratie["boekingen"], rekeningen))}
+        except Exception as fout:  # noqa: BLE001 - één onleesbare registratie houdt de andere aandelen niet tegen
+            print(f"aandeel {id}: bezit niet te bepalen: {fout!r}", flush=True)
+            uit[id] = {**kern, "status": "onbekend", "bekend": {"waarde": "0", "exact": "0"}, "totaal": None, "brokers": [], "verkocht_op": None,
+                       "redenen": ["AIMM kon de boekingen niet lezen."]}
+    return {"brokers": Bezit.BROKERS, "aandelen": uit}
+
+
+@app.get("/api/v1/aandelen/{id}/bezit")
+def lees_transacties(id: int):
+    with verbinding() as db:
+        return _bezit(db, id)
+
+
+def _wijzig_bezit(db, id, wijziging):
+    """Voer één wijziging uit onder de vergrendeling van de registratie en geef de gevolgen. Kan zij niet, dan is er niets gewijzigd."""
+    opslag = Bezit(db)
+    versie = opslag.vergrendel(id)
+    if versie is None:
+        raise HTTPException(404, "Dit aandeel staat niet meer in Mijn aandelen.")
+    registratie = opslag.alle(id)[id]
+    if versie != wijziging.versie or wijziging.vervangt is not None and all(b["id"] != wijziging.vervangt for b in registratie["boekingen"]):
+        raise HTTPException(409, "De boekingen zijn intussen gewijzigd.")
+    if not wijziging.boeking and wijziging.vervangt is None:
+        raise HTTPException(422, "Kies een boeking.")
+
+    def nummer(keuze):
+        if keuze is None or keuze.id is not None:
+            return keuze and keuze.id
+        try:
+            return opslag.rekening(keuze.broker, keuze.naam)
+        except ValueError as fout:
+            raise HTTPException(422, str(fout)) from None
+
+    boeking = wijziging.boeking and {**wijziging.boeking.model_dump(), "volgorde": None, "rekening": nummer(wijziging.boeking.rekening), "naar": nummer(wijziging.boeking.naar)}
+    na, gevolg = analyse.wijzig_bezit(registratie["boekingen"], opslag.rekeningen(), boeking, wijziging.vervangt, wijziging.plaats, datetime.now(TIJDZONE).date())
+    if not gevolg["fouten"]:
+        opslag.bewaar(id, na, wijziging.volgen)
+    return gevolg
+
+
+@app.post("/api/v1/aandelen/{id}/bezit/toets")
+def toets_bezit(id: int, wijziging: Bezitswijziging):
+    """Wat een wijziging zou veranderen: dezelfde route als bewaren, daarna teruggedraaid."""
+    with verbinding() as db:
+        try:
+            return _wijzig_bezit(db, id, wijziging)
+        finally:
+            db.rollback()
+
+
+@app.post("/api/v1/aandelen/{id}/bezit")
+def bewaar_bezit(id: int, wijziging: Bezitswijziging):
+    with verbinding() as db:
+        if fouten := _wijzig_bezit(db, id, wijziging)["fouten"]:
+            raise HTTPException(422, " ".join(fouten))
+        return _bezit(db, id)
+
+
+@app.put("/api/v1/aandelen/{id}/volgen")
+def kies_volgen(id: int, keuze: Volgkeuze):
+    with verbinding() as db:
+        if Bezit(db).vergrendel(id) is None:
+            raise HTTPException(404, "Dit aandeel staat niet meer in Mijn aandelen.")
+        Bezit(db).volg(id, keuze.volgen)
+        return _bezit(db, id)
+
+
+@app.post("/api/v1/aandelen/{id}/stoppen")
+def stop_volgen(id: int):
+    """Stop met een verkocht aandeel: het gaat van alle lijsten, de boekingen blijven."""
+    with verbinding() as db:
+        if Bezit(db).vergrendel(id) is None:
+            raise HTTPException(404, "Dit aandeel staat niet meer in Mijn aandelen.")
+        if _bezit(db, id)["status"] != "gesloten":
+            raise HTTPException(409, "Stoppen kan pas als vaststaat dat alle stukken zijn verkocht.")
+        Bezit(db).volg(id, False)
+        Lijsten(db).haal_af(id)
+        return _bezit(db, id)
 
 
 # Vandaag en de ophaaldatum gelden in Nederlandse tijd; het scherm toont dezelfde (ophaaldatum in notatie.ts).

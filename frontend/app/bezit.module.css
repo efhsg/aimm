@@ -1,0 +1,366 @@
+/* De stand van een aandeel in het overzicht. Hij ligt boven de link die rij of vlak vult en opent de transacties. */
+.positie {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 var(--s2);
+  width: fit-content;
+  min-height: 0;
+  margin: 2px 0 0 -6px;
+  padding: 3px 6px;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.positie::after {
+  content: "›";
+}
+
+.positie small {
+  color: var(--text-2);
+  font-size: var(--fs-1);
+  font-weight: 400;
+}
+
+td > .positie {
+  margin-top: -3px;
+}
+
+.stil {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.onzeker {
+  color: var(--warn);
+}
+
+.link {
+  min-height: 0;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: var(--fs-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.weg {
+  color: var(--err);
+}
+
+/* Het venster met de transacties. */
+.ruim {
+  width: min(720px, calc(100% - 24px));
+}
+
+.onder {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  font-weight: 400;
+}
+
+.kop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.kop :is(h2, h3, p) {
+  margin: 0;
+}
+
+.kop :is(p, h2 span) {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  font-weight: 400;
+}
+
+.kop button {
+  flex: none;
+}
+
+.kop .sluit {
+  width: 44px;
+  padding: 0;
+  border: none;
+  background: var(--elevated);
+  font-size: var(--fs-5);
+}
+
+.samenvatting {
+  padding: var(--s4);
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.samenvatting p {
+  margin: 0;
+  font-size: var(--fs-2);
+}
+
+.totaal {
+  font-size: var(--fs-6);
+  line-height: 1.35;
+}
+
+.balk {
+  display: flex;
+  gap: 2px;
+  height: 7px;
+  margin: var(--s2) 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.balk span {
+  min-width: 2px;
+}
+
+.balk span, .samenvatting li::before {
+  background: var(--brand);
+}
+
+.balk [data-broker="1"], .samenvatting [data-broker="1"]::before {
+  background: var(--logo-accent);
+}
+
+.samenvatting ul {
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.samenvatting li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  min-height: 28px;
+}
+
+.samenvatting li::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.samenvatting li strong {
+  flex: none;
+}
+
+.samenvatting li > :last-child {
+  margin-left: auto;
+}
+
+.samenvatting small {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.perioden {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.perioden strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.perioden small {
+  display: block;
+  color: var(--warn);
+}
+
+.boekingen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.boekingen li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 128px 92px 62px;
+  align-items: center;
+  gap: var(--s2);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.boekingen .koppen {
+  background: var(--elevated);
+  color: var(--text-2);
+  font-size: var(--fs-1);
+}
+
+.boekingen small {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-1);
+}
+
+.boekingen .onzeker {
+  color: var(--warn);
+}
+
+.mutatie, .stand, .koppen > :nth-child(n + 3) {
+  text-align: right;
+}
+
+.boekingen strong {
+  font-weight: 600;
+}
+
+.boekingen i {
+  display: none;
+  color: var(--text-2);
+  font-style: normal;
+}
+
+.vink {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 44px;
+  font-size: var(--fs-2);
+  cursor: pointer;
+}
+
+/* Het formulier voor één boeking. */
+.formulier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.formulier h2, .formulier p {
+  margin: 0;
+}
+
+.velden {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: var(--s3);
+}
+
+.formulier .velden label {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-2);
+  font-weight: 500;
+}
+
+.formulier .velden :is(input, select) {
+  margin-top: 6px;
+  font-weight: 400;
+}
+
+.breed {
+  grid-column: 1 / -1;
+}
+
+.hulp {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.formulier .vink {
+  display: flex;
+  margin: 0;
+}
+
+.formulier .vink input {
+  flex: none;
+}
+
+.vink input, .formulier .vink input {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.gevolgen {
+  padding: 10px var(--s3);
+  background: var(--elevated);
+  border-left: 3px solid var(--brand);
+  font-size: var(--fs-2);
+}
+
+.gevolgen :is(p, ul) {
+  margin: 0;
+}
+
+.gevolgen > strong {
+  font-size: 15px;
+}
+
+.gevolgen button {
+  margin-top: var(--s2);
+}
+
+.fout {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+@media (max-width: 680px) {
+  .samenvatting {
+    padding: var(--s3);
+  }
+
+  .totaal {
+    font-size: var(--fs-5);
+  }
+
+  .boekingen .koppen {
+    display: none;
+  }
+
+  .boekingen li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 2px var(--s2);
+  }
+
+  .datum {
+    grid-column: 1 / -1;
+    color: var(--text-2);
+    font-size: var(--fs-1);
+  }
+
+  .boekingen .stand {
+    text-align: left;
+  }
+
+  .boekingen i {
+    display: inline;
+  }
+
+  .boekingen li > button {
+    justify-self: end;
+    min-height: 38px;
+  }
+}

@@ -8,6 +8,8 @@ import { Aandeelmenu } from "./aandeelmenu";
 import { Aandelenlijst, Bovenrand } from "./aandelenlijst";
 import { koersdatum, Koersregel, NIEUWER, standVan, Toelichting, Uitleg, zelfdeLijst, type Standen } from "./aandelenstand";
 import styles from "./aandelen.module.css";
+import { Positieknop, type Posities, type Positie } from "./bezit";
+import { Bezitvenster, type Bezitconcept } from "./bezitvenster";
 import { useKoersen, type Gelezen } from "./koersen";
 import { Lijstvenster, type Lijstconcept } from "./lijstvenster";
 import { Melding } from "./melding";
@@ -29,6 +31,7 @@ type Concept = {
   groepen: Groep[];
   index: number;
   filter?: Beurskeuze;
+  /** Na het toevoegen meteen een positie invoeren. */ metPositie: boolean;
 };
 
 type Uitkomst = { soort: "fout" | "info"; kop: string; tekst?: string };
@@ -104,13 +107,19 @@ function Aandelen() {
   const [bestaand, zetBestaand] = useState<Aandeel>();
   /** Ontbreekt zolang de laatste lezing geen indeling gaf. */
   const [indeling, zetIndeling] = useState<Indelingen>();
+  /** Ontbreekt zolang de laatste lezing geen posities gaf. */
+  const [posities, zetPosities] = useState<Posities>();
   /** De lijsten, alleen als zij voor precies de getoonde aandelen gelden. */
   const lijsten = lijst && indeling && geldtVoor(indeling, lijst) ? indeling.lijsten : undefined;
   /** Telt elke wijziging van de lijsten, ook een onbevestigde: wat eerder is opgevraagd, geldt daarna niet meer. */
   const wijziging = useRef(0);
   const [lijstvenster, openLijstvenster] = useState(() => {
     const venster = update?.venster as Lijstconcept | undefined;
-    return venster?.stap && venster;
+    return venster?.stap && !("bezitVan" in venster) ? venster : undefined;
+  });
+  const [bezitvenster, openBezit] = useState(() => {
+    const venster = update?.venster as Bezitconcept | undefined;
+    return venster?.bezitVan && venster;
   });
   const [concept, zetConcept] = useState(() => {
     const venster = update?.venster as Concept | undefined;
@@ -131,7 +140,7 @@ function Aandelen() {
   // Alleen als Mijn aandelen zelf in beeld is. Een aandeel of een vergelijking werkt de koersen van de lijst niet bij.
   const opLijst = !gekozen && !vergeleken;
   const standen = useKoersen(lijst, opgeslagen, opLijst);
-  const overzicht = useOverzicht(lijst, lijsten, standen, mislukt, opLijst);
+  const overzicht = useOverzicht(lijst, lijsten, posities, standen, mislukt, opLijst);
 
   // Terug op de lijst kan een opvraag intussen een sector hebben opgeleverd. Tot het antwoord blijft de vorige lijst staan.
   const geladen = !!lijst;
@@ -141,11 +150,11 @@ function Aandelen() {
     zetLaden(true);
     const { signal } = controller, bij = wijziging.current;
     async function lees() {
-      let rijen: Aandeel[] | undefined, indeling: Indelingen | undefined;
+      let rijen: Aandeel[] | undefined, indeling: Indelingen | undefined, bezit: Posities | undefined;
       try {
         rijen = await vraag(pad, { signal });
         // Pas na de aandelen: zo mist de indeling nooit een aandeel dat wel in beeld komt.
-        indeling = await vraag("/api/v1/lijsten", { signal });
+        [indeling, bezit] = await Promise.all(["lijsten", "bezit"].map(naam => vraag(`/api/v1/${naam}`, { signal }).catch(() => undefined)));
       } catch { /* wat ontbreekt, is niet gelezen */ }
       if (signal.aborted) return;
       // Intussen gewijzigd: een deel hiervan is ouder dan die wijziging.
@@ -153,6 +162,7 @@ function Aandelen() {
       // Zonder nieuwe indeling vervalt de vorige: elders kan zij zijn gewijzigd. De gekozen lijst blijft onthouden.
       // Verschillen de aandelen binnen één lezing, dan geldt de indeling als niet gelezen, zodat het herlezen eindigt.
       zetIndeling(rijen && indeling && geldtVoor(indeling, rijen) ? indeling : undefined);
+      zetPosities(bezit);
       zetLaadfout(!rijen);
       if (rijen) {
         zetLijst(vorige => JSON.stringify(vorige) === JSON.stringify(rijen) ? vorige : rijen);
@@ -196,8 +206,10 @@ function Aandelen() {
     return () => controller.abort();
   }, [gelezen, lijst]);
 
-  function klaar(aandeel: Aandeel, nieuw?: boolean) {
+  function klaar(aandeel: Aandeel, nieuw?: boolean, metPositie?: boolean) {
     if (!lijst) return;
+    // Een verkocht aandeel dat uit beeld was, gaat weer open; wat in beeld staat, krijgt een melding.
+    const terug = nieuw === false && posities?.aandelen[aandeel.id]?.status === "gesloten";
     const verwijderen = actie?.soort === "verwijderen";
     const rest = lijst.filter((rij) => rij.isin !== aandeel.isin);
     if (verwijderen) {
@@ -209,8 +221,11 @@ function Aandelen() {
     } else {
       zetLijst(lijst.map((rij) => rij.isin === aandeel.isin ? aandeel : rij));
     }
-    zetBestaand(nieuw === false ? aandeel : undefined);
-    if (nieuw) router.push(adres("verdienkracht", aandeel.id));
+    zetBestaand(nieuw === false && !terug && !metPositie ? aandeel : undefined);
+    // Een nieuw of weer gevolgd aandeel heeft een andere stand dan de laatste lezing.
+    if (nieuw || terug) naBezit(aandeel.id);
+    if (metPositie) openBezit({ bezitVan: aandeel, stap: { soort: nieuw || !posities?.aandelen[aandeel.id]?.geboekt ? "boeken" : "transacties" }, direct: nieuw });
+    else if (nieuw || terug) router.push(adres("verdienkracht", aandeel.id));
     sluit();
   }
 
@@ -220,14 +235,20 @@ function Aandelen() {
     zetIndeling(nieuw);
     if (!nieuw) zetPoging(n => n + 1);
   }
+  /** De nieuwe stand van één aandeel, of niets als die niet te lezen was. Stoppen met volgen wijzigt ook de lijsten; daarom volgt altijd een nieuwe lezing. */
+  function naBezit(id: number, nieuw?: Positie) {
+    wijziging.current++;
+    if (nieuw) zetPosities(vorige => vorige && { ...vorige, aandelen: { ...vorige.aandelen, [id]: nieuw } });
+    zetPoging(n => n + 1);
+  }
   // De aandelen of de indeling zijn elders gewijzigd: lees ze samen opnieuw. Die lezing geeft een passende indeling of geen, en herhaalt zich dus niet.
   useEffect(() => {
     if (opLijst && lijst && indeling && !lijsten) zetPoging(n => n + 1);
   }, [lijst, indeling]);
   // Verdween met de wijziging ook het vlak met de knop die het venster opende, dan gaat de cursor na het sluiten naar het zoekveld.
   useEffect(() => {
-    if (lijstvenster) return () => { if (document.activeElement === document.body) zoekveld.current?.focus({ preventScroll: true }); };
-  }, [lijstvenster]);
+    if (lijstvenster || bezitvenster) return () => { if (document.activeElement === document.body) zoekveld.current?.focus({ preventScroll: true }); };
+  }, [lijstvenster, bezitvenster]);
 
   if (gekozen) return <Aandeelpagina key={gekozen.id + ":" + gekozen.code} aandeel={gekozen} tabblad={tabblad} lijst={lijst!}/>;
 
@@ -252,19 +273,25 @@ function Aandelen() {
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel.</Melding>}
       {lijst && !indeling && <Melding soort="fout" kop="Je lijsten zijn niet geladen."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel, zonder indeling.</Melding>}
+      {lijst && !posities && <Melding soort="fout" kop="Je posities zijn niet geladen."
+        knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Je aandelen staan er wel. Of je ze bezit, is nu niet bekend.</Melding>}
       {lijst?.length === 0 && <div className="card card-b">Je hebt nog geen aandelen toegevoegd.</div>}
       {!!lijst?.length && <>
         <Aandelenlijst o={overzicht} veld={zoekveld} standen={standen} mislukt={mislukt} voegToe={tekst => kies({ soort: "toevoegen", tekst })}
+          positie={a => <Positieknop aandeel={a} positie={posities?.aandelen[a.id]} filter={overzicht.positie} open={() => openBezit({ bezitVan: a, stap: { soort: "transacties" } })}/>}
           menu={(a, plek, groep) => <Aandeelmenu plek={plek} naam={a.naam} lijst={groep} acties={[
+            ["Transacties", "van", () => openBezit({ bezitVan: a, stap: { soort: "transacties" } })],
             ["Lijsten", "van", () => openLijstvenster({ stap: { soort: "indelen", aandeel: a } })],
             ["Beursnotering wijzigen", "voor", () => kies({ soort: "wijzigen", aandeel: a })],
-            ["Verwijderen uit Mijn aandelen", "van", () => kies({ soort: "verwijderen", aandeel: a })],
+            ...!posities?.aandelen[a.id]?.geboekt ? [["Verwijderen uit Mijn aandelen", "van", () => kies({ soort: "verwijderen", aandeel: a })] as [string, string, () => void]]
+              : posities.aandelen[a.id]!.status === "gesloten" && (posities.aandelen[a.id]!.volgen || lijsten?.some(l => l.aandelen.includes(a.id))) ? [["Stoppen met volgen", "van", () => openBezit({ bezitVan: a, stap: { soort: "stoppen" } })] as [string, string, () => void]] : [],
           ]}>
             <dt>ISIN</dt><dd><code>{a.isin}</code></dd>
             <dt>Beurs</dt><dd><Beurs naam={a.beursnaam} code={a.beurs}/></dd>
             <dt>Valuta</dt><dd>{a.valuta}</dd>
             <Industrie indeling={a.indeling}/>
             <dt>Lijsten</dt><dd>{!lijsten ? "Niet geladen" : lijsten.filter(l => l.aandelen.includes(a.id)).map(l => l.naam).join(" · ") || "Zonder lijst"}</dd>
+            {["open", "onbekend"].includes(posities?.aandelen[a.id]?.status ?? "") && <><dt>Verwijderen</dt><dd>Kan niet zolang de positie open is of niet vaststaat.</dd></>}
             <Toelichting stand={standVan(standen, a)}/>
           </Aandeelmenu>}/>
         {overzicht.aantal > 0 && <div className={styles.voet}>
@@ -276,6 +303,8 @@ function Aandelen() {
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
       {lijst && lijstvenster && <Lijstvenster begin={lijstvenster} lijsten={lijsten} klaar={naWijziging}
         sluit={() => openLijstvenster(undefined)}/>}
+      {lijst && bezitvenster && <Bezitvenster begin={bezitvenster} klaar={nieuw => naBezit(bezitvenster.bezitVan.id, nieuw)} sluit={() => openBezit(undefined)}
+        lijsten={!lijsten ? "Lijsten niet geladen" : lijsten.filter(l => l.aandelen.includes(bezitvenster.bezitVan.id)).map(l => l.naam).join(" · ") || "Zonder lijst"}/>}
     </section>
   );
 }
@@ -284,7 +313,7 @@ function Venster({ actie, concept, sluit, klaar }: {
   concept?: Concept;
   actie: Actie;
   sluit: () => void;
-  klaar: (aandeel: Aandeel, nieuw?: boolean) => void;
+  klaar: (aandeel: Aandeel, nieuw?: boolean, metPositie?: boolean) => void;
 }) {
   const dialoog = useRef<HTMLDialogElement>(null);
   const huidig = actie.soort === "toevoegen" ? undefined : actie.aandeel;
@@ -297,6 +326,7 @@ function Venster({ actie, concept, sluit, klaar }: {
     soort: "info", kop: "AIMM is bijgewerkt.",
     tekst: !huidig && !concept.groepen.length ? "Kies Zoeken om verder te gaan." : "Controleer je keuze en bevestig de actie.",
   });
+  const [metPositie, zetMetPositie] = useState(concept?.metPositie ?? false);
   const [beurzen, zetBeurzen] = useState<Beurskeuze[]>([]);
   const [beursfout, zetBeursfout] = useState(false);
   const [filter, zetFilter] = useState<Beurskeuze | undefined>(concept?.filter);
@@ -307,13 +337,13 @@ function Venster({ actie, concept, sluit, klaar }: {
       const tekst = dialoog.current?.querySelector<HTMLInputElement>("#tekst")?.value ?? "";
       const opties = groepen.flatMap(g => g.opties);
       (event as CustomEvent).detail.venster = {
-        actie, tekst, beurs: beurscode, groepen, index: keuze ? opties.indexOf(keuze) : -1, filter,
+        actie, tekst, beurs: beurscode, groepen, index: keuze ? opties.indexOf(keuze) : -1, filter, metPositie,
       } satisfies Concept;
     }
     window.addEventListener(voorHerladen, bewaar);
     vensterOvergenomen();
     return () => window.removeEventListener(voorHerladen, bewaar);
-  }, [actie, beurscode, groepen, keuze, filter]);
+  }, [actie, beurscode, groepen, keuze, filter, metPositie]);
 
   // De gevulde knop wijst steeds de volgende stap aan: zoeken, en na een keuze afronden.
   const kiesbaar = groepen.some(g => g.opties.some(o => o.bewijs));
@@ -366,23 +396,29 @@ function Venster({ actie, concept, sluit, klaar }: {
   async function bevestig() {
     zetBezig(true);
     meld(undefined);
+    let reden = "Probeer het opnieuw.";
     try {
       const url = huidig ? `${pad}/${huidig.id}` : pad;
       if (actie.soort === "verwijderen") {
-        await vraag(url, { method: "DELETE" });
+        const antwoord = await haal(url, { method: "DELETE" });
+        if (!antwoord.ok) {
+          const { detail } = await antwoord.json();
+          if (typeof detail === "string") reden = detail;
+          throw new Error();
+        }
         dialoog.current?.close();
         klaar(actie.aandeel);
       } else if (keuze) {
         const resultaat = await vraag(url, {
           method: huidig ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ notering: keuze.notering, bewijs: keuze.bewijs }),
+          body: JSON.stringify({ notering: keuze.notering, bewijs: keuze.bewijs, ...!huidig && { met_positie: metPositie } }),
         });
         dialoog.current?.close();
-        klaar(resultaat.aandeel, resultaat.nieuw);
+        klaar(resultaat.aandeel, resultaat.nieuw, !huidig && metPositie);
       }
     } catch {
-      meld({ soort: "fout", kop: verwijderen ? "Verwijderen mislukt." : "Opslaan mislukt.", tekst: "Probeer het opnieuw." });
+      meld({ soort: "fout", kop: verwijderen ? "Verwijderen mislukt." : "Opslaan mislukt.", tekst: reden });
       zetBezig(false);
     }
   }
@@ -436,6 +472,8 @@ function Venster({ actie, concept, sluit, klaar }: {
       </div>
       {uitleg && <Melding soort="info" kop={kiesbaar ? "Niet elke notering is te kiezen." : "Nog geen notering te kiezen."}>{uitleg}</Melding>}
       {uitkomst && <Melding soort={uitkomst.soort} kop={uitkomst.kop}>{uitkomst.tekst}</Melding>}
+      {!huidig && kiesbaar && <label className={styles.metpositie}><input type="checkbox" checked={metPositie} disabled={bezig} onChange={e => zetMetPositie(e.target.checked)}/>
+        <span>Direct een positie invoeren</span></label>}
       <div className={styles.acties}>
         <button disabled={bezig} onClick={() => { dialoog.current?.close(); sluit(); }}>Annuleren</button>
         {(huidig || kiesbaar) && <button className={verwijderen ? "btn-danger" : keuze ? "btn-primary" : undefined}
