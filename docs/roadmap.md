@@ -35,8 +35,8 @@ open en was bij 10 die van kas met de verplichtingen open; dat zijn er nu 7. Mar
 | Verversing en historie | De [liveproef](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md) bevestigt Shell. Voor Ahold Delhaize ontbreekt nog bevestiging van de liveverversing. Bij een later toegevoegde oudere notering kan historische koers/winst tot de volgende verversing ontbreken. |
 | [Kas en verplichtingen](#wat-de-normalisatie-nog-kan-verbeteren) | De ontvangen leasebetalingen van Ahold blijven een voorbehoud; het [onderzoek](onderzoek/ontvangsten-ahold.md) adviseert niet te bouwen. Bij Apple en Nike blijven leasebetalingen onzeker. Bij 7 van 22 ondernemingen blijft de kasdekking in het laatste jaar open; het [onderzoek](onderzoek/kas-en-verplichtingen.md#wat-open-blijft) zegt waarom. |
 | [Omzet, bedrijfsresultaat en rendement](#andere-vragen-aan-de-normalisatie) | Verschillen tussen gepubliceerde totalen, herzieningen en afgestoten activiteiten beperken de vergelijking van marges en rendementen. |
-| [Beurswaarde](#wat-veronderstelt-de-koers) | In de [proef van 25 december](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) was de beurswaarde voor 18 van 22 ondernemingen beschikbaar. Zonder voldoende bewijs voor het aantal aandelen blijven afhankelijke prijsmaatstaven open. |
-| [Banken en verzekeraars](#afbakening) | Voor Nordea en Santander ontbreken vergelijkbare bankmaten in enkele jaren. Bij Tryg verschillen de [beschikbare publicaties](#stand-na-09e). |
+| [Beurswaarde](#wat-veronderstelt-de-koers) | In de [proef van 25 december](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) was de beurswaarde voor 18 van 22 ondernemingen beschikbaar. Zonder voldoende bewijs voor het aantal aandelen blijven afhankelijke prijsmaatstaven open. Voor Alphabet, Nike en Ford wijst de [bronproef van 31 december](onderzoek/aandelensoorten.md) een algemene regel aan; nog niet gebouwd. |
+| [Banken en verzekeraars](#afbakening) | De kostenratio is open bij Nordea in 2021 en 2022 en bij ING in 2022. Bij Tryg verschillen de [beschikbare publicaties](#stand-na-09e). |
 | [Architectuur](#architectuur-bekende-afwijkingen) | Onder meer Vergelijking en Beslissing trekken nog zelf enkele conclusies. Neem die regels mee bij wijziging van het betreffende scherm. Geef voorrang aan fouten die een oordeel veranderen of de volgende stap blokkeren. |
 
 **Ontwikkelproces.** Waar kunnen we de [doorlooptijd van bouw tot livegang](#doorlooptijd-van-bouw-tot-livegang) verkorten?
@@ -256,7 +256,7 @@ Bij [Alphabet](onderzoek/xbrl-aansluiting.md#bronproef-alphabet) is er wél een 
 beperking. Eén betaling omvat ook overnames. Sinds [09d](../.ai/features/.archive/09d-naamregels/implementation/report.md#veldverschillen-en-hun-reden)
 ontbreekt die uitleg. [Herkomst](../.ai/features/.archive/09e-herkomst/spec.md)
 toont bij een open totaal alleen de reden, ook als afzonderlijke betalingen bekend zijn.
-Bij Alphabet, Heineken, ASML en Airbus blijven de bruto investeringen in de broncache open. In [stap 09](../.ai/features/.archive/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
+Bij Alphabet, Heineken en Airbus blijven de bruto investeringen in de broncache open, bij ASML alleen over 2021–2023. In [stap 09](../.ai/features/.archive/09-groei-en-herinvestering/spec.md#acceptatietest-eigenaar)
 tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen mee.
 
 ### Andere vragen aan de normalisatie
@@ -276,10 +276,8 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   was bedoeld als waarschuwing. Bij US GAAP kan de [omzet nu wegvallen](../backend/aimm/normalisatie/ondernemingen/bedrijfsresultaat.py#L88)
   als die meer dan 0,1% van de omzet boven de som van kostprijs en brutowinst ligt.
   Wanneer verandert dat verschil het oordeel over de marge?
-- **Banken.** Na 09d ontbreken de inkomsten en kostenratio van Nordea (2023–2025)
-  en de inkomsten, kosten en kostenratio van Santander (2018–2025). Welke
-  [gepubliceerde totalen](onderzoek/normalisatie-aandelenanalyse.md#werkt-dezelfde-vertaling-ook-in-europa)
-  zijn vergelijkbaar vóór kredietverliezen?
+- **Banken.** Het [herstel van de bankresultaten](../.ai/bugfix/.archive/bankresultaten-esef/report.md) gaf Nordea (2023–2025)
+  en Santander (2021–2025) hun inkomsten en kostenratio terug. Nordea 2021 en 2022 en ING 2022 blijven open.
 - **Bedrijfsresultaat en kapitaalrendement.** Welke afleidingen, publicatiekeuzes
   en correcties voor [herzieningen](onderzoek/xbrl-aansluiting.md) en
   [afgestoten activiteiten](onderzoek/groei-en-herinvestering.md#sanofi--opella)
