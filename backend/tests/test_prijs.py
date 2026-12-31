@@ -38,8 +38,9 @@ def bestand(inhoud, moment=NU):
 
 
 def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", soort="publicatie", cfi="ESVUFR",
-          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", bedragen=None):
+          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", bedragen=None, verslagen=()):
     reeks = {**ONDERNEMING, "per_aandeel": {
+        "verslagen": verslagen,
         "winst": {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False,
                   "controle_vanaf": vanaf, "controle_soort": soort, "bekend_op": "2026-03-18",
                   "jaren": [{"jaar": 2025, "bedragen": bedragen or {"alle": {"waarde": winst, "feit": {}}}}]},
@@ -276,6 +277,20 @@ def test_een_latere_indiening_vervangt_de_winst_in_elke_reeks(correctie, onbesli
     # Een gelijk vergelijkend bedrag bewijst niet dat ook de jaarwinst een splitsing tussen beide indieningen nog mist.
     gesplitst = historie.Winsten(aandeel["verslagen"], [{"datum": "2026-03-16", "nieuw": "2", "oud": "1"}])
     assert {b["basis"] for j in verwacht for b in gesplitst.uit(0, j)[1].values()} <= {None}
+
+
+@pytest.mark.parametrize("winst, vorig, telt", [
+    ("4.10", "3.00", False),   # het gelijke vergelijkende bedrag toont dat het verslag de splitsing mist
+    ("2.05", "1.50", True),
+    ("2.05", "0.00", False)])  # nul bewijst niets
+def test_koers_winst_volgt_de_bewezen_aandelenbasis_en_niet_de_publicatiedag(winst, vorig, telt):
+    def verslag(jaar, dag, bedragen):
+        return {"boekjaar": jaar, "eind": f"{jaar}-12-31", "versies": [{
+            "valuta": "USD", "voortgezet": False, "referentie": str(jaar), "soort": "ESEF", "bekend_op": dag, "bekend_soort": "publicatie",
+            "jaren": [{"jaar": j, "eind": f"{j}-12-31", "bedragen": {"alle": {"waarde": w}}} for j, w in bedragen.items()]}]}
+
+    verslagen = [verslag(2024, "2025-03-12", {2024: "3.00" if float(vorig) else vorig}), verslag(2025, "2026-03-12", {2025: winst, 2024: vorig})]
+    assert ("waarde" in prijs(splitsing="2026-03-10", winst=winst, verslagen=verslagen)["koers_winst"]) is telt
 
 
 GEPLAATST, INGEKOCHT = per_aandeel._IFRS["geplaatst_lid"], per_aandeel._IFRS["ingekocht_lid"]

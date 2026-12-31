@@ -46,11 +46,12 @@ registreert de testopzet in `test_verdienkracht.py` beide pakketten nu pas na he
 
 | Bevinding | Aanname die niet klopte | Waar zij besliste | Herstel |
 |---|---|---|---|
-| R1-F1 | versie 173 was nog vrij | elke al opgeslagen reeks bij openen | `PUBLICATIEKEUZE` is verhoogd, nu 177 |
+| R1-F1 | versie 173 was nog vrij | elke al opgeslagen reeks bij openen | `PUBLICATIEKEUZE` is verhoogd, nu 178 |
 | R1-F2 | pakketten met dezelfde einddatum zijn één verslag | samenvoegen vóór de valutakeuze; winst per aandeel woog ook een vervangen pakket | keuze per pakket en boekjaar, daarna de publicatievolgorde |
 | R2-F1 | wie de actuele winst kiest, kiest ook de reeksen | `per_aandeel.esef` gaf elk pakket door aan de jaarreeks, de prijshistorie en de wisselcontrole; `aandeelhouders` nam juist het eerst bekende pakket | één keuze per verslagjaar in `publicaties.geldend`, gebruikt door beide |
 | R3-F1 | een vervangen pakket mag bron blijven zolang één bedrag eruit gelijk is herhaald | `per_aandeel` hield de gelijke winst per aandeel uit het oude pakket; `historie` koos dat als eerst bekende bron; `aandeelhouders` las bij die bron ook de andere, wel gecorrigeerde bedragen | vervangen pakketten vallen weg bij het inlezen, voor elke gebruiker; de eerdere dag staat apart bij het geldende pakket; een vervangen pakket bewijst ook geen valuta meer voor een ander verslag |
-| R4-F1 | is één bedrag gelijk al eerder bekend, dan staat de hele indiening op de aandelenbasis van die dag | `historie._volgens_datums`, en daarmee de reeksen van Verdienkracht en Prijs; de tegel koers/winst keek juist helemaal niet naar die eerdere dag | de oorspronkelijke datumregel geldt weer: alleen de dag van de indiening zelf en de vergelijking met andere verslagjaren bepalen de basis; `eerder_bekend` zegt alleen nog sinds wanneer een bedrag bekend is |
+| R4-F1 | is één bedrag gelijk al eerder bekend, dan staat de hele indiening op de aandelenbasis van die dag | `historie._volgens_datums`, en daarmee de reeksen van Verdienkracht en Prijs | de oorspronkelijke datumregel geldt weer: alleen de dag van de indiening zelf en de vergelijking met andere verslagjaren bepalen de basis; `eerder_bekend` zegt alleen nog sinds wanneer een bedrag bekend is |
+| R5-F1 | een verslag met een publicatiedatum van na een splitsing bevat die splitsing | alleen nog de actuele koers/winst (`analyse/prijs.py`), en wat daaruit volgt: de vereiste groei en bij banken en verzekeraars het omgekeerde op de koers. De lijn, de tabel per jaar, het gemiddelde en twaalf maanden volgden al de basis uit Normalisatie | de actuele koers/winst volgt dezelfde vastgestelde basis (`nu` uit `historie`): open als die niet vaststaat of een splitsing mist. De uitzondering voor een gelijke jaarwinst is weer vervallen |
 | R1-F3 | een ontbrekend bedrag is een verschillend bedrag | vergelijking met een ander verslag, vergelijking met EODHD en een vergelijkingsjaar waarvan de posten over de valuta's verdeeld zijn | alleen aantoonbaar verschillende bedragen van dezelfde posten tellen |
 
 ## Bewijs
@@ -59,7 +60,7 @@ Invoer: de Samsung-levering in de gedeelde broncache, zonder nieuwe opvraag. Rou
 `analyse.analyseer`.
 
 **Openen van een oude reeks.** Een wegwerpdatabase kreeg de Samsung-reeks en analyse zoals main ze met versie 173 maakt. Na
-`open_verdienkracht` stond er versie 174 (nu 177), met omzet 2025 333.605.938 mln KRW, kasstroom 85.315.148 mln KRW en omzet 2022
+`open_verdienkracht` stond er versie 174 (nu 178), met omzet 2025 333.605.938 mln KRW, kasstroom 85.315.148 mln KRW en omzet 2022
 302.231.360 mln KRW. Dezelfde proef met versienummer 173 laat alles open.
 
 | Nagebootste variant | Uitkomst |
@@ -84,20 +85,21 @@ Invoer: de Samsung-levering in de gedeelde broncache, zonder nieuwe opvraag. Rou
 | EODHD zonder 2024 / zonder 2025 | 2024 in KRW op beide verslagen / 2025 open met reden |
 | Alle EODHD-labels USD | gelijk aan de gewone uitkomst |
 
-**Splitsing tussen twee indieningen (R4-F1).** Nagebootst: koers 100 en na de splitsing van 16 maart 2026 (2 voor 1) 50 USD, eerste
+**Splitsing rond een indiening (R4-F1, R5-F1).** Nagebootst: koers 100 en na de splitsing van 16 maart 2026 (2 voor 1) 50 USD, eerste
 pakket over 2025 van 10 maart met 4,00 USD, later pakket van 20 maart. Route: `per_aandeel.esef`, `normaliseer_prijs`, `analyse.prijs`.
 
-| Later pakket: 2025 / 2024 (eerder gemeld over 2024) | Winstreeks 2025 op de huidige basis | Koers/winst nu |
+| Geldend pakket: 2025 / 2024 (eerder gemeld over 2024) | Winstreeks 2025 op de huidige basis | Actuele koers/winst |
 |---|---|---|
-| 2,00 / 0,00 (0,00) | open: niet vast te stellen of de splitsing erin zit (vóór herstel 1,00 en in de koers/winstlijn 50) | 25 |
-| 2,00 / 0,01 (0,01) | open (vóór herstel 1,00) | 25 |
+| R5-F1: 4,10 / 3,00 (3,00) | 2,05, en in de lijn 24,4 | open: gesplitst (vóór herstel 12,2) |
+| 4,10 / 0,00 (0,00) | open: niet vast te stellen of de splitsing erin zit | open, zelfde reden (vóór herstel 12,2) |
+| 2,00 / 0,00 (0,00) of 2,00 / 0,01 (0,01) | open (vóór herstel van R4-F1 1,00) | open, zelfde reden (vóór herstel 25) |
 | 2,00 / 1,50 (3,00) | 2,00: de halvering van 2024 bewijst de nieuwe basis | 25 |
-| 4,00 / 3,00 (3,00) | 2,00: het gelijke bedrag van 2024 sluit de halvering uit | open: gesplitst (vóór herstel 12,5) |
-| 4,00 / 0,00 (0,00) | open (vóór herstel 2,00) | open: gesplitst (vóór herstel 12,5) |
-| geen later pakket | 2,00 | open: gesplitst |
-
-In de laatste twee gevallen met 4,00 miste de tegel de splitsing juist. Stond de jaarwinst al gelijk in het eerste pakket, dan zoekt
-`_sinds_eerste` nu vanaf die dag naar een splitsing, net als zonder later pakket.
+| 4,00 / 3,00 (3,00) | 2,00: het gelijke bedrag van 2024 sluit de halvering uit | open: gesplitst |
+| 4,00 / 0,00 (0,00) | open | open, zelfde reden |
+| Alleen het pakket van 10 maart | 2,00 | open: gesplitst |
+| Alleen een pakket van 20 maart: 4,00 / 3,00 (3,00) | 2,00 | open: gesplitst (vóór herstel 12,5) |
+| Alleen een pakket van 20 maart: 2,00 / 1,50 (3,00) | 2,00 | 25 |
+| Alleen een pakket van 20 maart: 2,00 / 0,00 (0,00) | open | open, zelfde reden (vóór herstel 25) |
 
 **Andere ondernemingen.** Alle 40 andere leveringen in de broncache zijn op main en op deze versie doorgerekend. In 21 verandert niets.
 In 19 werkt de volgorderegel door, meestal alleen in de bronverwijzing of een reden. Omzet, bedrijfsresultaat en meldingen over
@@ -117,14 +119,17 @@ vond ook vier financiële instellingen. De cijfers wijzigen in zes leveringen:
   aantoonbaar latere verslag over 2023. Winst vóór belasting in mln EUR: ASR −2.323 (eerst gemeld 929), NN 1.747 (1.660),
   Sampo 2.744 (1.863) en Nordea 4.762 (4.768).
 
-De herstellen van R2-F1, R3-F1 en R4-F1 zijn elk met alle 41 leveringen vergeleken met de versie ervoor: elke uitkomst is gelijk. In de
+De herstellen van R2-F1, R3-F1, R4-F1 en R5-F1 zijn elk met alle 41 leveringen vergeleken met de versie ervoor: elke uitkomst is gelijk. In de
 broncache staat nog geen pakket dat aantoonbaar door een later pakket over hetzelfde jaar is vervangen; dat gedrag is alleen met
 nagebootste varianten bewezen.
 
+Voor R5-F1 is daarbij ook Prijs vergeleken, voor de vijftien noteringen met bewaarde koersbestanden: alles is gelijk.
+
 **Tests.** De twee tests over parallelle valuta's dekken bewijs via EODHD, een genoemde valuta, een open jaar, een keuze per pakket, een
 ontbrekende tegenhanger en een afrondingsverschil. Een derde test dekt de vervanging in de actuele winst en de reeksen, met de
-bekendheidsdatums en het geldende pakket als bron. Zij bewaakt nu ook dat een gelijk vergelijkend bedrag geen
-aandelenbasis bewijst; op de vorige versie faalt dat deel. Alle 543 backendtests slagen, met database. De architectuurcontrole is schoon.
+bekendheidsdatums en het geldende pakket als bron. Zij bewaakt ook dat een gelijk vergelijkend bedrag geen
+aandelenbasis bewijst. Een vierde test dekt dat de actuele koers/winst de bewezen aandelenbasis volgt; op de vorige versie faalt die.
+Alle 546 backendtests slagen, met database. De architectuurcontrole is schoon.
 Prijs is in de eerste bouwronde berekend met de bewaarde koersbestanden. De schermen zijn niet in de browser bekeken.
 
 ## Resterende risico's
@@ -142,8 +147,6 @@ Prijs is in de eerste bouwronde berekend met de bewaarde koersbestanden. De sche
   eerder anders was.
 - **Tekst uit het jaarverslag.** De passages over klanten en concurrenten voor Duiding kiezen hun pakket nog zelf (`verslagtekst.py`). Bij een
   vervangen pakket kan de tekst uit de oude versie komen. Er rust geen bedrag of oordeel op.
-- **Herindiening rond een splitsing.** Alleen een vergelijkend bedrag dat aansluit op het verslag over een ander jaar en dat de splitsing uitsluit of
-  aantoont, bewijst de aandelenbasis. Ontbreekt zo'n bedrag, of is het 0,00 of bijna nul, dan blijven de winstreeks en alles wat erop
-  rust over dat jaar open. Een gelijke jaarwinst in beide pakketten telt daarbij niet als bewijs. De tegel koers/winst volgt de bestaande
-  regel dat een gedateerd verslag van na een splitsing haar bevat; wijzigt een herindiening de jaarwinst om een andere reden zonder
-  de splitsing te verwerken, dan ziet de tegel dat niet. In de broncache komt zo'n herindiening niet voor.
+- **Verslag rond een splitsing.** Alleen een vergelijkend bedrag dat aansluit op het verslag over een ander jaar en dat de splitsing uitsluit of
+  aantoont, bewijst de aandelenbasis van een ESEF-verslag. Ontbreekt zo'n bedrag, of is het 0,00 of bijna nul, dan blijven de winstreeks en
+  de actuele koers/winst over dat jaar open, ook als de jaarwinst zelf wel was aangepast.
