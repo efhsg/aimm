@@ -1,6 +1,6 @@
 # Mijn aandelen bijwerken met CSV van DEGIRO
 
-**Status:** draft · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
 vervolg op [portefeuille en transacties](../.archive/mijn-aandelen-portefeuille-en-transacties/spec.md)
 
@@ -121,9 +121,13 @@ en afzonderlijk het aantal boekingen dat erbij komt.
   in stukken tot en met de peildag komen daar nooit bovenop. Bij aanvulling zie ik de vergelijking op
   de peildag en bevestig ik vervanging apart. Bij verschil blijft de beginpositie staan.
   Ontbreken de stukken voor een verkoop, dan zie ik op welke rekening en datum het misgaat.
-- **Onzeker bezit.** Een ontbrekend aandeel in een export bewijst geen verkoop. Bij een
-  mogelijke splitsing of overboeking binnen hetzelfde ISIN kan ik de gebeurtenis in
-  stap 2 controleren en de import opnieuw aanbieden. Bij twijfel blijft de regel open.
+- **Onzeker bezit.** Een ontbrekend aandeel in een export bewijst geen verkoop. AIMM boekt
+  alleen een koop of verkoop als de bron een uitgevoerde order aantoont. Zonder dat bewijs
+  blijft een stukmutatie **Te controleren**, ook als de tegenregel ontbreekt of het aantal
+  afwijkt. Bij een splitsing of overboeking binnen hetzelfde ISIN kan ik na controle in
+  stap 2 de import opnieuw aanbieden en de bijbehorende regels aan die ene boeking koppelen.
+  Verklaart de boeking de mutaties op deze rekening, dan zijn de regels **Al verwerkt**
+  en blijft de stand gelijk. Bij verschil of twijfel blijven ze open.
 - **Mogelijke ISIN-wissel.** Wijzen de bronregels op een mogelijke omzetting tussen
   verschillende ISIN's, dan zie ik onder **Te controleren** per kant het ISIN, het aantal
   en de vindplaats voor zover bekend. Ontbrekende gegevens staan als **Onbekend** vermeld.
@@ -183,8 +187,8 @@ controleerbaar. De ISIN's komen overeen met het register van de gedeelde broncac
   € 733,60. Het [AIMM-onderzoek naar ISIN's](../../../docs/onderzoek/isin-bij-zoeken.md)
   bevestigt dat `ASML.US` met `USN070592100` een ander effect is.
   Hetzelfde DEGIRO-overzicht toont op 31 januari 2022 voor Shell tegengestelde aantallen
-  van 213 onder twee verschillende ISIN's. De aantallen alleen bewijzen geen gewone verkoop
-  met heraankoop.
+  van 213 onder twee verschillende ISIN's. Ook de vermelde koers van € 22,7950 en
+  de tegengestelde geldwaarden bewijzen geen verkoop met heraankoop.
 - [UnitedHealth, december 2025](https://forum.portfolio-performance.info/t/degiro-import-transactions/38539/9).
   `UNH.US`, ISIN `US91324P1021`. De aankopen van 14 en 15 mei omvatten 4 en 3 stukken.
   [UnitedHealth](https://www.unitedhealthgroup.com/newsroom/2025/2025-11-uhg-authorizes-payment-quarterly-dividend.html)
@@ -238,14 +242,21 @@ zonder persoonlijke gegevens. Gebruik fictieve invoer alleen voor aanvullende pr
    regelvolgorde geen verkoop bij. Probeer vanuit de oorspronkelijke beginstand 101 te verkopen. Ik zie een tekort van
    één bij DEGIRO. Beide standen blijven intact.
 4. Boots het Shell-geval van 31 januari 2022 uit het afschrift na in de gecontroleerde
-   CSV-indeling. Begin waar mogelijk met 213 bevestigde stukken op het oude ISIN. Bied de afboeking
-   van 213 en de bijboeking van 213 op het nieuwe ISIN aan zonder bewijs van handel,
+   CSV-indeling. Begin waar mogelijk met 213 bevestigde stukken op het oude ISIN.
+   Neem voor beide fictieve Shell-regels de koers en geldwaarden uit het afschrift over
+   en laat **Uitvoeringsplaats** en **Order ID** leeg. Bied eerst alleen de afboeking
+   van 213 aan. De oude positie blijft onzeker en geldt niet als verkocht.
+   Bied daarna de afboeking en de bijboeking van 213 op het nieuwe ISIN aan,
    samen met de koop van twee ASML uit de bronproef. Na gedeeltelijke import staan
    alleen de twee ASML erbij. Beide Shell-regels blijven met hun eigen ISIN onder
    **Te controleren**. De oude positie blijft onzeker en geldt niet als verkocht.
    Ontbreekt een bevestigbare oude notering, laat dan die regels met reden open.
    Een bevestigde beginstand van 213 op het nieuwe ISIN vanaf de wissel onderbouwt
    alleen die positie vanaf de peildag.
+5. Begin apart met één stuk bij DEGIRO. Bied een fictieve afboeking van één en bijboeking
+   van tien op hetzelfde ISIN aan zonder bewijs van handel. Boek de splitsing 10:1 in
+   stap 2, bied de regels opnieuw aan en koppel ze aan de splitsing. Beide zijn
+   **Al verwerkt**. Ook bij herimport blijft de stand tien bevestigde stukken.
 
 ### Rekeningproef
 
