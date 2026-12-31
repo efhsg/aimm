@@ -1,6 +1,6 @@
 # Wat is het hele bedrijf waard als er meer soorten aandelen zijn?
 
-**Status:** draft · [roadmap](../../../docs/roadmap.md) · [bronproef](../../../docs/onderzoek/aandelensoorten.md) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md) · [bronproef](../../../docs/onderzoek/aandelensoorten.md) ·
 weergave volgens [design.md](../../../docs/ontwerp/design.md)
 
 ## Resultaat
@@ -19,14 +19,15 @@ Bij een nieuwere koers geldt dezelfde berekening. De andere prijsmaten volgen ui
 
 ## De regel
 
-**Welk aantal.** Gebruik het nieuwste totaal van alle gewone aandelen dat een 10-K of 10-Q op zijn balans rechtstreeks in XBRL meldt.
+**Welk aantal.** Gebruik bij meer soorten gewone aandelen het nieuwste totaal dat een 10-K of 10-Q
+op zijn balans rechtstreeks in XBRL meldt voor alle gewone aandelen samen.
 Ontbreekt dat, of is het ouder dan het voorblad van het laatste 10-K, tel dan de soorten op dat voorblad op.
 Het aantal houdt zijn eigen peildatum.
 
 **Wanneer het telt.** Alle soorten krijgen dezelfde koers. Dat klopt alleen als zij economisch gelijk zijn en het aantal compleet is:
 
-1. Alle gewone (niet verwaterde) winsten per aandeel die het laatste 10-K over het boekjaar meldt, zijn gelijk: één bedrag voor alle
-   soorten, of per soort hetzelfde bedrag.
+1. Het laatste 10-K meldt over het boekjaar één gewone (niet verwaterde) winst per aandeel voor alle soorten of gelijke bedragen
+   per soort. Vergelijk de soorten steeds voor hetzelfde winstbegrip en dezelfde periode.
 2. Het aantal ligt hooguit 5% van het gewogen verwaterde aantal dat datzelfde 10-K voor alle aandelen samen meldt.
 3. Het aantal ligt hooguit 5% van het laatste kwartaalcijfer van EODHD.
 
@@ -37,9 +38,13 @@ vier keer zoveel winst krijgt als een aandeel A.
 **Wat een soort is.** Alleen een uitsplitsing naar aandelensoort telt. Meldt een voorblad aantallen van verschillende rechtspersonen, dan
 worden die niet opgeteld.
 
-**Preferente aandelen** horen niet bij de beurswaarde van de gewone aandelen. Zij tellen niet mee en houden haar bij een SEC-verslag ook niet
-meer open, met één of met meer soorten gewone aandelen. Staan ze uit, dan noemt Herkomst het aantal, de peildatum en dat zij een
-deel van de kas kunnen opeisen. Een preferent aandeel waarvoor het verslag een eigen winst per aandeel meldt, valt onder controle 1.
+**Preferente aandelen** tellen niet mee in de beurswaarde van de gewone aandelen. Bij één gewone soort naast preferente aandelen
+geldt het rechtstreeks in XBRL gemelde totaal van de gewone aandelen met de nieuwste peildatum tot en met de koersdatum,
+van de balans of het voorblad van een 10-K of 10-Q. Ook dan gelden alle drie de controles.
+Een preferent aandeel waarvoor het verslag een eigen winst per aandeel meldt, valt onder controle 1.
+Staan preferente aandelen uit, dan noemt Herkomst het aantal, de peildatum en hun mogelijke aanspraak op de kas.
+Analyse vermeldt bij zowel het kasrendement als de vereiste groei in de bestaande vorm voor voorbehouden dat eventueel
+preferent dividend niet van de kas is afgetrokken.
 
 ## Wat ik zie
 
@@ -59,21 +64,27 @@ deel van de kas kunnen opeisen. Een preferent aandeel waarvoor het verslag een e
 
 Het bewijs dat er één soort aandelen is, verandert niet. De boekwaarde gebruikt dat voor een andere vraag en houdt haar uitkomst.
 
-**Bij botsing.** De regel gaat voor een voorbeeldbedrag; de bouwer meldt het verschil. Bestaande beurswaarden veranderen niet: een onderneming
-zonder uitsplitsing naar soort houdt haar huidige aantal en controles.
+**Bij botsing.** De regel gaat voor een voorbeeldbedrag. De bouwer meldt het verschil. Bestaande beurswaarden veranderen niet.
+Zonder uitsplitsing naar soort blijven het huidige aantal en de controles gelden, behalve als bij een SEC-verslag alleen
+preferente aandelen de beurswaarde nu openhouden.
 
 ## Acceptatietest eigenaar
 
 Te bewijzen met de leveringen in de gedeelde broncache en een vaste koers.
 
 1. **Alphabet.** Bij 282,05 USD is de beurswaarde 3.468 miljard USD en het kasrendement over 2025 hoogstens 2,1%. Herkomst noemt 12.294 mln per
-   30 september 2026, de drie geslaagde controles, de ene koers voor alle soorten en de 19 mln preferente aandelen. Een bouw die alleen het voorblad
+   30 september 2026, de drie geslaagde controles, de ene koers voor alle soorten en de 19 mln preferente aandelen. Bij kasrendement en
+   vereiste groei staat het voorbehoud over preferent dividend. Een bouw die alleen het voorblad
    optelt, toont hier 12.097 mln.
 2. **Nike.** Bij 32,47 USD is de beurswaarde 48,2 miljard USD. Herkomst toont soort A en B met 281,4 en 1.202,1 mln per 8 juli 2026.
 3. **Het geval dat het eerst misgaat, nagebootst.** Neem Nike en geef soort A in het 10-K een andere gewone winst per aandeel dan soort B.
    De aantallen passen nog, maar de beurswaarde blijft open met de ongelijke winst per aandeel als reden.
 4. **Shell, Disney en Netflix** houden hun aantal, beurswaarde en controles.
 5. Op 375 pixels breed zijn bij Nike de soorten en de peildatum in Herkomst te lezen.
+6. **Eén soort gewone aandelen naast preferente, nagebootst.** Neem Alphabet met één gewone soort en dezelfde totalen.
+   Laat alleen het voorblad van het 10-Q het nieuwste totaal melden. Herkomst toont 12.294 mln per 30 september 2026
+   van dat voorblad. De beurswaarde blijft 3.468 miljard USD. Laat vervolgens het kwartaalcijfer van EODHD weg. De beurswaarde blijft dan open
+   met het ontbrekende kwartaalcijfer als reden.
 
 De kleinste automatische test bewaakt punt 3.
 
@@ -81,7 +92,8 @@ De kleinste automatische test bewaakt punt 3.
 
 - **Europa.** Geen ESEF-verslag in de broncache meldt aantallen per soort. De beurswaarde blijft daar bij meer soorten open.
 - **Soorten met verschillende winst per aandeel**, zoals bij Visa en Berkshire Hathaway. Zij blijven open.
-- **Voorbladen van 10-Q's.** Zij zitten niet in de levering. Controle 3 begrenst een verouderd aantal; er wordt niets nieuws opgehaald.
+- **Aantallen per soort op voorbladen van 10-Q's.** Companyfacts levert wel totalen zonder uitsplitsing.
+  Voor de aantallen per soort wordt niets nieuws opgehaald.
 - **Banken en verzekeraars** houden hun eigen route.
 - **Een eigen koers per soort.** Bij Alphabet geeft 1% koersverschil tussen A en C 0,45% verschil in beurswaarde.
 
@@ -99,3 +111,6 @@ Nagerekend op 31 december 2026 met de 10-K's en Companyfacts in de broncache; de
 | Gewone winst per aandeel | 10,91 voor A, B, C en totaal | 2,10, één bedrag | −2,06, één bedrag |
 
 Ford had in 2025 verlies. Het verslag meldt het gewogen aantal rechtstreeks, zodat controle 2 daar niet uit de winst hoeft te volgen.
+
+In de SEC-gegevens van `proef-09k-28` en het register vond ik alleen bij Alphabet en Bank of America een positief laatste aantal
+uitstaande preferente aandelen. Alphabet heeft drie gewone soorten en banken vallen buiten deze stap. Daarom is punt 6 nagebootst.
