@@ -2,7 +2,10 @@
 
 - **Overlap.** Een bronregel is dezelfde als haar bronvelden gelijk zijn. Komt zij in één bestand twee keer voor, dan zijn het er twee; in twee
   bestanden telt zij even vaak als in het bestand waarin zij het vaakst staat. Naam van het bestand, volgorde en orderreferentie bewijzen niets.
-- **Eigen invoer.** Een boeking van de belegger verklaart zoveel als zij groot is. Alleen zijn keuze koppelt haar.
+- **Eén paar per bewijs.** Een uitvoering of kostenpost verklaart hoogstens één regel uit het andere overzicht. Wat over is, blijft open.
+- **Eigen invoer.** Een boeking van de belegger verklaart zoveel als zij groot is. Alleen zijn keuze koppelt haar, ook bij de kosten van een transactie.
+- **Elke post apart.** Een transactie en haar kosten zijn eigen boekingen: elk kan nieuw, gekoppeld of verwijderd zijn.
+- **Opnieuw beoordeeld.** Een open regel, een verklaring en een koppeling met een splitsing gelden zolang de gegevens van nu ze dragen.
 - **Stukken.** Alleen een uitgevoerde order wordt een koop of verkoop. Blijft een mutatie open, dan wacht wat er op die rekening na komt.
 
 `bezit.py` beslist wat een boeking met de standen doet. Dit bestand rekent geen standen."""
@@ -12,14 +15,16 @@ from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 
-from .bezit import GELDSOORTEN, bezit, boek_bij, mutatie_op, stand_op_dag, wijzig_bezit
+from .bezit import DAGEN_MUTATIE, GELDSOORTEN, bezit, boek_bij, met_teken, open_punten, past_bij, stand_op_dag, tegenspraak, wijzig_bezit
 from .kerncijfers import dagtekst
 from .notatie import gemeld, getal, opsomming
 
 OVERZICHT = {"transacties": "Transactieoverzicht", "rekening": "Rekeningoverzicht"}
 _SOORT = {"dividend": "Bruto dividend", "dividendbelasting": "Dividendbelasting", "kosten": "Kosten", "transactiekosten": "Transactiekosten"}
-# Zoveel dagen kan eigen invoer van de bron afwijken en toch dezelfde boeking zijn. Een splitsing of overboeking verwerkt een broker soms later.
-_DAGEN, _DAGEN_MUTATIE = 3, 10
+# Zoveel dagen kan eigen invoer van de bron afwijken en toch dezelfde boeking zijn.
+_DAGEN = 3
+# Regels die zelf niets boeken: een andere regel of een boeking verklaart ze.
+_VERKLAARD = ("stukmutatie", "afrekening")
 
 
 def rekeningcontrole(bestanden, rekening, gekoppeld, namen):
@@ -58,6 +63,31 @@ def _hoeveel(b):
     return Fraction(b["aantal"]) / Fraction(b["deler"]) if b["aantal"] is not None and b["deler"] else None
 
 
+def _omvang(q, post):
+    waarde = Decimal(q.numerator) / q.denominator
+    return gemeld(str(waarde), post["valuta"]) if post["soort"] in GELDSOORTEN else f"{getal(waarde, 6)} st."
+
+
+def _verdeel(delen, bron):
+    """Welke delen (`sleutel`, `soort`, omvang) in de bron (`soort`, omvang) staan, en of er van de bron iets overblijft. Elk deel van de bron
+    verklaart er één. Wat daarna overblijft, hoort alleen bij elkaar als het per soort samen precies even groot is."""
+    gedekt, over = set(), False
+    for soort in {d[1] for d in delen} | {b[0] for b in bron}:
+        rest, los = [q for s, q in bron if s == soort], []
+        for sleutel, _, q in (d for d in delen if d[1] == soort):
+            if q in rest:
+                rest.remove(q)
+                gedekt.add(sleutel)
+            else:
+                los.append((sleutel, q))
+        # Tegengestelde bedragen die samen op nul uitkomen, bewijzen niets.
+        if los and rest and len({q > 0 for q in [*rest, *(q for _, q in los)]}) == 1 and sum(q for _, q in los) == sum(rest):
+            gedekt |= {sleutel for sleutel, _ in los}
+            rest = []
+        over |= bool(rest)
+    return gedekt, over
+
+
 def _vindplaats(r):
     return f"regel {r['van']}" + (f"–{r['tot']}" if r["tot"] != r["van"] else "")
 
@@ -74,6 +104,11 @@ def bronvermelding(boeking, koppelingen):
         if post and k["aangemaakt"] and any(boeking[v] != post[v] for v in ("datum", "aantal", "bedrag", "valuta")):
             wat = gemeld(str(post["bedrag"]), post["valuta"])
             verschil = f"Door jou gewijzigd. In de bron: {dagtekst(r['datum'])}, {f'{getal(post['aantal'], 6)} × ' if post['aantal'] else ''}{wat}."
+        elif post and not k["aangemaakt"]:
+            # Eigen invoer kan meer regels verklaren, maar samen nooit meer dan zij groot is.
+            samen = sum(_hoeveel(_posten(x["regel"])[x["post"]]) for x in koppelingen if not x["aangemaakt"] and x["regel"]["betekenis"] not in _VERKLAARD)
+            if boeking["soort"] != post["soort"] or abs(samen) > abs(_hoeveel(boeking) or 0):
+                verschil = f"Je boeking past niet meer bij de gekoppelde bronregels. Die zijn samen {_omvang(samen, post)}."
         uit.append({"broker": k["broker"], "rekening": k["naam"], "overzicht": OVERZICHT[r["overzicht"]], "bestand": k["bestand"], "vindplaats": _vindplaats(r), "aangemaakt": k["aangemaakt"],
                     "detail": " · ".join(filter(None, (naam, r["tijd"], r["valutadatum"] and r["valutadatum"] != r["datum"] and f"valutadatum {dagtekst(r['valutadatum'])}"))), "verschil": verschil})
     return uit
@@ -83,7 +118,10 @@ class _Regel:
     def __init__(self, key, bestand, r, opgeslagen=None):
         self.key, self.bestand, self.r, self.opgeslagen = key, bestand, r, opgeslagen
         self.status = self.reden = None
-        self.koppel = {}          # post -> (nummer van de boeking, of de import haar maakt)
+        # post -> (nummer van de boeking, of een import haar maakte). `vast`: wat al was gekoppeld en nog bestaat.
+        self.vast = {k["post"]: (k["boeking"], k["aangemaakt"]) for k in opgeslagen["koppelingen"] if k["boeking"] is not None} if opgeslagen else {}
+        self.koppel = {}
+        self.naast = set(opgeslagen["naast"]) if opgeslagen else set()   # kenmerken van gelijkende regels uit dezelfde export: aparte uitvoeringen
         self.vervangt = None      # de eerdere bronregel waarvan deze een gewijzigde versie is
         self.kandidaten, self.wissel, self.samen, self.acties, self.vraag, self.wacht_op = [], None, [], [], None, None
         self.onzeker = self.weg = False
@@ -91,6 +129,28 @@ class _Regel:
     def zet(self, status, reden):
         self.status, self.reden = status, reden
         return self
+
+    def los(self):
+        """Terug naar wat al was gekoppeld."""
+        self.koppel = {} if self.r["betekenis"] in _VERKLAARD else dict(self.vast)
+
+    @property
+    def bekend(self):
+        return self.opgeslagen is not None and self.opgeslagen["open"] is None
+
+    @property
+    def band(self):
+        """De boeking die deze regel, of de versie die zij vervangt, eerder verklaarde."""
+        return (self.vervangt or self).vast.get(0, (None,))[0]
+
+    @property
+    def gevolgen(self):
+        """Per post die iets boekt of koppelt wat deze import ermee doet."""
+        if self.status not in ("nieuw", "verwerkt") or self.r["betekenis"] == "afrekening":
+            return []
+        eerder = (self.vervangt or self).vast
+        uit = [{"post": n, "gevolg": "nieuw" if id < 0 else "blijft" if eerder.get(n, (None,))[0] == id else "gekoppeld"} for n, (id, _) in sorted(self.koppel.items())]
+        return uit if self.vervangt or any(p["gevolg"] != "blijft" for p in uit) else []
 
     @property
     def plek(self):
@@ -112,7 +172,6 @@ class _Voorstel:
         self.aandelen, self.rekeningen, self.rekening, self.vandaag = aandelen, rekeningen, rekening, vandaag
         self.keuzes = keuzes["regels"]
         self.boekingen = {isin: list(r["boekingen"]) for isin, r in registraties.items()}
-        self.was = registraties
         self.eigen = [o for o in opgeslagen if o["rekening"] == rekening]
         self.nieuw = -1                     # nieuwe boekingen krijgen een negatief nummer tot Opslag er een geeft
         self.toegevoegd = set()             # de aandelen waarvan de boekingen wijzigen
@@ -154,14 +213,17 @@ class _Voorstel:
         for i, b in enumerate(bestanden):
             for r in b["regels"]:
                 per[r["kenmerk"]][i].append(_Regel(f"{i}:{r['van']}", b["naam"], r))
-        uit, self.in_bestanden = [], {}
+        uit, groepen = [], defaultdict(set)
         for kenmerk, delen in per.items():
-            self.in_bestanden[kenmerk] = set(delen)
             meeste = max(delen, key=lambda i: (len(delen[i]), -i))
             for i, regels in delen.items():
                 uit += regels
                 for x, zelfde in zip(regels, delen[meeste] if i != meeste else ()):
                     x.zet("geld" if x.r["betekenis"] == "geld" else "verwerkt", f"Dezelfde regel staat ook in {zelfde.plek}.").weg = True
+                if k := self._gelijkenis(regels[0].r):
+                    groepen[i, k].add(kenmerk)
+        for x in uit:
+            x.naast.update(*(groepen[i, self._gelijkenis(x.r)] for i in per[x.r["kenmerk"]]))
         return uit
 
     def _herken(self):
@@ -169,14 +231,13 @@ class _Voorstel:
         eerder = defaultdict(list)
         for o in sorted(self.eigen, key=lambda o: (o["open"] is not None, o["id"])):
             eerder[o["regel"]["kenmerk"]].append(o)
-        for x in sorted(self.regels, key=lambda x: x.key):
+        for n, x in enumerate(self.regels):
             if not x.weg and eerder[x.r["kenmerk"]]:
-                x.opgeslagen = eerder[x.r["kenmerk"]].pop(0)
-        self.niet_aangeboden = [o for rest in eerder.values() for o in rest]
-        self.regels += [_Regel(f"s{o['id']}", o["bestand"], o["regel"], o) for o in self.niet_aangeboden if o["open"] is not None]
-
-    def _bekend(self, x):
-        return x.opgeslagen is not None and x.opgeslagen["open"] is None
+                self.regels[n] = y = _Regel(x.key, x.bestand, x.r, eerder[x.r["kenmerk"]].pop(0))
+                y.naast |= x.naast
+        rest = [_Regel(f"s{o['id']}", o["bestand"], o["regel"], o) for r in eerder.values() for o in r]
+        self.regels += [x for x in rest if not x.bekend]
+        self.stil = [x for x in rest if x.bekend]     # eerder verwerkt en nu niet aangeboden
 
     @staticmethod
     def _gelijkenis(r):
@@ -185,30 +246,40 @@ class _Voorstel:
             return None
         return r["overzicht"], r["betekenis"], r["isin"], r["datum"], r["order"] or r["tijd"], r["valuta"]
 
+    def _apart(self, x, y):
+        """Of beide regels ooit in één export stonden. Dan zijn het er twee; anders kan de ene een gewijzigde versie van de andere zijn."""
+        a, b = x.r["kenmerk"], y.r["kenmerk"]
+        return a == b or b in x.naast or a in y.naast
+
     def _gewijzigd(self):
-        """Een regel die nu anders is dan toen, of in twee bestanden verschilt, is geen vanzelfsprekende nieuwe boeking."""
-        vroeger = defaultdict(list)
-        for o in self.niet_aangeboden:
-            if o["open"] is None and (k := self._gelijkenis(o["regel"])):
-                vroeger[k].append(o)
-        nu = defaultdict(list)
-        for x in self.regels:
-            if not x.weg and not x.opgeslagen and (k := self._gelijkenis(x.r)):
-                nu[k].append(x)
+        """Een regel die nu anders is dan toen, of in twee bestanden verschilt, is geen vanzelfsprekende nieuwe boeking. Dat geldt ook voor een regel
+        die om die reden open bleef: alleen de keuze van de belegger neemt de twijfel weg."""
+        vroeger, nu = defaultdict(list), defaultdict(list)
+        for x in [*self.stil, *self.regels]:
+            if not x.weg and (k := self._gelijkenis(x.r)):
+                (vroeger if x.bekend else nu)[k].append(x)
+        def keuze(x):
+            return self.keuzes.get(x.key, {}).get("soort")
         for k, regels in nu.items():
             for x in regels:
-                ander = next((y for y in regels if not self.in_bestanden[x.r["kenmerk"]] & self.in_bestanden[y.r["kenmerk"]]), None)
-                keuze = self.keuzes.get(x.key, {})
-                if vroeger[k]:
-                    o = vroeger[k][0]
-                    if keuze.get("soort") == "gewijzigd":
-                        x.vervangt = vroeger[k].pop(0)
-                        x.koppel = {p["post"]: (p["boeking"], p["aangemaakt"]) for p in o["koppelingen"] if p["post"] < 1 + len(x.r["kosten"])}
-                        x.zet("verwerkt", "Een gewijzigde versie van een eerder verwerkte bronregel. Je boeking blijft zoals zij is; controleer haar bij Transacties.")
-                    elif keuze.get("soort") != "apart":
-                        x.zet("controleren", f"Deze regel lijkt op {o['bestand']}, {_vindplaats(o['regel'])}, maar is gewijzigd. Daar stond {_inhoud(o['regel'])}, hier {_inhoud(x.r)}.")
-                        x.acties = ["gewijzigd", "apart"]
-                elif ander and keuze.get("soort") != "apart":
+                if keuze(x) == "gewijzigd" and (o := next((o for o in vroeger[k] if not self._apart(x, o)), None)):
+                    vroeger[k].remove(o)
+                    x.vervangt, x.acties = o, ["terug"]
+                    if o in self.stil:
+                        self.stil.remove(o)
+                    else:
+                        o.zet("verwerkt", f"Vervangen door de gewijzigde versie in {x.plek}.").weg = True
+                    if x.r["betekenis"] not in _VERKLAARD and o.opgeslagen["koppelingen"]:
+                        x.koppel = {n: p for n, p in o.vast.items() if n < len(_posten(x.r))}
+                        x.zet("verwerkt", " ".join(filter(None, ("Een gewijzigde versie van een eerder verwerkte bronregel. Je boeking blijft zoals zij is; controleer haar bij Transacties.", self._mist(x)))))
+        for k, regels in nu.items():
+            for x in regels:
+                if x.vervangt or keuze(x) == "apart":
+                    continue
+                if o := next((o for o in vroeger[k] if not self._apart(x, o)), None):
+                    x.zet("controleren", f"Deze regel lijkt op {o.plek}, maar is gewijzigd. Daar stond {_inhoud(o.r)}, hier {_inhoud(x.r)}.")
+                    x.acties = ["gewijzigd", "apart"]
+                elif ander := next((y for y in regels if y is not x and not self._apart(x, y)), None):
                     x.zet("controleren", f"De bestanden spreken elkaar tegen: {ander.plek} noemt {_inhoud(ander.r)}, deze regel {_inhoud(x.r)}.")
                     x.acties = ["apart"]
 
@@ -216,25 +287,50 @@ class _Voorstel:
 
     def _duid(self):
         """Alles wat al vaststaat zonder naar stukken of eigen invoer te kijken."""
-        self.handel = defaultdict(list)     # per order en ISIN de transactieregels, ook uit eerdere imports
-        self.mutaties = []
-        for r, plek in [*((x.r, x.plek) for x in self.regels if not x.weg), *((o["regel"], f"{o['bestand']}, {_vindplaats(o['regel'])}") for o in self.niet_aangeboden if o["open"] is None)]:
-            if r["overzicht"] == "transacties" and r["aantal"]:
-                (self.handel[r["order"], r["isin"]] if r["order"] else self.mutaties).append((r, plek))
-        self.afrekeningen, self.orderkosten = defaultdict(list), defaultdict(list)
-        for x in self.regels:
-            if not x.weg and x.r["order"] and not x.r["gebrek"]:
-                if x.r["betekenis"] == "afrekening":
-                    self.afrekeningen[x.r["order"], x.r["isin"]].append(x)
-                elif x.r["betekenis"] in ("transactiekosten", "kosten"):
-                    self.orderkosten[x.r["order"], x.r["isin"]].append(x)
-        self.geboekt = [(isin, b) for isin, boekingen in self.boekingen.items() for b in boekingen if b["rekening"] == self.rekening]
-        for x in self.regels:
+        self.handel, self.mutaties = defaultdict(list), []     # per order en ISIN de transactieregels, ook uit eerdere imports
+        afrekeningen, orderkosten = defaultdict(list), defaultdict(list)
+        # Wat eerder al verklaard was, gaat voor: wat er daarna bij komt, vindt alleen wat nog over is.
+        volgorde = sorted((x for x in [*self.stil, *self.regels] if not x.weg), key=lambda x: not x.bekend)
+        for x in volgorde:
+            r, sleutel = x.r, (x.r["order"], x.r["isin"])
+            if r["overzicht"] == "transacties":
+                if r["aantal"]:
+                    (self.handel[sleutel] if r["order"] else self.mutaties).append(x)
+            elif r["order"] and not r["gebrek"]:
+                if r["betekenis"] == "afrekening":
+                    afrekeningen[sleutel].append(x)
+                elif r["betekenis"] in ("transactiekosten", "kosten") and not (x.opgeslagen and x.opgeslagen["koppelingen"]):
+                    orderkosten[sleutel].append(x)
+        self.gedekt, self.los_van_order = set(), set()
+        for sleutel, regels in afrekeningen.items():
+            self.gedekt |= _verdeel([(x.key, x.r["datum"], Decimal(x.r["aantal"])) for x in regels], [(t.r["datum"], Decimal(t.r["aantal"])) for t in self.handel.get(sleutel, [])])[0]
+        for sleutel, regels in orderkosten.items():
+            in_handel = [((t.r["datum"], k["valuta"]), Decimal(k["bedrag"])) for t in self.handel.get(sleutel, []) for k in t.r["kosten"] if k["naam"] == "Transactiekosten"]
+            delen = [(x.key, (x.r["datum"], x.r["valuta"]), Decimal(x.r["bedrag"])) for x in regels]
+            vast = {x.key for x in regels if x.r["betekenis"] == "transactiekosten"}
+            gedekt, over = _verdeel(delen, in_handel)
+            if len(gedekt) < len(delen) or over:
+                # Alleen als de transactiekosten zelf precies aansluiten, zijn de andere kosten bij de order extra.
+                gedekt, over = _verdeel([d for d in delen if d[0] in vast], in_handel)
+                if gedekt == vast and not over and sleutel in self.handel:
+                    self.los_van_order |= {x.key for x in regels} - vast
+            self.gedekt |= gedekt
+        # Eigen boekingen die nog geen bronregel verklaren en die de belegger hier ook niet aan een regel koppelt.
+        bezet = {p["boeking"] for o in self.eigen for p in o["koppelingen"] if o["regel"]["betekenis"] != "afrekening"} | {k.get("boeking") for k in self.keuzes.values()}
+        self.geboekt = [(isin, b) for isin, boekingen in self.boekingen.items() for b in boekingen if b["rekening"] == self.rekening and b["id"] not in bezet]
+        opnieuw = [x for x in self.stil if x.r["betekenis"] == "afrekening" or x.r["order"] and x.r["betekenis"] in ("transactiekosten", "kosten") and not x.opgeslagen["koppelingen"]]
+        for x in opnieuw:
+            self._afrekening(x) if x.r["betekenis"] == "afrekening" else self._orderkosten(x)
+        self.regels += [x for x in opnieuw if x.status == "controleren"]
+        self.stil = [x for x in self.stil if x.status != "controleren"]
+        self.regels.sort(key=lambda x: x.orde)
+        for x in sorted(self.regels, key=lambda x: not x.bekend):
             if x.status:
                 x.onzeker = x.status == "controleren" and x.stuk
                 continue
             r, soort = x.r, x.r["betekenis"]
-            if self._bekend(x) and soort != "stukmutatie":
+            x.los()
+            if x.bekend and soort not in _VERKLAARD and x.opgeslagen["koppelingen"]:
                 self._al_verwerkt(x)
             elif r["gebrek"]:
                 x.zet("controleren", f"{r['gebrek']} Controleer de export of boek de transactie zelf.").onzeker = x.stuk
@@ -250,59 +346,57 @@ class _Voorstel:
                 x.zet("controleren", "Dit aandeel staat nog niet in Mijn aandelen. Kies een notering om het toe te voegen.").onzeker = x.stuk
                 x.vraag = "notering"
 
-    def _al_verwerkt(self, x):
-        links = {p["post"]: p for p in x.opgeslagen["koppelingen"]}
-        if links[0]["boeking"] is None:
-            if self.keuzes.get(x.key, {}).get("soort") == "opnieuw" and x.r["isin"] in self.aandelen:
-                x.acties = ["terug"]
-                return
-            x.zet("verwerkt", "Je hebt deze boeking eerder verwijderd. Zij blijft weg, tenzij je haar opnieuw opneemt.").acties = ["opnieuw"]
-            return
-        boeking = next((b for _, b in self.geboekt if b["id"] == links[0]["boeking"]), None)
-        verschil = boeking and bronvermelding(boeking, [{**links[0], "regel": x.r, "bestand": "", "broker": "", "naam": ""}])[0]["verschil"]
-        x.zet("verwerkt", " ".join(filter(None, ("Eerder bevestigd voor deze rekening." if links[0]["aangemaakt"] else "Eerder gekoppeld aan je eigen invoer.", verschil and f"{verschil} Je wijziging blijft staan."))))
+    def _mist(self, x):
+        """Welke posten van een eerder verwerkte regel nu geen boeking hebben, of None."""
+        posten = _posten(x.r)
+        namen = [_naam(x.r, n) + (f" {gemeld(str(p['bedrag']), p['valuta'])}" if p["soort"] in GELDSOORTEN else "") for n, p in enumerate(posten) if n not in x.koppel]
+        if not namen:
+            return None
+        return ("Je hebt deze boeking eerder verwijderd. Zij blijft weg, tenzij je haar opnieuw opneemt." if len(namen) == len(posten) else
+                f"Niet meer bij je boekingen: {opsomming(namen)}. Dat blijft zo, tenzij je dit opnieuw opneemt. De rest van de regel verandert niet.")
 
-    @staticmethod
-    def _dekt(eigen, alle, bron):
-        """Of een bedrag of aantal ook in het transactieoverzicht staat: als geheel per order, of als één van de uitvoeringen."""
-        return eigen in bron or sum(alle) == sum(bron)
+    def _al_verwerkt(self, x):
+        """Elke post houdt haar eigen koppeling. Alleen wat ontbreekt, is opnieuw op te nemen."""
+        mist = self._mist(x)
+        if mist and self.keuzes.get(x.key, {}).get("soort") in ("opnieuw", "koppel", "apart", "kosten") and x.r["isin"] in self.aandelen:
+            x.acties = ["terug"]
+            return
+        boekingen = {b["id"]: b for b in self.boekingen.get(x.r["isin"], [])}
+        verschillen = [bronvermelding(boekingen[p["boeking"]], [{**p, "regel": x.r, "bestand": "", "broker": "", "naam": ""}])[0]["verschil"] for p in x.opgeslagen["koppelingen"] if p["boeking"] in boekingen]
+        x.koppel = {}
+        eerder = [] if len(x.vast) == 0 else ["Eerder bevestigd voor deze rekening." if any(gemaakt for _, gemaakt in x.vast.values()) else "Eerder gekoppeld aan je eigen invoer."]
+        x.zet("verwerkt", " ".join([*eerder, *(f"{v} Je wijziging blijft staan." for v in verschillen if v), *([mist] if mist else [])]))
+        x.acties = ["opnieuw"] if mist else []
 
     def _afrekening(self, x):
-        """Een geldbeweging bij een koop of verkoop wijzigt nooit het aantal stukken."""
+        """Een geldbeweging bij een koop of verkoop wijzigt nooit het aantal stukken. Zij kan wel laten zien dat er een transactie ontbreekt."""
         r, q = x.r, Decimal(x.r["aantal"])
-        if r["order"]:
-            handel = self.handel.get((r["order"], r["isin"]), [])
-            if handel and self._dekt(q, [Decimal(y.r["aantal"]) for y in self.afrekeningen[r["order"], r["isin"]]], [Decimal(t["aantal"]) for t, _ in handel]):
-                return x.zet("verwerkt", f"Hoort bij de transactie in {handel[0][1]}. Er komen geen stukken bij.")
-            if handel:
-                x.zet("controleren", f"Het aantal wijkt af van de transactie in {handel[0][1]}.").onzeker = True
-                return x
-        elif zelfde := next((m for m in self.mutaties if m[0]["isin"] == r["isin"] and m[0]["datum"] == r["datum"] and Decimal(m[0]["aantal"]) == q), None):
+        handel = self.handel.get((r["order"], r["isin"]), []) if r["order"] else []
+        if x.key in self.gedekt:
+            return x.zet("verwerkt", f"Hoort bij de transactie in {handel[0].plek}. Er komen geen stukken bij.")
+        if not r["order"] and (zelfde := next((m for m in self.mutaties if m.r["isin"] == r["isin"] and m.r["datum"] == r["datum"] and Decimal(m.r["aantal"]) == q), None)):
             self.mutaties.remove(zelfde)
-            return x.zet("verwerkt", f"Hoort bij de regel in {zelfde[1]}.")
-        soort = "koop" if q > 0 else "verkoop"
-        eigen = next((e for e in self.geboekt if e[0] == r["isin"] and e[1]["soort"] == soort and e[1]["datum"] == _dag(r["datum"]) and _hoeveel(e[1]) == abs(q)), None)
-        if eigen and (r["order"] or not r["label"]):
+            return x.zet("verwerkt", f"Hoort bij de regel in {zelfde.plek}.")
+        passend = [e for e in self.geboekt if e[0] == r["isin"] and past_bij(e[1], _dag(r["datum"]), r["aantal"])]
+        if passend and (r["order"] or not r["label"]):
+            eigen = next((e for e in passend if e[1]["id"] == x.band), passend[0])
             self.geboekt.remove(eigen)
+            x.koppel[0] = eigen[1]["id"], False
             return x.zet("verwerkt", f"Hoort bij je boeking van {dagtekst(r['datum'])}. Er komen geen stukken bij.")
-        x.zet("controleren", "Deze afrekening bewijst geen aantal stukken. Voeg het transactieoverzicht over deze dag toe.").onzeker = True
-        if r["label"]:
+        x.zet("controleren", f"Deze afrekening past bij geen uitvoering die nog over is van dezelfde order in {handel[0].plek}. Mogelijk ontbreekt een transactie. Voeg het transactieoverzicht over deze dag toe." if handel else
+              "Deze afrekening bewijst geen aantal stukken. Voeg het transactieoverzicht over deze dag toe.").onzeker = True
+        if r["label"] and not handel:
             self._mogelijke_wissel(x)
         return x
 
     def _orderkosten(self, x):
-        r, sleutel = x.r, (x.r["order"], x.r["isin"])
-        handel = self.handel.get(sleutel, []) if r["order"] else []
-        if not handel:
-            return x.zet("controleren", "Kosten bij een transactie. Voeg het transactieoverzicht over deze dag toe; daar staan zij bij de koop of verkoop.")
-        in_handel = [sum(Decimal(k["bedrag"]) for k in t["kosten"] if k["naam"] == "Transactiekosten") for t, _ in handel]
-        alle = [(y.r["betekenis"], Decimal(y.r["bedrag"])) for y in self.orderkosten[sleutel]]
-        vast = [b for soort, b in alle if soort == "transactiekosten"]
-        if sum(b for _, b in alle) == sum(in_handel) or r["betekenis"] == "transactiekosten" and self._dekt(Decimal(r["bedrag"]), vast, in_handel):
-            return x.zet("verwerkt", f"Dezelfde kosten staan al bij de transactie in {handel[0][1]}.")
-        if r["betekenis"] == "kosten" and sum(vast) == sum(in_handel):
+        handel = self.handel.get((x.r["order"], x.r["isin"]), []) if x.r["order"] else []
+        if x.key in self.gedekt:
+            return x.zet("verwerkt", f"Dezelfde kosten staan al bij de transactie in {handel[0].plek}.")
+        if x.key in self.los_van_order:
             return x  # afzonderlijke kosten, die niet in het transactieoverzicht zitten
-        return x.zet("controleren", f"Deze kosten wijken af van die bij de transactie in {handel[0][1]}.")
+        return x.zet("controleren", f"Deze kosten wijken af van die bij de transactie in {handel[0].plek}." if handel else
+                     "Kosten bij een transactie. Voeg het transactieoverzicht over deze dag toe; daar staan zij bij de koop of verkoop.")
 
     # -- Eigen invoer
 
@@ -313,35 +407,38 @@ class _Voorstel:
                      if b["rekening"] == self.rekening and b["id"] > 0 and b["id"] not in van_import and _hoeveel(b) and b["soort"] in ("koop", "verkoop", *GELDSOORTEN)}
         for o in self.eigen:
             for p in o["koppelingen"]:
-                if p["boeking"] in self.rest and o["regel"]["betekenis"] != "stukmutatie":
-                    self.rest[p["boeking"]] -= _hoeveel(_posten(o["regel"])[p["post"]])
+                if self.rest.get(p["boeking"]) and o["regel"]["betekenis"] not in _VERKLAARD:
+                    self._verbruik(p["boeking"], _posten(o["regel"])[p["post"]])
         for x in self.regels:
             keuze = self.keuzes.get(x.key, {})
-            if x.status or x.r["betekenis"] == "stukmutatie" or keuze.get("soort") != "koppel":
+            if x.status or x.r["betekenis"] in _VERKLAARD or not keuze:
                 continue
-            posten = _posten(x.r)
-            boeking = next((b for b, past in self._kandidaten(x, posten[0]) if past and b["id"] == keuze.get("boeking")), None)
-            if not boeking:
-                continue
-            x.koppel[0] = boeking["id"], False
-            self._verbruik(boeking["id"], posten[0])
-            tekst = "Gekoppeld aan je eigen invoer. Die boeking blijft zoals zij is."
-            if boeking["bedrag"] != posten[0]["bedrag"] and posten[0]["soort"] in ("koop", "verkoop"):
-                tekst += f" Je eigen prijs is {gemeld(str(boeking['bedrag']), boeking['valuta'])}, in de bron staat {gemeld(str(posten[0]['bedrag']), posten[0]['valuta'])}."
-            # Bij een gekoppelde transactie horen ook de kosten die de belegger die dag zelf boekte.
-            for n, post in enumerate(posten[1:], 1):
-                eigen = next((b for b in self.boekingen[x.r["isin"]] if self.rest.get(b["id"]) and b["soort"] == "kosten" and b["datum"] == boeking["datum"] and b["valuta"] == post["valuta"]), None)
-                if eigen:
-                    if self.rest[eigen["id"]] < _hoeveel(post):
-                        tekst += f" Je eigen kosten blijven {gemeld(str(eigen['bedrag']), eigen['valuta'])}; de bron noemt {gemeld(str(post['bedrag']), post['valuta'])}."
-                    x.koppel[n] = eigen["id"], False
-                    self._verbruik(eigen["id"], post)
-            x.reden, x.acties = tekst, ["los"]
-            if len(x.koppel) == len(posten):
-                x.status = "verwerkt"
+            posten, tekst = _posten(x.r), []
+            wens = {**({0: keuze["boeking"]} if keuze["soort"] == "koppel" else {}), **{n: id for n, id in keuze.get("kosten", {}).items() if n and id}}
+            for n, id in sorted(wens.items()):
+                boeking = next((b for b, past in self._kandidaten(x, posten[n]) if past and b["id"] == id), None) if 0 <= n < len(posten) and n not in x.koppel else None
+                if boeking:
+                    x.koppel[n] = id, False
+                    self._verbruik(id, posten[n])
+                    tekst.append(self._gekoppeld(x, n, posten[n], boeking))
+            if tekst:
+                x.reden, x.acties = " ".join(tekst), ["los"]
+                if len(x.koppel) == len(posten):
+                    x.status = "verwerkt"
         for x in self.regels:
-            if x.koppel.get(0, (None, True))[1] is False and x.reden and x.r["betekenis"] == "uitvoering" and (rest := self.rest.get(x.koppel[0][0])):
-                x.reden += f" Van je boeking is {getal(Decimal(rest.numerator) / rest.denominator, 6)} st. nog niet door de bron verklaard."
+            for n, (id, gemaakt) in sorted(x.koppel.items()):
+                if x.reden and n not in x.vast and not gemaakt and x.r["betekenis"] not in _VERKLAARD and (rest := self.rest.get(id)):
+                    x.reden += f" Van je {'eigen kosten' if n else 'boeking'} is {_omvang(rest, _posten(x.r)[n])} nog niet door de bron verklaard."
+
+    @staticmethod
+    def _gekoppeld(x, n, post, boeking):
+        if n:
+            tekst = f"{_naam(x.r, n)} gekoppeld aan je eigen kosten van {dagtekst(boeking['datum'].isoformat())}."
+            return tekst if boeking["bedrag"] == post["bedrag"] else f"{tekst} Die blijven {gemeld(str(boeking['bedrag']), boeking['valuta'])}; de bron noemt {gemeld(str(post['bedrag']), post['valuta'])}."
+        tekst = "Gekoppeld aan je eigen invoer. Die boeking blijft zoals zij is."
+        if boeking["bedrag"] != post["bedrag"] and post["soort"] in ("koop", "verkoop"):
+            tekst += f" Je eigen prijs is {gemeld(str(boeking['bedrag']), boeking['valuta'])}, in de bron staat {gemeld(str(post['bedrag']), post['valuta'])}."
+        return tekst
 
     def _verbruik(self, id, post):
         rest, q = self.rest[id], _hoeveel(post)
@@ -357,23 +454,32 @@ class _Voorstel:
                 continue
             q, afstand = _hoeveel(post), min(abs((b["datum"] - d).days) for d in dagen)
             geld = post["soort"] in GELDSOORTEN
-            if afstand == 0 and (not geld or b["valuta"] == post["valuta"]) or afstand <= _DAGEN and rest == q:
-                uit.append((b, rest * q > 0 and abs(rest) >= abs(q) and (not geld or rest == q)))
+            if geld and b["valuta"] != post["valuta"]:
+                continue
+            if afstand == 0 or afstand <= _DAGEN and rest == q:
+                # Eigen kosten kunnen die van meer uitvoeringen samen zijn; een ander geldbedrag is er precies één.
+                uit.append((b, rest * q > 0 and abs(rest) >= abs(q) and (not geld or rest == q or x.r["betekenis"] == "uitvoering")))
         return uit
 
     def _vraag_eigen(self, x):
-        """Of de belegger eerst moet zeggen of dit zijn eigen boeking is."""
-        if 0 in x.koppel or self.keuzes.get(x.key, {}).get("soort") == "apart":
+        """Of de belegger eerst moet zeggen of een post zijn eigen boeking is. Elke post krijgt die vraag, ook de kosten bij een transactie."""
+        keuze = self.keuzes.get(x.key, {})
+        apart = keuze.get("soort") == "apart"
+        for n, post in enumerate(() if apart else _posten(x.r)):
+            if n in x.koppel or n and keuze.get("kosten", {}).get(n) == 0 or not (gevonden := self._kandidaten(x, post)):
+                continue
+            x.kandidaten = [{**{k: b[k] for k in ("id", "soort", "valuta")}, "post": n, "datum": b["datum"].isoformat(), "aantal": b["aantal"] and _tekst(b), "bedrag": str(b["bedrag"]), "past": past} for b, past in gevonden]
+            past = any(past for _, past in gevonden)
+            x.acties = [*(["koppel"] if past else []), "apart", *{"koppel": ["los"], "kosten": ["los"], "opnieuw": ["terug"]}.get(keuze.get("soort"), [])]
+            wat = f"{_naam(x.r, n)} van {gemeld(str(post['bedrag']), post['valuta'])}" if n else None
+            x.zet("controleren", (f"Je hebt rond deze dag zelf kosten geboekt. Koppel de {wat} daaraan, of neem ze apart op als het andere kosten zijn." if past else
+                                  f"Je hebt rond deze dag kosten geboekt die de {wat} niet helemaal verklaren. Pas die aan bij Transacties, of neem de kosten apart op.") if n else
+                  "Je hebt dit misschien al zelf geboekt. Koppel deze regel aan je eigen invoer, of neem haar apart op als het een andere boeking is." if past else
+                  "Je hebt rond deze dag een boeking die deze regel niet helemaal verklaart. Pas die aan bij Transacties, of neem deze regel apart op.")
+            return True
+        if apart or keuze.get("soort") in ("koppel", "kosten"):
             x.acties = x.acties or ["los"]
-            return False
-        gevonden = self._kandidaten(x, _posten(x.r)[0])
-        if not gevonden:
-            return False
-        x.kandidaten = [{**{k: b[k] for k in ("id", "soort", "valuta")}, "datum": b["datum"].isoformat(), "aantal": b["aantal"] and _tekst(b), "bedrag": str(b["bedrag"]), "past": past} for b, past in gevonden]
-        x.acties = [*(["koppel"] if any(past for _, past in gevonden) else []), "apart"]
-        x.zet("controleren", "Je hebt dit misschien al zelf geboekt. Koppel deze regel aan je eigen invoer, of neem haar apart op als het een andere boeking is." if "koppel" in x.acties else
-              "Je hebt rond deze dag een boeking die deze regel niet helemaal verklaart. Pas die aan bij Transacties, of neem deze regel apart op.")
-        return True
+        return False
 
     # -- Stukken
 
@@ -406,7 +512,8 @@ class _Voorstel:
             x.onzeker = True
             return
         x.zet("controleren", f"Wacht op {blok.plek}. Zolang die regel open staat, is de stand hierna niet zeker.")
-        x.kandidaten, x.acties, x.koppel, x.onzeker, x.wacht_op = [], [], {}, True, blok.key
+        x.los()
+        x.kandidaten, x.acties, x.onzeker, x.wacht_op = [], [], True, blok.key
 
     def _boek(self, isin, rij, wacht=False):
         """Voeg de regels als boekingen toe. Lukt dat niet samen, dan één voor één; de eerste die niet kan, blijft open en is de uitkomst."""
@@ -428,7 +535,7 @@ class _Voorstel:
                 for x, n, b in posten:
                     x.koppel[n] = b["id"], True
                 for x in regels:
-                    x.zet("verwerkt" if not x.koppel[0][1] else "nieuw", x.reden)
+                    x.zet("nieuw" if any(id < 0 for id, _ in x.koppel.values()) else "verwerkt", x.reden)
             return fouten
 
         if not rij or not voeg(rij):
@@ -442,7 +549,7 @@ class _Voorstel:
                 fouten = [f for f in fouten if not any(f in ander for ander in fouten if ander != f)]
                 x.zet("controleren", " ".join([*fouten, *([] if toekomst else ["Vul de eerdere historie aan of leg een beginpositie vast."])])).onzeker = x.stuk
                 x.vraag = None if toekomst else "begin"
-                x.koppel = {}
+                x.los()
                 blok = x
         return blok
 
@@ -450,7 +557,7 @@ class _Voorstel:
         """Stukken die wijzigden zonder uitgevoerde order: alleen een eigen splitsing of overboeking die precies hetzelfde doet, verklaart dat."""
         isin, dag = x.r["isin"], _dag(x.r["datum"])
         if not x.r["gebrek"] and isin in self.aandelen:
-            mogelijk = [b for b in self.boekingen.get(isin, []) if b["soort"] in ("splitsing", "overboeking") and b["datum"] and abs((b["datum"] - dag).days) <= _DAGEN_MUTATIE
+            mogelijk = [b for b in self.boekingen.get(isin, []) if b["soort"] in ("splitsing", "overboeking") and b["datum"] and abs((b["datum"] - dag).days) <= DAGEN_MUTATIE
                         and (b["soort"] == "splitsing" or self.rekening in (b["rekening"], b["naar"]))]
             x.kandidaten = [{"id": b["id"], "soort": b["soort"], "datum": b["datum"].isoformat(), "aantal": _tekst(b), "bedrag": None, "valuta": None, "past": True} for b in mogelijk]
             x.samen = [y.key for y in groep if y is not x and not y.weg and y.r["datum"] == x.r["datum"]]
@@ -459,20 +566,15 @@ class _Voorstel:
                 keuze = self.keuzes.get(y.key, {})
                 if keuze.get("soort") in ("koppel", "los"):
                     return keuze.get("boeking")
-                return y.opgeslagen["koppelingen"][0]["boeking"] if self._bekend(y) else None
+                return y.band
             if (id := doel(x)) and id in {b["id"] for b in mogelijk}:
-                leden = [y for y in groep if doel(y) == id and y.r["aantal"]]
-                in_bron = sum((Fraction(y.r["aantal"]) for y in leden), Fraction(0)) + sum(
-                    (Fraction(o["regel"]["aantal"]) for o in self.niet_aangeboden if o["regel"]["betekenis"] == "stukmutatie" and any(p["boeking"] == id for p in o["koppelingen"])), Fraction(0))
-                geboekt = mutatie_op(self.boekingen[isin], self.rekeningen, id, self.rekening)
-                naam = "splitsing" if next(b for b in mogelijk if b["id"] == id)["soort"] == "splitsing" else "overboeking"
-                if geboekt is not None and geboekt == in_bron:
-                    x.koppel[0] = id, False
-                    x.acties = ["los"]
-                    return x.zet("verwerkt", f"Verklaard door je {naam}. De stand blijft gelijk.")
-                verschil = "die stand staat niet vast" if geboekt is None else f"je {naam} wijzigt hier {_met_teken(geboekt)}"
+                leden = [y.r for y in [*(y for y in groep if y.r["aantal"]), *(y for y in self.stil if y.r["betekenis"] == "stukmutatie")] if doel(y) == id]
+                fout = tegenspraak(self.boekingen[isin], self.rekeningen, id, self.rekening, [(_dag(r["datum"]), r["aantal"]) for r in leden])
+                if not fout:
+                    x.koppel[0], x.acties = (id, False), ["los"]
+                    return x.zet("verwerkt", f"Verklaard door je {next(b['soort'] for b in mogelijk if b['id'] == id)}. De stand blijft gelijk.")
                 x.acties = ["koppel", "los"]
-                return x.zet("controleren", f"De gekoppelde bronregels wijzigen samen {_met_teken(in_bron)} stuks, maar {verschil}. Koppel alle bijbehorende regels of verbeter je boeking.")
+                return x.zet("controleren", f"{fout} Koppel alle bijbehorende regels of verbeter je boeking.")
             if mogelijk:
                 x.acties = ["koppel"]
         self._mogelijke_wissel(x)
@@ -517,14 +619,15 @@ class _Voorstel:
                                              f"{tekst}. Bij welk dividend zij hoort, staat niet vast.")))
 
 
+def _naam(r, n):
+    """Hoe een post van deze regel heet."""
+    return r["kosten"][n - 1]["naam"] if n else {"uitvoering": "verkoop" if (r["aantal"] or "").startswith("-") else "koop"}.get(r["betekenis"]) or _SOORT.get(r["betekenis"], r["betekenis"])
+
+
 def _tekst(b):
     if b["soort"] == "splitsing":
         return f"{getal(b['aantal'], 6)} voor {getal(b['deler'], 6)}"
     return getal(b["aantal"] / b["deler"], 6)
-
-
-def _met_teken(q):
-    return ("+" if q > 0 else "") + getal(Decimal(q.numerator) / q.denominator, 6)
 
 
 def _inhoud(r):
@@ -532,7 +635,7 @@ def _inhoud(r):
         return "een onleesbare regel"
     if r["aantal"]:
         kosten = "".join(f", {k['naam']} {gemeld(k['bedrag'], k['valuta'])}" for k in r["kosten"])
-        return _met_teken(Fraction(r["aantal"])) + (f" × {gemeld(r['koers'], r['valuta'])}" if r["koers"] else "") + kosten
+        return met_teken(Fraction(r["aantal"])) + (f" × {gemeld(r['koers'], r['valuta'])}" if r["koers"] else "") + kosten
     return gemeld(r["bedrag"], r["valuta"]) if r["bedrag"] else r["omschrijving"] or "geen bedrag"
 
 
@@ -567,36 +670,48 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
     """Wat de regels uit deze bestanden op deze rekening zouden veranderen, en wat Opslag daarvoor bewaart.
 
     `opgeslagen`: de bronregels van eerdere imports bij deze broker. `aandelen`: per ISIN de naam en noteringscode, met de zojuist gekozen noteringen.
-    `registraties`: per ISIN de boekingen en de open bronregels. Geeft het voorstel voor de belegger en het plan voor Opslag."""
+    `registraties`: per ISIN de boekingen en de bronregels die op stukken wijzen. Geeft het voorstel voor de belegger en het plan voor Opslag."""
+    # Een koppeling die de boekingen van nu niet meer dragen, staat weer open.
+    heropend = {p["id"]: p["tekst"] for reg in registraties.values() for p in open_punten(reg["boekingen"], rekeningen, reg["bronregels"]) if p.get("strijdig")}
+    opgeslagen = [{**o, "open": heropend.get(o["id"], o["open"])} for o in opgeslagen]
     v = _Voorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vandaag)
     datums = [x.r["datum"] for x in v.regels if x.r["datum"]]
     peildatum = peildatum or min(max(map(_dag, datums), default=vandaag), vandaag)
-    plan = {"boekingen": {isin: v.boekingen[isin] for isin in sorted(v.toegevoegd)}, "regels": [], "weg": [], "open": defaultdict(list)}
-    for x in v.regels:
-        o = x.opgeslagen
-        if x.weg:
+    plan = {"boekingen": {isin: v.boekingen[isin] for isin in sorted(v.toegevoegd)}, "regels": [], "weg": []}
+    # De bronregels die op stukken wijzen zoals zij na de import zijn, voor de standen.
+    stukregels = defaultdict(list)
+    for x, stil in [*((x, True) for x in v.stil), *((x, False) for x in v.regels)]:
+        o, open_ = x.opgeslagen, x.status == "controleren"
+        if x.weg or x.status == "geld":
             continue
-        if x.status == "controleren":
-            if x.stuk and x.onzeker and x.r["isin"]:
-                plan["open"][x.r["isin"]].append({"rekening": rekening, "datum": _dag(x.r["datum"]), "tekst": x.reden})
-            if not o or (o["open"], o["onzeker"]) != (x.reden, x.onzeker):
-                plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "regel": x.r, "open": x.reden, "onzeker": x.onzeker, "koppelingen": []})
-        elif x.koppel and not (o and o["open"] is None and {p["post"]: p["boeking"] for p in o["koppelingen"]} == {n: id for n, (id, _) in x.koppel.items()}):
-            plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "regel": x.r, "open": None, "onzeker": x.r["betekenis"] == "stukmutatie",
-                                   "koppelingen": [{"post": n, "boeking": id, "aangemaakt": gemaakt} for n, (id, gemaakt) in sorted(x.koppel.items())]})
-            if x.vervangt:
-                plan["weg"].append(x.vervangt["id"])
-        elif o and o["open"] is not None:
-            plan["weg"].append(o["id"])   # inmiddels verklaard door een andere regel
+        if stil:
+            x.koppel = dict(x.vast)
+        # Zonder nieuwe keuze blijft een heropende koppeling staan: herstelt de belegger zijn boeking, dan klopt zij weer.
+        blijft = open_ and o and o["id"] in heropend and x.key not in v.keuzes
+        links = x.vast if open_ and (blijft or x.r["betekenis"] not in _VERKLAARD) else {} if open_ else x.koppel
+        if x.r["isin"] and x.stuk and (open_ and x.onzeker or links and x.r["betekenis"] in _VERKLAARD):
+            stukregels[x.r["isin"]].append({"id": o and o["id"], "rekening": rekening, "datum": _dag(x.r["datum"]), "regel": x.r,
+                                            "tekst": x.reden if open_ and not blijft else None, "boeking": links.get(0, (None,))[0]})
+        # Een regel die eerder is verwerkt en waarvan een boeking weg is, houdt die lege koppeling.
+        eerder_verwerkt = x.bekend and x.r["betekenis"] not in _VERKLAARD and not open_ and o["koppelingen"] and not x.koppel
+        verklaard = x.r["betekenis"] in ("afrekening", "transactiekosten", "kosten") and x.r["overzicht"] == "rekening"
+        if stil or blijft or eerder_verwerkt or not (open_ or links or verklaard):
+            continue
+        onzeker = x.onzeker if open_ else x.r["betekenis"] in _VERKLAARD and bool(links)
+        nu = {"open": x.reden if open_ else None, "onzeker": onzeker, "koppelingen": [{"post": n, "boeking": id, "aangemaakt": gemaakt} for n, (id, gemaakt) in sorted(links.items())]}
+        if not o or any(o[k] != nu[k] for k in nu) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
+            plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "regel": x.r, "naast": sorted(x.naast - {x.r["kenmerk"]}), **nu})
+        if x.vervangt and not open_:
+            plan["weg"].append(x.vervangt.opgeslagen["id"])
 
     posities, historie = [], []
-    geraakt = {x.r["isin"] for x in v.regels if x.r["isin"] in aandelen and (x.koppel or x.onzeker)} | v.toegevoegd
+    geraakt = {x.r["isin"] for x in v.regels if x.r["isin"] in aandelen and (x.koppel and x.r["betekenis"] != "afrekening" or x.onzeker or x.stuk and x.opgeslagen and x.opgeslagen["open"])} | v.toegevoegd
     for isin in sorted(geraakt, key=lambda i: aandelen[i]["naam"]):
-        eerst, daarna = registraties.get(isin, {"boekingen": [], "open": []}), v.boekingen.get(isin, [])
-        open_na = [*(p for p in eerst["open"] if p["rekening"] != rekening), *plan["open"][isin]]
-        was, wordt = bezit(eerst["boekingen"], rekeningen, eerst["open"]), bezit(daarna, rekeningen, open_na)
+        eerst, daarna = registraties.get(isin, {"boekingen": [], "bronregels": []}), v.boekingen.get(isin, [])
+        regels_na = [*(p for p in eerst["bronregels"] if p["rekening"] != rekening), *stukregels[isin]]
+        was, wordt = bezit(eerst["boekingen"], rekeningen, eerst["bronregels"]), bezit(daarna, rekeningen, regels_na)
         posities.append({"isin": isin, "naam": aandelen[isin]["naam"], "code": aandelen[isin]["code"],
-                         "rekening": {"was": stand_op_dag(eerst["boekingen"], rekeningen, eerst["open"], rekening, peildatum), "wordt": stand_op_dag(daarna, rekeningen, open_na, rekening, peildatum)},
+                         "rekening": {"was": stand_op_dag(eerst["boekingen"], rekeningen, eerst["bronregels"], rekening, peildatum), "wordt": stand_op_dag(daarna, rekeningen, regels_na, rekening, peildatum)},
                          "samen": {"was": {k: was[k] for k in ("totaal", "bekend")}, "wordt": {k: wordt[k] for k in ("totaal", "bekend")}}, "redenen": wordt["redenen"],
                          "later": any(b["datum"] and b["datum"] > peildatum for b in daarna if b["soort"] not in GELDSOORTEN),
                          "voorgeschiedenis": [{k: g[k] for k in ("datum", "begin", "uitkomst", "tekort", "sluit_aan")} for g in wordt["voorgeschiedenis"] if g["rekening"] == rekening and g not in was["voorgeschiedenis"]]})
@@ -621,7 +736,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
                        "beurs": " · ".join(filter(None, (r["beurs"], r["uitvoeringsplaats"]))) or None, "soort": soort + (" · tegenboeking" if negatief else ""),
                        "deel": [gehad[k], gelijk[k]] if gelijk[k] > 1 else None, "aandeel": aandelen.get(r["isin"], {}).get("naam"),
                        "status": x.status, "reden": x.reden, "kandidaten": x.kandidaten, "wissel": x.wissel, "samen": x.samen, "acties": x.acties, "vraag": x.vraag, "wacht_op": x.wacht_op,
-                       "aantal_boekingen": sum(gemaakt for _, gemaakt in x.koppel.values()) if x.status == "nieuw" else 0})
+                       "gevolgen": x.gevolgen})
     akkoord = []
     if historie:
         akkoord.append({"soort": "historie", "tekst": f"Van {opsomming(h['naam'] for h in historie)} had ik op deze rekening geen stukken vóór de eerste regel in de export."})
@@ -634,7 +749,6 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         let_op.append("Alleen geldmutaties. Zij wijzigen geen aantallen; voeg daarvoor het transactieoverzicht toe.")
     voorstel = {"peildatum": peildatum.isoformat(), "regels": regels, "posities": posities, "historie": historie, "beginfouten": v.beginfout, "akkoord": akkoord, "let_op": let_op,
                 "aantallen": {"regels": len(regels), **{s: tellen[s] for s in ("nieuw", "verwerkt", "controleren", "geld")},
-                              "boekingen": sum(r["aantal_boekingen"] for r in regels), "gekoppeld": sum(1 for x in v.regels if any(not g for _, g in x.koppel.values()) and x.status in ("nieuw", "verwerkt")
-                                                                                                      and any(x.r is p["regel"] and p["open"] is None for p in plan["regels"]))},
+                              **{naam: sum(p["gevolg"] == wat for r in regels for p in r["gevolgen"]) for naam, wat in (("boekingen", "nieuw"), ("gekoppeld", "gekoppeld"))}},
                 "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"])}
     return voorstel, plan

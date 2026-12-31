@@ -15,23 +15,35 @@ def boeking(id, soort, dag, aantal, deler=1):
             "deler": Decimal(deler), "bedrag": Decimal(31) if soort == "verkoop" else None, "valuta": "EUR" if soort == "verkoop" else None, "code": "X" if soort == "verkoop" else None}
 
 
-def regel(aantal, waarde, order="o1", isin=ISIN):
-    return f'06-01-2026,09:45,Shell,{isin},EAM,{"XAMS" if order else ""},{aantal},"31,0000",EUR,"{waarde}",EUR,"{waarde}",,"0,00",,"{waarde}",{order}\n'
+def regel(aantal, waarde, order="o1", isin=ISIN, koers="31,0000", kosten=""):
+    totaal = f"{Decimal(waarde.replace(',', '.')) + Decimal(kosten.replace(',', '.') or 0)}".replace(".", ",")
+    return f'06-01-2026,09:45,Shell,{isin},EAM,{"XAMS" if order else ""},{aantal},"{koers}",EUR,"{waarde}",EUR,"{waarde}",,"0,00","{kosten}","{totaal}",{order}\n'
 
 
 def importeer(boekingen, teksten, keuzes=None, opgeslagen=()):
-    """Het voorstel, de boekingen erna en de bronregels zoals Opslag ze teruggeeft."""
+    """Het voorstel, de boekingen erna en de bronregels zoals Opslag ze daarna teruggeeft."""
     gelezen = [{"naam": f"{n}.csv", **lees_overzicht("DEGIRO", tekst.encode())} for n, tekst in enumerate(teksten)]
     aandelen = {i: {"naam": i, "code": i} for i in (ISIN, NIEUW)}
-    voorstel, plan = importvoorstel(gelezen, list(opgeslagen), aandelen, {ISIN: {"boekingen": boekingen, "open": []}}, REKENINGEN, 1,
+    voorstel, plan = importvoorstel(gelezen, list(opgeslagen), aandelen, {ISIN: {"boekingen": boekingen, "bronregels": stukregels(opgeslagen)}}, REKENINGEN, 1,
                                     {"regels": keuzes or {}, "begin": {}}, None, date(2026, 12, 31))
-    na = [{**b, "id": abs(b["id"])} for b in plan["boekingen"].get(ISIN, boekingen)]
-    bewaard = [{**r, "id": n, "rekening": 1, "koppelingen": [{**k, "boeking": abs(k["boeking"])} for k in r["koppelingen"]]} for n, r in enumerate(plan["regels"], 1)]
-    return voorstel, na, bewaard
+    hoogste = max([0, *(b["id"] for b in boekingen)])
+    def nummer(id):
+        return id if id > 0 else hoogste - id
+    na = [{**b, "id": nummer(b["id"])} for b in plan["boekingen"].get(ISIN, boekingen)]
+    nieuw = {r["id"] or 1000 + len(opgeslagen) + n: r for n, r in enumerate(plan["regels"])}
+    bewaard = {o["id"]: o for o in opgeslagen if o["id"] not in plan["weg"]} | {
+        id: {**r, "id": id, "rekening": 1, "koppelingen": [{**k, "boeking": nummer(k["boeking"])} for k in r["koppelingen"]]} for id, r in nieuw.items()}
+    return voorstel, na, list(bewaard.values())
 
 
-def stand(boekingen):
-    return bezit(boekingen, REKENINGEN)["totaal"]["exact"]
+def stukregels(opgeslagen):
+    return [{"id": o["id"], "rekening": 1, "datum": date.fromisoformat(o["regel"]["datum"]), "regel": o["regel"], "tekst": o["open"],
+             "boeking": next((k["boeking"] for k in o["koppelingen"]), None)} for o in opgeslagen if o["onzeker"] and o["regel"]["isin"] == ISIN]
+
+
+def stand(boekingen, opgeslagen=()):
+    totaal = bezit(boekingen, REKENINGEN, stukregels(opgeslagen))["totaal"]
+    return totaal and totaal["exact"]
 
 
 def test_gelijke_deeluitvoeringen_en_eigen_invoer_tellen_eenmaal():
@@ -58,5 +70,38 @@ def test_stukken_zonder_order_zijn_geen_handel():
     csv, koppel = KOP + regel(-1, "31,00", "") + regel(10, "-310,00", ""), {"soort": "koppel", "boeking": 101}
     assert all(r["acties"] == ["koppel"] and len(r["samen"]) == 1 for r in importeer(gesplitst, [csv])[0]["regels"])
     assert importeer(gesplitst, [csv], {"0:2": koppel})[0]["aantallen"]["controleren"] == 2
-    voorstel, na, _ = importeer(gesplitst, [csv], {"0:2": koppel, "0:3": koppel})
-    assert voorstel["aantallen"]["verwerkt"] == 2 and stand(na) == "10"
+    voorstel, na, bewaard = importeer(gesplitst, [csv], {"0:2": koppel, "0:3": koppel})
+    assert voorstel["aantallen"]["verwerkt"] == 2 and stand(na, bewaard) == "10"
+    # Wijzigt de belegger de splitsing daarna, dan verklaart zij de bronregels niet meer.
+    assert stand([*begin, boeking(101, "splitsing", "2026-01-06", 5)], bewaard) is None
+
+
+def test_een_open_of_verklaarde_regel_telt_niet_alsnog_mee():
+    """Een gewijzigde regel blijft bij hervatten open. Een tweede afrekening van dezelfde uitvoering wijst op een ontbrekende transactie, ook later."""
+    _, na, bewaard = importeer([], [KOP + regel(2, "-62,00")])
+    voorstel, na, bewaard = importeer(na, [KOP + regel(2, "-64,00", koers="32,0000")], opgeslagen=bewaard)
+    assert voorstel["aantallen"]["controleren"] == 1
+    voorstel, weer, _ = importeer(na, [], opgeslagen=bewaard)
+    assert weer == na and voorstel["regels"][0]["acties"] == ["gewijzigd", "apart"]
+
+    def afrekening(tijd):
+        return f'06-01-2026,{tijd},06-01-2026,Shell,{ISIN},"Koop 2 @ 31,00 EUR",,EUR,"-62,00",EUR,"1,00",o1\n'
+    _, na, bewaard = importeer([], [KOP + regel(2, "-62,00"), KOP_REKENING + afrekening("09:45") + afrekening("09:46")])
+    assert stand(na, bewaard) is None
+    assert importeer(na, [], opgeslagen=bewaard)[0]["aantallen"]["controleren"] == 1
+
+
+def test_kosten_houden_hun_eigen_koppeling():
+    """Een transactie en haar kosten zijn aparte boekingen: de telling, een keuze en terugzetten gelden per post."""
+    csv, eigen = KOP + regel(2, "-62,00", kosten="-3,00"), {**boeking(100, "koop", "2026-01-06", 2), "bedrag": Decimal(31), "valuta": "EUR", "code": "X"}
+    koppel = {"0:2": {"soort": "koppel", "boeking": 100}}
+    voorstel, na, _ = importeer([eigen], [csv], koppel)
+    assert voorstel["aantallen"]["boekingen"] == len(na) - 1 == 1
+    andere = {**eigen, "id": 101, "soort": "kosten", "aantal": None, "bedrag": Decimal(5), "code": None}
+    voorstel, na, _ = importeer([eigen, andere], [csv], koppel)
+    assert na == [eigen, andere] and voorstel["regels"][0]["kandidaten"][0]["post"] == 1
+    _, na, bewaard = importeer([], [csv])
+    weg = next(b for b in na if b["soort"] == "koop")
+    bewaard[0]["koppelingen"][0]["boeking"] = None
+    _, na, _ = importeer([b for b in na if b != weg], [csv], {"0:2": {"soort": "opnieuw"}}, bewaard)
+    assert sorted(b["soort"] for b in na) == ["koop", "kosten"]

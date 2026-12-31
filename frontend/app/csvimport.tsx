@@ -20,12 +20,12 @@ type Bestand = { naam: string; inhoud: string; bevestigd: boolean };
 export type Vorige = { rekening: number; bestanden: Bestand[]; peildatum: string };
 export type Resultaat = { tekst: string; vorige: Vorige };
 
-type Regelkeuze = { soort: "koppel" | "los" | "apart" | "opnieuw" | "gewijzigd"; boeking?: number };
+type Regelkeuze = { soort: "koppel" | "los" | "apart" | "opnieuw" | "gewijzigd" | "kosten"; boeking?: number; /** Per kostenpost de eigen boeking, of 0 voor andere kosten. */ kosten?: Record<number, number> };
 type Beginstand = { datum: string; aantal: string };
 type Keuzes = { regels: Record<string, Regelkeuze>; noteringen: { notering: Optie["notering"]; bewijs: string | null }[]; begin: Record<string, Beginstand> };
 
 type Status = "controleren" | "nieuw" | "verwerkt" | "geld";
-type Kandidaat = { id: number; soort: Soort; datum: string; aantal: string | null; bedrag: string | null; valuta: string | null; /** Of deze boeking de regel helemaal kan verklaren. */ past: boolean };
+type Kandidaat = { id: number; /** 0 is de boeking zelf, daarna de kosten in volgorde. */ post: number; soort: Soort; datum: string; aantal: string | null; bedrag: string | null; valuta: string | null; /** Of deze boeking de regel helemaal kan verklaren. */ past: boolean };
 type Kant = { isin: string | null; aantal: string | null; plek: string } | null;
 type Regel = {
   key: string; bestand: string; vindplaats: string; overzicht: string; /** Stond nog open van een eerdere import. */ eerder: boolean;
@@ -33,6 +33,7 @@ type Regel = {
   bedrag: string | null; kosten: { naam: string; bedrag: string; valuta: string }[]; omschrijving: string | null; beurs: string | null; soort: string; deel: [number, number] | null;
   aandeel: string | null; status: Status; reden: string | null; kandidaten: Kandidaat[]; wissel: { van: Kant; naar: Kant } | null; /** Regels die bij dezelfde mutatie horen. */ samen: string[];
   acties: (Regelkeuze["soort"] | "terug")[]; vraag: "notering" | "begin" | null; wacht_op: string | null;
+  /** Wat de import per post doet; leeg als er niets verandert. */ gevolgen: { post: number; gevolg: "nieuw" | "gekoppeld" | "blijft" }[];
 };
 type Stand = { totaal: Aantal | null; bekend: Aantal };
 type Positie = {
@@ -364,8 +365,9 @@ function Paneel({ sluit, children }: { sluit: () => void; children: ReactNode })
   </dialog>;
 }
 
+const GEVOLG = { nieuw: "nieuwe boeking", gekoppeld: "aan eigen invoer gekoppeld", blijft: "je boeking blijft staan" };
 const ACTIE: Record<Regel["acties"][number], string> = {
-  koppel: "Aan eigen invoer koppelen", apart: "Als aparte boeking opnemen", los: "Keuze ongedaan maken", terug: "Keuze ongedaan maken", opnieuw: "Opnieuw opnemen", gewijzigd: "Dezelfde boeking, nu gewijzigd",
+  koppel: "Aan eigen invoer koppelen", apart: "Als aparte boeking opnemen", los: "Keuze ongedaan maken", terug: "Keuze ongedaan maken", opnieuw: "Opnieuw opnemen", gewijzigd: "Dezelfde boeking, nu gewijzigd", kosten: "Kosten apart opnemen",
 };
 
 function Detail({ r, voorstel, rekening, keuzes, kiesRegels, kiesNotering, kiesBegin, naar, actueel }: Kies & { r: Regel; voorstel: Voorstel; rekening: string; naar: (key: string) => void; actueel: boolean }) {
@@ -373,23 +375,26 @@ function Detail({ r, voorstel, rekening, keuzes, kiesRegels, kiesNotering, kiesB
   const positie = r.status !== "controleren" ? voorstel.posities.find(p => p.isin === r.isin) : undefined;
   const notering = keuzes.noteringen.find(n => n.notering.isin === r.isin)?.notering;
   const open = voorstel.regels.filter(x => x.status === "controleren" && !x.wacht_op), volgende = open[(open.findIndex(x => x.key === r.key) + 1) % open.length];
-  const doe = (actie: Regel["acties"][number], boeking?: number) => actie === "terug" ? kiesRegels([r.key]) : kiesRegels(actie === "koppel" || actie === "los" ? [r.key, ...r.samen] : [r.key], { soort: actie, boeking });
+  const post = r.kandidaten[0]?.post ?? 0, kosten = post ? r.kosten[post - 1] : undefined;
+  // De vraag gaat over één post: een antwoord over de kosten laat de keuze voor de transactie zelf staan.
+  const doe = (actie: Regel["acties"][number], boeking?: number) => post && (actie === "koppel" || actie === "apart")
+    ? kiesRegels([r.key], { soort: "kosten", ...keuzes.regels[r.key], kosten: { ...keuzes.regels[r.key]?.kosten, [post]: boeking ?? 0 } }) : actie === "terug" ? kiesRegels([r.key]) : kiesRegels(actie === "koppel" || actie === "los" ? [r.key, ...r.samen] : [r.key], { soort: actie, boeking });
   return <>
     <div><div className={styles.tussen}><h2>{naamVan(r)}</h2><Statusmerk status={r.status}/></div>
       <small>{r.bestand} · {r.vindplaats}{r.datum && ` · ${korteDag(r.datum)}`}{r.eerder && " · open van een eerdere import"}</small></div>
     {r.kandidaten.map(k => <div key={k.id} className={styles.vergelijk}>
-      <div><small>{BROKER} · {r.vindplaats}</small><b>{r.soort}</b><div>{inhoudVan(r)}</div><small>{r.datum && korteDag(r.datum)}{r.tijd && ` · ${r.tijd}`}</small></div>
+      <div><small>{BROKER} · {r.vindplaats}</small><b>{kosten?.naam ?? r.soort}</b><div>{kosten ? geldTekst(kosten.bedrag, kosten.valuta) : inhoudVan(r)}</div><small>{r.datum && korteDag(r.datum)}{r.tijd && ` · ${r.tijd}`}</small></div>
       <div><small>Handmatig</small><b>{SOORTNAAM[k.soort]}</b><div>{[k.aantal && (k.soort === "splitsing" ? k.aantal : k.bedrag ? k.aantal : `${k.aantal} st.`), k.bedrag && k.valuta && geldTekst(k.bedrag, k.valuta)].filter(Boolean).join(" × ")}</div><small>{korteDag(k.datum)}</small></div>
-      {k.past && r.acties.includes("koppel") && <button type="button" className="btn-primary" disabled={!actueel} onClick={() => doe("koppel", k.id)}>{mutatie ? `Aan deze ${k.soort} koppelen` : ACTIE.koppel}</button>}
+      {k.past && r.acties.includes("koppel") && <button type="button" className="btn-primary" disabled={!actueel} onClick={() => doe("koppel", k.id)}>{mutatie ? `Aan deze ${k.soort} koppelen` : kosten ? "Aan deze kosten koppelen" : ACTIE.koppel}</button>}
     </div>)}
     {r.reden && <Let soort={r.status === "controleren" ? "let" : "info"}>{r.reden}</Let>}
-    {r.deel && r.kandidaten.length > 0 && <small>De export bevat {r.deel[1]} gelijke uitvoeringen. Koppel alleen wat bij je eigen boeking hoort.</small>}
+    {r.deel && !post && r.kandidaten.length > 0 && <small>De export bevat {r.deel[1]} gelijke uitvoeringen. Koppel alleen wat bij je eigen boeking hoort.</small>}
     {r.wissel && <div className={styles.vergelijk}>{(["van", "naar"] as const).map(kant => <div key={kant}><small>{kant === "van" ? "Afgeboekt" : "Bijgeboekt"}</small>
       <b>{r.wissel![kant]?.isin ?? "ISIN onbekend"}</b><div>{r.wissel![kant]?.aantal ? `${r.wissel![kant]!.aantal} st.` : "Aantal onbekend"}</div><small>{r.wissel![kant]?.plek ?? "Vindplaats onbekend"}</small></div>)}</div>}
     {r.wacht_op && <button type="button" onClick={() => naar(r.wacht_op!)}>Naar de regel waarop dit wacht</button>}
     {r.vraag === "notering" && r.isin && <Noteringkeuze isin={r.isin} kies={o => kiesNotering(r.isin!, o)}/>}
     {(r.vraag === "begin" || r.isin && keuzes.begin[r.isin]) && r.isin && <Beginkeuze key={r.isin} {...{ voorstel, keuzes, kiesBegin }} isin={r.isin} hier={hier} dag={r.datum}/>}
-    {r.acties.filter(a => a !== "koppel").map(a => <button key={a} type="button" disabled={!actueel} onClick={() => doe(a)}>{ACTIE[a]}</button>)}
+    {r.acties.filter(a => a !== "koppel").map(a => <button key={a} type="button" disabled={!actueel} onClick={() => doe(a)}>{ACTIE[post && a === "apart" ? "kosten" : a]}</button>)}
     <div className={styles.feiten}>
       <Paar kop={r.soort}>{inhoudVan(r)}</Paar>
       {r.kosten.map(k => <Paar key={k.naam} kop={k.naam}>{geldTekst(k.bedrag, k.valuta)}</Paar>)}
@@ -459,7 +464,7 @@ function Bevestigen({ voorstel, rekening, keuzes, kiesBegin, gegeven, besluit, b
   voorstel: Voorstel; rekening: string; gegeven: string[]; besluit: (soort: string, aan: boolean) => void; bezig: boolean; /** Terug naar de regels. */ open: () => void;
 }) {
   const { posities, aantallen, regels, historie, akkoord } = voorstel, dag = korteDag(voorstel.peildatum), hier = `${BROKER} · ${rekening}`;
-  const over = regels.filter(r => r.status === "nieuw" || r.status === "verwerkt" && keuzes.regels[r.key] && r.acties.includes("los")), niet = regels.filter(r => r.status === "controleren");
+  const over = regels.filter(r => r.gevolgen.length), niet = regels.filter(r => r.status === "controleren");
   const begin = [...historie.map(h => ({ ...h, dag: h.vanaf as string | null })), ...Object.keys(keuzes.begin).filter(i => !historie.some(h => h.isin === i)).map(isin => ({ isin, naam: posities.find(p => p.isin === isin)?.naam ?? isin, dag: null }))];
   const later = posities.filter(p => p.later);
   const beginposities = Object.keys(keuzes.begin).filter(isin => !voorstel.beginfouten[isin]).length;
@@ -490,8 +495,11 @@ function Bevestigen({ voorstel, rekening, keuzes, kiesBegin, gegeven, besluit, b
     <section className={`card ${styles.vak}`}><h2>Wat neem ik over?</h2>
       <div className={styles.feiten}><Paar kop="Bronregels">{aantallen.regels}</Paar><Paar kop="Nieuwe boekingen">{aantallen.boekingen}</Paar>{beginposities > 0 && <Paar kop="Zelf opgegeven beginposities">{beginposities}</Paar>}<Paar kop="Aan eigen invoer gekoppeld">{aantallen.gekoppeld}</Paar>
         <Paar kop="Nog te controleren">{aantallen.controleren}</Paar></div>
-      {over.slice(0, 20).map(r => <div key={r.key} className={styles.paar}><span>{naamVan(r)}<small>{r.status === "verwerkt" ? "Alleen koppelen" : `${r.soort}${r.deel ? ` · ${r.deel[0]} van ${r.deel[1]}` : ""}`}</small></span>
-        <b>{inhoudVan(r)}{r.kosten.length > 0 && <small>+ {kostenVan(r)}</small>}</b></div>)}
+      {over.slice(0, 20).map(r => <div key={r.key}>{r.gevolgen.map(({ post, gevolg }) => {
+        const kosten = r.kosten[post - 1];
+        return <div key={post} className={styles.paar}><span>{kosten?.naam ?? naamVan(r)}<small>{!kosten && `${r.soort}${r.deel ? ` · ${r.deel[0]} van ${r.deel[1]}` : ""} · `}{GEVOLG[gevolg]}</small></span>
+          <b>{kosten ? geldTekst(kosten.bedrag, kosten.valuta) : inhoudVan(r)}</b></div>;
+      })}</div>)}
       {over.length > 20 && <p className="muted">En {over.length - 20} andere regels. Je vindt ze allemaal bij Controleren.</p>}
       {!voorstel.wijzigt ? <Let soort="info">Geen nieuwe gegevens om op te slaan.</Let> : akkoord.length ? akkoord.map(a => <label key={a.soort} className={styles.vink}><input type="checkbox" checked={gegeven.includes(a.soort)} disabled={bezig}
         onChange={e => besluit(a.soort, e.target.checked)}/>{a.tekst}</label>) : <Let soort="goed">Je kunt alle gecontroleerde regels overnemen.</Let>}

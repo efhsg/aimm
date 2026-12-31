@@ -420,8 +420,8 @@ def _registraties(db, id=None):
             with db.transaction():
                 opslag.vergrendel(n)
                 nu = opslag.alle(n)[n]
-                nu["uitkomst"] = analyse.bezit(nu["boekingen"], opslag.rekeningen(), nu["open"])
-                opslag.leg_uitkomst_vast(n, nu["boekingen"], nu["open"], nu["uitkomst"])
+                nu["uitkomst"] = analyse.bezit(nu["boekingen"], opslag.rekeningen(), nu["bronregels"])
+                opslag.leg_uitkomst_vast(n, nu["boekingen"], nu["bronregels"], nu["uitkomst"])
             registraties[n] = nu
         except Exception as fout:  # noqa: BLE001 - één onleesbare registratie houdt de andere aandelen niet tegen
             print(f"aandeel {n}: bezit niet te bepalen: {fout!r}", flush=True)
@@ -449,7 +449,8 @@ def lees_bezit():
                 "redenen": ["AIMM kon de boekingen niet lezen."]}
     with verbinding() as db:
         registraties, opslag = _registraties(db), Bezit(db)
-        open_, gebruikt = opslag.open_rekeningen(), opslag.gebruikte_rekeningen()
+        heropend = [n for r in registraties.values() if r["uitkomst"] for n in r["uitkomst"]["heropend"]]
+        open_, gebruikt = opslag.open_rekeningen(heropend), opslag.gebruikte_rekeningen()
         rekeningen = [{"id": r, **wat} for r, wat in opslag.rekeningen().items() if r in gebruikt]
     return {"brokers": Bezit.BROKERS, "rekeningen": rekeningen, "open": open_, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
                                                    for id, r in registraties.items()}}
@@ -482,7 +483,7 @@ def _wijzig_bezit(db, id, wijziging):
             raise HTTPException(422, str(fout)) from None
 
     boeking = wijziging.boeking and {**wijziging.boeking.model_dump(), "volgorde": None, "rekening": nummer(wijziging.boeking.rekening), "naar": nummer(wijziging.boeking.naar)}
-    na, gevolg = analyse.wijzig_bezit(registratie["boekingen"], opslag.rekeningen(), boeking, wijziging.vervangt, wijziging.plaats, datetime.now(TIJDZONE).date(), registratie["open"])
+    na, gevolg = analyse.wijzig_bezit(registratie["boekingen"], opslag.rekeningen(), boeking, wijziging.vervangt, wijziging.plaats, datetime.now(TIJDZONE).date(), registratie["bronregels"])
     if not gevolg["fouten"]:
         opslag.bewaar(id, na, wijziging.volgen)
     return gevolg
@@ -514,8 +515,10 @@ class Importbestand(BaseModel):
 
 
 class Regelkeuze(BaseModel):
-    soort: Literal["koppel", "los", "apart", "opnieuw", "gewijzigd"]
+    soort: Literal["koppel", "los", "apart", "opnieuw", "gewijzigd", "kosten"]
     boeking: int | None = None
+    # Per kostenpost van een transactie de eigen boeking die haar verklaart, of 0 als het andere kosten zijn.
+    kosten: dict[int, int] = {}
 
 
 class Beginstand(BaseModel):
