@@ -51,6 +51,13 @@ def test_overboeking_moet_op_de_brondatum_kunnen():
     assert "4 stuks tekort" in gevolg["fouten"][0]
     _, gevolg = wijzig_bezit(beide, REKENINGEN, {**over, "aantal": Decimal(5)}, over["id"], None, date(2026, 12, 31))
     assert "9 stuks" in gevolg["fouten"][0]
+    # Zijn koop en overboeking allebei onleesbaar, dan gaat de koop voor: zonder haar is de overboeking niet te bewijzen.
+    koop = next(b for b in beide if b["soort"] == "koop")
+    kapot = [{**b, "aantal": None} if b["id"] in (over["id"], koop["id"]) else b for b in beide]
+    assert wijzig_bezit(kapot, REKENINGEN, {**over, "aantal": Decimal(18)}, over["id"], None, date(2026, 12, 31))[1]["fouten"]
+    hersteld, gevolg = wijzig_bezit(kapot, REKENINGEN, koop, koop["id"], None, date(2026, 12, 31))
+    assert not gevolg["fouten"]
+    assert not wijzig_bezit(hersteld, REKENINGEN, over, over["id"], None, date(2026, 12, 31))[1]["fouten"]
     # Is de aankoop bij ING onleesbaar, dan is alleen de ontvangst daaruit onzeker; een eigen aankoop bij DEGIRO blijft staan.
     kapot = [{**b, "aantal": None} if b["soort"] == "koop" and b["rekening"] == ING else b for b in boek(na, "koop", "2026-01-07", DEGIRO, 6, bedrag=30)]
     uit = bezit(kapot, REKENINGEN)

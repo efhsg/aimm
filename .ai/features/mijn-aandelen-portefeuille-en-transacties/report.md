@@ -98,6 +98,22 @@ Uitgangspunt bij R3-F1: koop 14 op 5 januari, overboeking 4 op 8 januari, beginp
 
 **Wat bij een onvolledige voorgeschiedenis onbewezen blijft:** een overboeking die al in de historie staat, blijft staan als een latere wijziging van een andere boeking haar aansluiting verbreekt. De beginposities gelden dan nog. Het venster toont waar de voorgeschiedenis op uitkomt. De overboeking zelf is pas weer te wijzigen als de reeks aansluit.
 
+## Herstel na review 4
+
+**R4-F1. Aanname die niet klopte:** wie een onleesbare boeking herstelt, hoeft niets te bewijzen. Zij besliste op één plaats, in `wijzig_bezit`. Die ruimte is bedoeld om niet op een ándere onleesbare boeking vast te lopen, maar gold ook voor de overboeking die de belegger zelf invulde.
+**Herstel:** de uitzondering geldt alleen nog voor fouten bij andere boekingen.
+
+Proef op Analyse, 31 december 2026: koop 14 bij ING en overboeking van 4 naar DEGIRO, van beide ontbreekt het aantal. Getoetst met een beginpositie bij beide rekeningen, alleen bij ING, alleen bij DEGIRO en bij geen van beide. De uitkomst is telkens gelijk:
+
+| Stap | Uitkomst |
+|---|---|
+| Overboeking herstellen naar 18 of 4 terwijl de koop onleesbaar is | Geweigerd: of ING die stukken had, staat niet vast |
+| Eerst de koop herstellen naar 14 | Kan |
+| Daarna de overboeking naar 18 | Geweigerd: 4 stuks tekort |
+| Daarna de overboeking naar 4 | Kan: 10 en 4 |
+
+`test_bezit.py` bewaakt deze volgorde met een beginpositie bij beide rekeningen.
+
 ## Hersteld tijdens de bouw
 
 - Een overboeking naar dezelfde rekening maakte van 1 stuk 2. Analyse weigert haar nu, ook bij een correctie en bij een nieuw ingevoerde gelijknamige rekening.
@@ -116,6 +132,8 @@ Uitgangspunt bij R3-F1: koop 14 op 5 januari, overboeking 4 op 8 januari, beginp
 - Een rekening is niet te hernoemen.
 - Een overboeking van vóór de beginpositie van de leverende rekening kan pas na het aanvullen van haar eerdere boekingen. Wie die niet kent, legt bij de ontvangende rekening een beginpositie vast.
 - Heeft een rekening al een beginpositie en gingen er daarvóór meer overboekingen vanaf, dan sluit de reeks na de eerste nog niet aan en wordt die geweigerd. Haal dan de beginpositie weg vóór je de eerdere boekingen invoert, voer de volledige historie in en leg zo nodig de beginpositie opnieuw vast.
+- Zijn meer overboekingen van vóór een beginpositie onleesbaar, dan is geen ervan los te herstellen. De beginposities blijven dan gelden. Weghalen en de historie opnieuw invoeren kan wel.
+- Een onleesbare verkoop van vóór een beginpositie is ook te herstellen zolang de aankoop onleesbaar is, zelfs naar een te hoog aantal. De beginpositie verandert daardoor niet. Bij herstel van de aankoop meldt AIMM het tekort, en de verkoop is dan nog te verbeteren.
 - Een verkoop of overboeking in de voorgeschiedenis kan pas na de aankoop waaruit zij komt, ook als er een beginpositie is. Zonder beginpositie gold dat al.
 - Bij een boeking zonder leesbare soort zijn alle rekeningen van dat aandeel onbekend, omdat het een splitsing kan zijn.
 - Boekingen na een noteringswissel zijn niet in de browser beproefd. Andere browsers dan Chromium ook niet.

@@ -441,13 +441,13 @@ def wijzig_bezit(boekingen, rekeningen, boeking, vervangt, plaats, vandaag):
     oud, nieuw = _Reeks(boekingen, rekeningen), _Reeks(na, rekeningen)
     was, wordt = oud.uitkomst(), nieuw.uitkomst()
     eerder = {(f["boeking"], f["tekst"]) for f in oud.fouten if f["boeking"] != vervangt or not boeking}
-    # Wie een onleesbare boeking herstelt, hoeft niet eerst een andere te herstellen.
+    # Wie een onleesbare boeking herstelt, hoeft niet eerst een andere te herstellen. Voor de boeking zelf geldt die ruimte niet.
     herstel = vervangt in oud.ongeldig
     # Een beginpositie houdt haar stand ook als haar voorgeschiedenis nog niet aansluit. Maar wie een overboeking opslaat, moet haar kunnen bewijzen,
     # ook als geen van beide kanten daardoor wijzigt.
     eigen = [{"boeking": id, "twijfel": False, **nieuw.onbewezen[id]}] if boeking and id in nieuw.onbewezen else []
     fouten = list(dict.fromkeys(f["tekst"] for f in [*nieuw.fouten, *eigen]
-                                if (f["boeking"], f["tekst"]) not in eerder and not (herstel and f["twijfel"] and f["boeking"] not in nieuw.gebreken)))
+                                if (f["boeking"], f["tekst"]) not in eerder and not (herstel and f["twijfel"] and f["boeking"] != id)))
     if boeking and nieuw.gebreken.get(id) and nieuw.gebreken[id] not in fouten:
         fouten.insert(0, nieuw.gebreken[id])
     if boeking and boeking["datum"] and boeking["datum"] > vandaag:
