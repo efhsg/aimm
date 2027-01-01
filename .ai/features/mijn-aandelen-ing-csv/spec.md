@@ -18,6 +18,13 @@ heb ik 100 Shell bij DEGIRO. De koop van 50 bij ING brengt het totaal op 150.
 In **Kooplijst** met **ING** zie ik 50 van 150. Heb ik die koop al handmatig ingevoerd,
 dan kan ik de ING-regel eraan koppelen en blijft het totaal 150.
 
+Heb ik bij een ING-regel de verkeerde aandelenklasse gekozen, dan kan ik die keuze
+herzien. Ik kan samenhangende regels zoals een koop en latere verkoop tegelijk
+aanwijzen. Vooraf zie ik de gevolgen voor beide aandelen. AIMM toetst beide
+transactiereeksen zoals ze na de hele correctie zouden zijn. Na mijn bevestiging
+verhuizen de betrokken boekingen met hun kosten en ING-bronverwijzingen in één keer.
+Bij een tekort of mislukte correctie blijft alles intact.
+
 ## Schermontwerp
 
 [Open de klikproef met ING](../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html?broker=ING).
@@ -30,7 +37,8 @@ Op de [telefoon](../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-isin.png)
 om de aandelenklassen te vergelijken. Stel dat mijn aankoopnota klasse A vermeldt.
 Ik kies die klasse, klik op **Keuze toepassen** en laat de tweede regel open.
 
-Via **Voorstel bekijken** zie ik [één stuk klasse A en de melding Totaal onzeker](../../../docs/ontwerp/mijn-aandelen-csv-import/gedeeltelijk.png).
+Via **Voorstel bekijken** zie ik één bevestigd stuk A. De standen van A en C
+en hun totalen blijven onzeker.
 De tweede aankoop kan ook klasse A zijn. Pas na **Alleen de gecontroleerde regels overnemen**
 kan ik deze gedeeltelijke import bevestigen. In **Mijn aandelen** kan ik daarna via
 **Controle hervatten** de tweede aankoop beoordelen.
@@ -46,13 +54,15 @@ de periode uit de export of de grenzen die ik zelf opgeef. Zonder die grenzen zi
 **Dekking onbekend**. De eerste en laatste boekingsdatum bewijzen geen volledige
 dekking en evenmin een gat. Voor de controle van de eindstand kies ik een peildatum.
 
-Voor de eerste bronproef gebruik ik **Beleggingen** en **Geld** over dezelfde periode.
-De proef moet uitwijzen welke velden de exports leveren en wanneer één bestand volstaat.
+Ik kan **Beleggingen** en **Geld** samen of afzonderlijk aanbieden.
+De [Nederlandse bronproef](../../../docs/onderzoek/ing-csv-bronproef.md) legt de ondersteunde
+kolommen en relaties vast. Er is geen vaste eigen rekeningkolom. Ik bevestig ieder
+bestand, ook als de naam op een bekende rekening wijst.
 Een bestand mag op zichzelf alleen de boekingen opleveren die het eenduidig onderbouwt.
 
 | Gebeurtenis | Wat ik vóór bevestiging kan controleren |
 |---|---|
-| Koop of verkoop | Handelsdatum, richting, aantal, notering en koers per stuk met handelsvaluta. Een euroafrekening bij een dollartransactie blijft apart van de koers. |
+| Koop of verkoop | Handelsdatum, richting, aantal, notering indien vermeld en koers per stuk met handelsvaluta. Een euroafrekening bij een dollartransactie blijft apart van de koers. |
 | Dividend en inhouding | Bruto dividend, dividendbelasting, boekingsdatum en valuta per bedrag voor zover afzonderlijk aangetoond. Bij alleen een nettobijschrijving blijft de uitsplitsing open. |
 | Kosten | Alleen rechtstreeks aan het aandeel toe te wijzen kosten. Een bedrag dat ook bij de uitvoering staat telt eenmaal. |
 
@@ -65,7 +75,7 @@ of een onbekende indeling levert geen transacties op. Ik zie welk bestand ik kan
 ## Welk aandeel bedoelt ING?
 
 - Bij een bevestigd ISIN gebruikt AIMM het bestaande aandeel. De gekozen notering in
-  Mijn aandelen blijft staan. De beurs en valuta van de transactie blijven afzonderlijk
+  Mijn aandelen blijft staan. De beurs indien vermeld en de valuta van de transactie blijven afzonderlijk
   herkenbaar. Voor een nieuw aandeel geldt de bestaande controle van de notering.
 - Zonder ISIN zie ik onder **Te controleren** de oorspronkelijke ING-omschrijving,
   datum, aantal en beschikbare koersgegevens naast de kandidaten met naam, klasse,
@@ -76,8 +86,14 @@ of een onbekende indeling levert geen transacties op. Ik zie welk bestand ik kan
   oplossen door beide regels aan dezelfde aandelenklasse toe te wijzen.
 - Ik zie welke regels mijn keuze raakt en kan alleen de bij elkaar horende regels
   samen bevestigen. Twee regels met dezelfde naam kunnen bij verschillende klassen
-  horen. Zolang ik twijfel, kan ik ze openlaten. De betrokken positie blijft onzeker
-  volgens stap 2. Een bewezen positie bij een andere broker blijft zichtbaar.
+  horen. Zolang ik twijfel, kan ik ze openlaten. Bij een open stukmutatie zonder keuze
+  blijven voor iedere kandidaat de stand op die rekening en het totaal onzeker, ook
+  na gedeeltelijke import. Bevestigde aantallen en bewezen posities elders blijven
+  apart zichtbaar. Het positiefilter volgt stap 2.
+- De rekeningmelding noemt de bekende kandidaten en meldt een onvoltooide zoekactie.
+  Zonder kandidaten blijft de melding op de rekening staan. AIMM voegt kandidaten
+  niet vanzelf toe. Ook als ik er later een toevoeg, zie ik de onzekerheid zolang de
+  regel openstaat.
 - Bij een volgende import zie ik mijn eerdere keuze voor dezelfde omschrijving op die
   ING-rekening als voorstel. Ik kan die voor nieuwe regels bevestigen of wijzigen.
   Tegenstrijdige gegevens of meerdere eerdere keuzes vragen een nieuwe controle.
@@ -94,8 +110,14 @@ vóór en na import. Latere boekingen tellen alleen mee in de huidige stand.
 Herken overlap binnen dezelfde rekening, ook met handmatige invoer, gecorrigeerde
 boekingen en gelijke deeluitvoeringen. Herimport van dezelfde verzameling regels
 verandert niets en vraagt geen nieuwe aandeelkeuze, ook bij een andere regelvolgorde.
-Past een regel uit een deelbestand bij meerdere eerdere boekingen van verschillende
-aandelen, dan blijft die onder **Te controleren** zonder nieuwe boeking.
+Is een regel uit een deelbestand aantoonbaar al verwerkt maar past ze bij meerdere
+eerdere boekingen van verschillende aandelen, dan blijft alleen de koppeling onder
+**Te controleren**. De aantallen blijven bevestigd en er komt geen boeking bij.
+
+In afwijking van de wachtregel van stap 3 blokkeert een regel zonder ISIN en zonder
+aandeelkeuze op zichzelf geen andere boekingen van kandidaten, ongeacht regelvolgorde
+of datum. De standen blijven onzeker. Een open regel levert geen beschikbare stukken.
+Een verkoop waarvoor op de verkoopdatum bevestigde stukken ontbreken blijft open.
 
 Bij een overboeking van hetzelfde ISIN tussen eigen rekeningen kunnen beide exports
 dezelfde verplaatsing beschrijven. Koppel na controle de twee kanten aan één overboeking uit stap 2.
@@ -134,7 +156,7 @@ met de notering. [Opslag](../../../backend/aimm/opslag.py) bewaart één aandeel
 De [portefeuille](../.archive/mijn-aandelen-portefeuille-en-transacties/report.md) en
 [CSV-import](../.archive/mijn-aandelen-degiro-csv/report.md) zijn in gebruik.
 De [proef met DEGIRO](../../../docs/onderzoek/degiro-csv-bronproef.md) bevestigt de gedeelde
-positieregels. De indeling van ING moet afzonderlijk worden vastgesteld.
+positieregels.
 
 **De naam en beurs kunnen gelijk zijn.** De gedeelde broncache voor `GOOGL.US`
 bevat Alphabets SEC-jaarverslag over 2025. In `0001652044-26-000018_htm.xml`
@@ -151,28 +173,33 @@ Een omschrijving *Alphabet* met alleen Nasdaq laat twee mogelijkheden open. De c
 bewijst dit onderscheid. De Shell-aantallen komen uit de fictieve invoer van stap 2.
 Geen van beide voorbeelden bewijst hoe ING de velden in CSV levert.
 
-**Nog te bewijzen vóór de bouw.** In het project ontbreekt een oorspronkelijke
-ING-export. Gebruik geanonimiseerde CSV's van **Beleggingen** en **Geld** voor dezelfde
-rekening en periode, een overlappende export en een afzonderlijk ING-overzicht met
-ISIN's en aantallen op de einddatum. Neem bij een latere start de beginstand mee.
-Kies een periode met een koop of verkoop met kosten en een dividend met inhouding.
-Controleer een buitenlandse koers en euroafrekening zodra die voorkomen.
+De [ING-bronproef](../../../docs/onderzoek/ing-csv-bronproef.md) vergelijkt zes exports
+zonder ISIN met drie historische portefeuilleoverzichten. De aandelenstanden sluiten
+vanuit eind 2024 per ISIN aan op eind 2025 en 2026, ook met de overlap. De historische
+standen dienen alleen als controle. Laat de belegger de aandelenklasse bevestigen,
+ook bij tussentijdse posities die op geen enkel overzicht staan.
 
-Behoud de koppen, lege velden, tekens, valuta, datums en de samenhang tussen vervangen
-referenties. Vervang aanwezige rekeningkenmerken zoals in de
-[bronproef van stap 3](../.archive/mijn-aandelen-degiro-csv/spec.md#bronproef) en leg vast welke
-kenmerken de export levert. Verwijder persoonsgegevens, echte rekeningnummers en inloggegevens.
-Leg per boekingssoort vast welke regel de stukken of het bedrag bewijst, waar beide bestanden
-overlappen en hoe de aantallen per ISIN aansluiten. Blijft een soort onbewezen, toon
-die ter controle en stel automatische verwerking daarvan uit.
+- **Effecten koop** en **Effecten verkoop** leveren getekende aantallen.
+  **Deponering effecten** en **Overboeking effecten buiten ING** vragen controle
+  tegen een overboeking uit stap 2. Verzin geen tegenrekening of handel.
+- **Toekennen uitkering** en **Uitkeren** leveren geen aandelen. De afzonderlijke
+  open uitkering eind 2026 mag de aandelenstand niet verdubbelen. Laat onbewezen
+  bedragen of de aard van een uitkering ter controle staan.
+- Vergelijk Nummer en Transactienummer binnen de rekening met de bronvelden.
+  Houd rekening met de lege extra belastingvelden die in de overlappende export
+  ontbreken. Eén inhouding die in beide belastingparen en bij Geld terugkomt telt
+  eenmaal. Behoud de oorspronkelijke koers en de afzonderlijke euroafrekening.
+  Vul geen bedrag in op basis van de wisselkoers alleen.
 
 ## Afbakening en eigenaarschap
 
 Normalisatie herkent de bewezen ING-indeling en bewaart de betekenis van bronvelden.
-De applicatie gebruikt de bestaande noteringscontrole en coördineert de keuzes.
+De applicatie levert kandidaten via de bestaande noteringscontrole en coördineert
+de keuzes. Analyse bepaalt of een eerdere keuze past, welke regels bij elkaar horen
+en welke posities een keuze of open mutatie raakt.
 Analyse hergebruikt de rekeningcontrole en de regels voor ISIN-wissels, overlap en
 posities van stappen 3 en 2. Opslag bewaart bronverwijzingen, bevestigde koppelingen
-met rekeningen, aandeelkeuzes per rekening en boekingen. Rapportage
+met rekeningen, aandeelkeuzes per rekening, kandidaten per open regel en boekingen. Rapportage
 toont het voorstel en de uitkomsten. Werk bij de bouw
 [Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) bij.
 
@@ -182,19 +209,36 @@ van de aandelenanalyse.
 
 ## Acceptatietest eigenaar
 
-1. Gebruik de gecontroleerde ING-bestanden. Vergelijk op de einddatum per ISIN het
-   voorgestelde aantal met het afzonderlijke ING-overzicht. Annuleer en controleer
-   dat eerdere keuzes intact zijn en nieuwe keuzes niet zijn opgeslagen. Bied de bestanden
-   opnieuw aan en bevestig. Zoek de koop of verkoop met kosten en
-   het dividend met inhouding terug tot op de bronregels. Doe de
-   [rekeningproef](../.archive/mijn-aandelen-degiro-csv/spec.md#rekeningproef). Bied de bestanden in omgekeerde
-   volgorde en met overlap aan. Elke uitvoering en elk bedrag telt precies eenmaal.
+De monitor controleert de echte invoer in een geïsoleerde omgeving buiten de werkmap
+van de bouwer. Review en acceptatie delen het bewijs voor dezelfde versie en invoer.
+Vermeld alleen versie, route en uitkomsten. Gebruik fictieve invoer voor aanvullende
+gedragsproeven, niet als vervanging voor de bronproef.
+
+1. Neem de beginstand en de zes bestanden uit de ING-bronproef. Controleer de
+   aandelenkeuzes en koppel de bevestigde overboekingen uit stap 2. Laat onbewezen
+   koppelingen herkenbaar open. Vergelijk op beide jaareinden vóór en na bevestiging
+   de aandelenstanden per ISIN met ING. Annuleer eerst en controleer dat eerdere
+   keuzes intact zijn en nieuwe keuzes niet bewaard. Herleid handel, kosten, uitkering
+   en inhouding tot hun bronregels en valuta. Controleer dat uitkeringsrechten geen
+   aandelen toevoegen. Doe de [rekeningproef](../.archive/mijn-aandelen-degiro-csv/spec.md#rekeningproef).
+   Bied de bestanden in omgekeerde volgorde en met overlap aan. Elke uitvoering en
+   elk bedrag telt precies eenmaal.
 2. Gebruik de bevestigde CSV-indeling met twee fictieve gelijke koopregels van elk
-   één stuk *Alphabet* zonder ISIN of klasse. Volg vooraf alleen GOOGL, zonder bezit.
-   Beide regels vragen controle. Wijs één toe aan A en één aan C. Na herimport in
-   omgekeerde volgorde blijft er één stuk per klasse. Bied één van de regels aan in
-   een deelbestand zonder onderscheidend kenmerk. De regel blijft open en beide
-   aantallen blijven één.
+   één stuk *Alphabet* zonder ISIN, klasse of onderscheidend nummer.
+   - Volg alleen GOOGL, zonder bezit. Wijs de tweede regel aan A toe en laat de
+     eerste open. Na gedeeltelijke import zie ik één bevestigd stuk A en de melding
+     over beide kandidaten. GOOG is niet toegevoegd. Voeg GOOG zelf toe. Beide
+     standen zijn onzeker. Geen van beide valt onder **Niet in portefeuille** of
+     **Eerder in portefeuille**. Herhaal apart vanaf nul met ook een latere eenduidige
+     koop van één A. Twee stukken A zijn bevestigd, de ING-stand blijft onzeker.
+   - Wijs in de oorspronkelijke proef de eerste regel aan C toe. Na omgekeerde
+     herimport staat elke klasse op één. Bied één van de regels als deelbestand aan.
+     Alleen de koppeling blijft ter controle, beide standen blijven bevestigd op één.
+   - Herzie de koop van A naar C. Vooraf zie ik A op nul en C op twee. Na bevestiging
+     en herimport blijven die aantallen staan, met herkomst en zonder nieuwe keuze.
+     Herhaal apart met een koop met kosten en een latere verkoop van dat stuk op A.
+     Verplaats beide naar C. Ook na herimport staan koop, kosten en verkoop elk
+     eenmaal bij C met ING-herkomst en geen ervan bij A.
 3. Begin met 100 Shell bij DEGIRO en de handmatige koop van 50 bij ING uit stap 2.
    Koppel de overeenkomstige ING-regel. Ik zie bij ING 50 van 150. Importeer daarna
    de verkoop van 50 bij ING. Bij DEGIRO blijven er 100, ook na herimport. Shell
