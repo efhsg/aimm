@@ -1,7 +1,7 @@
-"""De twee Nederlandse CSV-exports van een ING-beleggingsrekening: Beleggingstransacties en Geldtransacties. De waargenomen indeling staat in
-docs/onderzoek/ing-csv-bronproef.md.
+"""De Nederlandse CSV-exports van een ING-beleggingsrekening: Beleggingstransacties, Geldtransacties en het portefeuilleoverzicht. De waargenomen
+indeling staat in docs/onderzoek/ing-csv-bronproef.md.
 
-Geen van beide noemt een ISIN of de eigen rekening. Een regel houdt daarom de naam zoals ING die schrijft (`product`) en `zonder_isin`; welk aandeel
+Geen van beide transactie-exports noemt een ISIN of de eigen rekening. Een regel houdt daarom de naam zoals ING die schrijft (`product`) en `zonder_isin`; welk aandeel
 het is, beslist de belegger. `afrekening` zijn de velden die een boeking in beide exports gemeen heeft. `richting` is koop of verkoop zoals een
 geldregel die noemt; een regel met een aantal heeft haar richting in het teken daarvan."""
 
@@ -9,6 +9,7 @@ import csv
 import re
 from decimal import Decimal
 
+from ...noteringen import geldig_isin
 from .brokercsv import Onleesbaar, bronregel, datum, koppen, rijen, valuta
 
 _BEGIN = ("datum", "naam", "aantal", "type", "waarde valuta", "waarde", "gerealiseerd rendement valuta", "gerealiseerd rendement", "koers valuta", "koers", "wisselkoers", "nummer", "via",
@@ -19,7 +20,9 @@ _GELDKOPPEN = ("datum", "omschrijving", "rekeningtype", "valuta", "bedrag", "teg
 _TWEEDE = ("bronbelasting valuta", "bronbelasting")
 _INDELINGEN = {(*_BEGIN, *_EIND): ("beleggingen", (*_BEGIN, *_EIND)), _GELDKOPPEN: ("geld", _GELDKOPPEN),
                **{(*_BEGIN, "belasting valuta", kop, *_EIND): ("beleggingen", (*_BEGIN, *_TWEEDE, *_EIND)) for kop in ("bronbelasting", "bronbelasting american")}}
-_GEVRAAGD = "Kies de export Beleggingen of Geld uit het transactieoverzicht van je ING-beleggingsrekening, als Nederlandstalige CSV."
+_GEVRAAGD = "Kies de export Beleggingen of Geld uit het transactieoverzicht, of het portefeuilleoverzicht van je ING-beleggingsrekening, als Nederlandstalige CSV."
+# De kop van de posities staat onder een inleiding met persoonlijke gegevens. Alleen wat eronder staat, wordt gelezen.
+_POSITIEKOP = re.compile(r"\ufeff?\s*naam\s*;\s*isin\s*;\s*type\s*;\s*aantal\s*\(.*", re.I)
 
 # Alleen deze soorten zijn bewezen. Een andere soort met een aantal kan stukken wijzigen en blijft open.
 _SOORTEN = {"effecten koop": "uitvoering", "effecten verkoop": "uitvoering", "deponering effecten": "stukmutatie", "overboeking effecten buiten ing": "stukmutatie",
@@ -167,10 +170,54 @@ def _tekst(inhoud):
     return inhoud.decode("utf-16-le" if inhoud[1:2] == b"\0" else "utf-8-sig")
 
 
+def _portefeuille(tekst):
+    """Het portefeuilleoverzicht, of None als dit een ander bestand is. De tabel eindigt bij de eerste lege regel. De dag staat in de kop."""
+    lijnen = tekst.splitlines()
+    begin = [n for n, lijn in enumerate(lijnen) if _POSITIEKOP.fullmatch(lijn.replace('"', ""))]
+    if not begin:
+        return None
+    if len(begin) > 1:
+        raise ValueError("Dit portefeuilleoverzicht bevat meer dan één tabel met posities.")
+    eind = next((n for n in range(begin[0], len(lijnen)) if not lijnen[n].strip("; \t")), len(lijnen))
+    (_, _, kop), *posities = rijen("\n".join(lijnen[begin[0]:eind]), ";")
+    dagen = {dag for cel in kop for dag in re.findall(r"\(\s*(\d\d-\d\d-\d{4})\s*\)", cel)}
+    if len(dagen) != 1:
+        raise ValueError("De kop van dit portefeuilleoverzicht noemt niet één peildatum.")
+    dag = datum(dagen.pop(), "De peildatum")
+    if not posities:
+        raise ValueError("Dit portefeuilleoverzicht bevat geen regels.")
+    return {"overzicht": "portefeuille", "kenmerk": None, "datum": dag, "regels": [_positie(begin[0] + van, begin[0] + tot, rij, len(kop)) for van, tot, rij in posities]}
+
+
+def _positie(van, tot, rij, breedte):
+    """Wat er van één product in portefeuille is. De koers en de waarde zijn geen aankoopprijs en gaan niet mee."""
+    naam, isin, soort, aantal = [*rij, *[""] * 4][:4]
+    regel = bronregel("portefeuille", van, tot, "positie", rij, product=naam or None, omschrijving=soort or None)
+    if isin == soort == "-":
+        return {**regel, "betekenis": "recht"}
+    try:
+        if not geldig_isin(isin):
+            raise Onleesbaar(f"Het ISIN “{isin}” klopt niet." if isin else "Het ISIN ontbreekt.")
+        regel["isin"] = geldig_isin(isin)
+        # De laatste kop is leeg; een regel zonder puntkomma aan het eind is dan nog volledig.
+        if len(rij) < breedte - 1 or any(rij[breedte:]):
+            raise Onleesbaar("Deze regel heeft een ander aantal kolommen dan de kop.")
+        if soort.lower() != "aandelen":
+            raise Onleesbaar(f"AIMM neemt alleen regels met type Aandelen over, niet “{soort}”.")
+        if (q := _getal(aantal, "Het aantal")) <= 0:
+            raise Onleesbaar(f"Het aantal “{aantal}” is geen positie in stukken.")
+        regel["aantal"] = str(q)
+    except Onleesbaar as fout:
+        regel["gebrek"] = str(fout)
+    return regel
+
+
 def ing(inhoud: bytes):
     """Het soort overzicht en zijn bronregels. ValueError met de uitleg voor de belegger als het bestand geen ondersteunde export is."""
     try:
         tekst = _tekst(inhoud)
+        if portefeuille := _portefeuille(tekst):
+            return portefeuille
         kopregel = tekst.partition("\n")[0]
         gelezen = rijen(tekst, ";" if ";" in kopregel else ",")
     except (UnicodeDecodeError, csv.Error):
@@ -180,7 +227,7 @@ def ing(inhoud: bytes):
         kop.pop()
     if tuple(kop) not in _INDELINGEN:
         wat = ("Dit is een overzicht van een betaalrekening. Dat noemt geen aantallen of aandelen." if "af bij" in kop else
-               "Dit is een positieoverzicht. Dat bewijst geen koop of verkoop." if "isin" in kop and "aantal" in kop else "AIMM herkent de kolommen van dit bestand niet als een export van ING.")
+               "AIMM herkent de kolommen van dit bestand niet als een export van ING.")
         raise ValueError(f"{wat} {_GEVRAAGD}")
     overzicht, velden = _INDELINGEN[tuple(kop)]
     return {"overzicht": overzicht, "kenmerk": None, "regels": [_regel(overzicht, velden, *rij) for rij in gelezen[1:] if any(rij[2])]}

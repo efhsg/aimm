@@ -64,6 +64,58 @@ def test_gelijke_deeluitvoeringen_en_eigen_invoer_tellen_eenmaal():
     assert weer == na and not voorstel["aantallen"]["boekingen"] and not voorstel["aantallen"]["controleren"]
 
 
+def test_een_portefeuilleoverzicht_geeft_een_beginstand_en_nooit_een_dubbele_of_onterechte():
+    """Alleen wat de boekingen niet al bewijzen, wordt een beginpositie. Een onduidelijk aantal is geen nul en vervangt niets."""
+    def voorstel(aantal, boekingen, handel="", eerder=(), waarde=None):
+        waarde = waarde or f"{30 * int(aantal)},00" if aantal.isdigit() else "150,00"
+        tekst = f'Product,Symbool/ISIN,Aantal,Slotkoers,Lokale waarde,,Waarde in EUR\nCASH & CASH FUND & FTX CASH (EUR),,,,EUR,"9,00","9,00"\nShell,{ISIN},{aantal},"30,00",EUR,"{waarde}","{waarde}"\n'
+        bestanden = [{"naam": "p.csv", **lees_overzicht("DEGIRO", tekst.encode()), "opgegeven": date(2024, 12, 31)}]
+        if handel:
+            bestanden.append({"naam": "t.csv", **lees_overzicht("DEGIRO", (KOP + handel).encode())})
+        uit, plan = importvoorstel(bestanden, list(eerder), {ISIN: {"naam": "Shell", "code": "X"}}, {ISIN: {"boekingen": boekingen, "bronregels": stukregels(eerder)}}, REKENINGEN, 1, {"regels": {}, "begin": {}}, date(2026, 12, 31), date(2026, 12, 31))
+        return uit["aandelen"][0], plan["boekingen"].get(ISIN, boekingen), plan["regels"], uit
+
+    verkoop, koop = regel(-2, "62,00"), regel(5, "-155,00").replace("06-01-2026", "01-03-2024")
+    rij, na, regels, _ = voorstel("5", [], verkoop)
+    assert (rij["stand"]["exact"], [b["soort"] for b in na], len(regels)) == ("3", ["beginpositie", "verkoop"], 2)
+    # De stand aan het einde van de peildag volgt uit een eigen aankoop, een eerdere beginpositie of een aankoop in dezelfde import.
+    for eigen, handel in (([{**boeking(100, "koop", "2024-03-01", 5), "bedrag": Decimal(31), "valuta": "EUR", "code": "X"}], ""), ([boeking(100, "beginpositie", "2024-12-31", 5)], ""), ([], koop)):
+        rij, na, _, _ = voorstel("5", eigen, handel)
+        assert (rij["beginstand"]["soort"], rij["stand"]["exact"], len(na)) == ("sluit_aan", "5", 1)
+    rij, na, regels, _ = voorstel("6", [boeking(100, "beginpositie", "2024-12-31", 5)])
+    assert (rij["stand"]["exact"], len(na), regels) == ("5", 1, []) and "6 st." in rij["punten"][0]["tekst"] and "toen 5." in rij["punten"][0]["tekst"]
+    # Zonder leesbare beginstand staat ook na een latere aankoop geen aantal vast.
+    for handel in ("", regel(3, "-93,00")):
+        rij, na, _, uit = voorstel("vijf", [], handel)
+        assert rij["stand"] is None and na == [] and uit["status"]["soort"] == "open"
+    # Een al geboekte latere koop bewijst niet dat er eerder geen stukken waren. Een aantal dat de waarde van de positie tegenspreekt, telt evenmin.
+    later = [{**boeking(100, "koop", "2025-03-01", 4), "bedrag": Decimal(31), "valuta": "EUR", "code": "X"}]
+    for aantal, waarde in (("vijf", None), ("50", "150,00")):
+        rij, na, _, _ = voorstel(aantal, later, waarde=waarde)
+        assert rij["stand"] is None and rij["begin"] and na == later
+    # Met een onverklaarde afboeking vóór de peildag is een gelijk aantal geen bevestiging; de historie blijft staan.
+    eigen = [{**later[0], "datum": date(2024, 3, 1), "aantal": Decimal(5)}]
+    _, _, eerder = importeer(eigen, [KOP + regel(-2, "62,00", "").replace("06-01-2026", "01-06-2024")])
+    rij, na, _, uit = voorstel("5", eigen, eerder=eerder)
+    assert rij["stand"] is None and rij["beginstand"] is None and na == eigen and uit["status"]["soort"] == "open"
+    # Ook een latere bronregel telt, als haar gekoppelde splitsing naar vóór de peildag is verplaatst en zij elkaar nu tegenspreken.
+    splits, koppel = {**boeking(101, "splitsing", "2026-01-06", 2)}, {"soort": "koppel", "boeking": 101}
+    _, na, eerder = importeer([*eigen, splits], [KOP + regel(-5, "155,00", "") + regel(10, "-310,00", "")], {"0:2": koppel, "0:3": koppel})
+    assert voorstel("5", na, eerder=eerder)[0]["beginstand"]["soort"] == "sluit_aan"
+    verplaatst = [{**b, "datum": date(2024, 12, 24)} if b["id"] == 101 else b for b in na]
+    for aantal in ("5", "10"):
+        rij, na, _, _ = voorstel(aantal, verplaatst, eerder=eerder)
+        assert rij["stand"] is None and rij["beginstand"] is None and na == verplaatst
+
+
+def test_ing_portefeuille_telt_een_recht_niet_mee():
+    """De tabel staat onder persoonlijke gegevens. Een gelijknamige regel zonder ISIN verdubbelt het aantal niet, en niets uit de inleiding gaat mee."""
+    tekst = "Rekeningnummer;GEHEIM\n" + "\n" * 15 + f"Naam;ISIN;Type;Aantal(31-12-2024);Koers(31-12-2024);Waarde EUR(31-12-2024);\nAlphabet;{A};Aandelen;1.250;100,00;125.000,00;\nAlphabet;-;-;1.250;;;\n\nAan dit \"overzicht kunt u niets ontlenen\n"
+    uit = lees_overzicht("ING", tekst.encode("utf-8-sig"))
+    assert uit["datum"] == "2024-12-31" and [(r["isin"], r["aantal"], r["betekenis"], r["van"]) for r in uit["regels"]] == [(A, "1250", "positie", 18), (None, None, "recht", 19)]
+    assert "GEHEIM" not in str(uit)
+
+
 def test_stukken_zonder_order_zijn_geen_handel():
     """Een mogelijke ISIN-wissel blijft open. Een splitsing verklaart alleen de regels die er precies op uitkomen."""
     begin = [boeking(100, "beginpositie", "2026-01-02", 1)]
