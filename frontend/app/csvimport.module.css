@@ -634,6 +634,31 @@
   color: var(--warn);
 }
 
+/* Per controledag het aantal bij de broker, in AIMM en het verschil. */
+.standen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: 0;
+}
+
+.standen dt {
+  color: var(--text-2);
+  font-size: var(--fs-2);
+}
+
+.standen dd {
+  margin: 0;
+}
+
+.meerstanden {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.meerstanden > summary {
+  padding: var(--s3) 22px;
+}
+
 .knoppen {
   display: flex;
   flex-wrap: wrap;
@@ -703,7 +728,7 @@
 }
 
 @media (max-width: 720px) {
-  .aandeel {
+  .aandeel, .meerstanden > summary {
     padding-inline: var(--s4);
   }
 
