@@ -52,9 +52,10 @@ omzet, bedrijfsresultaat en kasstromen daar open.
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [CSV-import per aandeel](../.ai/features/.archive/csv-import-per-aandeel/spec.md).
-Bij DEGIRO en ING ziet de belegger eerst de aandelen, noteringen en eindstanden.
-Transacties opent hij alleen op verzoek.
+Bij [CSV-import per aandeel](../.ai/features/.archive/csv-import-per-aandeel/spec.md)
+ziet de belegger voor DEGIRO en ING eerst de aandelen, noteringen en eindstanden.
+Transacties opent hij alleen op verzoek. [Gebouwd en beproefd](../.ai/features/.archive/csv-import-per-aandeel/report.md)
+in AIMM #364, live sinds 1 januari 2027.
 
 1. [Persoonlijke lijsten](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
    overlappen en zijn te combineren met sector of industrie en een zoekterm. In **Per groep**
