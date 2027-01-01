@@ -30,16 +30,18 @@ AS = _VERMOGEN["as"]
 _AS_US = koppeltabellen.us_gaap("gedeeld")["boekwaarde"]["as"]
 _GEEN = {*_IFRS["geen_uitkering"], *_US["geen_uitkering"], *(_IFRS_KASPOSTEN[k] for k in ("leases", "aflossing_financiering", "rente_financiering")),
          _US_KASPOSTEN["leases"]}
+_ALTIJD = "0001-01-01", "9999-12-31"   # een periode die niet op hele dagen valt, kan elk jaar raken
 _GEEN_VERSLAG = "Geen verslag meldt de kasstromen over dit boekjaar."
 _NAAM = {"dividend": "dividend", "inkoop": "inkoop van eigen aandelen"}
 
 
 class Verloop(NamedTuple):
     """Wat één publicatie in één valuta meldt: per (begrip, start of '', eind, kolom van het eigen vermogen of None) het bedrag, of None als
-    de opgaven elkaar tegenspreken. Een feit over de minderheid op een andere of tweede as hoort niet bij haar kolom en staat onder `(minderheid,)`."""
+    de opgaven elkaar tegenspreken. Andere uitsplitsingen zijn geen kolom."""
     bedragen: dict
     ids: dict
-    minderheid: bool   # of het verslag ergens een begrip voor een minderheidsbelang gebruikt, of dat niet vaststaat
+    minderheid: bool          # of het verslag ergens een begrip voor een minderheidsbelang gebruikt, of dat niet vaststaat
+    tegenbewijs: frozenset    # (start of '', eind) van elk gemeld minderheidsdividend in het hele verslag, zie `_tegenbewijs`
 
 
 class _Opgave(NamedTuple):
@@ -57,37 +59,50 @@ class _Opgave(NamedTuple):
     verloop: object = None           # () -> Verloop; alleen gelezen als de bestaande regels een bovengrens laten
 
 
-def verloop_esef(feiten, gebruikt, valuta):
-    """`feiten`: zonder uitsplitsing of alleen naar het eigen vermogen. `gebruikt`: elk begrip en lid in het verslag."""
+def minderheid_esef(feiten):
+    """Uit alle feiten van een verslag: of het een minderheidsbelang kent, en zijn tegenbewijs."""
+    feiten = [(f.begrip, [*f.uitsplitsing.values()], *((f.periode[0], f.periode[1].isoformat()) if f.periode else _ALTIJD), f.waarde) for f in feiten]
+    return _kent_minderheid(_IFRS, {naam for begrip, leden, *_ in feiten for naam in (begrip, *leden)}), _tegenbewijs(
+        _IFRS, ((*feit, _getal(waarde)) for *feit, waarde in feiten if waarde is not None))
+
+
+def verloop_esef(feiten, minderheid, valuta):
+    """`feiten`: zonder uitsplitsing of alleen naar het eigen vermogen. `minderheid`: de uitkomst van `minderheid_esef`."""
     opgaven = defaultdict(list)
     for f in feiten:
         if f.begrip and f.periode and f.valuta == valuta and (waarde := _getal(f.waarde)) is not None:
             opgaven[f.begrip, f.periode[0], f.periode[1].isoformat(), next(iter(f.uitsplitsing.values()), None)].append((waarde, f.marge, f.id))
     bedragen = {k: beste_feit([g[:2] for g in gemeld])[0] for k, gemeld in opgaven.items()}
-    return Verloop(bedragen, {k: next((id for w, _, id in gemeld if w == bedragen[k]), None) for k, gemeld in opgaven.items()},
-                   _kent_minderheid(_IFRS, gebruikt))
+    return Verloop(bedragen, {k: next((id for w, _, id in gemeld if w == bedragen[k]), None) for k, gemeld in opgaven.items()}, *minderheid)
 
 
 def verloop_sec(bestanden, nummer, cik, valuta):
     """Zonder leesbare instantie is er geen verloop."""
-    minderheid, bedragen = _US["dividend_verloop"]["minderheid"], {}
     try:
         feiten = verslagfeiten(bestanden[nummer + "_htm.xml"].inhoud, cik, volledig=True)
     except (LookupError, ValueError):
-        return Verloop({}, {}, True)
-    for f, waarde in feiten.items():
-        assen, leden = [as_ for as_, _ in f.uitsplitsing], [lid for _, lid in f.uitsplitsing]
-        if f.valuta != valuta or f.per_aandeel or assen not in ([], [_AS_US]) and minderheid not in leden:
-            continue
-        sleutel = f.begrip, f.start, f.eind, None if not leden else leden[0] if assen == [_AS_US] else (minderheid,)
-        bedragen[sleutel] = waarde if bedragen.get(sleutel, waarde) == waarde else None
+        return Verloop({}, {}, True, frozenset())
+    bedragen = {(f.begrip, f.start, f.eind, next((lid for _, lid in f.uitsplitsing), None)): waarde for f, waarde in feiten.items()
+                if f.valuta == valuta and not f.per_aandeel and [as_ for as_, _ in f.uitsplitsing] in ([], [_AS_US])}
     begrippen, _, gat = gebruikte_begrippen(bestanden, nummer, True)
-    return Verloop(bedragen, {}, gat or _kent_minderheid(_US, begrippen))
+    return Verloop(bedragen, {}, gat or _kent_minderheid(_US, begrippen), _tegenbewijs(
+        _US, ((f.begrip, [lid for _, lid in f.uitsplitsing], f.start, f.eind, waarde) for f, waarde in feiten.items() if not f.per_aandeel)))
 
 
 def _kent_minderheid(tabel, gebruikt):
     verloop = tabel["dividend_verloop"]
     return not {verloop["minderheid"], tabel["dividend_minderheid"], *verloop["dividend_minderheid"], *verloop["minderheidsbelang"]}.isdisjoint(gebruikt)
+
+
+def _tegenbewijs(tabel, feiten):
+    """Wanneer het verslag onder een standaardbegrip dividend aan de minderheid meldt, betaald, toegekend of nog te betalen. `feiten`: (begrip, leden,
+    start, eind, bedrag) van het hele verslag. Het maakt niet uit naar welke as, in welke valuta of in welke staat: wat niet in een gekozen kolom
+    past, blijft tegenbewijs. Een tegenstrijdige opgave telt als gemeld; nul niet."""
+    verloop = tabel["dividend_verloop"]
+    eigen, gedeeld = {tabel["dividend_minderheid"], *verloop["dividend_minderheid"]}, {
+        tabel["dividend_totaal"], *tabel["dividend"], verloop["te_betalen"], *verloop["dividend"]}
+    return frozenset((start, eind) for begrip, leden, start, eind, bedrag in feiten
+                     if bedrag != 0 and (begrip in eigen or begrip in gedeeld and verloop["minderheid"] in leden))
 
 
 def uitkeringen(jaren, kas, ankers, leden, verloop, bron):
@@ -210,7 +225,7 @@ def _verdeling(opgave, alles):
     daarin kan een afzonderlijk dividend zitten."""
     verloop, tabel, (start, eind, _) = opgave.verloop(), opgave.tabel["dividend_verloop"], opgave.periode
     if verloop.minderheid and not _in_verloop(verloop, tabel, tabel["minderheid"], start, eind) or _aan_minderheid(
-            verloop, tabel, start, eind) or _eigen_post(verloop, tabel, start, eind):
+            verloop, start, eind) or _eigen_post(verloop, tabel, start, eind):
         return None
     for begrip in tabel["dividend"]:
         rij = {lid: w for (b, *periode, lid), w in verloop.bedragen.items() if b == begrip and periode == [start, eind]}
@@ -236,14 +251,15 @@ def _aansluiting(opgave, alles):
         return None
     (begrip, bedrag), (vorig,) = *toegekend.items(), vorige
     perioden, kolommen = ((vorig, begin), (start, eind)), (moeder, *((tabel["minderheid"],) if verloop.minderheid else ()))
-    if voor + bedrag - na != alles or _aan_minderheid(verloop, tabel, vorig, eind) or not all(
+    if voor + bedrag - na != alles or _aan_minderheid(verloop, vorig, eind) or not all(
             _in_verloop(verloop, tabel, lid, *jaar) for lid in kolommen for jaar in perioden) or any(
             _ander_dividend(bedragen, tabel, b, *jaar) for b in tabel["dividend"] for jaar in perioden):
         return None
     jaren = [boekjaar(date.fromisoformat(dag)) for dag in (begin, eind)]
     uitleg = ["De betaling is exact het te betalen dividend aan het begin van het jaar, plus het dividend dat het verloop van het eigen vermogen aan "
               "de aandeelhouders van de moedermaatschappij toekent, min het te betalen dividend aan het einde.",
-              f"Over {jaren[0]} en {jaren[1]} meldt dat verloop onder een standaardbegrip geen afzonderlijk dividend aan minderheidsaandeelhouders."]
+              f"Over {jaren[0]} en {jaren[1]} vindt AIMM in het verslag onder de onderzochte standaardbegrippen geen afzonderlijk dividend aan "
+              "minderheidsaandeelhouders."]
     if _eigen_post(verloop, tabel, vorig, eind):
         uitleg.append("In de minderheidskolom staat wel een eigen post van het verslag; of daar dividend in zit, staat niet vast.")
     if voor:
@@ -263,20 +279,15 @@ def _in_verloop(verloop, tabel, kolom, start, eind):
     return all(any(verloop.bedragen.get((b, "", dag, kolom)) is not None for b in tabel["standen"]) for dag in (_dag_ervoor(start), eind))
 
 
-def _gemeld(verloop, van, tot):
-    """(begrip, kolom) van elk bedrag over een periode tussen deze dagen. Een tegenstrijdige opgave telt als gemeld; nul niet."""
-    return [(b, lid) for (b, start, eind, lid), w in verloop.bedragen.items() if w != 0 and start and van <= start and eind <= tot]
-
-
-def _aan_minderheid(verloop, tabel, van, tot):
-    """Of het verslag tussen deze dagen onder een standaardbegrip dividend aan de minderheid meldt, ook buiten het verloop."""
-    minderheid = tabel["minderheid"]
-    return any(b in tabel["dividend_minderheid"] or b in tabel["dividend"] and lid in (minderheid, (minderheid,)) for b, lid in _gemeld(verloop, van, tot))
+def _aan_minderheid(verloop, van, tot):
+    """Of een gemeld minderheidsdividend deze dagen raakt, ook als zijn periode er deels buiten valt."""
+    return any((start or eind) <= tot and eind >= van for start, eind in verloop.tegenbewijs)
 
 
 def _eigen_post(verloop, tabel, van, tot):
     """Of in de minderheidskolom een post onder een eigen begrip van het verslag staat. Wat die betekent, staat niet vast."""
-    return any(lid == tabel["minderheid"] and voorvoegsel(b) not in (IFRS, US_GAAP) for b, lid in _gemeld(verloop, van, tot))
+    return any(lid == tabel["minderheid"] and w != 0 and start and van <= start and eind <= tot and voorvoegsel(b) not in (IFRS, US_GAAP)
+               for (b, start, eind, lid), w in verloop.bedragen.items())
 
 
 def _ander_dividend(bedragen, tabel, begrip, start, eind):

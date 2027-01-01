@@ -11,7 +11,7 @@ from aimm.analyse.prijs import _met_dividend
 from aimm.analyse.uitkering import _jaar
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import prijs as normalisatieprijs
-from aimm.normalisatie.ondernemingen.uitkering import _Opgave, _dividend, _IFRS, _US, Verloop
+from aimm.normalisatie.ondernemingen.uitkering import _Opgave, _dividend, _tegenbewijs, _IFRS, _US, Verloop, verloop_sec
 
 INKOOP, OVERIG, SCHULD = _US["inkoop"], "us-gaap:ProceedsFromPaymentsForOtherFinancingActivities", "us-gaap:RepaymentsOfDebt"
 
@@ -33,7 +33,8 @@ def _alleen_totaal(tabel, totaal, feiten, minderheid):
     """Een verslag over 2025 met alleen het totale dividend in de kasstroom, en het verloop en de balans in `feiten`."""
     return _dividend(_Opgave({tabel["dividend_totaal"]: {Decimal(totaal)}}, None, {}, (), [], lambda begrip, bedrag, id=None, dag=None: {"waarde": str(bedrag)},
                              tabel, "financiering", None, ("2025-01-01", "2025-12-31", "USD"),
-                             lambda: Verloop({k: Decimal(w) for k, w in feiten.items()}, {}, minderheid)))
+                             lambda: Verloop({k: Decimal(w) for k, w in feiten.items()}, {}, minderheid,
+                                             _tegenbewijs(tabel, ((b, [lid], van, tot, w) for (b, van, tot, lid), w in feiten.items())))))
 
 
 VORIG, NU = ("2024-01-01", "2024-12-31"), ("2025-01-01", "2025-12-31")
@@ -66,6 +67,17 @@ def test_een_sluitende_som_telt_alleen_als_beide_jaarverlopen_geen_minderheidsdi
     assert (uit["waarde"], uit.get("grens")) == (str(totaal), grens)
     assert uit.get("aanname") == (None if grens else {"jaren": [2024, 2025], "beginschuld": str(begin)})
     assert ("eigen post" in uit.get("uitleg", "")) == (geval == "eigen post" and not grens)
+
+
+def test_een_minderheidsdividend_per_dochter_blijft_tegenbewijs():
+    begrip = _US["dividend_verloop"]["dividend_minderheid"][-1]
+    instantie = f'''<x xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2025" xmlns:srt="http://fasb.org/srt/2025"
+        xmlns:eigen="urn:eigen" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:d="http://xbrl.org/2006/xbrldi">
+      <context id="c"><entity><identifier>1</identifier><segment><d:explicitMember dimension="srt:OwnershipAxis">eigen:Dochter</d:explicitMember></segment>
+        </entity><period><startDate>{VORIG[0]}</startDate><endDate>{VORIG[1]}</endDate></period></context>
+      <unit id="u"><measure>iso4217:USD</measure></unit><{begrip} contextRef="c" unitRef="u" decimals="0">2</{begrip}></x>'''
+    verloop = verloop_sec({"n_htm.xml": Bronbestand(datetime(2026, 7, 1, tzinfo=UTC), instantie.encode())}, "n", 1, "USD")
+    assert (verloop.bedragen, verloop.tegenbewijs) == ({}, {VORIG})
 
 
 @pytest.mark.parametrize("geval, grens", [

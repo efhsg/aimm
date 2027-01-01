@@ -36,16 +36,37 @@ bewijst dat het hele verloop er is. Zij besliste op vier plaatsen in `ondernemin
 **Nu geldt:**
 
 - Een kolom telt pas als het verloop haar eigen vermogen aan het begin en aan het einde van dat jaar toont (`_in_verloop`). Een feit over de
-  minderheid op een andere of tweede as is geen kolom, maar telt wel als tegenbewijs als het dividend is.
+  minderheid op een andere of tweede as is geen kolom; als tegenbewijs telt het wel (zie R2-F1).
 - A vraagt de minderheidskolom van het jaar zelf, zonder dividend en zonder eigen post van het verslag. Wat zo'n post betekent, staat
   niet vast; AIMM leest de naam niet. Dan blijft het dividend een bovengrens.
 - B vraagt in beide jaren de kolom en het dividend van de moeder en, als het verslag een minderheid kent, ook haar kolom.
-- De uitleg zegt alleen wat de regel bewijst. Bij Genuine Parts staat er dat er onder een standaardbegrip geen afzonderlijk
-  minderheidsdividend is gemeld, en dat de minderheidskolom wel een eigen post bevat waarvan niet vaststaat of er dividend in zit.
+- De uitleg zegt alleen wat de regel bewijst. Bij Genuine Parts staat er dat AIMM onder de onderzochte standaardbegrippen geen
+  afzonderlijk minderheidsdividend vindt, en dat de minderheidskolom wel een eigen post bevat waarvan niet vaststaat of er dividend in zit.
   De spec aanvaardt B daar uitdrukkelijk, met de aanname over de beginschuld.
 
 **Walmart 2019** (SEC 0000104169-19-000016): 6.102 mln USD is weer "hoogstens", met de reden dat er dividend aan
 minderheidsaandeelhouders in kan zitten. Herkomst ontkent het afzonderlijke minderheidsdividend dus niet. Dat geldt voor 2012–2019.
+
+## Herstel R2-F1: eerst tegenbewijs, dan kolommen
+
+**Aanname die niet klopte:** tegenbewijs staat in de kolommen die AIMM voor het bewijs kiest. Het is de rest van de aanname achter R1-F1.
+Zij besliste bij SEC in `verloop_sec` (alleen de vermogensas, of het minderheidslid), bij ESEF in `xbrl._feiten` (hooguit één as, in de
+gekozen valuta) en in `_aan_minderheid` (alleen perioden die geheel binnen de jaren vallen).
+
+**Eén regel voor de hele soort:** bewijs vóór de toerekening komt alleen uit het vermogensverloop van de vereiste jaren; tegenbewijs telt
+overal. `_tegenbewijs` leest bij SEC en ESEF alle feiten van het verslag vóór elke keuze op as, kolom of valuta. Dividend aan de minderheid onder een
+standaardbegrip, betaald, toegekend of nog te betalen, laat A falen als het dit boekjaar raakt en B als het dit of het vorige boekjaar
+raakt. Nul telt niet, een tegenstrijdige opgave wel. De aparte sleutel voor feiten op een andere as is vervallen. De uitleg bij B zegt alleen dat
+AIMM onder de onderzochte standaardbegrippen geen afzonderlijk minderheidsdividend vindt.
+
+| Proef op de echte leveringen | Uitkomst |
+|---|---|
+| Genuine Parts, instantie over 2025 plus 2 mln USD uitkering aan de minderheid over 2024, per dochter (`srt:OwnershipAxis`) | 2025 weer een bovengrens, 2012–2024 vast |
+| ASML, verslag over 2025 plus 2 mln minderheidsdividend op twee andere assen en in USD | 2025 weer een bovengrens, 2019–2024 vast |
+| Ongewijzigd: Genuine Parts, ASML, Sligro | vast volgens de spec |
+| Ongewijzigd: Walmart 2012–2019, Samsung, Alphabet | bovengrens |
+
+De blijvende test leest een kleine SEC-instantie met een uitkering per dochter. De volledige lijst is bij dit herstel niet opnieuw vergeleken.
 
 ## Waar de keuzes vallen
 
@@ -77,7 +98,7 @@ kaart `analyse.analyseer` en `uitkeringskaart`, vóór en na de wijziging.
   een bovengrens, 2021–2023 blijven vast. ASML met een bedrag bij het minderheidsbelang in 2025: alleen 2025 is weer een bovengrens.
 - **Blijvende test** in `backend/tests/test_uitkering.py`: deze gevallen, 10 + 50 − 8 = 52 met 2 voor de minderheid in het vorige
   jaar, een vorig jaar met alleen de moederwinst of zonder minderheidskolom, een minderheid alleen in een toelichting, en een eigen post in de kolom.
-- `architectuur.sh` en de typecontrole van de frontend vonden niets; de eerste is na het herstel herhaald, met de 43 tests in `test_uitkering.py`. Vóór het herstel slaagden van de tests voor uitkering, prijs en kapitaalallocatie er
+- `architectuur.sh` en de typecontrole van de frontend vonden niets; de eerste is na het herstel herhaald, met de 44 tests in `test_uitkering.py`. Vóór het herstel slaagden van de tests voor uitkering, prijs en kapitaalallocatie er
   226; één test in `test_prijs.py` vraagt een database die deze losse proef niet had.
 
 ## Grenzen
