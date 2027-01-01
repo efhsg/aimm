@@ -319,6 +319,35 @@ def test_wat_zeker_heet_houdt_rekening_met_alles_wat_bekend_is():
     assert [zeker([eerst, b], koop, verkoop) for b in (later, elders)] == ["1", "1"]
 
 
+def test_alleen_een_eenduidige_tegenboeking_vervalt():
+    """Ook bij eerder open regels zonder bestanden. Een gelijk dividend telt eenmaal; een cent verschil of een derde mogelijke partner houdt de vraag open."""
+    def geld(tijd, bedrag, tekst="Kapitaalsuitkering", isin=ISIN, valutadag="05-01-2026"):
+        return f'06-01-2026,{tijd},{valutadag},Shell,{isin},{tekst},,USD,"{bedrag}",USD,"1,00",\n'
+
+    def open_(voorstel):
+        return sorted(r["bedrag"] for r in voorstel["regels"] if r["status"] == "controleren")
+
+    bij, af, dividend = geld("07:22", "9,50"), geld("07:42", "-9,50"), geld("07:22", "9,50", "Dividend")
+    begin = [boeking(100, "beginpositie", "2026-01-02", 10)]
+    voorstel, na, bewaard = importeer(begin, [KOP_REKENING + bij + af + dividend])
+    assert (open_(voorstel), voorstel["status"]["soort"], [b["soort"] for b in na]) == ([], "let_op", ["beginpositie", "dividend"])
+    assert len(bewaard) == 3 and not any(o["open"] for o in bewaard)
+    # Zoals Opslag het paar vóór deze regel bewaarde.
+    oud = [{**o, "open": None if o["koppelingen"] else "onbekend"} for o in bewaard]
+    voorstel, weer, hersteld = importeer(na, [], opgeslagen=oud)
+    assert voorstel["wijzigt"] and weer == na and open_(voorstel) == [] and not any(o["open"] for o in hersteld)
+    for teksten in ([], [KOP_REKENING + dividend + af + bij], [KOP_REKENING + af]):
+        voorstel, weer, _ = importeer(na, teksten, opgeslagen=hersteld)
+        assert not voorstel["wijzigt"] and weer == na and sum("Tegenboeking" in (r["reden"] or "") for r in voorstel["regels"]) == 2
+    # Een later bestand met een derde mogelijke partner neemt de zekerheid weg, ook als haar valutadag niet te lezen is.
+    for valutadag in ("05-01-2026", "?"):
+        voorstel, weer, heropend = importeer(na, [KOP_REKENING + geld("08:00", "9,50", valutadag=valutadag)], opgeslagen=hersteld)
+        assert open_(voorstel) == ["-9.50", "9.50", "9.50"] and weer == na and sum(bool(o["open"]) for o in heropend) == 3
+    ander = geld("09:00", "-3,00", "Iets anders", NIEUW) + geld("09:30", "3,00", "Iets anders", NIEUW)
+    voorstel, na, _ = importeer(begin, [KOP_REKENING + bij + geld("07:42", "-9,49") + ander])
+    assert open_(voorstel) == ["-9.49", "9.50"] and na == begin
+
+
 def test_dividend_zonder_boeking_in_stukken_is_geen_bewezen_nul():
     """Ook met bezit elders en als het dividend al is verwerkt. Een aankoop telt vanaf haar dag, en een herhaalde import houdt haar eindstand."""
     dividend = KOP_REKENING + f'06-01-2026,09:45,06-01-2026,Shell,{ISIN},Dividend,,EUR,"5,00",EUR,"5,00",\n'

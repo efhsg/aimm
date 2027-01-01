@@ -48,3 +48,47 @@ Opnieuw aanbieden in omgekeerde volgorde voegt niets toe.
 
 Herhaal met een ander aandeel en een andere onbekende omschrijving. Laat daarna
 één bedrag een cent afwijken. Alleen het sluitende paar wordt afgehandeld.
+
+## Reparatie
+
+**Oorzaak.** Analyse beoordeelde elke onbekende geldregel los. Er was geen stap die naar een tweede regel keek
+die haar opheft, en ook geen manier om zo'n regel zonder boeking als verklaard te bewaren.
+
+**Herstel.** Alleen [Analyse](../../../backend/aimm/analyse/bronimport.py) is gewijzigd.
+
+- `_streep_weg` beoordeelt alle onbekende geldregels met een ISIN op de gekozen rekening, aangeboden en bewaard
+  samen, volgens de regel uit Gewenst gedrag. Een regel met een onleesbaar veld telt mee als mogelijke partner.
+  Zij maakt een paar dus onzeker, maar wordt zelf nooit weggestreept.
+- Beide regels worden bewaard als verklaard, zonder boeking. De reden noemt de vindplaats en het bedrag van de andere
+  regel. Zij volgt uit de bewaarde regels en staat bij elke controle onder **Transacties → Al verwerkt**, ook zonder bestanden.
+- Het oordeel wordt elke keer opnieuw gemaakt. Meldt een latere export een derde mogelijke partner, dan gaan
+  alle drie de regels open. Zo hangt de uitkomst niet af van de volgorde van importeren.
+- Een eerder afgehandeld paar dat niet opnieuw is aangeboden, bepaalt geen peildatum en voegt geen aandeel aan het
+  overzicht toe. Een tegenboeking alleen vraagt ook niet om een notering.
+- Kiest de belegger bij een onbekende regel ‘Dezelfde boeking, nu gewijzigd’, dan vervangt zij de oude versie ook als
+  de nieuwe open blijft. Anders zou het oude paar bij het volgende bezoek terugkomen.
+
+**Bereik.** Nieuwe import, hervatten zonder bestanden, herimport, de telling van open regels bij Mijn aandelen en de
+bevestiging gebruiken dezelfde uitkomst. De lezer, Opslag, het scherm en de bevestigingsgrens zijn ongewijzigd.
+
+**Bewijs.** Fictieve export met +9,50 en −9,50 USD ‘Kapitaalsuitkering’ op 11 juli 2025 (07:22 en 07:42, valutadag
+10 juli) en een dividend van 9,50 USD, via de functies voor controle en bevestiging op PostgreSQL:
+
+| Stap | Uitkomst |
+|---|---|
+| Import met de herkenning uitgeschakeld | Twee open regels, dividend eenmaal geboekt |
+| Controle en bevestiging zonder bestanden | Nul open, beide regels verklaard, boekingen gelijk |
+| Opnieuw zonder bestanden, en het bestand in omgekeerde volgorde | Niets te wijzigen |
+| Ander, niet gevolgd aandeel met ‘Iets anders’ (−3,00 en +3,00) | Afgehandeld zonder boeking |
+| ‘Derde’ met +4,00 en −3,99 in hetzelfde bestand | Beide blijven open |
+| Gewijzigde versie van één regel (9,60), door de belegger gekozen | Nieuwe versie en vroegere partner open, daarna stabiel |
+
+`test_alleen_een_eenduidige_tegenboeking_vervalt` bewaakt de nieuwe import, de bewaarde regels, de herimport, de derde
+partner en het verschil van een cent. `scripts/check.sh` (589 tests en de types) en `scripts/architectuur.sh` slagen.
+
+**Grenzen.**
+
+- De oorspronkelijke export en de echte rekening zijn in deze stap niet gebruikt, en het scherm is niet in een browser bekeken.
+- Ontbreekt de valutadag of staan er twee gelijke paren op dezelfde dag, dan blijven de regels open.
+- Regels zonder ISIN in de bron, zoals bij ING, vallen buiten deze herkenning.
+- Boekte de belegger een van beide regels eerder zelf, dan blijft die eigen boeking staan. AIMM meldt dat niet.
