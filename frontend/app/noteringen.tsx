@@ -2,7 +2,7 @@ import { useState } from "react";
 import styles from "./aandelen.module.css";
 import type { Notering } from "./overzicht";
 
-export type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; primair: boolean; ontbreekt: string[] };
+export type Optie = { notering: Notering; beursnaam: string | null; bewijs: string | null; /** De notering die de applicatie voorstelt. */ voorstel: boolean; primair: boolean; ontbreekt: string[] };
 export type Groep = { naam: string; isin: string; opties: Optie[]; uitleg: string | null };
 
 const landen = new Intl.DisplayNames("nl", { type: "region", fallback: "none" });

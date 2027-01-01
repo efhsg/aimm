@@ -11,17 +11,17 @@ De bronregels staan achter **Transacties tonen** en **Details openen**.
 - **Analyse levert de lijst** (`aandelen` en `punten` in [bronimport.py](../../../backend/aimm/analyse/bronimport.py)): elk aandeel dat de bronregels noemen, ook als alles al is verwerkt. Het scherm rekent niets uit.
 - **Geen onterechte nul.** [`stand_op_dag`](../../../backend/aimm/analyse/bezit.py) geeft nu ook de reden als een stand ontbreekt. Zijn er tot en met de peildatum wel geldbedragen maar geen stukken of beginpositie, dan ontbreekt de beginstand. Dat geldt ook voor een geldregel die nog openstaat of waarvan de boeking is verwijderd.
 - **Een naam zonder ISIN** heeft een eigen rij tot de belegger per regel een aandeel kiest.
-- **Een voorgestelde notering** is de eerste die te kiezen is, in de volgorde van de zoekfunctie. Zij telt pas na “Notering gebruiken”. Het scherm zoekt hoogstens vier noteringen tegelijk.
+- **Een voorgestelde notering** wijst de applicatie aan: de primaire, en anders de eerste bevestigde. Zij telt pas na “Notering gebruiken”. Het scherm zoekt hoogstens vier noteringen tegelijk.
 - **Vervallen op de standaardroute:** stand vóór import, gezamenlijk bezit van nu, aantallen per status en losse boekingen. Het effect en wat de import per boeking doet, staan bij de regel in Transacties.
 - Opslag, verwerking en bevestigingsvoorwaarden zijn niet gewijzigd. [design.md](../../../docs/ontwerp/design.md) is bijgewerkt.
 
 ## Bewijs
 
-Backendversie `ff531d0d43264569`: `cd backend; sha256sum aimm/analyse/{bezit,bronimport}.py | sha256sum`.
+De eerste bouw had backendversie `ff531d0d43264569`, het herstel hieronder `c2ac89b8b74c7b9f`: `cd backend; sha256sum aimm/analyse/{bezit,bronimport}.py | sha256sum`.
 
 ### Echte exports, door de monitor
 
-Op deze versie, in een eigen testdatabase via `controleer_import` en `bevestig_import`, teruggedraaid. Dit betreft de gegevens van het overzicht, niet de browser.
+Op de eerste bouw, in een eigen testdatabase via `controleer_import` en `bevestig_import`, teruggedraaid. Dit betreft de gegevens van het overzicht, niet de browser.
 
 | Proef | Uitkomst volgens de monitor |
 |---|---|
@@ -48,7 +48,32 @@ Acceptatie 1 is opgeslagen vóór een herstel van alleen de opmaak. Daarna is zi
 `test_bronimport.py` en `test_bezit.py` slagen (12), net als de typecontrole en de architectuurcontrole. De volledige testreeks is niet gedraaid.
 Eén test kwam erbij: dividend zonder stukken is geen bewezen nul. Die fout geeft stil een verkeerd aantal.
 
+## Herstel van R1-F1 tot en met R1-F4
+
+De gedeelde aanname: **het scherm kan uit een lijst zelf afleiden wat het voorstel is, wat nog aandacht vraagt en wat een datum betekent.** Wat Analyse of de applicatie niet uitdrukkelijk meegaf, viel daardoor weg of kreeg een verkeerde betekenis.
+
+| Plek waar die aanname besliste | Wat er nu beslist |
+|---|---|
+| **F1.** Het scherm verhief de eerste optie met bewijs tot voorstel; de kandidatenzoeker had dezelfde regel nog eens | `_voorgesteld` in [app.py](../../../backend/aimm/app.py) wijst één optie aan, voor beide. Bij meer beurzen zegt het scherm dat het voorstel niet de uitvoeringsbeurs bewijst en of de primaire notering ontbreekt. “Andere notering kiezen” toont meteen alle opties |
+| **F2.** `ietsOpen` in het scherm telde alleen open punten en ontbrekende standen, in de balk en de terugmelding | Analyse geeft `waarschuwingen` per aandeel en zonder aandeel, en één `status`: iets open, alleen een waarschuwing, of geen open vragen. “Niets meer te controleren” bestaat niet meer |
+| **F2, verwante gevallen.** Ook een verwijderde of gewijzigde boeking, een gewijzigde bronregel, een onverklaard deel van eigen invoer en een inhouding zonder aanwijsbaar dividend stonden alleen in de regeldetails | Dezelfde `waarschuwingen` |
+| **F3.** De dag van de eerste boeking in stukken heette “de eerste regel in de export”, bij het aantal en bij het vinkje | Beide noemen de eerste boeking in stukken. Staat er eerder al een geldbedrag bij het aandeel, ook uit een eerdere import, dan waarschuwt Analyse |
+| **F4.** Het scherm besliste per broker of “Dekking onbekend” na Bestanden nog telde | Analyse geeft `dekking_onbekend` en de vaststaande `perioden` voor elke broker. Een periode die zichzelf of het bestand tegenspreekt, telt niet als bekend |
+
+De berekening van standen, de keuzes en de voorwaarden voor bevestiging zijn gelijk; alleen de tekst bij het vinkje over de historie is anders.
+
+| Proef, in de browser met fictieve boekingen zonder Transacties te openen | In Controleren en Bevestigen |
+|---|---|
+| DEGIRO, twee bestanden: dividend TotalEnergies op 2 januari, aankoop van 3 op 6 januari | 3 stuks; aanname vóór 6 januari, “de eerste boeking in stukken”; waarschuwing over 2 januari; dekking onbekend van beide bestanden |
+| Notering bij dat aandeel | Voorstel TTE.PA in EUR met de uitleg over de uitvoeringsbeurs; vijf opties na één klik |
+| ING op 390 px: aankoop met € 2 kosten zonder valuta | 1 stuk; “Zonder kosten overgenomen. De valuta ontbreekt.”; “Geen open vragen, wel een waarschuwing”, ook na opslag. Niets schuift zijwaarts |
+
+Via de applicatie: bij Shell (`GB00BP6MXD84`) noemt EODHD SHEL.LSE in GBX primair; dat verklaart het voorstel in de browserproef van de eigenaar. Bij twee bevestigde, niet-primaire noteringen in nagebootste invoer wijst de applicatie er precies één aan; het zinnetje dat het scherm dan toont, is niet in de browser bekeken. De verwante gevallen bij F2 zijn evenmin apart beproefd.
+`test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (15), net als de typecontrole en de architectuurcontrole. De bestaande nieuwe test dekt nu ook het eerdere dividend en de onbekende dekking. De proef op de echte exports is niet herhaald op de herstelde versie.
+
 ## Open
+
+- **Primaire notering van EODHD.** Zij kan op een andere beurs en in een andere valuta staan dan de aankoop, zoals Londen bij Shell. De belegger kiest.
 
 - **Na de import** met alleen dividend op deze rekening en bezit op een andere telt Mijn aandelen alleen dat andere bezit, zonder melding over de ontbrekende beginstand. Dat volgt uit de code en is niet in de browser bekeken. Opslag en portefeuille vielen buiten deze opdracht.
 - **Kosten met een onbekende omschrijving** blijven een open punt bij het aandeel, zoals voorheen.
