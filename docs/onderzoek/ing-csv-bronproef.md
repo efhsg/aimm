@@ -84,5 +84,19 @@ Deze bestanden zijn uitsluitend vergelijkingsmateriaal voor de proef.
    die regel sluit precies aan op de open uitkering. De aard van dat recht blijft onbewezen.
    Het aantal bij de aandelen optellen zou de stand ten onrechte verdubbelen.
 
-Dit is een controle van de invoer. Toets de import in AIMM afzonderlijk op dezelfde bestanden,
-met handmatig bevestigde koppelingen en zichtbare onzekerheid waar bewijs ontbreekt.
+## Controle van de import in AIMM
+
+Op 1 januari 2027 is de import uit [AIMM #362](../../.ai/features/.archive/mijn-aandelen-ing-csv/report.md)
+afzonderlijk beproefd met de zes gepseudonimiseerde exports en de drie historische overzichten.
+De proef draaide in een eigen database met de backend van de uitgeleverde versie `1b45f7c6`.
+De positie eind 2024 was de beginstand. De proef gebruikte expliciete aandeelkeuzes op basis
+van de ISIN’s uit de overzichten. Hoe vaak zoeken op de exportnaam meteen de juiste klasse
+oplevert, is daarmee niet gemeten.
+
+Zowel bij gezamenlijke import als per jaar klopten de bevestigde aantallen per ISIN eind 2025
+en eind 2026 in het voorstel en na opslag. Onbewezen overboekingen bleven zichtbaar als
+onzekerheid. Een open uitkering voegde geen aandelen toe. De bevestigde aankopen, verkopen,
+kosten, dividenden en inhoudingen sloten aan op de bronregels. Annuleren liet de boekingen
+intact. Herimport met overlap, in omgekeerde volgorde en met deelbestanden leverde geen
+nieuwe boekingen op. Ook de [DEGIRO-proef](degiro-csv-bronproef.md) gaf op dezelfde versie
+de verwachte eindstanden voor beide jaren.

@@ -50,7 +50,7 @@ De vaste opslagcontrole blijft actief.
 is in aanbouw in AIMM #357. Bij Samsung staan dezelfde jaarcijfers in KRW en USD. Tot de oplevering blijven
 omzet, bedrijfsresultaat en kasstromen daar open.
 
-Van de vier stappen voor **Mijn aandelen** staan de eerste drie live.
+Alle vier de stappen voor **Mijn aandelen** staan live.
 
 1. [Persoonlijke lijsten](../.ai/features/.archive/mijn-aandelen-persoonlijke-lijsten/spec.md) kunnen
    overlappen en zijn te combineren met sector of industrie en een zoekterm. In **Per groep**
@@ -69,7 +69,10 @@ Van de vier stappen voor **Mijn aandelen** staan de eerste drie live.
 4. [CSV-import van ING Nederland](../.ai/features/.archive/mijn-aandelen-ing-csv/spec.md) laat de
    belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De
    [ING-bronproef](onderzoek/ing-csv-bronproef.md) bevestigt de geldmutaties, overlap
-   en de aandelenstanden per ISIN eind 2025 en 2026. De import in AIMM moet nog worden beproefd.
+   en de bewezen aandelenstanden per ISIN eind 2025 en 2026. Bij een onbewezen
+   overboeking blijft de betrokken stand onzeker.
+   [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-ing-csv/report.md)
+   in AIMM #362, live sinds 1 januari 2027.
 
 Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
