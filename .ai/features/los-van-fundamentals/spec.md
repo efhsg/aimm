@@ -10,7 +10,7 @@ op te vragen. Ik zie van wie het aantal aandelen komt en hoe oud het is.**
 
 Nu haalt AIMM dat bestand bij elk nieuw aandeel en elke verversing als eerste op. Zonder dat bestand is er geen
 rekenmodel, geen jaarcijfer en meestal geen beurswaarde. Straks komen de gegevens uit openbare bronnen en uit Zoeken
-en ID Mapping van EODHD, die in elk pakket zitten. Koersen, dividenden en splitsingen blijven van EODHD.
+en ID Mapping van EODHD. Die zitten volgens de prijslijst in elk pakket; zeker is dat pas als All-In-One is afgelopen. Koersen, dividenden en splitsingen blijven van EODHD.
 
 Bij de 15 gevolgde aandelen blijven rekenmodel, boekjaren, jaarcijfers en koers / winst gelijk. Met de koersen van
 30 en 31 december 2026 verandert bij vier aandelen de beurswaarde. Alle maten die ervan afhangen volgen dezelfde
@@ -29,12 +29,9 @@ de beurswaarde. De toerekening van het eigen vermogen op balansdatum blijft op h
 
 De beurswaarde van Samsung blijft open, net als nu. De andere tien houden exact dezelfde beurswaarde.
 
-**Wat vervalt.** Voor Avantium en MFE vond de [bronproef](bronproef.md#sector-en-rekenmodel) geen bedrijfsgroep.
-Zonder eerder bevestigde indeling kan ik zo'n aandeel niet toevoegen of verversen. Ik zie dat AIMM zonder
-bedrijfsgroep geen rekenmodel kan kiezen. Ontbreekt de groep bij verversen en is er een eerdere indeling, dan zie ik een waarschuwing
-dat AIMM de laatst bevestigde indeling gebruikt, met de oorspronkelijke bron en ophaaldatum.
-Bij een onbekende groep of tegenstrijdige rekenmodellen stopt het toevoegen of verversen met de reden, ook als
-er een eerdere indeling is. De bronproef vond tegenstrijdige rekenmodellen bij 47 ISIN's.
+**Wat vervalt.** Een aandeel zonder bedrijfsgroep of met tegenstrijdige rekenmodellen kan ik niet toevoegen, en soms ook
+niet verversen; [Rekenmodel](#de-regels) zegt wanneer. De [bronproef](bronproef.md#sector-en-rekenmodel) vond geen groep voor
+Avantium en MFE en tegenstrijdige rekenmodellen bij 47 ISIN's, geen daarvan bij de gevolgde aandelen.
 
 Zonder bruikbaar aantal blijft de beurswaarde open met de reden. Jaarcijfers en koers / winst
 blijven bij een ontbrekend aantal staan. Dat geldt ook als een vereiste controle van een XBRL-aantal zonder bewezen
@@ -66,8 +63,8 @@ ISIN, of noemt zij de notering niet, dan stopt het ophalen met die reden, zoals 
 
 **Rekenmodel.** Zoek de onderneming in FinanceDatabase op ISIN, anders op LEI, anders op CIK. De eerste sleutel met een
 ingevulde bedrijfsgroep telt. Alleen als geen van de sleutels een groep oplevert of FinanceDatabase niet antwoordt,
-gebruikt Normalisatie bij verversen de laatst bevestigde indeling van dezelfde onderneming. Zonder zo'n indeling
-stopt het toevoegen of verversen met de reden.
+gebruikt Normalisatie bij verversen de laatst bevestigde indeling van dezelfde onderneming. Ik zie dan een waarschuwing
+met de oorspronkelijke bron en ophaaldatum. Zonder zo'n indeling stopt het toevoegen of verversen met de reden.
 
 | Bedrijfsgroep | Rekenmodel |
 |---|---|
@@ -78,17 +75,16 @@ stopt het toevoegen of verversen met de reden.
 | Een onbekende groep | geen, met de reden |
 
 Wijzen de regels van één onderneming naar verschillende rekenmodellen, dan blijft de keuze open met die reden.
+Bij een onbekende groep of tegenstrijdige rekenmodellen stopt het toevoegen of verversen, ook als er een eerdere indeling is.
 Sector en industrie zijn die van de meest genoemde indeling. Staan er twee gelijk, dan blijven ze open.
 
 **Aantal aandelen.** XBRL gaat voor. Meldt het jaarverslag geen aantal, dan beoordeelt AIMM alleen de nieuwste
 AFM-melding van de instelling tot en met de koersdatum. Ontbreekt het ISIN van het aandeel in die melding, dan
 blijft het aantal open met die reden. Staat het ISIN erin, dan gelden de volgende regels.
 
-- Heeft die melding precies één soort met een positief aantal, dan is dat het aantal. Voor de beurswaarde bewijst zij dan dat er één
+- Heeft die melding precies één soort met een positief aantal, dan telt het geplaatste aantal. Voor de beurswaarde bewijst zij dan dat er één
   soort aandelen is, tenzij het jaarverslag in XBRL meer soorten meldt.
 - Noemt zij meer soorten met een positief aantal, dan blijft de beurswaarde open met die reden.
-- Geeft elk aandeel één stem, gebruik dan het aantal stemmen. Bij Airbus en KPN zijn eigen aandelen daar al af. Anders
-  telt het geplaatste aantal.
 - Is de melding ouder dan het laatste verslageinde, dan telt zij alleen als zij hooguit 5% afwijkt van het gewogen
   gemiddelde aantal over dat boekjaar, of van het aantal uit winst en winst per aandeel als het gemiddelde ontbreekt.
   De 5% is de bestaande marge.
@@ -110,8 +106,7 @@ ophaaldatum. Zijn die er niet, dan blijft alleen open wat ervan afhangt, met de 
 ## Wat ik zie
 
 - **Herkomst** van een AFM-aantal noemt het AFM-register, de datum van de melding en het aantal. Daarbij staat dat het om
-  uitgegeven aandelen gaat en dat ingekochte eigen aandelen kunnen meetellen, zodat de beurswaarde te hoog kan zijn. Is
-  het aantal stemmen lager dan het geplaatste aantal, dan staan beide er.
+  uitgegeven aandelen gaat en dat ingekochte eigen aandelen kunnen meetellen, zodat de beurswaarde te hoog kan zijn.
 - De datum van de melding staat ook bij de beurswaarde zelf, op de plek waar nu de datum van het aantal staat.
 - Bij een aantal uit XBRL noemt **Herkomst** als controle het verslag, de periode en het gewogen aantal.
   Rusten de jaarcontrole en de controle van de nieuwste periode op hetzelfde verslagfeit, dan telt dat in **Herkomst** één keer.
@@ -151,7 +146,7 @@ Na de livegang wordt elk gevolgd aandeel één keer ververst.
 
 ## Acceptatietest eigenaar
 
-Ahold en Genuine Parts worden in de testomgeving live opgehaald. Samsung en Netflix komen uit de gedeelde broncache.
+Ahold, Genuine Parts en ASR worden in de testomgeving live opgehaald. Samsung en Netflix komen uit de gedeelde broncache.
 
 1. Ververs Ahold Delhaize. Het log noemt geen opvraag van Fundamentals. Met de melding van 29 december 2026 en de koers van
    36,41 EUR is de beurswaarde 31,45 mld EUR. **Herkomst** noemt de AFM, 29 december 2026, 863.869.558 aandelen en dat eigen
@@ -168,6 +163,9 @@ Ahold en Genuine Parts worden in de testomgeving live opgehaald. Samsung en Netf
 7. Laat FinanceDatabase voor Ahold antwoorden zonder bedrijfsgroep op ISIN, LEI of CIK. Na proef 1 lukt verversen
    met een waarschuwing en dezelfde indeling, bron en ophaaldatum als in proef 1. Voeg Ahold met hetzelfde antwoord
    toe zonder eerdere indeling. AIMM stopt en meldt dat het zonder bedrijfsgroep geen rekenmodel kan kiezen.
+8. Ververs ASR. Het rekenmodel blijft verzekeraar. Met de melding van 28 juli 2026 (201.954.754 aandelen) en de koers
+   van 31 december 2026 is de beurswaarde 16,75 mld EUR in plaats van open, en koers / boekwaarde minstens 1,95. De
+   boekwaarde zelf verandert niet. Bij een nieuwere koers of melding geldt dezelfde berekening.
 
 ## Buiten deze stap
 
