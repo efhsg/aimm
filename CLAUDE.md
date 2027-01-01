@@ -144,11 +144,12 @@ Bij review wegen bronproeven met echte publicaties en het effect op het oordeel 
 
 **Gebruik de bugfixloop van PromptManager voor elke bug die de belegger raakt**, ook als
 Erwin daar niet expliciet om vraagt. Start haar vóór je de reparatie uitvoert. Dat geldt voor
-een fout bij echte gegevens of gewoon gebruik. Het geldt ook voor een nagebootste fout die een
-verkeerd bedrag, onterechte zekerheid of gegevensverlies kan geven. Dezelfde afweging geldt voor
-een herstelronde. Een expliciete eis blijft gelden. Elk ander nagebootst geval blijft een open
-punt bij de Loop die het vond. Doet het zich later echt voor, start dan alsnog
-en verwijs naar dat punt.
+een fout bij echte gegevens of gewoon gebruik. Een nagebootste fout telt mee als zij een proef
+uit de opdracht laat mislukken. Zij telt ook mee als een gewone handeling of een bekende bron haar
+kan veroorzaken en de belegger daardoor een verkeerd bedrag, onterechte zekerheid of gegevensverlies
+krijgt. Noem die handeling of bron. Dezelfde afweging geldt voor een herstelronde en bij een
+expliciete eis. Elk ander nagebootst geval blijft een open punt bij de Loop die het vond. Doet het
+zich later echt voor, start dan alsnog en verwijs naar dat punt.
 
 In een Loop bepaalt PromptManager de werkmap voor elke stap.
 Buiten een Loop controleer en meld je werkmap en branch vóór bewerking.
