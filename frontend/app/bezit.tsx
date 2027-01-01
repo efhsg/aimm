@@ -13,7 +13,10 @@ export type Positie = {
 export type Posities = {
   brokers: string[]; rekeningen: { id: number; broker: string; naam: string }[];
   /** Per rekening de bronregels van een import die nog te controleren zijn. `zonder_aandeel`: het deel dat aan geen aandeel is toe te wijzen. */
-  open: { id: number; broker: string; naam: string; open: number; zonder_aandeel: number }[];
+  open: { id: number; broker: string; naam: string; open: number; zonder_aandeel: number;
+    /** Per omschrijving zonder ISIN de aandelen die het kunnen zijn. */ kandidaten: { tekst: string; aandelen: { isin: string; naam: string | null; code: string | null }[]; volledig: boolean }[] }[];
+  /** Per rekening de dagen waarover tussen de bevestigde exports een export ontbreekt. */
+  gaten: { id: number; broker: string; naam: string; teksten: string[] }[];
   aandelen: Record<number, Positie>;
 };
 
@@ -36,7 +39,8 @@ export const korteDag = (datum: string) => kort.format(new Date(`${datum}T00:00:
 
 /** Het aantal of de stand van een aandeel, dat zijn transacties opent. Zonder boekingen staat er niets. Bij een gekozen broker staat diens deel voorop. */
 export function Positieknop({ aandeel: { naam }, positie: p, filter, open }: { aandeel: Aandeel; positie?: Positie; /** De gekozen positie. */ filter: Keuze; open: () => void }) {
-  if (!p?.geboekt) return null;
+  // Een open bronregel kan ook een aandeel zonder boekingen raken.
+  if (!p || !p.geboekt && p.status !== "onbekend") return null;
   const deel = filter.broker && metStukken(p).find(b => b.broker === filter.broker);
   const namen = metStukken(p).map(b => b.broker).join(" + ");
   const [tekst, eronder] = p.status === "gesloten" ? ["Verkocht", korteDag(p.verkocht_op!)]

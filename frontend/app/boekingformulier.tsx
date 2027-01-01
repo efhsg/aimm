@@ -20,7 +20,8 @@ export type Boeking = {
   aantal: string | null; deler: string | null; bedrag: string | null; valuta: string | null; code: string | null; gebrek: string | null;
   bekend: Aantal; totaal: Aantal | null; /** De rekeningen waar deze boeking al in de beginpositie zit. */ in_beginpositie: number[];
   /** Waar de boeking in een export staat. `aangemaakt`: de import maakte haar; anders is eigen invoer aan de bron gekoppeld. `verschil`: wat de belegger daarna wijzigde. */
-  bronnen: { broker: string; rekening: string; overzicht: string; bestand: string; vindplaats: string; aangemaakt: boolean; detail: string; verschil: string | null }[];
+  bronnen: { broker: string; rekening: string; overzicht: string; bestand: string; vindplaats: string; aangemaakt: boolean; detail: string; verschil: string | null;
+    /** De rekening waarop de belegger het aandeel bij deze regel zelf aanwees, en dus kan herzien. */ te_herzien: number | null }[];
   wijzigt: { rekening: number; mutatie: Aantal & { teken: "" | "+" | "-" }; stand: Aantal | null }[];
 };
 /** Waar de boekingen van vóór een beginpositie op uitkomen. */

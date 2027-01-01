@@ -19,7 +19,7 @@ import { useOverzicht, type Aandeel, type Indeling, type Indelingen } from "./ov
 import { Vergelijking } from "./vergelijking";
 import { update, vensterOvergenomen, voorHerladen } from "./versie";
 import { haal } from "./toegang";
-import { ophaaldatum } from "./verdienkracht/notatie";
+import { ofwel, ophaaldatum } from "./verdienkracht/notatie";
 
 type Beurskeuze = { code: string; naam: string };
 type Actie = { soort: "toevoegen"; /** Waarop de belegger al zocht. */ tekst?: string } | { soort: "wijzigen" | "verwijderen"; aandeel: Aandeel };
@@ -130,7 +130,8 @@ function Aandelen() {
   const opLijst = !gekozen && !vergeleken && importeren === null;
   /** De laatste import: wat zij opleverde en waarmee zij te herhalen is. */
   const [resultaat, zetResultaat] = useState<Resultaat>();
-  const importeer = (wat: number | "" | "opnieuw" = "") => router.push(`/?importeren=${wat}`);
+  /** Met `herzien` het ISIN waarvan de verwerkte regels op die rekening een ander aandeel kunnen krijgen. */
+  const importeer = (wat: number | "" | "opnieuw" = "", herzien?: string) => router.push(`/?importeren=${wat}${herzien ? `&herzien=${herzien}` : ""}`);
   const standen = useKoersen(lijst, opgeslagen, opLijst);
   const overzicht = useOverzicht(lijst, lijsten, posities, standen, mislukt, opLijst);
 
@@ -247,7 +248,7 @@ function Aandelen() {
   if (vergeleken) return <Vergelijking key={vergeleken.map(a => a.id + ":" + a.code).join("-")}
     aandelen={vergeleken} lijst={lijst!}/>;
 
-  if (importeren !== null) return <Importeren key={importeren} hervat={Number(importeren) || undefined} vorige={importeren === "opnieuw" ? resultaat?.vorige : undefined}
+  if (importeren !== null) return <Importeren key={`${importeren} ${adresdelen.get("herzien") ?? ""}`} hervat={Number(importeren) || undefined} herzien={adresdelen.get("herzien") ?? undefined} vorige={importeren === "opnieuw" ? resultaat?.vorige : undefined}
     klaar={nieuw => { zetResultaat(nieuw); router.push("/"); }} sluit={() => router.push("/")}/>;
 
   const rijen = (aandelen: Aandeel[]) => aandelen.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
@@ -262,7 +263,10 @@ function Aandelen() {
       {resultaat && <Melding soort="info" kop="Import bevestigd." knop={<button type="button" onClick={() => importeer("opnieuw")}>Dezelfde bestanden opnieuw controleren</button>}>{resultaat.tekst}</Melding>}
       {posities?.open.map(r => <Melding key={r.id} soort="info" kop={`${r.broker} · ${r.naam}: ${r.open} ${r.open === 1 ? "bronregel" : "bronregels"} nog te controleren.`}
         knop={<button type="button" onClick={() => importeer(r.id)}>Controle hervatten</button>}>
-        {r.zonder_aandeel > 0 && `De rekening is onvolledig: ${r.zonder_aandeel === 1 ? "1 regel is" : `${r.zonder_aandeel} regels zijn`} nog niet aan een aandeel toe te wijzen.`}</Melding>)}
+        {r.zonder_aandeel > 0 && `De rekening is onvolledig: ${r.zonder_aandeel === 1 ? "1 regel is" : `${r.zonder_aandeel} regels zijn`} nog niet aan een aandeel toe te wijzen.`}
+        {r.kandidaten.map(k => <span key={k.tekst} className={styles.kandidaten}>{k.aandelen.length ? `“${k.tekst}” kan ${ofwel.format(k.aandelen.map(a => `${a.naam ?? a.isin}${a.code ? ` (${a.code})` : ""}`))} zijn.` : `Bij “${k.tekst}” is nog geen kandidaat gevonden.`}{!k.volledig && " De zoekactie is niet voltooid; er kan een kandidaat ontbreken."}</span>)}</Melding>)}
+      {posities?.gaten.map(r => <Melding key={r.id} soort="info" kop={`${r.broker} · ${r.naam}: niet elke periode is aangeleverd.`}
+        knop={<button type="button" onClick={() => importeer()}>Export toevoegen</button>}>{r.teksten.join(" ")} Transacties uit die dagen kunnen ontbreken.</Melding>)}
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Er is niets gewijzigd.</Melding>}
@@ -304,7 +308,7 @@ function Aandelen() {
       {lijst && actie && <Venster actie={actie} concept={concept} sluit={sluit} klaar={klaar}/>}
       {lijst && lijstvenster && <Lijstvenster begin={lijstvenster} lijsten={lijsten} klaar={naWijziging}
         sluit={() => openLijstvenster(undefined)}/>}
-      {lijst && bezitvenster && <Bezitvenster begin={bezitvenster} klaar={nieuw => naBezit(bezitvenster.bezitVan.id, nieuw)} sluit={() => openBezit(undefined)}
+      {lijst && bezitvenster && <Bezitvenster begin={bezitvenster} klaar={nieuw => naBezit(bezitvenster.bezitVan.id, nieuw)} sluit={() => openBezit(undefined)} herzie={rekening => importeer(rekening, bezitvenster.bezitVan.isin)}
         lijsten={!lijsten ? "Lijsten niet geladen" : lijsten.filter(l => l.aandelen.includes(bezitvenster.bezitVan.id)).map(l => l.naam).join(" · ") || "Zonder lijst"}/>}
     </section>
   );

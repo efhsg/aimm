@@ -117,7 +117,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 - [Mijn aandelen](frontend/app/page.tsx) toont dezelfde selectie als lijst, per GICS-sector of per groep.
   [Het overzicht](frontend/app/overzicht.ts) combineert de zoekterm met persoonlijke lijst, positie of broker en sector of industrie.
   Een aandeel op meerdere lijsten telt één keer. De browser onthoudt de weergave en sortering, en per tabblad de zoekterm en filters.
-  [Analyse](backend/aimm/analyse/bezit.py) bepaalt uit de boekingen, handmatig of [uit een CSV van DEGIRO](backend/aimm/analyse/bronimport.py), de aantallen per rekening, per broker en samen,
+  [Analyse](backend/aimm/analyse/bezit.py) bepaalt uit de boekingen, handmatig of [uit een CSV van DEGIRO of ING](backend/aimm/analyse/bronimport.py), de aantallen per rekening, per broker en samen,
   en de perioden van bezit. Opslag bewaart de uitkomst bij de registratie. Na verkoop blijft de historie via **Eerder in portefeuille** bereikbaar.
   [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
   `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).

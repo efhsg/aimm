@@ -8,6 +8,7 @@ from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.degiro import degiro
 from .lezers.esef import register
+from .lezers.ing import ing
 from . import banken, boekwaarde, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
 from .prijs import (EENHEID, HANDEL, KOERS, SPLITSINGEN, bronkern, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
@@ -17,7 +18,7 @@ from .rente import bron as rentebron, controleer as controleer_rente
 _MODELLEN = {"onderneming": ondernemingen, "bank": banken, "verzekeraar": verzekeraars}
 
 # Per broker de lezer van zijn overzichten.
-_OVERZICHTEN = {"DEGIRO": degiro}
+_OVERZICHTEN = {"DEGIRO": degiro, "ING": ing}
 
 
 def lees_overzicht(broker, inhoud: bytes):

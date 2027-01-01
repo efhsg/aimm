@@ -147,7 +147,11 @@ def lijst():
 
 def handtekening(n: Notering) -> str:
     # Alleen volledige zoektreffers mogen ongewijzigd terugkomen, zonder nieuwe bronvraag.
-    bericht = "notering:" + json.dumps(asdict(n), sort_keys=True)
+    return _onderteken("notering", asdict(n))
+
+
+def _onderteken(soort, inhoud):
+    bericht = f"{soort}:" + json.dumps(inhoud, sort_keys=True)
     return hmac.digest(os.environ["AIMM_API_KEY"].encode(), bericht.encode(), "sha256").hex()
 
 
@@ -237,6 +241,16 @@ def bewijs_isin(inhoud: bytes, tekst: str):
         "AIMM kon een ontbrekend ISIN nu niet opzoeken of controleren. Probeer het later opnieuw of zoek op het volledige ISIN van het aandeel.")
 
 
+def _zoek_groepen(tekst, beurs=None):
+    antwoord = zoek_noteringen(tekst, beurs)
+    if antwoord.inhoud is None:
+        raise HTTPException(502, "Zoeken mislukt.")
+    try:
+        return bewijs_isin(antwoord.inhoud, tekst)
+    except ValueError:
+        raise HTTPException(502, "Zoeken mislukt.") from None
+
+
 @app.get("/api/v1/aandelen/zoeken")
 def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, beurs: str | None = None):
     if beurs is not None and beurs not in ZOEKBEURZEN:
@@ -251,14 +265,7 @@ def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, b
 
     if not tekst or not tekst.strip():
         raise HTTPException(422, "Vul een zoekterm in.")
-    antwoord = zoek_noteringen(tekst, beurs)
-    if antwoord.inhoud is None:
-        raise HTTPException(502, "Zoeken mislukt.")
-    try:
-        groepen, uitleg = bewijs_isin(antwoord.inhoud, tekst)
-    except ValueError:
-        raise HTTPException(502, "Zoeken mislukt.") from None
-
+    groepen, uitleg = _zoek_groepen(tekst, beurs)
     resultaat = []
     for groep in groepen:
         if huidig and groep.isin and groep.isin != huidig["isin"]:
@@ -451,9 +458,12 @@ def lees_bezit():
         registraties, opslag = _registraties(db), Bezit(db)
         heropend = [n for r in registraties.values() if r["uitkomst"] for n in r["uitkomst"]["heropend"]]
         heropend += [p["id"] for p in analyse.open_punten([], {}, opslag.losse_bronregels())]
-        open_, gebruikt = opslag.open_rekeningen(heropend), opslag.gebruikte_rekeningen()
+        kandidaten, gebruikt = analyse.open_kandidaten(opslag.regels_zonder_aandeel()), opslag.gebruikte_rekeningen()
+        open_ = [{**r, "kandidaten": kandidaten.get(r["id"], [])} for r in opslag.open_rekeningen(heropend)]
         rekeningen = [{"id": r, **wat} for r, wat in opslag.rekeningen().items() if r in gebruikt]
-    return {"brokers": Bezit.BROKERS, "rekeningen": rekeningen, "open": open_, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
+        perioden = opslag.exportperioden()
+        gaten = [{**r, "teksten": teksten} for r in rekeningen if (teksten := analyse.gaten(perioden.get(r["id"], [])))]
+    return {"brokers": Bezit.BROKERS, "rekeningen": rekeningen, "open": open_, "gaten": gaten, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
                                                    for id, r in registraties.items()}}
 
 
@@ -513,6 +523,9 @@ class Importbestand(BaseModel):
     inhoud: Annotated[Base64Bytes, Field(max_length=10_000_000)]
     # Of de belegger bevestigt dat dit bestand bij de gekozen rekening hoort.
     bevestigd: bool = False
+    # De periode van de export, als de belegger die opgeeft. Het bestand zelf noemt haar niet.
+    van: date | None = None
+    tot: date | None = None
 
 
 class Regelkeuze(BaseModel):
@@ -523,6 +536,43 @@ class Regelkeuze(BaseModel):
     kosten: dict[int, int] = {}
     # Bij een regel die op een eerdere lijkt: dezelfde, nu gewijzigd, of een andere.
     versie: Literal["gewijzigd", "andere"] | None = None
+    # Het aandeel bij een regel die geen ISIN noemt, en of een uitkering zonder inhouding een dividend is.
+    isin: str | None = None
+    aard: Literal["dividend"] | None = None
+    # Bij welk aandeel de belegger de vraag over zijn eigen invoer (`soort`, `boeking`, `kosten`) beantwoordde.
+    voor: str | None = None
+
+    @field_validator("isin")
+    @classmethod
+    def _geldig(cls, waarde):
+        if waarde is not None and not geldig_isin(waarde):
+            raise ValueError("Dit ISIN klopt niet.")
+        return waarde and geldig_isin(waarde)
+
+
+class Kandidaat(BaseModel):
+    isin: str
+    naam: str
+    code: str
+    beurs: str
+    valuta: str
+
+
+class Zoekuitkomst(BaseModel):
+    """Wat de applicatie bij een zoekterm vond: per bevestigd ISIN één notering, en of elke gevonden notering een ISIN kreeg.
+    Het scherm stuurt haar ongewijzigd mee; `bewijs` stelt dat vast zonder nieuwe bronvraag."""
+    tekst: str
+    aandelen: list[Kandidaat]
+    volledig: bool
+    bewijs: str = ""
+
+    def handtekening(self):
+        return _onderteken("zoeken", self.model_dump(exclude={"bewijs"}))
+
+    def controleer(self):
+        if not hmac.compare_digest(self.bewijs.encode(), self.handtekening().encode()):
+            raise HTTPException(422, "Zoek de kandidaten opnieuw.")
+        return self.model_dump(exclude={"bewijs"})
 
 
 class Beginstand(BaseModel):
@@ -535,6 +585,8 @@ class Importkeuzes(BaseModel):
     regels: dict[str, Regelkeuze] = {}
     noteringen: list[Keuze] = []
     begin: dict[str, Beginstand] = {}
+    # Per omschrijving zonder ISIN alles wat daarbij is gezocht, ook met een eigen zoekterm.
+    zoekacties: dict[str, list[Zoekuitkomst]] = {}
 
 
 class Importvraag(BaseModel):
@@ -543,12 +595,30 @@ class Importvraag(BaseModel):
     peildatum: date | None = None
     bestanden: Annotated[list[Importbestand], Field(max_length=20)] = []
     keuzes: Importkeuzes = Importkeuzes()
+    # Toon ook de eerder verwerkte regels bij dit aandeel, om de keuze van het aandeel te herzien.
+    herzien: str | None = None
 
 
 class Importbevestiging(Importvraag):
     """`kenmerk`: het voorstel dat de belegger zag. `akkoord`: wat hij daarbij uitdrukkelijk bevestigde."""
     kenmerk: str
     akkoord: list[str] = []
+
+
+@app.get("/api/v1/import/kandidaten")
+def zoek_kandidaten(tekst: str = Query(min_length=1)):
+    """De aandelen die een omschrijving zonder ISIN kan bedoelen. Een primaire notering gaat voor."""
+    if not tekst.strip():
+        raise HTTPException(422, "Vul een zoekterm in.")
+    groepen, _ = _zoek_groepen(tekst)
+    bewezen = [(g, n) for g in groepen if g.isin and (n := next((t.notering for t in g.treffers if not t.ontbreekt), None))]
+    uit = Zoekuitkomst(tekst=tekst, aandelen=[{**_kandidaat(n), "naam": g.naam} for g, n in bewezen],
+                       volledig=not any(not g.isin and any(beursnaam(t.notering.beurs) for t in g.treffers) for g in groepen))
+    return {**uit.model_dump(), "bewijs": uit.handtekening()}
+
+
+def _kandidaat(n):
+    return {"isin": n.isin, "naam": n.naam, "code": n.code, "beurs": beursnaam(n.beurs) or n.beurs, "valuta": n.valuta}
 
 
 def _importvoorstel(db, vraag):
@@ -563,11 +633,11 @@ def _importvoorstel(db, vraag):
     if rekeningen.get(rekening, {}).get("broker") != vraag.broker:
         raise HTTPException(422, "Deze rekening bestaat niet bij deze broker.")
 
-    aandelen = {a["isin"]: a for a in Aandelen(db).lijst()}
+    aandelen = {a["isin"]: {**a, "beurs": beursnaam(a["beurs"]) or a["beurs"]} for a in Aandelen(db).lijst()}
     alle = _registraties(db)
     registraties = {isin: alle[a["id"]] for isin, a in aandelen.items()}
     noteringen = {n.isin: n for n in (k.controleer() for k in vraag.keuzes.noteringen) if n.isin not in aandelen}
-    aandelen |= {isin: {"naam": n.naam, "code": n.code} for isin, n in noteringen.items()}
+    aandelen |= {isin: _kandidaat(n) for isin, n in noteringen.items()}
     opgeslagen = opslag.bronregels(vraag.broker)
 
     bestanden, gelezen = [], []
@@ -580,7 +650,7 @@ def _importvoorstel(db, vraag):
             wat["fout"] = str(fout)
             continue
         dagen = sorted(r["datum"] for r in overzicht["regels"] if r["datum"])
-        gelezen.append({"naam": b.naam, **overzicht})
+        gelezen.append({"naam": b.naam, "van": b.van, "tot": b.tot, **overzicht})
         wat |= {"overzicht": analyse.OVERZICHT[overzicht["overzicht"]], "regels": len(overzicht["regels"]), "van": dagen[0] if dagen else None, "tot": dagen[-1] if dagen else None,
                 "elders": analyse.elders(overzicht["regels"], opgeslagen, registraties, rekeningen, rekening)}
     te_bevestigen, tegenspraak = analyse.rekeningcontrole(gelezen, rekening, opslag.rekeningkenmerken(vraag.broker), {r: wat["naam"] for r, wat in rekeningen.items()})
@@ -591,8 +661,10 @@ def _importvoorstel(db, vraag):
     klaar = not tegenspraak and len(leesbaar) == len(bestanden) and all(b.bevestigd or not wat["bevestigen"] for b, wat in leesbaar)
     plan = None
     if klaar and (bestanden or rekening):
-        keuzes = {"regels": {k: r.model_dump() for k, r in vraag.keuzes.regels.items()}, "begin": {isin: b.model_dump() for isin, b in vraag.keuzes.begin.items()}}
-        uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, datetime.now(TIJDZONE).date())
+        keuzes = {"regels": {k: r.model_dump() for k, r in vraag.keuzes.regels.items()}, "begin": {isin: b.model_dump() for isin, b in vraag.keuzes.begin.items()}, "herzien": vraag.herzien,
+                  "kandidaten": {tekst: [z.controleer() for z in acties] for tekst, acties in vraag.keuzes.zoekacties.items()}}
+        uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, datetime.now(TIJDZONE).date(),
+                                                         opslag.exportperioden().get(rekening, []))
         plan |= {"rekening": rekening, "aandelen": aandelen, "noteringen": noteringen, "kenmerken": {b["kenmerk"] for b in gelezen if b["kenmerk"]}}
     # Wat de belegger bevestigt, is precies dit antwoord. Is er intussen iets gewijzigd, dan is ook het kenmerk anders.
     return {**uit, "kenmerk": sha256(json.dumps(uit, sort_keys=True, default=str).encode()).hexdigest()}, plan
@@ -620,11 +692,15 @@ def bevestig_import(vraag: Importbevestiging):
         if missend := [a["tekst"] for a in voorstel["akkoord"] if a["soort"] not in vraag.akkoord]:
             raise HTTPException(422, "Bevestig eerst: " + " ".join(missend))
         rekening = plan["rekening"] or opslag.rekening(vraag.broker, vraag.rekening.naam)
-        nummers = {}
-        for isin, boekingen in plan["boekingen"].items():
+        nummers, doelen = {}, {}
+        for isin in plan["boekingen"]:
             nieuw = isin in plan["noteringen"]
-            aandeel = Aandelen(db).voeg_toe(plan["noteringen"][isin])[0] if nieuw else plan["aandelen"][isin]
-            opslag.vergrendel(aandeel["id"])
+            doelen[isin] = (Aandelen(db).voeg_toe(plan["noteringen"][isin])[0] if nieuw else plan["aandelen"][isin]), nieuw
+            opslag.vergrendel(doelen[isin][0]["id"])
+        for boeking, isin in plan["verplaatst"].items():
+            opslag.verplaats(boeking, doelen[isin][0]["id"])
+        for isin, boekingen in plan["boekingen"].items():
+            aandeel, nieuw = doelen[isin]
             eigen = [{**b, "rekening": rekening if b["rekening"] == 0 else b["rekening"]} for b in boekingen]
             # Zoals bij een positie die de belegger zelf begint: een nieuw aandeel blijft na verkoop alleen in beeld als hij dat kiest.
             nummers |= opslag.bewaar(aandeel["id"], eigen, False if nieuw else None)
@@ -632,6 +708,8 @@ def bevestig_import(vraag: Importbevestiging):
             for k in r["koppelingen"]:
                 k["boeking"] = nummers.get(k["boeking"], k["boeking"])
         opslag.bewaar_bronregels(rekening, plan["regels"], plan["weg"])
+        for periode in plan["perioden"]:
+            opslag.bewaar_periode(rekening, **periode)
         for kenmerk in plan["kenmerken"]:
             opslag.koppel_kenmerk(vraag.broker, kenmerk, rekening)
         return {"rekening": {"id": rekening, "broker": vraag.broker, "naam": antwoord["rekening"]}, "aantallen": voorstel["aantallen"]}

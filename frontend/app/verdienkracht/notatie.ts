@@ -2,6 +2,7 @@ import type { Jaar } from "./model";
 
 export const miljoenen = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 8 });
 export const opsomming = new Intl.ListFormat("nl");
+export const ofwel = new Intl.ListFormat("nl", { type: "disjunction" });
 const opmakers = new Map<string, Intl.NumberFormat>();
 /** Eén opmaker per aantal decimalen: een nieuwe maken kost veel meer dan een getal opmaken. Engels is om mee te rekenen en heeft geen punten. */
 export function opmaker(minimum: number, maximum: number, taal: "nl-NL" | "en-US" = "nl-NL") {
