@@ -1,5 +1,7 @@
 # Beginposities uit een portefeuilleoverzicht
 
+**Status:** accepted
+
 ## Resultaat
 
 Ik kan in **Mijn aandelen → CSV importeren** één Nederlands portefeuilleoverzicht
@@ -28,8 +30,12 @@ aankoop. De koers en waarde zijn geen aankoopprijs. De bestaande regels voor
 beginposities gelden. Eerdere mutaties en die van de peildag tellen niet nog eens
 mee. Latere mutaties tellen mee zoals nu. Een ontbrekend aandeel wist niets.
 Dezelfde positie opnieuw aanbieden, ook na handmatige invoer, geeft geen dubbele
-boeking. Een andere beginstand of strijdigheid met de bestaande historie blijft
-zichtbaar en vervangt niets automatisch. Bij een onduidelijke of tegenstrijdige
+boeking. Blijkt uit mijn boekingen dat ik op die rekening aan het einde van de
+peildag evenveel stuks van dat aandeel had, dan zie ik dat de stand aansluit.
+Mijn bezitshistorie blijft gelden en er komt geen beginpositie bij. Dat geldt
+ook als de stand berust op een eerdere beginpositie. In andere gevallen blijft
+een andere beginstand of strijdigheid met de bestaande historie zichtbaar en
+vervangt niets automatisch. Bij een onduidelijke of tegenstrijdige
 bronregel zie ik wat niet kan worden overgenomen. Een onleesbaar aantal wordt geen
 nul. Een kasregel of uitkeringsrecht levert geen stukken op.
 
@@ -71,11 +77,16 @@ portefeuillebestanden nog alleen als controle. Hier zijn ze zelf de invoer.
 Gebruik in de eigen omgeving fictieve regels in deze indelingen met controleerbare
 noteringen. Toets het zichtbare resultaat in de browser.
 
-1. Kies bij DEGIRO een overzicht met twee aandelen van vijf en drie stuks en een
-   kasregel. Vul 31 december 2024 eenmaal in. Kies tegelijk een transactieoverzicht
-   met verkoop van twee van de vijf in 2025. Controleer eind 2025. Zonder handmatige
-   aantallen zie ik begin vijf en drie en eind drie en drie. Na bevestiging klopt
-   het bezit. Bij herimport komt er niets bij.
+1. Kies bij DEGIRO een overzicht met drie aandelen van vijf, drie en tien stuks en
+   een kasregel. Voor het derde aandeel is op die rekening al een koop van tien
+   stuks op 1 maart 2024 geboekt. Vul 31 december 2024 eenmaal in. Kies tegelijk
+   een transactieoverzicht met verkoop van twee van de vijf in 2025. Controleer
+   eind 2025. Zonder handmatige
+   aantallen zie ik voor de eerste twee begin vijf en drie en eind drie en drie.
+   Bij het derde zie ik dat de stand van tien stuks aansluit. Na bevestiging klopt
+   het bezit van alle drie. Bij het derde begint mijn
+   bezitsperiode nog op de aankoopdatum 1 maart 2024 en heb ik eind 2025 nog
+   tien stuks, zonder nieuwe beginpositie. Bij herimport komt er niets bij.
 2. Kies bij ING op 390 px alleen een overzicht met `1.250` aandelen, een gelijknamige
    regel met streepjes en de bovenstaande datumkop. Ik zie één beginpositie van
    1.250 stuks eind 2024. Annuleren bewaart niets. Bevestigen bewaart de positie
