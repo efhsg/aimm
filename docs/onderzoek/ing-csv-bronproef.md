@@ -5,7 +5,8 @@
 Voor [stap 4](../../.ai/features/mijn-aandelen-ing-csv/spec.md) zijn zes exports van één
 opgegeven rekening lokaal vergeleken. Beleggingstransacties en Geldtransacties bestrijken
 telkens hetzelfde tijdvak, de kalenderjaren 2025 en 2026 en de overlap van 1 juli 2025 tot
-en met 30 juni 2026. De geldmutaties sluiten aan. De aantallen per ISIN zijn nog onbewezen.
+en met 30 juni 2026. Zowel de geldmutaties als de aantallen op de aandelenregels van
+de drie onafhankelijke portefeuilleoverzichten sluiten aan.
 
 De kopieën hebben vaste fictieve rekening- en transactienummers. De rekening komt voor in
 de bestandsnamen en in enkele kostenomschrijvingen. Een bestandsnaam is wijzigbaar.
@@ -56,10 +57,32 @@ Datum;Omschrijving;Rekeningtype;Valuta;Bedrag;Tegenrekening;Transactienummer;Waa
    hebben geen corresponderende geldmutatie in deze proef. Controleer hun effect op
    de stukken afzonderlijk.
 
-## Nog nodig vóór de bouw
+## Controle met de historische portefeuilleoverzichten
 
-Vanaf nul ontstaan bij telling per naam negatieve standen. Vergelijk de beginstand op
-31 december 2024 en de eindstanden op 31 december 2025 en 2026 per rekening en ISIN
-met onafhankelijke portefeuilleoverzichten. Controleer de identiteit van de effecten
-en de betekenis van uitkeringen, inhoudingen en overboekingen. Houd onbewezen
-koppelingen open. De controle op de bestanden bewijst nog geen import in AIMM.
+De drie historische CSV’s vermelden dezelfde rekening als de oorspronkelijke bestandsnamen
+van de transacties. De kolom Aantal noemt telkens 31 december van het betreffende jaar.
+Deze bestanden zijn uitsluitend vergelijkingsmateriaal voor de proef.
+
+1. Neem de beginstand op 31 december 2024. Lees voor Type **Aandelen** het ISIN en Aantal.
+   In deze overzichten groepeert de punt duizendtallen. Alle ISIN’s van de aandelenregels
+   voldoen aan de vorm- en controlecijfertoets. Per naam op deze regels is in de drie
+   overzichten één ISIN te vinden. Gebruik deze relatie voor de vergelijking. Een naam
+   alleen bewijst de aandelenklasse bij import niet.
+2. Tel per effect de getekende aantallen van **Effecten koop**, **Effecten verkoop**,
+   **Deponering effecten** en **Overboeking effecten buiten ING** op bij de beginstand.
+   Controleer bij overboekingen de andere kant afzonderlijk. Een afboeking bewijst geen
+   verkoop. Vergelijk alle ISIN’s inclusief verdwenen en nieuwe posities. De verschillen
+   zijn nul voor eind 2025 en vanuit die stand opnieuw nul voor eind 2026.
+3. Herhaal vanaf 2024 met beide jaren en de overlappende export, na controle van de
+   gemeenschappelijke velden eenmaal per Nummer binnen deze rekening. Dezelfde eindstand
+   volgt, zonder negatieve tussenstanden op boekdatum. Namen die op geen enkele peildatum
+   bij een aandelenregel staan, hebben per jaar netto nul stuks. De klasse van die
+   tussentijdse posities is daarmee niet bewezen. Laat de belegger die afzonderlijk bevestigen.
+4. Vergelijk **Toekennen uitkering** en **Uitkeren** als afzonderlijke reeks per naam.
+   Het saldo sluit aan op de overige regels van de overzichten. Eind 2026 staat naast een
+   aandelenregel een gelijknamige regel met een streep bij ISIN en Type. Het aantal op
+   die regel sluit precies aan op de open uitkering. De aard van dat recht blijft onbewezen.
+   Het aantal bij de aandelen optellen zou de stand ten onrechte verdubbelen.
+
+Dit is een controle van de invoer. Toets de import in AIMM afzonderlijk op dezelfde bestanden,
+met handmatig bevestigde koppelingen en zichtbare onzekerheid waar bewijs ontbreekt.

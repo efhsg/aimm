@@ -68,8 +68,8 @@ Van de vier stappen voor **Mijn aandelen** staan de eerste drie live.
    in AIMM #352, live sinds 31 december 2026.
 4. [CSV-import van ING Nederland](../.ai/features/mijn-aandelen-ing-csv/spec.md) laat de
    belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De
-   [zes ING-exports](onderzoek/ing-csv-bronproef.md) sluiten aan voor de geldmutaties
-   en de overlap. De standen per ISIN moeten nog worden gecontroleerd.
+   [ING-bronproef](onderzoek/ing-csv-bronproef.md) bevestigt de geldmutaties, overlap
+   en de aandelenstanden per ISIN eind 2025 en 2026. De import in AIMM moet nog worden beproefd.
 
 Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
