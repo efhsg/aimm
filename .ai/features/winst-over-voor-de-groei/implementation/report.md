@@ -12,7 +12,7 @@ verzekeringsaandelen krijgen de kaart niet.
 - Het kapitaal komt uit `eindkapitaal` in [zonderkas.py](../../../../backend/aimm/analyse/zonderkas.py), de eigenaar van
   Rendement zonder kas.
 - Scherm, cijferpakket en gesprek: [winstover.tsx](../../../../frontend/app/winstover.tsx).
-- `PRIJSVERSIE` ging van 43 naar 44. De prijsuitkomst wordt daardoor opnieuw berekend.
+- `PRIJSVERSIE` ging van 43 naar 45. De prijsuitkomst wordt daardoor opnieuw berekend.
 - Rekenkader, design.md, README en roadmap zijn aangevuld.
 
 ## Bewijs
@@ -42,6 +42,39 @@ keuzelijst voor cijfers.
 **Controles.** Typecontrole zonder fouten, architectuurcontrole zonder schendingen, backendtests: alle 572 geslaagd.
 [test_winstover.py](../../../../backend/tests/test_winstover.py) bewaakt met vereenvoudigde bedragen het oordeel bij een
 ondergrens voor de groei (punt 3) en de grenzen door de dividendschuld (punt 2).
+
+## Herstel na review 1
+
+**Gedeelde aanname:** wat Analyse niet uitdrukkelijk meegeeft, volgt vanzelf uit de getallen of uit een ontbrekend veld. Zij besliste op deze plekken:
+
+- **R1-F1, teken en betekenis uit de getallen:** de afrondingsmelding telde de delen zelf op, en de legenda las uit de staven dat meer was uitgekeerd dan
+  de winst en dat alleen grenzen bekend waren.
+- **R1-F2, elk jaarbedrag staat in de valuta van het laatste jaar:** de schaal, de staaf, het bedrag eronder en de beschrijving van de grafiek, de reden bij
+  een open jaaroordeel, de bedragen bij “Dividendschuld” en de kop “per 100 EUR omzet”.
+- **R1-F3, geen waarschuwing betekent niets te melden:** de status tegenover de rente onder de grafiek, ook als de rente zonder reden ontbreekt.
+
+**Herstel.**
+
+- **R1-F1:** Analyse levert bij elk vaststaand verschil de `optelling`, met het getekende totaal en zijn delen, en een `legenda` met alleen wat geldt.
+  Rapportage toont beide. Het getoonde verschil en de afrondingsmelding komen uit hetzelfde saldo.
+- **R1-F2:** Analyse merkt zo'n jaar eenmaal als andere valuta. Het gemiddelde, het jaaroordeel, de legenda en de grafiek volgen dat merk. Het bedrag blijft
+  staan met zijn eigen valuta, zonder staaf. De dividendschuld noemt de valuta per jaar, en “per 100 EUR omzet” noemt alleen een valuta als elk jaar die heeft.
+- **R1-F3:** `rentestatus` in [groeikaart.py](../../../../backend/aimm/analyse/groeikaart.py) geeft bij elke berekende groei de status. Nieuw zijn “Niet meer dan
+  de rente” met rente en datum, en “Niet getoetst” als de rente zonder reden ontbreekt. De kaart erboven blijft gelijk.
+
+`PRIJSVERSIE` is nu 45, zodat een uitkomst van de vorige bouwversie niet blijft staan.
+
+**Bewijs van het herstel.** Zelfde invoer en route als hierboven, met de vorige en de nieuwe code naast elkaar.
+
+| Proef | Uitkomst |
+|---|---|
+| Ahold, 8% en 9% | saldo +3,515 en −263,415 mln EUR, gelijk aan het getoonde “over” en “te kort”; “Niet meer dan de rente”, 3,26% op 21 december 2026 |
+| Ahold met moederwinst en uitkering van 2021 in USD (nagebootst) | 2021 toont 396 miljoen USD op een grijs vlak zonder staaf; het oordeel is open omdat “wat overbleef in USD staat en wat de groei vraagt in EUR”; gemiddelde 78,5 over 2022–2025 |
+| Ahold zonder rente (nagebootst) | “Niet getoetst”, met de reden als die bekend is |
+| Alle 14 kaarten | bedragen, verschillen, oordelen en tellingen gelijk aan de vorige versie |
+| Alle 17 aandelen | elk ander veld van de prijsuitkomst gelijk aan de opgeslagen uitkomst |
+
+De eerste drie proeven en Genuine Parts zijn ook in de browser bekeken op 375 en 1280 pixels, zonder zijwaarts schuiven.
 
 ## Keuzes en resterende punten
 

@@ -18,7 +18,7 @@ type Scenario = {
   eis?: number; kas?: "jaar" | "gemiddeld"; kasnaam?: string; naam: string; groei: Uitkomstcijfer; vraagt: Uitkomstcijfer; zinnen: Zin[];
 } & ({ verschil?: undefined } | {
   /** Per boekjaar in de volgorde van `jaren`. */ oordelen: Uitkomstcijfer[]; oordeel: Uitkomstcijfer; verschil: Uitkomstcijfer; telling: Uitkomstcijfer;
-  /** De bedragen waaruit het verschil volgt, als het niet openblijft. */ delen?: string[];
+  /** Het verschil met zijn teken en de bedragen waaruit het volgt, als het niet openblijft. */ optelling?: { totaal: string; delen: string[] };
 });
 type Beoordeeld = Extract<Scenario, { oordelen: unknown }>;
 const BETAALD = ["dividend", "inkoop"] as const;
@@ -27,6 +27,7 @@ type Jaar = { jaar: number } & Record<"moederwinst" | typeof BETAALD[number] | "
 export type WinstOver = { reden: string } | {
   reden?: undefined; jaren: Jaar[]; gemiddeld: Uitkomstcijfer; kapitaal: Uitkomstcijfer; scenarios: Scenario[];
   /** Welk scenario de kaart eerst toont. */ standaard: { eis: number; kas: string };
+  /** Wat de staven betekenen. */ legenda: { soort: "tekort" | "grens"; tekst: string }[];
   /** Wat bij elk scenario geldt. */ zinnen: Zin[];
 };
 type Bekend = Extract<WinstOver, { jaren: unknown }>;
@@ -57,7 +58,7 @@ const jarenVan = (c: Uitkomstcijfer) => jarenreeks(c.periode?.jaren ?? []);
 /** Een cijfer is te herkennen aan zijn veld en zijn jaar of scenario, hoe het ook heet. */
 const sleutel = (veld: string, bij: string | number = "") => `winstover|${veld}|${bij}`;
 const scenariosleutel = ({ kas, eis }: Scenario) => [kas, eis].filter(Boolean).join(" ");
-const redenen = (c: Uitkomstcijfer) => [c.reden, ...c.herkomst?.stappen ?? [], c.herkomst?.uitleg].filter(r => !!r) as string[];
+const redenen = (c: Uitkomstcijfer) => [c.reden, ...c.vergelijking ?? [], ...c.herkomst?.stappen ?? [], c.herkomst?.uitleg].filter(r => !!r) as string[];
 
 function jaarregels(j: Jaar): Jaarregel[] {
   const regel = (veld: Exclude<keyof Jaar, "jaar">, naam: string, deel: Partial<Cijferregel> = {}): Jaarregel => ({
@@ -117,7 +118,7 @@ function Tekst({ v }: { v: Bekend }) {
   const zinnen = perScenario(v.scenarios);
   return <div>
     <ul>
-      {v.jaren.map(j => <li key={j.jaar}>{j.jaar}: {voluit(j.over) ?? `open (${j.over.reden?.replace(/\.$/, "")})`}</li>)}
+      {v.jaren.map(j => <li key={j.jaar}>{j.jaar}: {voluit(j.over) ?? `open (${j.over.reden?.replace(/\.$/, "")})`}{j.over.vergelijking?.map(t => <div key={t}>{t}</div>)}</li>)}
       <li>{v.gemiddeld.begrip} {jarenVan(v.gemiddeld)}: {voluit(v.gemiddeld) ?? `open. ${v.gemiddeld.reden}`}</li>
     </ul>
     <p>{v.scenarios[0]!.vraagt.begrip}:</p>
@@ -163,8 +164,7 @@ function Inhoud({ v }: { v: Bekend }) {
         </ul>
         <Staven v={v} s={s} breed={breed} smal={smal} decimalen={decimalen}/>
       </div>
-      {s.verschil && s.delen && <Sluiting sommen={[{ totaal: s.delen.reduce((t, w) => t + Number(w), 0),
-        delen: s.delen, eenheid: `miljoen ${s.verschil.eenheid}`, per: 1e6, rond: w => rond(w, decimalen), tekst: metMin }]}/>}
+      {s.verschil && s.optelling && <Sluiting sommen={[{ ...s.optelling, eenheid: `miljoen ${s.verschil.eenheid}`, per: 1e6, rond: w => rond(w, decimalen), tekst: metMin }]}/>}
       {[...s.zinnen, ...v.zinnen].map(z => <p key={zinregel(z)}><strong>{z.kop}.</strong> {z.tekst}</p>)}
     </div>
     <details className={styles.bedragen}><summary>Bekijk bedragen<span className="visually-hidden"> van wat overbleef en wat de groei vraagt</span></summary>
@@ -187,6 +187,8 @@ type Vlak = { van: number; tot: number; stijl: string };
 
 /** Dicht of gearceerd tot waar het bedrag vaststaat, met een licht vak tussen de grenzen. Zonder ondergrens is de hele staaf een grens. */
 function vlakken(c: Uitkomstcijfer): Vlak[] {
+  // Analyse houdt dit bedrag buiten de vergelijking, bijvoorbeeld door een andere valuta.
+  if (c.vergelijking) return [];
   const vast = (tot: number, grens = false): Vlak => ({ van: 0, tot, stijl: [tot < 0 ? styles.overtekort : styles.kas_vrij, grens && (tot < 0 ? styles.gestreept : styles.kas_grens)].filter(Boolean).join(" ") });
   if (!c.bereik) return c.waarde == null ? [] : [vast(Number(c.waarde), !!c.grens)];
   const [laag, hoog] = c.bereik.map(Number) as [number, number];
@@ -201,7 +203,8 @@ function Staven({ v, s, breed, smal, decimalen }: { v: Bekend; s: Scenario; bree
   const kolom = breed / kolommen.length, lijn = [s.vraagt.waarde, s.vraagt.bereik?.[0]].find(w => w != null);
   const schrijf = (deel: number) => (c: Uitkomstcijfer) => {
     const notatie: Notatie = w => metMin(rond(Number(w) / deel, Math.abs(Number(w) / deel) < 1e8 ? 1 : decimalen));
-    return !c.bereik ? [bedrag(c, notatie, true) ?? "open"] : smal ? [`≥ ${notatie(c.bereik[0])}`, `≤ ${notatie(c.bereik[1])}`] : [`${notatie(c.bereik[0])} tot ${notatie(c.bereik[1])}`];
+    return [...!c.bereik ? [bedrag(c, notatie, true) ?? "open"] : smal ? [`≥ ${notatie(c.bereik[0])}`, `≤ ${notatie(c.bereik[1])}`] : [`${notatie(c.bereik[0])} tot ${notatie(c.bereik[1])}`],
+      ...c.vergelijking ? [c.eenheid!] : []];
   };
   // Past een bedrag niet onder zijn staaf, dan staat de hele grafiek in een grotere eenheid.
   const [schaal, deel] = SCHALEN.find(([, deel]) => kolommen.every(({ c }) => schrijf(deel)(c).every(t => t.length * 6.9 <= kolom))) ?? SCHALEN.at(-1)!;
@@ -216,7 +219,7 @@ function Staven({ v, s, breed, smal, decimalen }: { v: Bekend; s: Scenario; bree
   return <>
     <svg viewBox={`0 0 ${breed} ${hoogte}`} height={hoogte} className={styles.index} role="img"
       aria-label={`Wat per boekjaar en gemiddeld overbleef in miljoenen ${v.gemiddeld.eenheid}. ${kolommen.map(({ naam, c, oordeel }) =>
-        `${naam}: ${bedrag(c) ?? "open"}${oordeel ? `, ${ongeveer(oordeel)}${oordeel.woorden ?? "open"}` : ""}`).join(". ")}.${lijn == null ? "" : ` De groei vraagt ${bedrag(s.vraagt)}.`}`}>
+        `${naam}: ${c.vergelijking ? `${voluit(c)}, niet op deze schaal` : bedrag(c) ?? "open"}${oordeel ? `, ${ongeveer(oordeel)}${oordeel.woorden ?? "open"}` : ""}`).join(". ")}.${lijn == null ? "" : ` De groei vraagt ${bedrag(s.vraagt)}.`}`}>
       <defs><pattern id="winstover-tekort" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="6" height="6" className={styles.arcering_grond}/><rect width="3" height="6" className={styles.arcering}/>
       </pattern></defs>
@@ -239,10 +242,9 @@ function Staven({ v, s, breed, smal, decimalen }: { v: Bekend; s: Scenario; bree
         <text x={0} y={12} className={styles.vet}>{lijntekst}</text></>}
     </svg>
     <p className={styles.legenda}>
-      {kolommen.some(({ c }) => vlakken(c).some(({ tot }) => tot < 0)) && <span><i className={styles.investering}/>Meer uitgekeerd dan de winst</span>}
-      {kolommen.some(({ c }) => c.bereik || c.grens) && <span><i className={styles.kasgrens}/>Alleen grenzen bekend</span>}
+      {v.legenda.map(({ soort, tekst: betekenis }) => <span key={soort}><i className={soort === "tekort" ? styles.investering : styles.kasgrens}/>{betekenis}</span>)}
       {smal && s.verschil && <span>Onderste regel: genoeg voor de groei? ja, nee of open</span>}
-      {deel > 1 && <span>Grafiek in {schaal} {v.gemiddeld.eenheid}</span>}
+      {deel > 1 && <span>Grafiek in {schaal}{v.jaren.some(j => j.over.vergelijking) ? "" : ` ${v.gemiddeld.eenheid}`}</span>}
     </p>
   </>;
 }

@@ -332,6 +332,7 @@ De kaart staat in [winstover.tsx](../../frontend/app/winstover.tsx).
 - **Grafiek.** Een staaf per boekjaar en een zesde op een grijs vlak voor het gemiddelde. Jaar, bedrag en oordeel staan onder de staaf.
   De streeplijn is wat de groei vraagt; haar bedrag staat boven de staven, met een streepje naar de lijn. Een tekort ligt gearceerd onder de nullijn.
 - **Grens.** Een licht vak met gestreepte rand loopt van de onder- naar de bovengrens. Zonder ondergrens is de hele staaf zo'n vak, onder de nullijn gearceerd.
+- **Andere valuta.** Een boekjaar in een andere valuta heeft geen staaf maar een grijs vlak. Eronder staat het bedrag met zijn eigen valuta.
 - **Open.** Is de vereiste groei of het kapitaal open, dan vervallen de lijn, de oordelen en de derde tegel, en noemt de tweede de reden.
 - **Eronder** staan de aanname, het kapitaal per 100 omzet en elk voorbehoud, niet ingeklapt.
 - **Telefoon.** Elke tegel is een regel, een grens staat als `≥` of `≤` en het oordeel als “ja”, “nee” of “open”. Past een bedrag niet onder zijn

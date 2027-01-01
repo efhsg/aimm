@@ -57,6 +57,18 @@ def groeikaart(uitkomst, kas, koers_winst, winst, koers, notering):
     return {k: v for k, v in uit.items() if v is not None}
 
 
+def rentestatus(kaart, groei):
+    """Wat voor deze groei vaststaat tegenover de rente, als zin; None als de groei zelf openblijft. Een kaart die alleen waarschuwingen toont, laat
+    de gunstige status weg. Ontbreekt de rente, dan is er niet getoetst; de reden staat dan in `toelichting`."""
+    if "waarde" not in groei:
+        return None
+    if toets := groei.get("toets"):
+        return {"kop": toets["woorden"], "tekst": toets.get("uitleg") or "De vereiste groei kan boven de rente op tienjaars staatsleningen liggen."}
+    if grens := kaart.get("grens"):
+        return {"kop": "Niet meer dan de rente", "tekst": f"De vereiste groei ligt niet boven {grens['voluit']}: {getal(grens['waarde'], 2)}% op {dag(grens['peildatum'])}."}
+    return None if kaart["toelichting"] else {"kop": "Niet getoetst", "tekst": "AIMM kon niet toetsen of deze groei blijvend kan zijn. De rente ontbreekt."}
+
+
 def _regel(sleutel, regel, eigen, kas):
     """Eén kasbedrag met de vereiste groei bij elke eis, of als open cijfer met de reden. `eigen` is het deel van het kasrendement met dit bedrag."""
     jaren, valuta, maat, beurs = eigen.get("jaren") or [], kas.get("valuta"), eigen.get("kasmaat"), "beurs_geschat" in kas

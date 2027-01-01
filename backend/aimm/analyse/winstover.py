@@ -19,7 +19,10 @@ def winst_over(boekjaren, uitkeringen, kapitaal, regels):
     bronnen = {u["jaar"]: boekjaren.get(str(u["jaar"]), {}) for u in uitkeringen}
     jaren = [{"jaar": u["jaar"], **_over(bronnen[u["jaar"]], u)} for u in uitkeringen]
     valuta = bronnen[jaren[-1]["jaar"]].get("valuta") or kapitaal.get("valuta")
-    gemiddeld = _gemiddeld(jaren, valuta)
+    for j in jaren:
+        if "over" in j and j["valuta"] != valuta:
+            j["andere_valuta"] = f"Andere valuta dan {valuta}."
+    gemiddeld = _gemiddeld(jaren)
     return {"valuta": valuta, "jaren": jaren, "gemiddeld": gemiddeld,
             "scenarios": [_scenario(regel, cel, jaren, gemiddeld, kapitaal, valuta) for regel in regels for cel in regel.get("cijfers") or (regel["open"],)]}
 
@@ -49,9 +52,13 @@ def _over(bron, uitkering):
             **({"aanname": betaald[0][1] - betaald[0][0]} if "aanname" in dividend and "grens" not in dividend else {})}
 
 
-def _gemiddeld(jaren, valuta):
-    mee = [j for j in jaren if "over" in j and j["valuta"] == valuta]
-    uit = {"jaren": [j["jaar"] for j in mee], "uitgesloten": {j["jaar"]: j.get("reden") or f"Andere valuta dan {valuta}." for j in jaren if j not in mee}}
+def _vergelijkbaar(j):
+    return "over" in j and "andere_valuta" not in j
+
+
+def _gemiddeld(jaren):
+    mee = [j for j in jaren if _vergelijkbaar(j)]
+    uit = {"jaren": [j["jaar"] for j in mee], "uitgesloten": {j["jaar"]: j.get("reden") or j["andere_valuta"] for j in jaren if j not in mee}}
     if len(mee) < MINIMUM:
         return {**uit, "reden": f"Een gemiddelde vraagt minstens {MINIMUM} boekjaren met een bedrag of grens."}
     return {**uit, "over": tuple(None if any(j["over"][kant] is None for j in mee) else sum(j["over"][kant] for j in mee) / len(mee) for kant in (0, 1))}
@@ -84,7 +91,7 @@ def _scenario(regel, groei, jaren, gemiddeld, kapitaal, valuta):
     if "reden" in vraagt:
         return uit
     bedrag = vraagt["bedrag"]
-    uit["oordelen"] = {j["jaar"]: _oordeel(j["over"], bedrag) if "over" in j and j["valuta"] == valuta else OPEN for j in jaren}
+    uit["oordelen"] = {j["jaar"]: _oordeel(j["over"], bedrag) if _vergelijkbaar(j) else OPEN for j in jaren}
     if "reden" in gemiddeld:
         return {**uit, "verschil": {"oordeel": OPEN, "reden": gemiddeld["reden"]}}
     over = gemiddeld["over"]
@@ -92,4 +99,5 @@ def _scenario(regel, groei, jaren, gemiddeld, kapitaal, valuta):
         return {**uit, "verschil": {"oordeel": OPEN}}
     # Genoeg rust op het laagste wat overbleef en het hoogste wat de groei vraagt, te weinig op het omgekeerde.
     kant = 0 if oordeel == GENOEG else 1
-    return {**uit, "verschil": {"oordeel": oordeel, "delen": (over[kant], -bedrag[1 - kant]), "grens": over[0] != over[1] or bedrag[0] != bedrag[1]}}
+    delen = (over[kant], -bedrag[1 - kant])
+    return {**uit, "verschil": {"oordeel": oordeel, "saldo": sum(delen), "delen": delen, "grens": over[0] != over[1] or bedrag[0] != bedrag[1]}}
