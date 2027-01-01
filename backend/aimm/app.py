@@ -251,6 +251,11 @@ def _zoek_groepen(tekst, beurs=None):
         raise HTTPException(502, "Zoeken mislukt.") from None
 
 
+def _voorgesteld(groep):
+    """De notering die AIMM bij een aandeel voorstelt: de primaire, en anders de eerste in de volgorde van het zoeken. Alleen een bevestigde telt."""
+    return next((t for t in groep.treffers if not t.ontbreekt), None)
+
+
 @app.get("/api/v1/aandelen/zoeken")
 def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, beurs: str | None = None):
     if beurs is not None and beurs not in ZOEKBEURZEN:
@@ -270,12 +275,13 @@ def zoek(tekst: str | None = Query(None, min_length=1), id: int | None = None, b
     for groep in groepen:
         if huidig and groep.isin and groep.isin != huidig["isin"]:
             continue
-        opties = []
+        opties, voorstel = [], _voorgesteld(groep)
         for treffer in groep.treffers:
             n = treffer.notering
             if huidig and n.code == huidig["code"] and not treffer.ontbreekt:
                 continue
             opties.append({**asdict(treffer), "beursnaam": beursnaam(n.beurs),
+                           "voorstel": treffer is voorstel,
                            "bewijs": None if treffer.ontbreekt else handtekening(n)})
         if opties:
             resultaat.append({"naam": groep.naam, "isin": groep.isin, "opties": opties,
@@ -611,7 +617,7 @@ def zoek_kandidaten(tekst: str = Query(min_length=1)):
     if not tekst.strip():
         raise HTTPException(422, "Vul een zoekterm in.")
     groepen, _ = _zoek_groepen(tekst)
-    bewezen = [(g, n) for g in groepen if g.isin and (n := next((t.notering for t in g.treffers if not t.ontbreekt), None))]
+    bewezen = [(g, t.notering) for g in groepen if g.isin and (t := _voorgesteld(g))]
     uit = Zoekuitkomst(tekst=tekst, aandelen=[{**_kandidaat(n), "naam": g.naam} for g, n in bewezen],
                        volledig=not any(not g.isin and any(beursnaam(t.notering.beurs) for t in g.treffers) for g in groepen))
     return {**uit.model_dump(), "bewijs": uit.handtekening()}

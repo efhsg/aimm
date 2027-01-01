@@ -23,6 +23,8 @@ _RANG = {"splitsing": 0, "beginpositie": 2}
 DAGEN_MUTATIE = 10
 # Hoger zodra dezelfde boekingen een andere uitkomst geven; een oudere vastgelegde uitkomst wordt dan opnieuw bepaald.
 VERSIE = 12
+# Waarom een stand ontbreekt als een bronregel nog openstaat.
+OPEN_REGEL = "Een bronregel die ook dit aandeel kan raken, staat nog open."
 
 
 def _dag(d):
@@ -518,15 +520,22 @@ def bezit(boekingen, rekeningen, bronregels=()):
     return _Reeks(boekingen, rekeningen, open_punten(boekingen, rekeningen, bronregels)).uitkomst()
 
 
-def stand_op_dag(boekingen, rekeningen, bronregels, rekening, dag):
-    """De stand van één rekening aan het einde van een dag, of None als die niet vaststaat."""
+def stand_op_dag(boekingen, rekeningen, bronregels, rekening, dag, geld=False):
+    """De stand van één rekening aan het einde van een dag, of None met in het kort de reden als die niet vaststaat; `bezit` noemt de feiten. `geld`: of een bronregel tot en met die dag
+    dividend of kosten noemt. Zonder beginpositie of boeking in stukken wijst zo'n bedrag op bezit zonder aantal, en dus niet op nul."""
     reeks = _Reeks([b for b in boekingen if b["datum"] is None or b["datum"] <= dag or b["soort"] == "beginpositie"], rekeningen,
                    [p for p in open_punten(boekingen, rekeningen, bronregels) if p["vanaf"] is None or p["vanaf"] <= dag])
     if rekening not in reeks.na:
-        return _uit(Fraction(0))
+        if geld or any(b["soort"] in GELDSOORTEN and b["rekening"] == rekening for b in reeks.boekingen):
+            return None, f"De beginstand ontbreekt. Tot en met {_dag(dag)} zijn hier wel geldbedragen bekend, maar geen stukken."
+        return _uit(Fraction(0)), None
     begin = reeks.begin.get(rekening)
     s = reeks.na[rekening]
-    return None if s.open or begin and begin["datum"] > dag else _uit(s.stand)
+    if begin and begin["datum"] > dag:
+        return None, f"De beginpositie is van {_dag(begin['datum'])}. De stand van vóór die dag is niet bekend."
+    if s.open:
+        return None, OPEN_REGEL if rekening in reeks.punten else "Je eigen boekingen sluiten niet op elkaar aan. Bekijk ze in Mijn aandelen bij de transacties van dit aandeel."
+    return _uit(s.stand), None
 
 
 def boek_bij(boekingen, rekeningen, nieuwe):

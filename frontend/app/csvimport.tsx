@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { aantalTekst, geldTekst, isNul, korteDag, type Aantal, type Posities } from "./bezit";
+import { aantalTekst, geldTekst, korteDag, stuks, type Aantal, type Posities } from "./bezit";
 import { SOORTNAAM, type Soort } from "./boekingformulier";
 import styles from "./csvimport.module.css";
 import { Melding } from "./melding";
@@ -48,15 +48,27 @@ type Regel = {
   /** Of deze regel na de import open blijft staan. */ blijft_open: boolean; afrekening: { bedrag: string; valuta: string } | null;
 };
 type Stand = { totaal: Aantal | null; bekend: Aantal };
+/** Wat het voorstel bij een aandeel wijzigt. */
 type Positie = {
-  isin: string; naam: string; code: string; rekening: { was: Aantal | null; wordt: Aantal | null }; samen: { was: Stand; wordt: Stand }; redenen: string[]; later: boolean;
+  isin: string; rekening: { was: Aantal | null; wordt: Aantal | null }; samen: { was: Stand; wordt: Stand };
   voorgeschiedenis: { datum: string; begin: Aantal; uitkomst: Aantal | null; tekort: string | null; sluit_aan: boolean }[];
 };
+/** Iets wat nog te controleren is of een waarschuwing, met de eerste regel waar het geldt, als die in beeld is, en het aantal regels. */
+type Punt = { tekst: string; key: string | null; aantal: number };
+/** Een aandeel met zijn stand op deze rekening aan het einde van de peildatum. */
+type Eindstand = {
+  /** Ontbreekt zolang bij de naam in de export geen aandeel is gekozen. `regel` is dan de eerste regel waarvoor dat te kiezen is. */ isin: string | null; regel: string | null; naam: string;
+  /** Van het gevolgde aandeel of de keuze van de belegger. */ notering: { code: string | null; beurs: string | null; valuta: string | null } | null;
+  stand: Aantal | null; /** Waarom de stand ontbreekt, als dat niet al bij `punten` staat. */ reden: string | null; punten: Punt[]; waarschuwingen: Punt[];
+  /** De dag van de eerste boeking in stukken, als de stand op de aanname rust dat er vooraf geen stukken waren. */ aanname: string | null; /** Of een beginpositie op te geven is. */ begin: boolean; /** Of er boekingen na de peildatum zijn. */ later: boolean;
+};
 type Voorstel = {
-  peildatum: string; regels: Regel[]; posities: Positie[]; historie: { isin: string; naam: string; vanaf: string }[]; beginfouten: Record<string, string>;
-  akkoord: { soort: string; tekst: string }[]; let_op: string[]; /** Gaten en tegenspraak in de opgegeven perioden. */ dekking: string[];
+  /** Wat de controle als geheel opleverde. */ status: { soort: "open" | "let_op" | "klaar"; tekst: string };
+  peildatum: string; aandelen: Eindstand[]; /** Open punten die bij geen aandeel horen. */ punten: Punt[]; waarschuwingen: Punt[]; regels: Regel[]; posities: Positie[]; beginfouten: Record<string, string>;
+  akkoord: { soort: string; tekst: string }[]; let_op: string[]; /** Gaten en tegenspraak in de opgegeven perioden. */ dekking: string[]; /** Van welke bestanden de periode niet vaststaat. */ dekking_onbekend: string | null;
+  /** De bestanden waarvan de periode vaststaat. */ perioden: { naam: string; overzicht: string; van: string; tot: string }[];
   /** Per omschrijving zonder ISIN alle kandidaten, en of het zoeken is voltooid. */ zoeken: Record<string, { aandelen: Kandidaataandeel[]; volledig: boolean }>;
-  /** Kandidaten van open regels die niet in Mijn aandelen staan. */ mogelijk: Kandidaataandeel[]; aantallen: Record<"regels" | Status | "boekingen" | "gekoppeld" | "verhuisd", number>; wijzigt: boolean;
+  /** Kandidaten van open regels die zelf niet bij `aandelen` staan. */ mogelijk: Kandidaataandeel[]; aantallen: Record<"regels" | Status | "boekingen" | "gekoppeld" | "verhuisd", number>; wijzigt: boolean;
 };
 type Controle = {
   rekening: string; kenmerk: string; tegenspraak: string[]; voorstel: Voorstel | null;
@@ -66,7 +78,7 @@ type Controle = {
 const STATUS: Record<Status, string> = { controleren: "Te controleren", nieuw: "Nieuw", verwerkt: "Al verwerkt", geld: "Buiten de selectie" };
 const TEKEN: Record<Status, string> = { controleren: "!", nieuw: "+", verwerkt: "✓", geld: "–" };
 const aantalVan = (n: number, een: string, meer: string) => `${naarVeld(String(n))} ${n === 1 ? een : meer}`;
-const nieuweBoekingen = ({ boekingen, gekoppeld, verhuisd }: Voorstel["aantallen"]) => aantalVan(boekingen, "nieuwe boeking", "nieuwe boekingen") + (gekoppeld ? ` · ${gekoppeld} gekoppeld` : "") + (verhuisd ? ` · ${verhuisd} verplaatst` : "");
+const aandelenTekst = (v: Voorstel) => aantalVan(v.aandelen.length, "aandeel", "aandelen");
 /** Een aantal uit de bron, zonder nullen achteraan. */
 const getal = (w: string) => naarVeld(w.includes(".") ? w.replace(/\.?0+$/, "") : w).replace("-", MIN);
 const naamVan = (r: Regel) => r.aandeel ?? r.product ?? r.omschrijving ?? "Regel zonder naam";
@@ -97,7 +109,8 @@ function zonderBestand(regels: Keuzes["regels"], weg: number) {
 }
 
 /** Overzichten van een broker toevoegen aan de boekingen: kiezen, controleren en bevestigen. De bestanden blijven in dit tabblad en gaan bij elke
-    controle opnieuw mee; tot de bevestiging bewaart de server niets. Analyse beslist per regel, dit scherm toont dat en geeft de keuzes door. */
+    controle opnieuw mee; tot de bevestiging bewaart de server niets. Analyse beslist per regel en per aandeel, dit scherm toont dat en geeft de keuzes door.
+    Controleren en Bevestigen tonen de aandelen; de bronregels staan er alleen op verzoek. */
 export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De rekening waarvan open regels verdergaan. */ hervat?: number; /** Het ISIN waarvan ook de verwerkte regels in beeld komen. */ herzien?: string; vorige?: Vorige; klaar: (r: Resultaat) => void; sluit: () => void }) {
   const [alle, zetRekeningen] = useState<Posities["rekeningen"]>();
   const [BROKER, zetBroker] = useState<Broker>("DEGIRO");
@@ -114,6 +127,9 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   const [zoekt, zetZoekt] = useState(0);
   const gezocht = useRef(new Set<string>());
   const [stap, zetStap] = useState<1 | 2 | 3>(hervat ? 2 : 1);
+  /** De bronregels in beeld, met de regel die open gaat. Wie een verwerkte keuze herziet, vraagt daar meteen om. */
+  const [transacties, zetTransacties] = useState<{ key?: string } | undefined>(herzien ? {} : undefined);
+  const naarStap = (naar: 1 | 2 | 3) => { zetTransacties(undefined); zetStap(naar); };
   const [antwoord, zetAntwoord] = useState<{ bij: Vraag; controle?: Controle; fout?: string; /** Er is een nieuwe controle gevraagd. */ oud?: boolean }>();
   const [ronde, zetRonde] = useState(0);
   const [akkoord, zetAkkoord] = useState<{ bij?: string; soorten: string[] }>({ soorten: [] });
@@ -165,7 +181,8 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     kop.current?.focus({ preventScroll: true });
-  }, [stap]);
+  }, [stap, !transacties]);
+  useEffect(() => { noteringenBij.clear(); }, []);
 
   const controle = vraag && antwoord?.controle, actueel = !!vraag && antwoord?.bij === vraag && !antwoord.oud;
   // Wat over een bestand is gelezen, geldt voor deze inhoud op deze rekening, ook als er intussen een ander bestand bij kwam of wegging.
@@ -276,7 +293,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
     } catch { /* zonder bruikbaar antwoord blijft `inhoud` leeg */ }
     zetBezig(false);
     if (r?.ok && inhoud) return klaar({
-      tekst: `${BROKER} · ${inhoud.rekening.naam} · ${nieuweBoekingen(inhoud.aantallen)}${inhoud.aantallen.controleren ? ` · ${inhoud.aantallen.controleren} nog te controleren` : ""}.`,
+      tekst: `${BROKER} · ${inhoud.rekening.naam} · ${aandelenTekst(voorstel)}, stand op ${korteDag(voorstel.peildatum)}.${voorstel.status.soort === "klaar" ? "" : ` ${voorstel.status.tekst}`}`,
       vorige: { rekening: inhoud.rekening.id, bestanden, peildatum },
     });
     if (r?.status === 409) meld({ soort: "info", kop: "Er is intussen iets gewijzigd.", tekst: "Er is niets opgeslagen. Hieronder staat het nieuwe voorstel; bekijk het voordat je bevestigt." });
@@ -294,8 +311,12 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   else if (stap === 1 || !voorstel && !fout && actueel) inhoud = <Bestanden {...{ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaam, bestanden, gelezen, controle, actueel, peildatum, zetPeildatum, wisselRekening, voegToe, haalWeg }}
     wijzig={(nr, deel) => zetBestanden(rij => rij.map((b, i) => i === nr ? { ...b, ...deel } : b))}/>;
   else if (!voorstel) inhoud = fout ? null : <p role="status" className="muted">Regels controleren…</p>;
-  else if (stap === 2) inhoud = <Controleren {...{ BROKER, voorstel, keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, actueel }} rekening={rekeningnaam!}/>;
-  else inhoud = <Bevestigen {...{ BROKER, controle: controle!, bestanden, voorstel, keuzes, kiesBegin, gegeven, besluit, bezig }} rekening={rekeningnaam!} open={() => zetStap(2)}/>;
+  else {
+    const delen = { BROKER, voorstel, keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, actueel, rekening: rekeningnaam! };
+    const bijAandelen = { ...delen, open: (key?: string) => zetTransacties({ key }) };
+    inhoud = transacties ? <Transacties {...delen} begin={transacties.key} herzien={herzien} terug={() => zetTransacties(undefined)}/>
+      : stap === 2 ? <div className={styles.een}><Aandelen {...bijAandelen}/></div> : <Bevestigen {...bijAandelen} {...{ gegeven, besluit, bezig }}/>;
+  }
   const bijBestanden = stap === 1 || !voorstel;
 
   return <section className={styles.import} aria-busy={!!vraag && !actueel}>
@@ -309,12 +330,12 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
     {inhoud}
     {rekeningen && <div className={`card ${styles.balk}`}>
       {bijBestanden ? <button type="button" onClick={sluit}>Annuleren</button>
-        : <button type="button" disabled={bezig} onClick={() => zetStap(stap === 3 ? 2 : 1)}><span aria-hidden="true">‹</span> {namen[stap - 2]}</button>}
+        : <button type="button" disabled={bezig} onClick={() => transacties ? zetTransacties(undefined) : naarStap(stap === 3 ? 2 : 1)}><span aria-hidden="true">‹</span> {transacties ? "Aandelen" : namen[stap - 2]}</button>}
       <p role="status">{vraag && !actueel ? <strong>Controleren…</strong> : bijBestanden ? <strong>{bestanden.length || !voorstel?.aantallen.controleren ? aantalVan(bestanden.length, "bestand", "bestanden") : aantalVan(voorstel.aantallen.controleren, "open regel van eerder", "open regels van eerder")}</strong>
-        : <strong>{nieuweBoekingen(voorstel.aantallen)}</strong>}
-        <small>{bijBestanden ? "Er wordt nog niets opgeslagen." : `${aantalVan(voorstel.aantallen.regels, "bronregel", "bronregels")} · ${voorstel.aantallen.controleren ? `${voorstel.aantallen.controleren} te controleren` : "alles gecontroleerd"}`}</small></p>
-      {bijBestanden ? <button type="button" className="btn-primary" disabled={!verder} onClick={() => { meld(undefined); zetStap(2); }}>Regels controleren <span aria-hidden="true">›</span></button>
-        : stap === 2 ? <button type="button" className="btn-primary" disabled={!verder} onClick={() => { meld(undefined); zetStap(3); }}>Voorstel bekijken <span aria-hidden="true">›</span></button>
+        : <strong>{aandelenTekst(voorstel)}</strong>}
+        <small>{bijBestanden ? "Er wordt nog niets opgeslagen." : voorstel.status.tekst}</small></p>
+      {bijBestanden ? <button type="button" className="btn-primary" disabled={!verder} onClick={() => { meld(undefined); naarStap(2); }}>Aandelen controleren <span aria-hidden="true">›</span></button>
+        : stap === 2 ? <button type="button" className="btn-primary" disabled={!verder} onClick={() => { meld(undefined); naarStap(3); }}>Voorstel bekijken <span aria-hidden="true">›</span></button>
         : voorstel.wijzigt ? <button type="button" className="btn-primary" disabled={bezig || !actueel || zoekt > 0 || voorstel.akkoord.some(a => !gegeven.includes(a.soort))} onClick={bevestig}>{bezig ? "Opslaan…" : zoekt ? "Kandidaten zoeken…" : "Import bevestigen"}</button>
         : <button type="button" className="btn-primary" onClick={sluit}>Mijn aandelen</button>}
     </div>}
@@ -377,7 +398,7 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
       {!!bestanden.length && gelezen.some(w => w && !w.fout && w.bevestigen) && <Let soort="info">Deze bestanden noemen geen rekening. Bevestig daarom per bestand waar het bij hoort.</Let>}
       {!!bestanden.length && voorstel?.let_op.map(t => <Let key={t}>{t}</Let>)}
       {voorstel?.dekking.map(t => <Let key={t}>{t}</Let>)}
-      {gelezen.some((w, i) => w && !w.fout && !(bestanden[i]!.van && bestanden[i]!.tot)) && <Let soort="info">Dekking onbekend. De datums laten niet zien of je de hele periode hebt geëxporteerd.{BROKERS[BROKER].periode && " Vul per bestand de periode in die je bij ING koos."}</Let>}
+      {!!bestanden.length && voorstel?.dekking_onbekend && <Let soort="info">{voorstel.dekking_onbekend}{BROKERS[BROKER].periode && " Vul per bestand de periode in die je bij ING koos."}</Let>}
       {!bestanden.length && !!voorstel?.aantallen.controleren && <Let soort="info">Op deze rekening {voorstel.aantallen.controleren === 1 ? "staat nog 1 regel" : `staan nog ${voorstel.aantallen.controleren} regels`} open. Je kunt verder zonder nieuwe bestanden.</Let>}
     </section>
   </div>;
@@ -388,14 +409,16 @@ type Kies = {
   kiesAandeel: (keys: string[], isin: string) => void; gezochtOp: Record<string, "klaar" | "fout">; zoek: (teksten: string[]) => void; zoekZelf: (product: string, tekst: string) => Promise<boolean>;
 };
 
-function Controleren({ BROKER, voorstel, rekening, actueel, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean }) {
+/** Alle bronregels, op verzoek. */
+function Transacties({ BROKER, voorstel, rekening, actueel, begin, herzien, terug, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean; /** De regel die meteen open gaat. */ begin?: string; /** Het ISIN waarvan de belegger een regel herziet. */ herzien?: string; terug: () => void }) {
   const [filter, zetFilter] = useState<Status | "alle">("alle");
-  const [gekozen, kiesRegel] = useState<string>();
-  const [toon, zetToon] = useState(PER_KEER);
-  const [open, zetOpen] = useState(false);
+  const [gekozen, kiesRegel] = useState(begin ?? (herzien && voorstel.regels.find(r => r.isin === herzien)?.key));
+  const [toon, zetToon] = useState(() => Math.max(PER_KEER, voorstel.regels.findIndex(r => r.key === begin) + 1));
+  const [open, zetOpen] = useState(!!begin);
   const smal = useSmal("(max-width: 940px)");
   const passend = voorstel.regels.filter(r => filter === "alle" || r.status === filter), rijen = passend.slice(0, toon);
-  const regel = passend.find(r => r.key === gekozen) ?? rijen.find(r => r.status === "controleren") ?? rijen[0];
+  // Zonder keuze gaat er geen regel open. Verdween de gekozen regel uit de selectie, dan volgt de eerste open regel.
+  const regel = gekozen ? passend.find(r => r.key === gekozen) ?? rijen.find(r => r.status === "controleren") ?? rijen[0] : undefined;
   // Op een telefoon blijft een regel open die door de keuze uit de selectie verdween.
   const inVenster = smal && open ? voorstel.regels.find(r => r.key === gekozen) : undefined;
   function naar(key: string) {
@@ -408,6 +431,7 @@ function Controleren({ BROKER, voorstel, rekening, actueel, ...kies }: Kies & { 
   const detail = (r: Regel) => <Detail key={r.key} keuzes={kies.keuzes} gezochtOp={kies.gezochtOp} zoek={kies.zoek} zoekZelf={kies.zoekZelf} kiesAandeel={blijf(r, kies.kiesAandeel)} kiesRegels={blijf(r, kies.kiesRegels)} kiesNotering={blijf(r, kies.kiesNotering)} kiesBegin={blijf(r, kies.kiesBegin)} {...{ BROKER, voorstel, rekening, naar, actueel }} r={r}/>;
   return <div className={styles.kolommen}>
     <section className={`card ${styles.regels}`}>
+      <div className={`${styles.tussen} ${styles.lijstkop}`}><h2>Transacties</h2><button type="button" onClick={terug}>Terug naar aandelen</button></div>
       <div className={styles.tabs} role="group" aria-label="Filter bronregels">{(["alle", "controleren", "nieuw", "verwerkt", "geld"] as const).map(f => {
         const n = voorstel.aantallen[f === "alle" ? "regels" : f];
         return <button key={f} type="button" aria-pressed={filter === f} onClick={() => { zetFilter(f); zetToon(PER_KEER); kiesRegel(undefined); }}>{f === "alle" ? "Alle regels" : STATUS[f]} <span className={f === "controleren" && n ? styles.controleren : undefined}>{n}</span></button>;
@@ -423,7 +447,7 @@ function Controleren({ BROKER, voorstel, rekening, actueel, ...kies }: Kies & { 
         {passend.length > toon && <p className={styles.meer}><button type="button" onClick={() => zetToon(toon + PER_KEER)}>Meer regels tonen</button> <span className="muted">{toon} van {passend.length}</span></p>}
       </> : <p className={styles.leeg}>Geen regels in deze selectie.</p>}
     </section>
-    {smal ? inVenster && <Paneel sluit={() => zetOpen(false)}>{detail(inVenster)}</Paneel> : regel && <aside className={`card ${styles.vak} ${styles.zij}`} aria-label="Gekozen regel">{detail(regel)}</aside>}
+    {smal ? inVenster && <Paneel sluit={() => zetOpen(false)}>{detail(inVenster)}</Paneel> : <aside className={`card ${styles.vak} ${styles.zij}`} aria-label="Gekozen regel">{regel ? detail(regel) : <p className="muted">Kies een regel voor herkomst, vergelijking en keuzes.</p>}</aside>}
   </div>;
 }
 
@@ -496,6 +520,7 @@ function Detail({ BROKER, r, voorstel, rekening, keuzes, kiesRegels, kiesNoterin
       {r.valutadatum && <Paar kop="Valutadatum">{korteDag(r.valutadatum)}</Paar>}
       {r.omschrijving && <Paar kop="Omschrijving">{r.omschrijving}</Paar>}
       <Paar kop="Overzicht">{r.overzicht}</Paar><Paar kop="Rekening">{hier}</Paar>
+      {r.gevolgen.map(({ post, gevolg }) => <Paar key={`gevolg ${post}`} kop={`Bij import · ${r.kosten[post - 1]?.naam ?? r.soort}`}>{GEVOLG[gevolg]}</Paar>)}
     </div>
     {notering && <Paar kop="Gekozen notering"><button type="button" className={styles.link} onClick={() => kiesNotering(notering.isin)}>{notering.ticker}.{notering.beurs} wijzigen</button></Paar>}
     {positie && <div className={styles.effect}><b>Effect van het hele voorstel</b>
@@ -534,7 +559,7 @@ function Aandeelkeuze({ r, voorstel, gezochtOp, zoek, zoekZelf, kiesAandeel, act
     {inBeeld.map(a => <label key={a.isin} className={styles.kandidaat}><input type="radio" name={id} checked={keuze === a.isin} onChange={() => zetKeuze(a.isin)}/>
       <span><b>{a.naam ?? a.isin}</b><small>{[a.code, a.beurs, a.valuta].filter(Boolean).join(" · ")}</small><small>{a.isin}</small>{a.isin === r.voorstel && <small><strong>Je eerdere keuze bij deze omschrijving</strong></small>}</span></label>)}
     {aandelen.length > inBeeld.length && <button type="button" className={styles.link} onClick={() => zetAlles(true)}>Nog {aandelen.length - inBeeld.length} tonen</button>}
-    {!stand && !volledig ? <p role="status" className="muted">Kandidaten zoeken…</p>
+    {!volledig && !stand || !actueel && !aandelen.length ? <p role="status" className="muted">Kandidaten zoeken…</p>
       : stand === "fout" && !volledig ? <Let>Het zoeken naar kandidaten is mislukt. <button type="button" className={styles.link} onClick={() => zoek([product])}>Opnieuw zoeken</button></Let>
       : !aandelen.length ? <small>Bij deze omschrijving is geen kandidaat gevonden. Zoek op de naam van het bedrijf of op het ISIN.</small>
       : !volledig && <small>Er kan een kandidaat ontbreken: niet elke notering is met een ISIN te bevestigen.</small>}
@@ -551,28 +576,65 @@ function Aandeelkeuze({ r, voorstel, gezochtOp, zoek, zoekZelf, kiesAandeel, act
   </section>;
 }
 
-/** Een bevestigde notering voor een ISIN dat nog niet in Mijn aandelen staat, via dezelfde zoekfunctie als bij toevoegen. */
-function Noteringkeuze({ isin, kies }: { isin: string; kies: (o: Optie) => void }) {
+/** De noteringen per ISIN zolang de import openstaat. Een import met veel nieuwe aandelen zoekt er vier tegelijk. */
+const noteringenBij = new Map<string, Promise<Groep[]>>();
+const wachtrij: (() => void)[] = [];
+let bezigMetZoeken = 0;
+function zoekNoteringen(isin: string) {
+  const bekend = noteringenBij.get(isin);
+  if (bekend) return bekend;
+  const nieuw = (async () => {
+    if (bezigMetZoeken >= 4) await new Promise<void>(klaar => wachtrij.push(klaar));
+    else bezigMetZoeken++;
+    try {
+      const r = await haal(`/api/v1/aandelen/zoeken?${new URLSearchParams({ tekst: isin })}`);
+      if (!r.ok) throw new Error();
+      return ((await r.json()) as Groep[]).filter(g => g.isin === isin);
+    } finally {
+      // Wie wacht, neemt de plek over.
+      const volgende = wachtrij.shift();
+      if (volgende) volgende(); else bezigMetZoeken--;
+    }
+  })();
+  noteringenBij.set(isin, nieuw);
+  nieuw.catch(() => { if (noteringenBij.get(isin) === nieuw) noteringenBij.delete(isin); });
+  return nieuw;
+}
+
+/** Zoek de noteringen bij een ISIN. Zonder bevestigde notering geeft `melding` wat er in de plaats komt. */
+function useNoteringen(isin: string) {
   const [stand, zet] = useState<{ groepen?: Groep[]; fout?: boolean }>({});
-  const [keuze, zetKeuze] = useState<Optie>();
   const [poging, zetPoging] = useState(0);
   useEffect(() => {
-    const controller = new AbortController();
+    let weg = false;
     zet({});
-    haal(`/api/v1/aandelen/zoeken?${new URLSearchParams({ tekst: isin })}`, { signal: controller.signal }).then(async r => {
-      if (!r.ok) throw new Error();
-      const groepen = ((await r.json()) as Groep[]).filter(g => g.isin === isin);
-      if (controller.signal.aborted) return;
-      zet({ groepen });
-      const kiesbaar = groepen.flatMap(g => g.opties.filter(o => o.bewijs));
-      zetKeuze(kiesbaar.length === 1 ? kiesbaar[0] : undefined);
-    }).catch(() => { if (!controller.signal.aborted) zet({ fout: true }); });
-    return () => controller.abort();
+    zoekNoteringen(isin).then(groepen => { if (!weg) zet({ groepen }); }, () => { if (!weg) zet({ fout: true }); });
+    return () => { weg = true; };
   }, [isin, poging]);
-  if (stand.fout) return <Melding soort="fout" kop="Zoeken mislukt." knop={<button type="button" onClick={() => zetPoging(n => n + 1)}>Opnieuw proberen</button>}>De regel blijft open.</Melding>;
-  if (!stand.groepen) return <p role="status" className="muted">Noteringen zoeken bij {isin}…</p>;
-  if (!stand.groepen.some(g => g.opties.some(o => o.bewijs))) return <Let>Voor {isin} is geen bevestigde notering te kiezen. {stand.groepen[0]?.uitleg} De regel blijft open.</Let>;
-  return <div className={styles.noteringen}>{stand.groepen.map((g, i) => <Noteringen key={i} groep={g} alles={false} bezig={false} keuze={keuze} kies={zetKeuze}/>)}
+  const kiesbaar = stand.groepen?.flatMap(g => g.opties.filter(o => o.bewijs)) ?? [];
+  const melding = stand.fout ? <Melding soort="fout" kop="Zoeken mislukt." knop={<button type="button" onClick={() => zetPoging(n => n + 1)}>Opnieuw proberen</button>}>Er is nog geen notering gekozen.</Melding>
+    : !stand.groepen ? <p role="status" className="muted">Noteringen zoeken bij {isin}…</p>
+    : !kiesbaar.length ? <Let>Voor {isin} is geen bevestigde notering te kiezen. {stand.groepen[0]?.uitleg} De regels van dit aandeel blijven open.</Let> : undefined;
+  return { groepen: stand.groepen ?? [], kiesbaar, melding };
+}
+
+/** De notering die de applicatie voorstelt om het aandeel op te volgen. Zij telt pas als de belegger haar gebruikt. */
+function Noteringvoorstel({ isin, kies, meer }: { isin: string; kies: (o: Optie) => void; meer: () => void }) {
+  const { kiesbaar, melding } = useNoteringen(isin), voorstel = kiesbaar.find(o => o.voorstel);
+  if (!voorstel) return melding;
+  const { ticker, beurs, valuta } = voorstel.notering;
+  return <div className={styles.knoppen}><span>Voorstel om te volgen: <b>{noteringTekst({ code: `${ticker}.${beurs}`, beurs: voorstel.beursnaam, valuta })}</b>
+      <small>Je kiest hier de notering om het aandeel te volgen. Zij zegt niet waar je order is uitgevoerd.</small></span>
+    <button type="button" className="btn-primary" onClick={() => kies(voorstel)}>Notering gebruiken</button>
+    {kiesbaar.length > 1 && <button type="button" className={styles.link} onClick={meer}>Andere notering kiezen</button>}</div>;
+}
+
+/** Een bevestigde notering voor een ISIN dat nog niet in Mijn aandelen staat, via dezelfde zoekfunctie als bij toevoegen. */
+function Noteringkeuze({ isin, nu, kies }: { isin: string; /** De notering die al is gekozen. */ nu?: Optie["notering"]; kies: (o: Optie) => void }) {
+  const stand = useNoteringen(isin), [zelf, zetKeuze] = useState<Optie>();
+  const keuze = zelf ?? stand.kiesbaar.find(o => o.notering.ticker === nu?.ticker && o.notering.beurs === nu.beurs) ?? stand.kiesbaar.find(o => o.voorstel);
+  if (stand.melding) return stand.melding;
+  return <div className={styles.noteringen}>{stand.groepen.map((g, i) => <Noteringen key={i} groep={g} alles bezig={false} keuze={keuze} kies={zetKeuze}/>)}
     <button type="button" className="btn-primary" disabled={!keuze} onClick={() => keuze && kies(keuze)}>Deze notering gebruiken</button>
     <small>Het aandeel komt pas bij de bevestiging in Mijn aandelen. Het staat dan nog op geen lijst.</small></div>;
 }
@@ -596,53 +658,71 @@ function Beginkeuze({ isin, hier, dag, voorstel, keuzes, kiesBegin }: { isin: st
   </form>;
 }
 
-function Bevestigen({ BROKER, controle, bestanden, voorstel, rekening, keuzes, kiesBegin, gegeven, besluit, bezig, open }: Pick<Kies, "keuzes" | "kiesBegin"> & {
-  BROKER: Broker; controle: Controle; bestanden: Bestand[]; voorstel: Voorstel; rekening: string; gegeven: string[]; besluit: (soort: string, aan: boolean) => void; bezig: boolean; /** Terug naar de regels. */ open: () => void;
-}) {
-  const { posities, aantallen, regels, historie, akkoord } = voorstel, dag = korteDag(voorstel.peildatum), hier = `${BROKER} · ${rekening}`;
-  const over = regels.filter(r => r.gevolgen.length), niet = regels.filter(r => r.blijft_open);
-  const begin = [...historie.map(h => ({ ...h, dag: h.vanaf as string | null })), ...Object.keys(keuzes.begin).filter(i => !historie.some(h => h.isin === i)).map(isin => ({ isin, naam: posities.find(p => p.isin === isin)?.naam ?? isin, dag: null }))];
-  const later = posities.filter(p => p.later);
-  const beginposities = Object.keys(keuzes.begin).filter(isin => !voorstel.beginfouten[isin]).length;
-  return <div className={styles.kolommen}>
-    <div>
-      <section className={`card ${styles.posities}`}>
-        <div className={styles.vak}><h2>Posities vóór en na import</h2>
-          <p className="muted">Vergelijk {hier} op {dag} met het overzicht van je broker. De huidige stand omvat alle rekeningen en latere boekingen.</p></div>
-        {posities.length > 0 ? <table><thead><tr><th scope="col">Aandeel</th><th scope="col">{BROKER} · {dag}</th><th scope="col">Alle brokers · nu</th></tr></thead>
-          <tbody>{posities.map(p => <tr key={p.isin}><th scope="row">{p.naam}<small>{p.code}</small></th>
-            <td data-label={`${BROKER} · ${dag}`}><Verschil {...p.rekening}/></td>
-            <td data-label="Alle brokers · nu"><Verschil was={p.samen.was.totaal} wordt={p.samen.wordt.totaal}/>{!p.samen.wordt.totaal && !isNul(p.samen.wordt.bekend) && <small>{aantalTekst(p.samen.wordt.bekend)} st. zeker</small>}
-              {p.redenen.length > 0 && <details><summary>Waarom onbekend</summary>{p.redenen.map(t => <small key={t}>{t}</small>)}</details>}
-              {p.voorgeschiedenis.map(v => <small key={v.datum}>De eerdere regels komen op {korteDag(v.datum)} uit op {v.uitkomst ? aantalTekst(v.uitkomst) : "minder dan nul"} van {aantalTekst(v.begin)} st. {v.tekort} De beginpositie blijft staan{v.sluit_aan && "; vervangen kan daarna bij Transacties"}.</small>)}</td>
-          </tr>)}</tbody></table> : <p className={styles.leeg}>Geen positie wijzigt.</p>}
-        {voorstel.mogelijk.length > 0 && <p className={styles.voetnoot}>Ook onzeker op deze rekening, maar niet in Mijn aandelen: {voorstel.mogelijk.map(k => `${k.naam ?? k.isin}${k.code ? ` (${k.code})` : ""}`).join(", ")}.</p>}
-        {later.length > 0 && <p className={styles.voetnoot}>Van {later.map(p => p.naam).join(", ")} tellen boekingen na {dag} alleen mee in de huidige stand.</p>}
-      </section>
-      {BROKERS[BROKER].periode && (bestanden.length > 0 || voorstel.dekking.length > 0) && <section className={`card ${styles.vak}`}><h2>Periode van de exports</h2>
-        <div className={styles.feiten}>{bestanden.map(({ naam, van, tot }, i) => <Paar key={naam} kop={`${naam} · ${controle.bestanden[i]?.overzicht ?? ""}`}>{van && tot ? `${korteDag(van)} – ${korteDag(tot)}` : "Dekking onbekend"}</Paar>)}</div>
-        {voorstel.dekking.map(t => <Let key={t}>{t}</Let>)}</section>}
-      {begin.length > 0 && <section className={`card ${styles.vak}`}><h2>Waar begint de historie?</h2>
-        <p className="muted">Had je al stukken op deze rekening vóór de eerste regel in de export? Leg dan een beginpositie vast.</p>
-        {begin.map(h => <details key={h.isin} open={!!keuzes.begin[h.isin]}><summary>{h.naam} · {keuzes.begin[h.isin] && !voorstel.beginfouten[h.isin] ? "beginpositie" : h.dag ? `volledig vanaf ${korteDag(h.dag)}` : "geen begin"}</summary>
-          <Beginkeuze isin={h.isin} hier={hier} dag={h.dag} {...{ voorstel, keuzes, kiesBegin }}/></details>)}</section>}
-      {niet.length > 0 && <section className={`card ${styles.vak}`}>
-        <Let><b>{niet.length === 1 ? "1 regel blijft open" : `${niet.length} regels blijven open`}</b><br/>Zij tellen nog niet mee. Je ziet ze na de import bij Mijn aandelen terug tot ze zijn opgehelderd.</Let>
-        <ul className={styles.open}>{niet.slice(0, 20).map(r => <li key={r.key}><Paar kop={`${r.bestand} · ${r.vindplaats}`}>{naamVan(r)}</Paar><small>{r.reden}</small></li>)}</ul>
-        {niet.length > 20 && <p className="muted">En {niet.length - 20} andere.</p>}
-        <button type="button" className={styles.link} onClick={open}>Open regels bekijken</button></section>}
+/** De rekening en de peildatum met per aandeel de eindstand, wat nog te controleren is en wat de exports niet dekken. Gelijk in Controleren en Bevestigen. */
+function Aandelen({ BROKER, voorstel, rekening, open, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean; open: (key?: string) => void }) {
+  const dag = korteDag(voorstel.peildatum), later = voorstel.aandelen.filter(a => a.later);
+  return <div>
+    <section className={`card ${styles.regels}`}>
+      <div className={styles.vak}><div className={styles.tussen}><h2>Aandelen op {BROKER} · {rekening}</h2><button type="button" onClick={() => open()}>Transacties tonen</button></div>
+        <p className="muted">Eindstand op {dag}, volgens dit voorstel. Vergelijk haar met het portefeuilleoverzicht van {BROKER}.</p></div>
+      {voorstel.aandelen.length ? <ul>{voorstel.aandelen.map(a => <Aandeelrij key={a.isin ?? `naam ${a.naam}`} {...{ BROKER, voorstel, rekening, open, a }} {...kies}/>)}</ul>
+        : <p className={styles.leeg}>In deze selectie staat geen aandeel.</p>}
+      {voorstel.mogelijk.length > 0 && <p className={styles.voetnoot}>Ook onzeker op deze rekening, tot je bij elke regel een aandeel kiest: {voorstel.mogelijk.map(k => `${k.naam ?? k.isin}${k.code ? ` (${k.code})` : ""}`).join(", ")}.</p>}
+      {later.length > 0 && <p className={styles.voetnoot}>Van {later.map(a => a.naam).join(", ")} zijn er ook boekingen na {dag}. Die tellen niet mee in deze eindstand.</p>}
+    </section>
+    {voorstel.punten.length > 0 && <section className={`card ${styles.vak}`}><h2>Nog te controleren, zonder aandeel</h2><Punten punten={voorstel.punten} open={open}/></section>}
+    {voorstel.waarschuwingen.length > 0 && <section className={`card ${styles.vak}`}><h2>Waarschuwingen zonder aandeel</h2><Punten punten={voorstel.waarschuwingen} open={open}/></section>}
+    {(voorstel.dekking.length > 0 || voorstel.let_op.length > 0 || voorstel.perioden.length > 0 || voorstel.dekking_onbekend) && <section className={`card ${styles.vak}`}><h2>Dekking van de exports</h2>
+      {voorstel.perioden.length > 0 && <div className={styles.feiten}>{voorstel.perioden.map(p => <Paar key={p.naam} kop={`${p.naam} · ${p.overzicht}`}>{korteDag(p.van)} – {korteDag(p.tot)}</Paar>)}</div>}
+      {voorstel.dekking_onbekend && <Let>{voorstel.dekking_onbekend}</Let>}
+      {[...voorstel.dekking, ...voorstel.let_op].map(t => <Let key={t}>{t}</Let>)}</section>}
+  </div>;
+}
+
+/** Wat nog te controleren is, elke reden één keer, met de weg naar de eerste regel waar zij geldt. */
+const Punten = ({ punten, open }: { punten: Punt[]; open: (key: string) => void }) => <>{punten.map(({ tekst, key, aantal }) => <Let key={tekst}>{tekst}{aantal > 1 && ` Dit geldt voor ${aantal} regels.`}{key !== null && <> <button type="button" className={styles.link} onClick={() => open(key)}>Details openen</button></>}</Let>)}</>;
+
+const noteringTekst = (n: { code: string | null; beurs: string | null; valuta: string | null }) => [n.code, n.beurs, n.valuta].filter(Boolean).join(" · ");
+
+function Aandeelrij({ BROKER, a, voorstel, rekening, open, keuzes, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, actueel }: Kies & { BROKER: Broker; a: Eindstand; voorstel: Voorstel; rekening: string; actueel: boolean; open: (key: string) => void }) {
+  const [wijzigt, zetWijzigt] = useState<"notering" | "begin" | "aandeel">();
+  const schakel = (wat: typeof wijzigt) => zetWijzigt(nu => nu === wat ? undefined : wat);
+  const { isin } = a, regel = voorstel.regels.find(r => r.key === a.regel), begin = isin ? keuzes.begin[isin] : undefined, beginfout = isin ? voorstel.beginfouten[isin] : undefined;
+  const gekozen = keuzes.noteringen.find(n => n.notering.isin === isin), kandidaten = regel?.product ? voorstel.zoeken[regel.product]?.aandelen.length : 0;
+  const verleden = voorstel.posities.find(p => p.isin === isin)?.voorgeschiedenis ?? [];
+  return <li className={styles.aandeel}>
+    <div className={styles.aandeelkop}>
+      <div><b>{a.naam}</b>
+        {a.notering ? <small>{noteringTekst(a.notering)}{gekozen && <> <button type="button" className={styles.link} aria-expanded={wijzigt === "notering"} onClick={() => schakel("notering")}>Wijzigen<span className="visually-hidden"> van de notering van {a.naam}</span></button></>}</small>
+          : isin ? <small>{isin}</small> : <small>Naam in de export, zonder ISIN</small>}</div>
+      <div className={styles.eindstand}>{a.stand ? <b>{stuks(a.stand)}</b> : <b className={styles.onbekend}>Stand onbekend</b>}</div>
     </div>
-    <section className={`card ${styles.vak}`}><h2>Wat neem ik over?</h2>
-      <div className={styles.feiten}><Paar kop="Bronregels">{aantallen.regels}</Paar><Paar kop="Nieuwe boekingen">{aantallen.boekingen}</Paar>{beginposities > 0 && <Paar kop="Zelf opgegeven beginposities">{beginposities}</Paar>}<Paar kop="Aan eigen invoer gekoppeld">{aantallen.gekoppeld}</Paar>{aantallen.verhuisd > 0 && <Paar kop="Naar ander aandeel verplaatst">{aantallen.verhuisd}</Paar>}
-        <Paar kop="Nog te controleren">{aantallen.controleren}</Paar></div>
-      {over.slice(0, 20).map(r => <div key={r.key}>{r.gevolgen.map(({ post, gevolg }) => {
-        const kosten = r.kosten[post - 1];
-        return <div key={post} className={styles.paar}><span>{kosten?.naam ?? naamVan(r)}<small>{!kosten && `${r.soort}${r.deel ? ` · ${r.deel[0]} van ${r.deel[1]}` : ""} · `}{GEVOLG[gevolg]}</small></span>
-          <b>{kosten ? geldTekst(kosten.bedrag, kosten.valuta) : inhoudVan(r)}</b></div>;
-      })}</div>)}
-      {over.length > 20 && <p className="muted">En {over.length - 20} andere regels. Je vindt ze allemaal bij Controleren.</p>}
+    {isin && !a.notering && wijzigt !== "notering" && <Noteringvoorstel isin={isin} kies={o => kiesNotering(isin, o)} meer={() => zetWijzigt("notering")}/>}
+    {isin && wijzigt === "notering" && <Noteringkeuze isin={isin} nu={gekozen?.notering} kies={o => { kiesNotering(isin, o); zetWijzigt(undefined); }}/>}
+    {regel && <>{wijzigt !== "aandeel" && <Let><b>Welk aandeel is dit?</b> {kandidaten ? `${aantalVan(kandidaten, "kandidaat", "kandidaten")} bij deze naam. ` : !gezochtOp[regel.product!] ? "Kandidaten zoeken… " : ""}Een gelijke naam bewijst geen gelijke klasse.{a.punten[0] && a.punten[0].aantal > 1 && ` Dit geldt voor ${a.punten[0].aantal} regels.`}</Let>}
+      <div className={styles.knoppen}><button type="button" aria-expanded={wijzigt === "aandeel"} onClick={() => schakel("aandeel")}>{wijzigt === "aandeel" ? "Keuze sluiten" : "Aandeel kiezen"}</button><button type="button" className={styles.link} onClick={() => open(regel.key)}>Details openen</button></div>
+      {wijzigt === "aandeel" && <Aandeelkeuze key={regel.key} r={regel} {...{ voorstel, gezochtOp, zoek, zoekZelf, kiesAandeel, actueel }}/>}</>}
+    {a.reden && <Let>{a.reden}</Let>}
+    {!regel && <Punten punten={a.punten} open={open}/>}
+    {a.aanname && <Let soort="info">Aanname: vóór {korteDag(a.aanname)}, de eerste boeking in stukken, had je hier geen stukken.</Let>}
+    <Punten punten={a.waarschuwingen} open={open}/>
+    {begin && !beginfout && wijzigt !== "begin" && <small>Beginpositie van {getal(begin.aantal)} st. op {korteDag(begin.datum)} is meegeteld.</small>}
+    {beginfout && <Let soort="fout">{beginfout}</Let>}
+    {verleden.map(v => <Let key={v.datum}>De eerdere regels komen op {korteDag(v.datum)} uit op {v.uitkomst ? aantalTekst(v.uitkomst) : "minder dan nul"} van {aantalTekst(v.begin)} st. {v.tekort} De beginpositie blijft staan{v.sluit_aan && "; vervangen kan daarna bij Transacties"}.</Let>)}
+    {isin && a.begin && <>
+      <button type="button" className={styles.link} aria-expanded={wijzigt === "begin"} onClick={() => schakel("begin")}>{begin ? "Beginpositie aanpassen" : "Beginpositie opgeven"}<span className="visually-hidden"> voor {a.naam}</span></button>
+      {wijzigt === "begin" && <Beginkeuze isin={isin} hier={`${BROKER} · ${rekening}`} dag={a.aanname} {...{ voorstel, keuzes, kiesBegin }}/>}</>}
+  </li>;
+}
+
+function Bevestigen({ gegeven, besluit, bezig, ...rest }: Parameters<typeof Aandelen>[0] & { gegeven: string[]; besluit: (soort: string, aan: boolean) => void; bezig: boolean }) {
+  const { voorstel } = rest, { akkoord } = voorstel;
+  return <div className={styles.kolommen}>
+    <Aandelen {...rest}/>
+    <section className={`card ${styles.vak}`}><h2>Klopt dit?</h2>
+      {voorstel.regels.some(r => r.blijft_open) && <Let>Er blijven regels open. Zij tellen nog niet mee. Je ziet ze na de import bij Mijn aandelen terug tot ze zijn opgehelderd.</Let>}
       {!voorstel.wijzigt ? <Let soort="info">Geen nieuwe gegevens om op te slaan.</Let> : akkoord.length ? akkoord.map(a => <label key={a.soort} className={styles.vink}><input type="checkbox" checked={gegeven.includes(a.soort)} disabled={bezig}
-        onChange={e => besluit(a.soort, e.target.checked)}/>{a.tekst}</label>) : <Let soort="goed">Je kunt alle gecontroleerde regels overnemen.</Let>}
+        onChange={e => besluit(a.soort, e.target.checked)}/>{a.tekst}</label>) : <Let soort="goed">Je kunt dit voorstel overnemen.</Let>}
     </section>
   </div>;
 }
