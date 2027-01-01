@@ -8,12 +8,12 @@ De bronregels staan achter **Transacties tonen** en **Details openen**.
 
 ## Keuzes
 
-- **Analyse levert de lijst** (`aandelen` en `punten` in [bronimport.py](../../../backend/aimm/analyse/bronimport.py)): elk aandeel dat de bronregels noemen, ook als alles al is verwerkt. Het scherm rekent niets uit.
-- **Geen onterechte nul.** [`stand_op_dag`](../../../backend/aimm/analyse/bezit.py) geeft nu ook de reden als een stand ontbreekt. Zijn er tot en met de peildatum wel geldbedragen maar geen stukken of beginpositie, dan ontbreekt de beginstand. Dat geldt ook voor een geldregel die nog openstaat of waarvan de boeking is verwijderd.
+- **Analyse levert de lijst** (`aandelen` en `punten` in [bronimport.py](../../../../backend/aimm/analyse/bronimport.py)): elk aandeel dat de bronregels noemen, ook als alles al is verwerkt. Het scherm rekent niets uit.
+- **Geen onterechte nul.** [`stand_op_dag`](../../../../backend/aimm/analyse/bezit.py) geeft nu ook de reden als een stand ontbreekt. Zijn er tot en met de peildatum wel geldbedragen maar geen stukken of beginpositie, dan ontbreekt de beginstand. Dat geldt ook voor een geldregel die nog openstaat of waarvan de boeking is verwijderd.
 - **Een naam zonder ISIN** heeft een eigen rij tot de belegger per regel een aandeel kiest.
 - **Een voorgestelde notering** wijst de applicatie aan: de primaire, en anders de eerste bevestigde. Zij telt pas na “Notering gebruiken”. Het scherm zoekt hoogstens vier noteringen tegelijk.
 - **Vervallen op de standaardroute:** stand vóór import, gezamenlijk bezit van nu, aantallen per status en losse boekingen. Het effect en wat de import per boeking doet, staan bij de regel in Transacties.
-- Opslag, verwerking en bevestigingsvoorwaarden zijn niet gewijzigd. [design.md](../../../docs/ontwerp/design.md) is bijgewerkt.
+- Opslag, verwerking en bevestigingsvoorwaarden zijn niet gewijzigd. [design.md](../../../../docs/ontwerp/design.md) is bijgewerkt.
 
 ## Bewijs
 
@@ -54,7 +54,7 @@ De gedeelde aanname: **het scherm kan uit een lijst zelf afleiden wat het voorst
 
 | Plek waar die aanname besliste | Wat er nu beslist |
 |---|---|
-| **F1.** Het scherm verhief de eerste optie met bewijs tot voorstel; de kandidatenzoeker had dezelfde regel nog eens | `_voorgesteld` in [app.py](../../../backend/aimm/app.py) wijst één optie aan, voor beide. De uitleg erbij staat onder R2-F1. “Andere notering kiezen” toont meteen alle opties |
+| **F1.** Het scherm verhief de eerste optie met bewijs tot voorstel; de kandidatenzoeker had dezelfde regel nog eens | `_voorgesteld` in [app.py](../../../../backend/aimm/app.py) wijst één optie aan, voor beide. De uitleg erbij staat onder R2-F1. “Andere notering kiezen” toont meteen alle opties |
 | **F2.** `ietsOpen` in het scherm telde alleen open punten en ontbrekende standen, in de balk en de terugmelding | Analyse geeft `waarschuwingen` per aandeel en zonder aandeel, en één `status`: iets open, alleen een waarschuwing, of geen open vragen. “Niets meer te controleren” bestaat niet meer |
 | **F2, verwante gevallen.** Ook een verwijderde of gewijzigde boeking, een gewijzigde bronregel, een onverklaard deel van eigen invoer en een inhouding zonder aanwijsbaar dividend stonden alleen in de regeldetails | Dezelfde `waarschuwingen` |
 | **F3.** De dag van de eerste boeking in stukken heette “de eerste regel in de export”, bij het aantal en bij het vinkje | Beide noemen de eerste boeking in stukken. Staat er eerder al een geldbedrag bij het aandeel, ook uit een eerdere import, dan waarschuwt Analyse |

@@ -43,7 +43,7 @@ Geen automatisch geopende regeldetails, transactietabellen of tellers per regels
 op de standaardroute. Ook het bevestigingsscherm en de terugmelding tonen geen
 individuele boekingen zonder verzoek. Noodzakelijke waarschuwingen en bevestigingen blijven.
 
-Dit vervangt de standaardpresentatie van bronregels in [het ontwerp](../../../docs/ontwerp/design.md)
+Dit vervangt de standaardpresentatie van bronregels in [het ontwerp](../../../../docs/ontwerp/design.md)
 en de eerdere CSV-schermen. Werk het ontwerp bij. Behoud de drie stappen, huisstijl,
 bediening op telefoon, controle hervatten en de gerichte correctie vanuit Transacties.
 Bestanden, verwerking, bevestigingsvoorwaarden en opslag blijven gelijk.
@@ -52,21 +52,21 @@ levert de noteringskeuzes. Rapportage toont die uitkomsten en rekent geen positi
 
 ## Bronproef
 
-Op `317ea5c0` opent Controleren in [csvimport.tsx](../../../frontend/app/csvimport.tsx)
+Op `317ea5c0` opent Controleren in [csvimport.tsx](../../../../frontend/app/csvimport.tsx)
 alle regels en een detail. Op het aangeleverde DEGIRO-scherm staan 91 regels
 (57 + 32 + 2), waarvan 65 buiten de selectie en 15 te controleren. De drie bestanden
 bevatten slechts twee verschillende aandelen. De eerste vraag is een notering bij
 een kostenregel. De tweede identieke transactie-export voegt niets toe.
-[Analyse](../../../backend/aimm/analyse/bronimport.py) levert de rekeningstand op
+[Analyse](../../../../backend/aimm/analyse/bronimport.py) levert de rekeningstand op
 de peildatum alleen voor aandelen die het voorstel als geraakt aanmerkt.
 Een aandeel met uitsluitend al verwerkte regels kan daardoor ontbreken, net als
 een aandeel waarvoor de notering of klasse nog openstaat. Analyse geeft de
 aanname van nul stukken vooraf al mee in `historie`. Die zie ik nu pas in Bevestigen.
 Bij alleen dividend op deze rekening en een aankoop op een andere geeft
-[`stand_op_dag`](../../../backend/aimm/analyse/bezit.py) voor de eerste rekening
+[`stand_op_dag`](../../../../backend/aimm/analyse/bezit.py) voor de eerste rekening
 nu nul terug. Zonder stukkenboeking op die rekening blijft `historie` leeg.
-De [DEGIRO-proef](../../../docs/onderzoek/degiro-csv-bronproef.md) en
-[ING-proef](../../../docs/onderzoek/ing-csv-bronproef.md) onderbouwen de bestaande berekening.
+De [DEGIRO-proef](../../../../docs/onderzoek/degiro-csv-bronproef.md) en
+[ING-proef](../../../../docs/onderzoek/ing-csv-bronproef.md) onderbouwen de bestaande berekening.
 Geen privébestanden in de werkmap of het verslag.
 
 ## Acceptatietest eigenaar

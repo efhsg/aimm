@@ -52,7 +52,7 @@ omzet, bedrijfsresultaat en kasstromen daar open.
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [CSV-import per aandeel](../.ai/features/csv-import-per-aandeel/spec.md).
+In voorbereiding is [CSV-import per aandeel](../.ai/features/.archive/csv-import-per-aandeel/spec.md).
 Bij DEGIRO en ING ziet de belegger eerst de aandelen, noteringen en eindstanden.
 Transacties opent hij alleen op verzoek.
 
