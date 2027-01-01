@@ -47,8 +47,14 @@ De vaste opslagcontrole blijft actief.
 ## Wat komt hierna?
 
 **Verdienkracht en Prijs.** [Verslaggevingsvaluta bij parallelle bedragen](../.ai/features/.archive/verslaggevingsvaluta/spec.md)
-is in aanbouw in AIMM #357. Bij Samsung staan dezelfde jaarcijfers in KRW en USD. Tot de oplevering blijven
-omzet, bedrijfsresultaat en kasstromen daar open.
+staat live sinds 1 januari 2027 (AIMM #357). Samsung meldt dezelfde jaarcijfers in KRW en USD en staat nu voor
+2020–2025 in KRW; zie het [bouwverslag](../.ai/features/.archive/verslaggevingsvaluta/report.md).
+
+In voorbereiding is [dividend aan de eigen aandeelhouders](../.ai/features/dividend-aan-eigen-aandeelhouders/spec.md),
+geschreven op 1 januari 2027 en nog niet gereviewd of gebouwd. Meldt de kasstroom alleen het totale dividend, dan is
+het nu een bovengrens. De bronproef in de spec toont dat het jaarverslag bij ASML, Sligro en Genuine Parts zelf
+bewijst dat er geen dividend aan minderheidsaandeelhouders in zit. Bij 13 van de 20 ondernemingsjaren met een
+bovengrens wordt het dividend dan een vast bedrag; bij Samsung en Alphabet blijft het een bovengrens.
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
@@ -88,7 +94,7 @@ Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. |
+| 1 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. Het [ontwerp](https://claude.ai/artifact/W2X98ue72KxySjqEuiSu7U) van 1 januari 2027 staat op het canvas: de kaart **Bleef er winst over voor die groei?** op Prijs zet per boekjaar de winst na dividend en inkoop tegenover wat de groei bij het gekozen rendement vraagt. Nog geen spec. De stap [dividend aan de eigen aandeelhouders](../.ai/features/dividend-aan-eigen-aandeelhouders/spec.md) gaat eraan vooraf. |
 | 2 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
 | 3 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
 
