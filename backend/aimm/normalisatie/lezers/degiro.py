@@ -96,7 +96,7 @@ def _transactie(cel, regel):
     if regel["betekenis"] == "stukmutatie":
         lokaal = _optioneel(cel["lokale waarde"], "De lokale waarde")
         regel.update(mutatiesoort="zonder order", geld=[{"naam": naam, "bedrag": str(bedrag), "valuta": munt} for naam, bedrag, munt in (
-            ("Lokale waarde", lokaal, regel["valuta"]), ("Waarde EUR", waarde, "EUR"), ("Totaal EUR", totaal, "EUR")) if bedrag])
+            ("Lokale waarde", lokaal, regel["valuta"]), ("Waarde EUR", waarde, "EUR"), ("Totaal EUR", totaal, "EUR")) if bedrag is not None])
 
 
 def _mutatie(cel, regel):
@@ -105,7 +105,7 @@ def _mutatie(cel, regel):
     regel["omschrijving"] = tekst
     afrekening = _AFREKENING.fullmatch(tekst)
     if _GELD.search((afrekening["label"] or "") if afrekening else tekst) or not cel["isin"] and not afrekening and tekst.lower() not in _VAST and not _KOSTEN.search(tekst):
-        regel["betekenis"] = "geld"
+        regel.update(betekenis="geld", verwijzing=cel["isin"] or None)
         # Buiten de selectie telt het bedrag niet mee; het staat er alleen ter herkenning.
         for veld, lees in (("datum", lambda: datum(cel["datum"])), ("valuta", lambda: valuta(cel["mutatie"])), ("bedrag", lambda: str(_getal(cel["bedrag"], "Het bedrag")))):
             try:

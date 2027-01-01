@@ -189,6 +189,10 @@ def test_geld_een_omgekeerde_keuze_of_een_tegenstrijdig_bericht_houdt_de_wissel_
     assert "samen blijft over" in open_[0]["reden"]
     uit, open_ = proef((*af, "-200", "200"), (*bij, "200", "250"))
     assert len(open_) == 2 and "Notabedrag" in open_[0]["reden"] and "250" in [g["bedrag"] for r in open_ for g in r["geld"]]
+    # Een expliciete nul is iets anders dan een lege cel.
+    uit, open_ = proef((*af, "-200", "200"), (*bij, "200", "0,00"))
+    assert len(open_) == 2 and "Notabedrag 0,00 EUR" in open_[0]["reden"] and "0.00" in [g["bedrag"] for r in open_ for g in r["geld"]]
+    assert not proef((*af, "-200", "0,00"), (*bij, "200", "0,00"))[1] and not proef((*af, "-200", "200"), (*bij, "200", "200"))[1]
     # De belegger koppelde de regels omgekeerd toen de overzichten er nog niet waren.
     importeer(app, "ING", [ing_handel(af, bij)], {"0:2": {"isin": NIEUW}, "0:3": {"isin": OUD}})
     uit, open_ = proef(af, bij)
@@ -213,12 +217,14 @@ def ing_geld(dag, omschrijving, bedrag):
             f"{dag};{omschrijving};Beleggen;EUR;{bedrag};;;{dag};;;;\n").encode("utf-16")
 
 
+@pytest.mark.parametrize("noemt", ["(Barrick Mining)", NIEUW])
 @pytest.mark.parametrize("volgorde", ["samen", "geld eerst", "geld laatst"])
-def test_geld_bij_de_wissel_blijft_tegenbewijs_in_een_latere_import(app, volgorde):
-    """Een bijbetaling verdwijnt niet doordat de belegger de bestanden in stappen importeert."""
+def test_geld_bij_de_wissel_blijft_tegenbewijs_in_een_latere_import(app, volgorde, noemt):
+    """Een bijbetaling verdwijnt niet doordat de belegger de bestanden in stappen importeert, hoe de export het aandeel ook schrijft."""
     volg(app, OUD, "GOLD")
     volg(app, NIEUW, "B")
-    stukken, over, geld = ing_handel(*WISSEL_ING), [(VOOR, "begin"), (NA, "controle")], ing_geld("09-05-2025", "Ruil met bijbetaling Barrick Mining", "-50,00")
+    stukken, over, geld = ing_handel(*WISSEL_ING), [(VOOR, "begin"), (NA, "controle")], ing_geld("09-05-2025", f"Ruil met bijbetaling {noemt}", "-50,00")
+    assert not any(a["wissels"] for a in importeer(app, "ING", [stukken, geld, *over], bewaar=False)["aandelen"])
     for deel in {"samen": [[stukken, geld]], "geld eerst": [[geld], [stukken]], "geld laatst": [[stukken, *over]]}[volgorde]:
         importeer(app, "ING", deel)
     uit = importeer(app, "ING", [geld] if volgorde == "geld laatst" else over)

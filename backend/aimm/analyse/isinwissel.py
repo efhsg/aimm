@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 from fractions import Fraction
+from unicodedata import combining, normalize
 
 from .bezit import GELDSOORTEN, verplaats
 from .kerncijfers import dagtekst
@@ -237,38 +238,59 @@ def noemt_geld(r):
     """Of deze bronregel een losse geldbeweging is die geen bekende soort bij een aandeel is. Een onleesbaar bedrag kan er ook een zijn."""
     if r["betekenis"] not in ("geld", "onbekend"):
         return False
-    return r.get("geld", []) != [] or r["overzicht"] in ("geld", "rekening") and (r["bedrag"] is None or bool(Decimal(r["bedrag"])))
+    delen = r.get("geld", [])
+    return delen is None or any(Decimal(d["bedrag"]) for d in delen) or r["overzicht"] in ("geld", "rekening") and (r["bedrag"] is None or bool(Decimal(r["bedrag"])))
+
+
+def _woorden(*teksten):
+    """De woorden van deze teksten, los van leestekens, hoofdletters en accenten."""
+    tekens = (c for c in normalize("NFKD", " ".join(t or "" for t in teksten)).casefold() if not combining(c))
+    return "".join(c if c.isalnum() else " " for c in tekens).split()
 
 
 def geld_bij_wissel(regels, kanten, isins, namen=frozenset()):
     """De geldbewegingen die het aandeel van deze wissel noemen op een dag van haar afboeking of bijboeking. Zonder leesbare dag kan zij erbij horen.
-    `kanten`: de bronregels van de wissel. `namen`: hoe het aandeel nog meer heet."""
+    `kanten`: de bronregels van de wissel. `namen`: hoe het aandeel nog meer heet. Alleen de volledige naam of een ISIN bewijst dat verband."""
     dagen = {k.get(veld) for k in kanten for veld in ("datum", "valutadatum", "boekdatum")} - {None}
-    namen = {naam for naam in (*namen, *(naamdelen(k["product"]) for k in kanten)) if naam}
+    namen = {" ".join(woorden) for naam in (*namen, *(k["product"] for k in kanten)) if (woorden := _woorden(naam))}
 
     def noemt(r):
-        tekst = f" {naamdelen(r['product'])} {naamdelen(r['omschrijving'])} "
-        return r["isin"] in isins or any(f" {naam} " in tekst for naam in namen)
+        woorden = _woorden(r["product"], r["omschrijving"], r["isin"], r.get("verwijzing"))
+        # Een ISIN kan in groepen of tegen een ander woord aan staan; twaalf tekens met een controlecijfer zijn dan nog eenduidig.
+        return any(isin.casefold() in "".join(woorden) for isin in isins) or any(f" {naam} " in f" {' '.join(woorden)} " for naam in namen)
     return [r for r in regels if noemt_geld(r) and noemt(r) and (not (eigen := {r["datum"], r["valutadatum"]} - {None}) or eigen & dagen)]
 
 
 def _geldverschil(af, bij):
-    """Welk bedrag de afboeking en de bijboeking niet tegen elkaar wegstrepen, of None. Een bedrag zonder teken past als het even groot is als de
-    waarde in die valuta, en anders als de andere kant hetzelfde bedrag noemt."""
-    saldo = defaultdict(Decimal)
-    for r, kant in ((af, -1), (bij, 1)):
-        for deel in r["geld"]:
-            bedrag, munt = Decimal(deel["bedrag"]), deel["valuta"]
-            if not deel.get("zonder_teken"):
-                saldo[deel["naam"], munt] += bedrag
+    """Welk bedrag de afboeking en de bijboeking niet tegen elkaar wegstrepen, of None. Een bedrag met teken valt samen weg. Een nota of order zonder
+    teken is aan beide kanten gelijk en, als zij niet nul is, gelijk aan de waarde in die valuta. Staat zij maar aan één kant, dan past zij bij haar waarde."""
+    def toon(d):
+        return f"{d['naam']} {gemeld(d['bedrag'], d['valuta'] or '').strip()}"
+
+    saldo, los = defaultdict(Decimal), defaultdict(list)
+    for r in (af, bij):
+        for d in r["geld"]:
+            if not d.get("hoort_bij"):
+                saldo[d["naam"], d["valuta"]] += Decimal(d["bedrag"])
                 continue
-            waarden = {abs(Decimal(d["bedrag"])) for d in r["geld"] if d["valuta"] == munt and not d.get("zonder_teken")}
-            if waarden and abs(bedrag) not in waarden:
-                return f"{deel['naam']} {gemeld(str(bedrag), munt)} wijkt af van de waarde in dezelfde regel"
-            if not waarden:
-                saldo[deel["naam"], munt] += kant * abs(bedrag)
-    rest = [f"{naam} {gemeld(str(bedrag), munt)}" for (naam, munt), bedrag in saldo.items() if bedrag]
-    return f"samen blijft over: {', '.join(rest)}" if rest else None
+            waarde = next((w for w in r["geld"] if w["naam"] == d["hoort_bij"]), None)
+            los[d["naam"]].append((d, waarde))
+    if rest := [f"{naam} {gemeld(str(bedrag), munt)}" for (naam, munt), bedrag in saldo.items() if bedrag]:
+        return f"samen blijft over: {', '.join(rest)}"
+    for delen in los.values():
+        groottes = [(q := abs(Decimal(d["bedrag"])), d["valuta"] if q else None) for d, _ in delen]
+        if len(set(groottes)) > 1:
+            return f"de twee kanten noemen {' en '.join(toon(d) for d, _ in delen)}"
+        for (d, waarde), (q, munt) in zip(delen, groottes):
+            # Een nul aan beide kanten zegt dat er niets is afgerekend.
+            if not q and len(delen) > 1:
+                continue
+            w = abs(Decimal(waarde["bedrag"])) if waarde else None
+            if w is not None and q != w and (not q or not w or waarde["valuta"] == munt):
+                return f"{toon(d)} wijkt af van {toon(waarde)} in dezelfde regel"
+            if q and len(delen) == 1 and (w is None or waarde["valuta"] != munt):
+                return f"{toon(d)} staat maar aan één kant"
+    return None
 
 
 def _geen_wissel(a, b, van, naar, geldregels):

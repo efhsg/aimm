@@ -48,6 +48,22 @@ De regels uit de eerste ronde klopten, maar rustten op drie aannames die elders 
 - **R2-F3: “het gekozen aandeel is ook het aandeel van toen”.** De koppeling van toen ontstond alleen bij bronregels met een ISIN.
   Eén functie legt nu bij elke gekozen, opnieuw aangeboden, vervangen of verhuisde regel vast hoe het aandeel op haar eigen dag heette.
 
+### Derde ronde
+
+Eén aanname zat achter beide bevindingen: “wat AIMM weglaat of niet herkent, kan geen tegenbewijs zijn”. Zij besliste op deze plekken.
+
+- **R3-F1, herkenning in Analyse.** Een naam telde alleen tussen spaties en een ISIN alleen in een eigen veld. Nu vergelijkt één functie
+  de volledige naam woord voor woord, los van leestekens, hoofdletters en accenten, en zoekt zij beide ISIN's in de hele tekst. Die
+  functie geldt voor gezamenlijke en gespreide import en voor geld dat na een verwerkte wissel komt.
+- **R3-F1, DEGIRO-lezer.** Bij een algemene geldregel viel het ISIN uit de eigen kolom weg. Het gaat nu mee als verwijzing.
+- **R3-F2, ING-lezer.** Nul werd hetzelfde als leeg. Nu gaat een expliciete nul mee en blijft alleen een lege cel weg. Kosten en belasting
+  bij een losse geldregel vielen ook weg en gaan nu mee. De DEGIRO-lezer geeft nul eveneens door.
+- **R3-F2, toets in Analyse.** Noemen beide kanten een nota of order, dan moeten die gelijk zijn. Een bedrag dat niet nul is, moet ook
+  gelijk zijn aan de waarde in dezelfde valuta. Noemt één kant een nota of order, dan moet die bij de waarde van haar eigen regel passen.
+
+**Wat de bron bewijst.** Een geldregel hoort bij de wissel als zij op een transactie-, boek- of valutadag van de wissel valt en de volledige
+naam uit de export of het overzicht, of een van beide ISIN's, noemt. Een afgekorte of anders gespelde naam bewijst dat verband niet.
+
 ## Bewijs
 
 | Proef | Invoer en route | Uitkomst |
@@ -82,14 +98,26 @@ Na de tweede ronde (579 backendtests en architectuurcontrole zonder fouten). De 
 | R2-F3 | Aankoop van 1-12-2024, gekozen CA0679011084, samen met de wissel | Gekoppeld CA0679011084, na de wissel CA06849F1080. Ook bij herhaalde import en zolang de opvolger op een notering wacht |
 | Herhaling | Alle bestanden met een gewone overschrijving nogmaals, omgekeerd | Geen wijziging |
 
-De schermcode wijzigde in deze ronde niet en is niet opnieuw in een browser geopend; de velden zijn in het antwoord van de app getoetst.
+Na de derde ronde (582 backendtests, typecontrole en architectuurcontrole zonder fouten). De nieuwe proeven falen op de versie ervoor:
+
+| Proef | Invoer | Uitkomst |
+|---|---|---|
+| R3-F1 | EUR −50 met “(Barrick Mining)” en met CA06849F1080 in de omschrijving: alles samen, in stappen, geld eerst en geld na een verwerkte wissel | Open op elke route, met de geldregel als reden |
+| R3-F1, schrijfwijzen | “Barrick-Mining/EUR”, “BÁRRICK GOLD” met leestekens, een ISIN in groepen of tegen een woord aan, en een DEGIRO-regel met alleen het ISIN | Open |
+| R3-F1, geen verband | “Rente Barrick”, een ander ISIN, een geldregel van nul zonder kosten | De geldige wissel blijft werken. Een geldregel van nul met EUR 5 kosten houdt haar open |
+| R3-F2 | Waarde EUR −200 en 200, nota 200 en 0. Ook nul tegenover een lege cel | Open; reden en detail noemen de nul |
+| R3-F2, geldige wissel | Nota 0 aan beide kanten, nota 200 aan beide kanten, en elke bedragkolom “0,00” met of zonder valuta | Wissel bewezen |
+| Eerder | Bijbetaling in de regel zelf, nota 250, en de drie acceptatieproeven met hun negatieve varianten | Ongewijzigde uitkomst |
+
+In de tweede en derde ronde is het scherm niet opnieuw in een browser geopend. Alleen een gegevenstype in de schermcode wijzigde, omdat een
+nul zonder valuta kan voorkomen. De velden zijn in het antwoord van de app getoetst.
 
 De nagemaakte ING-exports gebruikten eerst de soorten “Lichting” en “Deponering”, die niet in de bronproef staan. Zij zijn vervangen
 door de bewezen soorten “Overboeking effecten buiten ING” en “Deponering effecten”.
 
 De monitor herhaalde de proef met de gemaskeerde echte ING-exports na de eerste ronde (backendversie 6f7840c28fabeb7c): één juiste
 wissel, alle vier de controles juist na opslag en nul nieuwe boekingen. De strengere toets op nota, order en geldregels uit de
-tweede ronde is van daarna en is niet met die exports beproefd.
+tweede en derde ronde is van daarna en is niet met die exports beproefd.
 In de proef van de monitor kregen twee andere namen zonder ISIN een testnotering; hun identiteit is daarmee niet bewezen.
 
 Ook los beproefd, niet als test bewaard: alle volgorden van de bestanden, open regels van een eerdere import die later bewijs krijgen,
@@ -100,7 +128,8 @@ verkoop onder de oude naam (blijft open) en een onbereikbare bron (blijft open).
 
 - Noemt ING bij een echte wissel een nota of order die niet wegvalt, dan blijft de wissel open en noemt de reden het bedrag.
 - Geldregels uit een import van vóór deze versie zijn niet bewaard. Alleen opnieuw toevoegen van die geldexport maakt ze tegenbewijs.
-- Een geldregel telt alleen als zij het aandeel noemt. Een bijbetaling zonder naam of ISIN is niet te herkennen.
+- Een geldregel telt alleen met de volledige naam of een van beide ISIN's. Een bijbetaling met een afgekorte naam, of zonder naam, is niet
+  te herkennen. Een naam van één gewoon woord kan een wissel onnodig openhouden.
 - Een open mutatie uit een eerdere AIMM-versie mist soort en bedrag. De reden vraagt dan de export opnieuw toe te voegen.
 - Alleen wissels die Eurex meldt, zijn te herkennen. Andere blijven ter beoordeling.
 - Noemt een verder administratief bericht ook iets anders, zoals een wijziging in een mandje (Schaeffler), dan blijft de wissel open.

@@ -83,15 +83,21 @@ def _lees(lees):
         return None
 
 
+# De bedragen van een regel zoals zij in het detail heten.
+_BEDRAGEN = {"waarde": "Waarde", "notabedrag": "Notabedrag", "orderbedrag": "Orderbedrag", "opgelopen rente": "Opgelopen rente", "ing kosten": "ING kosten", "belasting": "Belasting",
+             "bronbelasting": "Bronbelasting"}
+_AFWIKKELING = ("waarde", "notabedrag", "orderbedrag", "opgelopen rente")
+
+
 def _geldcomponent(cel):
-    """Elk bedrag dat de regel naast de stukken noemt, of None als er een niet te lezen is. ING schrijft nota en order zonder teken; zij houden
-    daarom `zonder_teken`. Het gerealiseerd rendement is een uitkomst en geen bedrag van de afwikkeling."""
-    def delen():
-        belasting, kosten = _inhoudingen(cel)
-        return [{"naam": kop.capitalize(), "bedrag": str(b[0]), "valuta": b[1], "zonder_teken": kop in ("notabedrag", "orderbedrag")}
-                for kop in ("waarde", "notabedrag", "orderbedrag", "opgelopen rente") if (b := _bedrag(cel, kop))] + [
-            _post(naam, b, teken=-1) for naam, b in (("ING kosten", kosten), ("Belasting", belasting)) if b]
-    return _lees(delen)
+    """Elk bedrag dat de regel naast de stukken of het geld noemt, of None als er een niet te lezen is. Een lege cel ontbreekt; een nul staat erbij,
+    ook zonder valuta. ING schrijft nota en order zonder teken. Zij horen bij de waarde en noemen die in `hoort_bij`. Het gerealiseerd rendement is
+    een uitkomst en geen bedrag van de afwikkeling."""
+    def deel(kop, naam):
+        bedrag = _getal(cel[kop], f"Het bedrag bij {naam}")
+        munt = valuta(cel[f"{kop} valuta"]) if bedrag or cel[f"{kop} valuta"] else None
+        return {"naam": naam, "bedrag": str(bedrag if kop in _AFWIKKELING else -abs(bedrag)), "valuta": munt, "hoort_bij": "Waarde" if kop in ("notabedrag", "orderbedrag") else None}
+    return _lees(lambda: [deel(kop, naam) for kop, naam in _BEDRAGEN.items() if cel.get(kop)])
 
 
 def _uitkering(cel, regel):
@@ -168,7 +174,7 @@ def _geld(cel, regel):
     regel["betekenis"] = _MET_GELD[soort] if soort else "onbekend" if _OVER_EFFECTEN.search(tekst) and not _ALGEMEEN.search(tekst) else "geld"
     regel["datum"] = _lees(lambda: _datum(cel["datum"], "De datum"))
     if not soort:
-        regel["valutadatum"] = _lees(lambda: _datum(cel["waarderingsdatum"], "De waarderingsdatum"))
+        regel.update(valutadatum=_lees(lambda: _datum(cel["waarderingsdatum"], "De waarderingsdatum")), geld=_geldcomponent(cel))
     bedrag = _lees(lambda: (_getal(cel["bedrag"], "Het bedrag"), valuta(cel["valuta"])))
     if bedrag:
         regel.update(bedrag=str(bedrag[0]), valuta=bedrag[1])
