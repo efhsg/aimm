@@ -84,11 +84,12 @@ def _lees(lees):
 
 
 def _geldcomponent(cel):
-    """Elk bedrag dat de regel naast de stukken noemt, of None als er een niet te lezen is. Nota en order tellen alleen als de waarde ontbreekt."""
+    """Elk bedrag dat de regel naast de stukken noemt, of None als er een niet te lezen is. ING schrijft nota en order zonder teken; zij houden
+    daarom `zonder_teken`. Het gerealiseerd rendement is een uitkomst en geen bedrag van de afwikkeling."""
     def delen():
         belasting, kosten = _inhoudingen(cel)
-        hoofd = next(((kop, b) for kop in ("waarde", "notabedrag", "orderbedrag") if (b := _bedrag(cel, kop))), None)
-        return [{"naam": kop.capitalize(), "bedrag": str(b[0]), "valuta": b[1]} for kop, b in ([hoofd] if hoofd else [])] + [
+        return [{"naam": kop.capitalize(), "bedrag": str(b[0]), "valuta": b[1], "zonder_teken": kop in ("notabedrag", "orderbedrag")}
+                for kop in ("waarde", "notabedrag", "orderbedrag", "opgelopen rente") if (b := _bedrag(cel, kop))] + [
             _post(naam, b, teken=-1) for naam, b in (("ING kosten", kosten), ("Belasting", belasting)) if b]
     return _lees(delen)
 
@@ -129,7 +130,7 @@ def _belegging(cel, regel):
         return
     if betekenis in ("stukmutatie", "onbekend"):
         # Wat geen bewezen soort is, kan ook geld kosten of opleveren. Dat hoort zichtbaar bij de regel.
-        regel.update(mutatiesoort=_MUTATIES.get(soort, "onbekend"), geld=_geldcomponent(cel))
+        regel.update(mutatiesoort=_MUTATIES.get(soort, "onbekend"), geld=_geldcomponent(cel), boekdatum=_lees(lambda: _datum(cel["boekdatum"], "De boekdatum")))
     if soort in _MET_GELD:
         regel["afrekening"] = _afrekening(soort, cel["boekdatum"], cel["valutadatum"], _lees(lambda: _bedrag(cel, "waarde")), cel)
     if not regel["product"]:
@@ -166,6 +167,8 @@ def _geld(cel, regel):
     soort = next((s for s in _MET_GELD if re.search(rf"\b{s}\b", tekst, re.I)), None)
     regel["betekenis"] = _MET_GELD[soort] if soort else "onbekend" if _OVER_EFFECTEN.search(tekst) and not _ALGEMEEN.search(tekst) else "geld"
     regel["datum"] = _lees(lambda: _datum(cel["datum"], "De datum"))
+    if not soort:
+        regel["valutadatum"] = _lees(lambda: _datum(cel["waarderingsdatum"], "De waarderingsdatum"))
     bedrag = _lees(lambda: (_getal(cel["bedrag"], "Het bedrag"), valuta(cel["valuta"])))
     if bedrag:
         regel.update(bedrag=str(bedrag[0]), valuta=bedrag[1])

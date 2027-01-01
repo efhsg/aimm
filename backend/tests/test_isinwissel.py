@@ -53,10 +53,10 @@ def volg(app, isin, code):
 
 
 def ing_handel(*regels):
-    """Per regel dag, naam, getekend aantal, type en eventueel de waarde in euro. Een order heeft een koers van USD 20."""
-    def rij(dag, naam, q, soort, waarde=""):
+    """Per regel dag, naam, getekend aantal, type en eventueel de waarde en de nota in euro. Een order heeft een koers van USD 20."""
+    def rij(dag, naam, q, soort, waarde="", nota=""):
         order = soort.startswith("Effecten")
-        return f"{dag};{naam};{q};{soort};{f'EUR;{-18 * q}' if order else f'EUR;{waarde}' if waarde else ';'};;;{'USD;20' if order else ';'};;;Internet;{dag};{dag};{dag};;{f'USD;{20 * abs(q)};EUR;0' if order else ';;;'};;;{f'EUR;{18 * abs(q)}' if order else ';'};;;;\n"
+        return f"{dag};{naam};{q};{soort};{f'EUR;{-18 * q}' if order else f'EUR;{waarde}' if waarde else ';'};;;{'USD;20' if order else ';'};;;Internet;{dag};{dag};{dag};;{f'USD;{20 * abs(q)};EUR;0' if order else ';;;'};;;{f'EUR;{18 * abs(q)}' if order else f'EUR;{nota}' if nota else ';'};;;;\n"
     return (KOP_ING + "".join(rij(*r) for r in regels)).encode("utf-16")
 
 
@@ -186,7 +186,9 @@ def test_geld_een_omgekeerde_keuze_of_een_tegenstrijdig_bericht_houdt_de_wissel_
     for anders, bedrag in (((*bij[:3], "Ruil met bijbetaling", "-50"), "-50"), ((*bij, "-50"), "-50")):
         uit, open_ = proef(af, anders)
         assert len(open_) == 2 and not any(a["wissels"] for a in uit["aandelen"]) and [g["bedrag"] for r in open_ for g in r["geld"]] == [bedrag]
-    assert "blijft samen een bedrag over" in open_[0]["reden"]
+    assert "samen blijft over" in open_[0]["reden"]
+    uit, open_ = proef((*af, "-200", "200"), (*bij, "200", "250"))
+    assert len(open_) == 2 and "Notabedrag" in open_[0]["reden"] and "250" in [g["bedrag"] for r in open_ for g in r["geld"]]
     # De belegger koppelde de regels omgekeerd toen de overzichten er nog niet waren.
     importeer(app, "ING", [ing_handel(af, bij)], {"0:2": {"isin": NIEUW}, "0:3": {"isin": OUD}})
     uit, open_ = proef(af, bij)
@@ -204,6 +206,37 @@ def test_geld_een_omgekeerde_keuze_of_een_tegenstrijdig_bericht_houdt_de_wissel_
         assert len(open_) == 2 and "spreekt zichzelf tegen" in open_[0]["reden"]
     uit, open_ = proef(af, bij, keuzes=goed, bewaar=True)
     assert not open_ and any(a["wissels"] for a in uit["aandelen"]) and uit["controles"][0]["klopt"]
+
+
+def ing_geld(dag, omschrijving, bedrag):
+    return ("Datum;Omschrijving;Rekeningtype;Valuta;Bedrag;Tegenrekening;Transactienummer;Waarderingsdatum;ING kosten valuta;ING kosten;Belasting valuta;Belasting\n"
+            f"{dag};{omschrijving};Beleggen;EUR;{bedrag};;;{dag};;;;\n").encode("utf-16")
+
+
+@pytest.mark.parametrize("volgorde", ["samen", "geld eerst", "geld laatst"])
+def test_geld_bij_de_wissel_blijft_tegenbewijs_in_een_latere_import(app, volgorde):
+    """Een bijbetaling verdwijnt niet doordat de belegger de bestanden in stappen importeert."""
+    volg(app, OUD, "GOLD")
+    volg(app, NIEUW, "B")
+    stukken, over, geld = ing_handel(*WISSEL_ING), [(VOOR, "begin"), (NA, "controle")], ing_geld("09-05-2025", "Ruil met bijbetaling Barrick Mining", "-50,00")
+    for deel in {"samen": [[stukken, geld]], "geld eerst": [[geld], [stukken]], "geld laatst": [[stukken, *over]]}[volgorde]:
+        importeer(app, "ING", deel)
+    uit = importeer(app, "ING", [geld] if volgorde == "geld laatst" else over)
+    open_ = [r for r in uit["regels"] if r["status"] == "controleren"]
+    assert uit["status"]["soort"] == "open" and len(open_) == (1 if volgorde == "geld laatst" else 2)
+    assert volgorde == "geld laatst" or "Ruil met bijbetaling" in open_[0]["reden"] and not any(a["wissels"] for a in uit["aandelen"])
+
+
+def test_een_aangewezen_aankoop_houdt_het_isin_van_haar_eigen_dag(app):
+    volg(app, OUD, "GOLD")
+    volg(app, NIEUW, "B")
+    koop = "01-12-2024", "Barrick Gold", 10, "Effecten koop"
+    bestanden = [ing_handel(koop, *WISSEL_ING), (VOOR, "controle"), (NA, "controle")]
+    # Ook bij een herhaalde import, als de keuze uit Opslag komt.
+    for keuzes in ({"0:2": {"isin": OUD}}, {}):
+        uit = importeer(app, "ING", bestanden, keuzes)
+        assert [(r["isin_bron"], r["isin_toen"], r["isin"]) for r in uit["regels"] if r["soort"] == "Koop"] == [(None, OUD, NIEUW)]
+        assert all(c["klopt"] for c in uit["controles"])
 
 
 def test_een_bericht_met_iets_extra_s_is_geen_administratieve_wissel():

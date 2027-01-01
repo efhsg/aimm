@@ -5,7 +5,7 @@
   er iets, dan blijft alles open en zegt `hints` wat.
 - **Namen.** Noemt een export geen ISIN, dan koppelen alleen de overzichten de naam aan het oude en het nieuwe aandeel, en alleen voor deze twee regels.
 - **Gevolg.** De boekingen van deze rekening gaan ongewijzigd naar de opvolger. Er komt geen boeking bij. Bronregels en overzichten van vóór de wissel
-  noemen het oude ISIN; `vertaal` leest ze als de opvolger. `isin_toen` is het aandeel waaraan de regel op haar eigen dag is gekoppeld. `isin_bron` is
+  noemen het oude ISIN; `vertaal` leest ze als de opvolger. `isin_toen` is het aandeel waaraan de regel op haar eigen dag is gekoppeld, ook als de belegger het aanwees. `isin_bron` is
   wat er letterlijk stond, of None als de export geen ISIN noemt.
 - **Eén rekening.** Wat op een andere rekening staat, blijft bij het oude ISIN.
 
@@ -233,14 +233,42 @@ def _namen(overzichten, isin):
     return {naam for naam, isins in bij.items() if naam and isins == {isin}}
 
 
-def _geldregels(g, rekening, paar, namen, dag):
-    """De losse geldregels van deze dag die het oude of het nieuwe aandeel noemen."""
+def noemt_geld(r):
+    """Of deze bronregel een losse geldbeweging is die geen bekende soort bij een aandeel is. Een onleesbaar bedrag kan er ook een zijn."""
+    if r["betekenis"] not in ("geld", "onbekend"):
+        return False
+    return r.get("geld", []) != [] or r["overzicht"] in ("geld", "rekening") and (r["bedrag"] is None or bool(Decimal(r["bedrag"])))
+
+
+def geld_bij_wissel(regels, kanten, isins, namen=frozenset()):
+    """De geldbewegingen die het aandeel van deze wissel noemen op een dag van haar afboeking of bijboeking. Zonder leesbare dag kan zij erbij horen.
+    `kanten`: de bronregels van de wissel. `namen`: hoe het aandeel nog meer heet."""
+    dagen = {k.get(veld) for k in kanten for veld in ("datum", "valutadatum", "boekdatum")} - {None}
+    namen = {naam for naam in (*namen, *(naamdelen(k["product"]) for k in kanten)) if naam}
+
     def noemt(r):
         tekst = f" {naamdelen(r['product'])} {naamdelen(r['omschrijving'])} "
-        return r["isin"] in paar or any(f" {naam} " in tekst for naam in namen)
-    regels = [*(r for b in g.bestanden for r in b["regels"]), *(o["regel"] for o in g.opgeslagen if o["rekening"] == rekening)]
-    return [r for r in regels if r["betekenis"] in ("geld", "onbekend") and dag.isoformat() in (r["datum"], r["valutadatum"])
-            and (r["bedrag"] or r.get("geld", []) != []) and noemt(r)]
+        return r["isin"] in isins or any(f" {naam} " in tekst for naam in namen)
+    return [r for r in regels if noemt_geld(r) and noemt(r) and (not (eigen := {r["datum"], r["valutadatum"]} - {None}) or eigen & dagen)]
+
+
+def _geldverschil(af, bij):
+    """Welk bedrag de afboeking en de bijboeking niet tegen elkaar wegstrepen, of None. Een bedrag zonder teken past als het even groot is als de
+    waarde in die valuta, en anders als de andere kant hetzelfde bedrag noemt."""
+    saldo = defaultdict(Decimal)
+    for r, kant in ((af, -1), (bij, 1)):
+        for deel in r["geld"]:
+            bedrag, munt = Decimal(deel["bedrag"]), deel["valuta"]
+            if not deel.get("zonder_teken"):
+                saldo[deel["naam"], munt] += bedrag
+                continue
+            waarden = {abs(Decimal(d["bedrag"])) for d in r["geld"] if d["valuta"] == munt and not d.get("zonder_teken")}
+            if waarden and abs(bedrag) not in waarden:
+                return f"{deel['naam']} {gemeld(str(bedrag), munt)} wijkt af van de waarde in dezelfde regel"
+            if not waarden:
+                saldo[deel["naam"], munt] += kant * abs(bedrag)
+    rest = [f"{naam} {gemeld(str(bedrag), munt)}" for (naam, munt), bedrag in saldo.items() if bedrag]
+    return f"samen blijft over: {', '.join(rest)}" if rest else None
 
 
 def _geen_wissel(a, b, van, naar, geldregels):
@@ -248,7 +276,7 @@ def _geen_wissel(a, b, van, naar, geldregels):
     for m, kant, isin in ((a, "af", van), (b, "bij", naar)):
         r, naam = m["r"], "afboeking" if kant == "af" else "bijboeking"
         if "mutatiesoort" not in r or "geld" not in r:
-            return f"De {naam} is bewaard zonder haar soort en bedragen. Voeg de export met deze regel opnieuw toe."
+            return f"De {naam} is bewaard zonder haar soort en bedragen. Voeg de exports met de stukken en het geld van die dag opnieuw toe."
         if r["mutatiesoort"] not in _SOORTEN[kant]:
             return f"De export noemt de {naam} “{r['omschrijving'] or r['mutatiesoort']}”. Die soort bewijst geen administratieve wissel."
         if m["gekoppeld"]:
@@ -257,11 +285,8 @@ def _geen_wissel(a, b, van, naar, geldregels):
             return f"Je koos bij de {naam} {' en '.join(sorted(m['gekozen'] - {isin}))}, maar volgens het bericht hoort daar {isin}. Kies bij die regel {isin} of neem je keuze terug."
     if a["r"]["geld"] is None or b["r"]["geld"] is None:
         return "Een bedrag bij de afboeking of de bijboeking is niet te lezen."
-    saldo = defaultdict(Decimal)
-    for deel in (*a["r"]["geld"], *b["r"]["geld"]):
-        saldo[deel["naam"], deel["valuta"]] += Decimal(deel["bedrag"])
-    if rest := [f"{naam} {gemeld(str(bedrag), munt)}" for (naam, munt), bedrag in saldo.items() if bedrag]:
-        return f"Bij de afboeking en de bijboeking blijft samen een bedrag over: {', '.join(rest)}. Een administratieve wissel kost of levert geen geld."
+    if verschil := _geldverschil(a["r"], b["r"]):
+        return f"De bedragen bij de afboeking en de bijboeking vallen niet weg; {verschil}. Een administratieve wissel kost of levert geen geld."
     if a["r"]["kosten"] or b["r"]["kosten"]:
         return "De export noemt kosten bij de afboeking of de bijboeking. Een administratieve wissel kost geen geld."
     if geldregels:
@@ -321,7 +346,7 @@ def _weeg(bericht, berichten, mutaties, overzichten, dag, geldregels):
     (a,), (b,) = af, bij
     if a["q"] != -b["q"]:
         return open_("De afboeking en de bijboeking zijn niet even groot.")
-    if reden := _geen_wissel(a, b, van, naar, geldregels({van, naar}, namen[van] | namen[naar] | {naamdelen(m["r"]["product"]) for m in (a, b)} - {""})):
+    if reden := _geen_wissel(a, b, van, naar, geld_bij_wissel(geldregels, (a["r"], b["r"]), {van, naar}, namen[van] | namen[naar])):
         return open_(reden)
     # Zonder ISIN in de export moet een overzicht van na de wissel de opvolger zelf noemen; dat deed het al bij de naam.
     eind = next((n for n, (_, regels) in enumerate(na) if any(r["isin"] == naar for r in regels)), 0)
@@ -355,8 +380,9 @@ def herken(g, berichten, rekening, rekeningen, dag_van, stand_bij):
     wissels, hints, namen = [], {}, defaultdict(set)
     for dag in sorted({date.fromisoformat(m["r"]["datum"]) for m in _mutaties(g, rekening)}):
         for bericht in [b for b in berichten.get(dag, ()) if len(b["wissels"]) == 1]:
-            oordeel = _weeg(bericht, berichten[dag], _mutaties(g, rekening), _overzichten(g, rekening, dag_van), dag,
-                            lambda paar, namen: _geldregels(g, rekening, paar, namen, dag))
+            # Ook wat een eerdere import bewaarde, kan de wissel tegenspreken.
+            regels = [*(r for b in g.bestanden for r in b["regels"]), *(o["regel"] for o in g.opgeslagen if o["rekening"] == rekening)]
+            oordeel = _weeg(bericht, berichten[dag], _mutaties(g, rekening), _overzichten(g, rekening, dag_van), dag, regels)
             if not oordeel:
                 continue
             reden = oordeel.get("reden")
