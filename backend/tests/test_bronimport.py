@@ -251,4 +251,4 @@ def test_dividend_zonder_boeking_in_stukken_is_geen_bewezen_nul():
     assert voorstel["aandelen"][0]["waarschuwingen"] == [] and voorstel["status"]["soort"] == "klaar" and voorstel["dekking_onbekend"]
     # Een eerder dividend spreekt de aanname van nul stukken vooraf tegen.
     eerder = importeer([], [koop, dividend.replace("06-01-2026", "02-01-2026")])[0]
-    assert eerder["aandelen"][0]["waarschuwingen"][0]["tekst"].startswith("Op 2 januari 2026") and eerder["status"]["soort"] == "let_op"
+    assert eerder["aandelen"][0]["waarschuwingen"][0]["tekst"].startswith("Vóór de eerste boeking in stukken") and eerder["status"]["soort"] == "let_op"

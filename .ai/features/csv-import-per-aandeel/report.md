@@ -84,7 +84,31 @@ In een eigen browser gaven de drie DEGIRO-bestanden op 1366 en 390 px twee voors
 Proef in de browser op 390 px, met twee aankopen Shell die na de import via de API van 31 naar 32 euro zijn gecorrigeerd. Herimport toont in beide stappen één keer “Je boeking wijkt af van de bron en blijft staan. Dit geldt voor 2 regels.”, 5 stukken en geen nieuwe gegevens.
 “Details openen” noemt datum, aantal en € 31,00. Bij Unilever staan de vaste zin en het voorstel, met negen opties na één klik.
 `test_bronimport.py` en `test_bezit.py` slagen (12), net als de typecontrole en de architectuurcontrole. De standen zijn niet gewijzigd. De andere soorten waarschuwing onder F2 zijn niet apart beproefd.
-“Zonder kosten overgenomen” houdt de reden uit de bronlezing. Verschillen die redenen, dan staat elke reden apart.
+
+De monitor herhaalde ook op dit herstel (`d05fff5525755a2d`, zelfde opdracht als hierboven) alle controles met de echte exports, met dezelfde goede uitkomsten.
+
+## Herstel van R3-F1
+
+De aanname was dezelfde als bij R2-F2: **de reden bij een regel is ook geschikt als tekst in het overzicht.** Het vorige herstel nam haar alleen weg bij de waarschuwingen. Zij besliste nog op vier andere plekken, alle in Analyse:
+
+| Plek | Wat er nu geldt |
+|---|---|
+| Open punten (`_punten`), waaronder een gewijzigde bronregel en bestanden die elkaar tegenspreken | Elke soort open regel heeft naast de volledige reden een korte vraag. Het overzicht toont alleen die vraag. Ontbreekt zij, dan staat er een algemene zin en nooit de volledige reden |
+| De reden bij “Stand onbekend” (`stand_op_dag`) | Een korte reden zonder datum en aantal |
+| Waarschuwing over een eerder geldbedrag | Zonder datum. Dit vervangt de tekst in de proef bij R1 |
+| Waarschuwing over niet overgenomen kosten | Eén algemene zin. De oorzaak uit de bronlezing staat in de details. Ook dit vervangt de tekst in de proef bij R1 |
+
+De regels voor standen, onzekerheid, keuzes en bevestiging zijn niet gewijzigd. De volledige vergelijking en de keuzes staan bij de regel achter “Details openen”.
+
+Proef in de browser op 390 px, versie `6d081b7af087a310`, met fictieve boekingen van Ahold Delhaize (`NL0011794037`, AD.AS in EUR):
+
+| Invoer | Controleren en Bevestigen, vóór en na “Details openen” | In de details |
+|---|---|---|
+| Herimport van 3 stuks, € 31 gecorrigeerd naar € 32 | Stand onbekend. “Een eerdere bronregel staat nu anders in de export. Is het dezelfde boeking of een andere?” Geen bedrag of prijs | “Daar stond +3 × 31,00 EUR, hier +3 × 32,00 EUR.” Keuzes “Dezelfde boeking, nu gewijzigd” en “Een andere boeking”. Na de eerste keuze staat er 3 stuks |
+| Twee gekozen bestanden, € 31 en € 32 | Stand onbekend. “De gekozen bestanden spreken elkaar tegen. Is het dezelfde boeking of zijn het er meer? Dit geldt voor 2 regels.” Geen bedrag of prijs | Beide bestanden met hun aantal en prijs. Keuze “Een andere boeking” |
+
+`test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (15), net als de architectuurcontrole. In één test is de verwachte tekst aangepast.
+Alleen deze twee gevallen zijn in de browser bekeken. Een ontbrekende historie en ING zonder ISIN zijn in Analyse nagerekend; de overige korte vragen zijn niet apart beproefd. De echte exports zijn op deze versie niet opnieuw gedraaid.
 
 ## Open
 
