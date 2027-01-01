@@ -67,8 +67,9 @@ Van de vier stappen voor **Mijn aandelen** staan de eerste drie live.
    [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-degiro-csv/report.md)
    in AIMM #352, live sinds 31 december 2026.
 4. [CSV-import van ING Nederland](../.ai/features/mijn-aandelen-ing-csv/spec.md) laat de
-   belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De proef met de
-   ING-bestanden moet nog uitwijzen welke exports nodig zijn en of de aantallen aansluiten.
+   belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De
+   [zes ING-exports](onderzoek/ing-csv-bronproef.md) sluiten aan voor de geldmutaties
+   en de overlap. De standen per ISIN moeten nog worden gecontroleerd.
 
 Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
