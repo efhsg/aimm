@@ -16,7 +16,7 @@ publicatie en periode. Dezelfde keuze geldt voor samenhangende jaarbedragen,
 balansstanden en winst per aandeel voor Verdienkracht en Prijs. De belegger
 kan de keuze herleiden tot de bron, met periode, eenheid en oorspronkelijk
 XBRL-bedrag. Analyse gebruikt de opgeslagen keuze. Rapportage volgt de
-bestaande weergave van cijfers en voorbehouden uit het [ontwerp](../../../docs/ontwerp/design.md).
+bestaande weergave van cijfers en voorbehouden uit het [ontwerp](../../../../docs/ontwerp/design.md).
 
 ## Beslisgrens
 

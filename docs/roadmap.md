@@ -46,7 +46,7 @@ De vaste opslagcontrole blijft actief.
 
 ## Wat komt hierna?
 
-**Verdienkracht en Prijs.** [Verslaggevingsvaluta bij parallelle bedragen](../.ai/features/verslaggevingsvaluta/spec.md)
+**Verdienkracht en Prijs.** [Verslaggevingsvaluta bij parallelle bedragen](../.ai/features/.archive/verslaggevingsvaluta/spec.md)
 is in aanbouw in AIMM #357. Bij Samsung staan dezelfde jaarcijfers in KRW en USD. Tot de oplevering blijven
 omzet, bedrijfsresultaat en kasstromen daar open.
 
