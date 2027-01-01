@@ -143,6 +143,8 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
   Tot 940 px opent die regel als venster. Bevestigen: per aandeel de stand vóór en na, op de peildatum bij deze rekening en nu bij alle brokers samen.
 - **Welk aandeel is dit?** staat bij een bronregel zonder ISIN. Elke kandidaat is een kaart met naam, ticker, beurs, valuta en ISIN; een gevolgd aandeel staat er met de eigen notering. Een eerdere keuze staat vooraan en is aangevinkt, maar telt pas na “Keuze toepassen”.
   De keuze geldt voor deze regel; andere regels met dezelfde omschrijving vinkt de belegger zelf aan. Vindt het zoeken niets of mislukt het, dan staat dat er, met een zoekveld voor ISIN of naam. Een nieuw aandeel krijgt daarna de gewone noteringkeuze.
+  Ook wat de belegger met een eigen zoekterm vindt, telt als kandidaat zolang de regel openstaat. Een ander aandeel stelt de vraag over eigen invoer opnieuw.
+  Kiest de belegger bij een koop of verkoop een ander aandeel dan bij de afrekening, dan blijven beide open en noemt elke regel de andere.
 - **Uitkomst van een bronregel** is een merk met teken en tekst: “! Te controleren” in `--warn`, “+ Nieuw” in `--ok`, “✓ Al verwerkt” en “– Buiten de selectie” in `--text-2`.
 - **Open bronregels** staan per rekening als melding boven de lijst, met “Controle hervatten”. De melding noemt de rekening onvolledig als een regel nog aan geen aandeel is toe te wijzen,
   met per omschrijving de aandelen die het kunnen zijn en of de zoekactie is voltooid.

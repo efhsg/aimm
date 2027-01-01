@@ -25,14 +25,13 @@ type Bestand = { naam: string; inhoud: string; bevestigd: boolean; /** De period
 export type Vorige = { rekening: number; bestanden: Bestand[]; peildatum: string };
 export type Resultaat = { tekst: string; vorige: Vorige };
 
-type Regelkeuze = { soort?: "koppel" | "los" | "apart" | "opnieuw"; versie?: "gewijzigd" | "andere"; boeking?: number; /** Per kostenpost de eigen boeking, of 0 voor andere kosten. */ kosten?: Record<number, number>; /** Het aandeel bij een regel zonder ISIN. */ isin?: string; aard?: "dividend" };
+type Regelkeuze = { soort?: "koppel" | "los" | "apart" | "opnieuw"; versie?: "gewijzigd" | "andere"; boeking?: number; /** Per kostenpost de eigen boeking, of 0 voor andere kosten. */ kosten?: Record<number, number>; /** Het aandeel bij een regel zonder ISIN. */ isin?: string; aard?: "dividend"; /** Het aandeel waarbij de vraag over eigen invoer is beantwoord. */ voor?: string | null };
 type Beginstand = { datum: string; aantal: string };
 type Keuzes = { regels: Record<string, Regelkeuze>; noteringen: Genoteerd[]; begin: Record<string, Beginstand>;
-  /** Wat het zoeken per omschrijving vond. */ zoekacties: Record<string, { noteringen: Genoteerd[]; volledig: boolean }> };
+  /** Per omschrijving wat de server daarbij vond. Het scherm geeft dat ongewijzigd door. */ zoekacties: Record<string, Zoekuitkomst[]> };
 type Genoteerd = { notering: Optie["notering"]; bewijs: string | null };
 type Kandidaataandeel = { isin: string; naam: string | null; code: string | null; beurs: string | null; valuta: string | null };
-/** De aandelen die het zoeken bij een omschrijving vond. */
-type Zoekresultaat = { groepen: Groep[]; volledig: boolean };
+type Zoekuitkomst = { tekst: string; aandelen: Kandidaataandeel[]; volledig: boolean; bewijs: string };
 
 type Status = "controleren" | "nieuw" | "verwerkt" | "geld";
 type Kandidaat = { id: number; /** 0 is de boeking zelf, daarna de kosten in volgorde. */ post: number; soort: Soort; datum: string; aantal: string | null; bedrag: string | null; valuta: string | null; /** Of deze boeking de regel helemaal kan verklaren. */ past: boolean };
@@ -45,6 +44,7 @@ type Regel = {
   acties: (NonNullable<Regelkeuze["soort"] | Regelkeuze["versie"] | Regelkeuze["aard"]> | "terug")[]; vraag: "notering" | "begin" | "aandeel" | null; wacht_op: string | null;
   /** Wat de import per post doet; leeg als er niets verandert. */ gevolgen: { post: number; gevolg: "nieuw" | "gekoppeld" | "blijft" | "verhuist" }[];
   let_op: string | null; /** Het aandeel dat de belegger eerder bij deze omschrijving koos. */ voorstel: string | null; /** Regels met dezelfde omschrijving en hetzelfde aandeel. Ontbreekt als er geen aandeel te kiezen is. */ groep: number | null;
+  /** Het aandeel waarover de vraag bij deze regel gaat. */ voor: string | null;
   /** Of deze regel na de import open blijft staan. */ blijft_open: boolean; afrekening: { bedrag: string; valuta: string } | null;
 };
 type Stand = { totaal: Aantal | null; bekend: Aantal };
@@ -55,7 +55,7 @@ type Positie = {
 type Voorstel = {
   peildatum: string; regels: Regel[]; posities: Positie[]; historie: { isin: string; naam: string; vanaf: string }[]; beginfouten: Record<string, string>;
   akkoord: { soort: string; tekst: string }[]; let_op: string[]; /** Gaten en tegenspraak in de opgegeven perioden. */ dekking: string[];
-  /** Per omschrijving zonder ISIN de kandidaten die al bekend zijn. */ zoeken: Record<string, { aandelen: Kandidaataandeel[]; volledig: boolean }>;
+  /** Per omschrijving zonder ISIN alle kandidaten, en of het zoeken is voltooid. */ zoeken: Record<string, { aandelen: Kandidaataandeel[]; volledig: boolean }>;
   /** Kandidaten van open regels die niet in Mijn aandelen staan. */ mogelijk: Kandidaataandeel[]; aantallen: Record<"regels" | Status | "boekingen" | "gekoppeld" | "verhuisd", number>; wijzigt: boolean;
 };
 type Controle = {
@@ -81,12 +81,10 @@ async function lees(bestand: File): Promise<string> {
   return btoa(tekst);
 }
 
-async function zoekAandeel(tekst: string): Promise<Zoekresultaat> {
-  const r = await haal(`/api/v1/aandelen/zoeken?${new URLSearchParams({ tekst })}`);
+async function zoekKandidaten(tekst: string): Promise<Zoekuitkomst> {
+  const r = await haal(`/api/v1/import/kandidaten?${new URLSearchParams({ tekst })}`);
   if (!r.ok) throw new Error();
-  const alle = (await r.json()) as Groep[];
-  // Een notering op een beurs van AIMM zonder bevestigd ISIN kan nog een ander aandeel zijn.
-  return { groepen: alle.filter(g => g.isin && g.opties.some(o => o.bewijs)), volledig: !alle.some(g => !g.isin && g.opties.some(o => o.beursnaam)) };
+  return r.json();
 }
 
 /** Na het weghalen van een bestand schuiven de volgende op; hun keuzes schuiven mee. */
@@ -111,8 +109,8 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   const [bestanden, zetBestanden] = useState<Bestand[]>(() => vorige?.bestanden.map(b => ({ ...b, bevestigd: false })) ?? []);
   const [peildatum, zetPeildatum] = useState(vorige?.peildatum ?? "");
   const [keuzes, zetKeuzes] = useState<Keuzes>({ regels: {}, noteringen: [], begin: {}, zoekacties: {} });
-  /** Per omschrijving wat het zoeken vond, of dat het mislukte. Wat ontbreekt, is nog niet gezocht. */
-  const [gevonden, zetGevonden] = useState<Record<string, Zoekresultaat | "fout">>({});
+  /** Per omschrijving of het zoeken daarop klaar is. Wat ontbreekt, is nog bezig of niet gezocht. */
+  const [gezochtOp, zetGezochtOp] = useState<Record<string, "klaar" | "fout">>({});
   const [zoekt, zetZoekt] = useState(0);
   const gezocht = useRef(new Set<string>());
   const [stap, zetStap] = useState<1 | 2 | 3>(hervat ? 2 : 1);
@@ -179,20 +177,34 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   async function zoek(teksten: string[]) {
     teksten.forEach(t => gezocht.current.add(t));
     zetZoekt(n => n + 1);
-    const rij = [...teksten], uit: [string, Zoekresultaat][] = [];
+    zetGezochtOp(v => Object.fromEntries(Object.entries(v).filter(([t]) => !teksten.includes(t))));
+    const rij = [...teksten], uit: [string, Zoekuitkomst][] = [], stand: Record<string, "klaar" | "fout"> = {};
     await Promise.all(Array.from({ length: 4 }, async () => {
       for (let tekst = rij.shift(); tekst !== undefined; tekst = rij.shift()) {
         const t = tekst;
         try {
-          const resultaat = await zoekAandeel(t);
-          uit.push([t, resultaat]);
-          zetGevonden(v => ({ ...v, [t]: resultaat }));
-        } catch { zetGevonden(v => ({ ...v, [t]: "fout" })); }
+          uit.push([t, await zoekKandidaten(t)]);
+          stand[t] = "klaar";
+        } catch { stand[t] = "fout"; }
       }
     }));
-    if (uit.length) zetKeuzes(k => ({ ...k, zoekacties: { ...k.zoekacties, ...Object.fromEntries(uit.map(([t, { groepen, volledig }]) =>
-      [t, { noteringen: groepen.map(g => g.opties.find(o => o.bewijs)!).map(({ notering, bewijs }) => ({ notering, bewijs })), volledig }])) } }));
+    if (uit.length) neemMee(uit);
+    zetGezochtOp(v => ({ ...v, ...stand }));
     zetZoekt(n => n - 1);
+  }
+  const neemMee = (uit: [product: string, Zoekuitkomst][]) => zetKeuzes(k => {
+    const zoekacties = { ...k.zoekacties };
+    for (const [product, z] of uit) zoekacties[product] = [...(zoekacties[product] ?? []).filter(x => x.tekst !== z.tekst), z];
+    return { ...k, zoekacties };
+  });
+  /** Zoek bij een omschrijving met een eigen zoekterm. Geeft of er iets is gevonden; wat is gevonden, telt daarna ook als kandidaat. */
+  async function zoekZelf(product: string, tekst: string) {
+    zetZoekt(n => n + 1);
+    try {
+      const z = await zoekKandidaten(tekst);
+      neemMee([[product, z]]);
+      return z.aandelen.length > 0;
+    } finally { zetZoekt(n => n - 1); }
   }
   useEffect(() => {
     const nieuw = [...new Set(voorstel?.regels.filter(r => r.vraag === "aandeel" && r.product && !voorstel.zoeken[r.product]?.volledig).map(r => r.product!))].filter(t => !gezocht.current.has(t));
@@ -282,7 +294,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   else if (stap === 1 || !voorstel && !fout && actueel) inhoud = <Bestanden {...{ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaam, bestanden, gelezen, controle, actueel, peildatum, zetPeildatum, wisselRekening, voegToe, haalWeg }}
     wijzig={(nr, deel) => zetBestanden(rij => rij.map((b, i) => i === nr ? { ...b, ...deel } : b))}/>;
   else if (!voorstel) inhoud = fout ? null : <p role="status" className="muted">Regels controleren…</p>;
-  else if (stap === 2) inhoud = <Controleren {...{ BROKER, voorstel, keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gevonden, zoek, actueel }} rekening={rekeningnaam!}/>;
+  else if (stap === 2) inhoud = <Controleren {...{ BROKER, voorstel, keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, actueel }} rekening={rekeningnaam!}/>;
   else inhoud = <Bevestigen {...{ BROKER, controle: controle!, bestanden, voorstel, keuzes, kiesBegin, gegeven, besluit, bezig }} rekening={rekeningnaam!} open={() => zetStap(2)}/>;
   const bijBestanden = stap === 1 || !voorstel;
 
@@ -373,7 +385,7 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
 
 type Kies = {
   keuzes: Keuzes; kiesRegels: (keys: string[], keuze?: Regelkeuze) => void; kiesNotering: (isin: string, o?: Optie) => void; kiesBegin: (isin: string, stand?: Beginstand) => void;
-  kiesAandeel: (keys: string[], isin: string) => void; gevonden: Record<string, Zoekresultaat | "fout">; zoek: (teksten: string[]) => void;
+  kiesAandeel: (keys: string[], isin: string) => void; gezochtOp: Record<string, "klaar" | "fout">; zoek: (teksten: string[]) => void; zoekZelf: (product: string, tekst: string) => Promise<boolean>;
 };
 
 function Controleren({ BROKER, voorstel, rekening, actueel, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean }) {
@@ -393,7 +405,7 @@ function Controleren({ BROKER, voorstel, rekening, actueel, ...kies }: Kies & { 
   }
   // Na een keuze blijft dezelfde regel in beeld: anders staat er een andere regel onder dezelfde knop.
   const blijf = <A extends unknown[]>(r: Regel, doe: (...a: A) => void) => (...a: A) => { kiesRegel(r.key); doe(...a); };
-  const detail = (r: Regel) => <Detail key={r.key} keuzes={kies.keuzes} gevonden={kies.gevonden} zoek={kies.zoek} kiesAandeel={blijf(r, kies.kiesAandeel)} kiesRegels={blijf(r, kies.kiesRegels)} kiesNotering={blijf(r, kies.kiesNotering)} kiesBegin={blijf(r, kies.kiesBegin)} {...{ BROKER, voorstel, rekening, naar, actueel }} r={r}/>;
+  const detail = (r: Regel) => <Detail key={r.key} keuzes={kies.keuzes} gezochtOp={kies.gezochtOp} zoek={kies.zoek} zoekZelf={kies.zoekZelf} kiesAandeel={blijf(r, kies.kiesAandeel)} kiesRegels={blijf(r, kies.kiesRegels)} kiesNotering={blijf(r, kies.kiesNotering)} kiesBegin={blijf(r, kies.kiesBegin)} {...{ BROKER, voorstel, rekening, naar, actueel }} r={r}/>;
   return <div className={styles.kolommen}>
     <section className={`card ${styles.regels}`}>
       <div className={styles.tabs} role="group" aria-label="Filter bronregels">{(["alle", "controleren", "nieuw", "verwerkt", "geld"] as const).map(f => {
@@ -434,25 +446,24 @@ const ACTIE: Record<Regel["acties"][number], string> = {
   koppel: "Aan eigen invoer koppelen", apart: "Als aparte boeking opnemen", los: "Keuze ongedaan maken", terug: "Keuze ongedaan maken", opnieuw: "Opnieuw opnemen", gewijzigd: "Dezelfde boeking, nu gewijzigd", andere: "Een andere boeking", dividend: "Als dividend opnemen",
 };
 
-function Detail({ BROKER, r, voorstel, rekening, keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gevonden, zoek, naar, actueel }: Kies & { BROKER: Broker; r: Regel; voorstel: Voorstel; rekening: string; naar: (key: string) => void; actueel: boolean }) {
+function Detail({ BROKER, r, voorstel, rekening, keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, naar, actueel }: Kies & { BROKER: Broker; r: Regel; voorstel: Voorstel; rekening: string; naar: (key: string) => void; actueel: boolean }) {
   const hier = `${BROKER} · ${rekening}`, mutatie = r.kandidaten.some(k => k.soort === "splitsing" || k.soort === "overboeking");
   const [herzie, zetHerzie] = useState(false);
-  // Bij een herziene keuze noemt de regel nog haar oude aandeel.
-  const nieuw = keuzes.regels[r.key]?.isin ?? r.isin;
   const positie = r.status !== "controleren" ? voorstel.posities.find(p => p.isin === r.isin) : undefined;
   const notering = keuzes.noteringen.find(n => n.notering.isin === r.isin)?.notering;
   const open = voorstel.regels.filter(x => x.status === "controleren" && !x.wacht_op), volgende = open[(open.findIndex(x => x.key === r.key) + 1) % open.length];
   const post = r.kandidaten[0]?.post ?? 0, kosten = post ? r.kosten[post - 1] : undefined;
   // Elke vraag heeft een eigen antwoord: de andere antwoorden op deze regel blijven staan.
   const doe = (actie: Regel["acties"][number], boeking?: number) => {
-    const nu = keuzes.regels[r.key];
+    // Een antwoord over eigen invoer hoort bij het aandeel waarover de vraag ging; een ander aandeel vraagt een nieuw antwoord.
+    const eerder = keuzes.regels[r.key], nu: Regelkeuze | undefined = eerder && (eerder.voor === undefined || eerder.voor === r.voor) ? eerder : eerder && { isin: eerder.isin, versie: eerder.versie, aard: eerder.aard };
     // Het gekozen aandeel blijft staan zolang er nog een ander antwoord terug te nemen is.
     const { isin, ...rest } = nu ?? {};
     if (actie === "terug") kiesRegels([r.key], isin && Object.keys(rest).length ? { isin } : undefined);
     else if (actie === "dividend") kiesRegels([r.key], { ...nu, aard: actie });
     else if (actie === "gewijzigd" || actie === "andere") kiesRegels([r.key], { ...nu, versie: actie });
-    else if (post) kiesRegels([r.key], { ...nu, kosten: { ...nu?.kosten, [post]: boeking ?? 0 } });
-    else kiesRegels(actie === "koppel" || actie === "los" ? [r.key, ...r.samen] : [r.key], { ...nu, soort: actie, boeking });
+    else if (post) kiesRegels([r.key], { ...nu, voor: r.voor, kosten: { ...nu?.kosten, [post]: boeking ?? 0 } });
+    else kiesRegels(actie === "koppel" || actie === "los" ? [r.key, ...r.samen] : [r.key], { ...nu, voor: r.voor, soort: actie, boeking });
   };
   return <>
     <div><div className={styles.tussen}><h2>{naamVan(r)}</h2><Statusmerk status={r.status}/></div>
@@ -462,16 +473,16 @@ function Detail({ BROKER, r, voorstel, rekening, keuzes, kiesRegels, kiesNoterin
       <div><small>Handmatig</small><b>{SOORTNAAM[k.soort]}</b><div>{[k.aantal && (k.soort === "splitsing" ? k.aantal : k.bedrag ? k.aantal : `${k.aantal} st.`), k.bedrag && k.valuta && geldTekst(k.bedrag, k.valuta)].filter(Boolean).join(" × ")}</div><small>{korteDag(k.datum)}</small></div>
       {k.past && r.acties.includes("koppel") && <button type="button" className="btn-primary" disabled={!actueel} onClick={() => doe("koppel", k.id)}>{mutatie ? `Aan deze ${k.soort} koppelen` : kosten ? "Aan deze kosten koppelen" : ACTIE.koppel}</button>}
     </div>)}
-    {r.vraag === "aandeel" && r.product && <Aandeelkeuze {...{ r, voorstel, gevonden, zoek, kiesAandeel, actueel }}/>}
+    {r.vraag === "aandeel" && r.product && <Aandeelkeuze {...{ r, voorstel, gezochtOp, zoek, zoekZelf, kiesAandeel, actueel }}/>}
     {r.reden && !(r.vraag === "aandeel" && r.product) && <Let soort={r.status === "controleren" ? "let" : "info"}>{r.reden}</Let>}
     {r.deel && !post && r.kandidaten.length > 0 && <small>De export bevat {r.deel[1]} gelijke uitvoeringen. Koppel alleen wat bij je eigen boeking hoort.</small>}
     {r.wissel && <div className={styles.vergelijk}>{(["van", "naar"] as const).map(kant => <div key={kant}><small>{kant === "van" ? "Afgeboekt" : "Bijgeboekt"}</small>
       <b>{r.wissel![kant]?.isin ?? "ISIN onbekend"}</b><div>{r.wissel![kant]?.aantal ? `${r.wissel![kant]!.aantal} st.` : "Aantal onbekend"}</div><small>{r.wissel![kant]?.plek ?? "Vindplaats onbekend"}</small></div>)}</div>}
     {r.wacht_op && <button type="button" onClick={() => naar(r.wacht_op!)}>Naar de regel waarop dit wacht</button>}
-    {r.vraag === "notering" && nieuw && <Noteringkeuze key={nieuw} isin={nieuw} kies={o => kiesNotering(nieuw, o)}/>}
+    {r.vraag === "notering" && r.voor && <Noteringkeuze key={r.voor} isin={r.voor} kies={o => kiesNotering(r.voor!, o)}/>}
     {(r.vraag === "begin" || r.isin && keuzes.begin[r.isin]) && r.isin && <Beginkeuze key={r.isin} {...{ voorstel, keuzes, kiesBegin }} isin={r.isin} hier={hier} dag={r.datum}/>}
     {r.acties.filter(a => a !== "koppel").map(a => <button key={a} type="button" disabled={!actueel} onClick={() => doe(a)}>{post && a === "apart" ? "Kosten apart opnemen" : ACTIE[a]}</button>)}
-    {r.groep !== null && r.vraag !== "aandeel" && r.product && !r.acties.includes("koppel") && (herzie ? <Aandeelkeuze {...{ r, voorstel, gevonden, zoek, actueel }} kiesAandeel={(...k) => { zetHerzie(false); kiesAandeel(...k); }}/>
+    {r.groep !== null && r.vraag !== "aandeel" && r.product && !r.acties.includes("koppel") && (herzie ? <Aandeelkeuze {...{ r, voorstel, gezochtOp, zoek, zoekZelf, actueel }} kiesAandeel={(...k) => { zetHerzie(false); kiesAandeel(...k); }}/>
       : <button type="button" className={styles.link} onClick={() => zetHerzie(true)}>Ander aandeel kiezen</button>)}
     {r.let_op && <Let>{r.let_op}</Let>}
     <div className={styles.feiten}>
@@ -499,46 +510,38 @@ const Verschil = ({ was, wordt }: { was: Aantal | null; wordt: Aantal | null }) 
 const KANDIDATEN = 6;
 
 /** Welk aandeel een regel zonder ISIN bedoelt. Alleen de belegger beslist; een eerdere keuze staat klaar als voorstel. */
-function Aandeelkeuze({ r, voorstel, gevonden, zoek, kiesAandeel, actueel }: Pick<Kies, "gevonden" | "zoek" | "kiesAandeel"> & { r: Regel; voorstel: Voorstel; actueel: boolean }) {
-  const product = r.product!, bekend = voorstel.zoeken[product], resultaat = gevonden[product], id = useId();
+function Aandeelkeuze({ r, voorstel, gezochtOp, zoek, zoekZelf, kiesAandeel, actueel }: Pick<Kies, "gezochtOp" | "zoek" | "zoekZelf" | "kiesAandeel"> & { r: Regel; voorstel: Voorstel; actueel: boolean }) {
+  const product = r.product!, { aandelen: alle, volledig } = voorstel.zoeken[product] ?? { aandelen: [], volledig: false }, stand = gezochtOp[product], id = useId();
   const [keuze, zetKeuze] = useState(r.voorstel ?? undefined);
   const [alles, zetAlles] = useState(false);
   const [mee, zetMee] = useState<string[]>([]);
   const [tekst, zetTekst] = useState("");
-  const [zelf, zetZelf] = useState<{ bezig?: boolean; groepen?: Groep[] }>({});
-  useEffect(() => { if (!resultaat && !bekend?.volledig) zoek([product]); }, []);
-  const groepen = [...zelf.groepen ?? [], ...resultaat && resultaat !== "fout" ? resultaat.groepen : []];
-  // Een aandeel uit Mijn aandelen staat er met de eigen notering; de server noemt die.
-  const rijen = new Map<string, Kandidaataandeel & { meer?: number }>();
-  for (const g of groepen) {
-    const opties = g.opties.filter(o => o.bewijs), { notering: n, beursnaam } = opties[0]!;
-    if (!rijen.has(g.isin)) rijen.set(g.isin, { isin: g.isin, naam: g.naam, code: `${n.ticker}.${n.beurs}`, beurs: beursnaam ?? n.beurs, valuta: n.valuta, meer: opties.length - 1,
-      ...bekend?.aandelen.find(a => a.isin === g.isin) });
-  }
-  for (const a of bekend?.aandelen ?? []) if (!rijen.has(a.isin)) rijen.set(a.isin, a);
+  const [zelf, zetZelf] = useState<{ bezig?: boolean; melding?: string }>({});
+  useEffect(() => { if (!stand && !volledig) zoek([product]); }, []);
   // Het voorstel staat vooraan, zodat het nooit achter “meer” verdwijnt.
-  const aandelen = [...rijen.values()].filter(a => a.isin !== r.isin).sort((a, b) => Number(b.isin === r.voorstel) - Number(a.isin === r.voorstel));
+  const aandelen = alle.filter(a => a.isin !== r.isin).sort((a, b) => Number(b.isin === r.voorstel) - Number(a.isin === r.voorstel));
   const inBeeld = aandelen.filter((a, i) => alles || i < KANDIDATEN || a.isin === keuze);
   const verwant = voorstel.regels.filter(x => x.key !== r.key && x.groep === r.groep);
-  async function zoekZelf() {
+  async function zoekVerder() {
+    const term = tekst.trim();
     zetZelf({ bezig: true });
-    try { zetZelf({ groepen: (await zoekAandeel(tekst.trim())).groepen }); } catch { zetZelf({ groepen: [] }); }
+    try { zetZelf(await zoekZelf(product, term) ? {} : { melding: `Geen bevestigd aandeel gevonden bij “${term}”. De regel blijft open.` }); } catch { zetZelf({ melding: "Zoeken mislukt. Probeer het opnieuw." }); }
   }
   return <section className={styles.aandeelkeuze} aria-labelledby={id}>
     <b id={id}>Welk aandeel is dit?</b>
     {r.vraag === "aandeel" && r.reden && <Let>{r.reden}</Let>}
-    <small>Vergelijk de kandidaten met je aankoopnota.</small>
+    <small>Vergelijk de kandidaten met je aankoopnota. Een aandeel kan op meer beurzen staan; het ISIN is beslissend.</small>
     {inBeeld.map(a => <label key={a.isin} className={styles.kandidaat}><input type="radio" name={id} checked={keuze === a.isin} onChange={() => zetKeuze(a.isin)}/>
-      <span><b>{a.naam ?? a.isin}</b><small>{[a.code, a.beurs, a.valuta].filter(Boolean).join(" · ")}{!!a.meer && ` · en ${aantalVan(a.meer, "andere notering", "andere noteringen")}`}</small><small>{a.isin}</small>{a.isin === r.voorstel && <small><strong>Je eerdere keuze bij deze omschrijving</strong></small>}</span></label>)}
+      <span><b>{a.naam ?? a.isin}</b><small>{[a.code, a.beurs, a.valuta].filter(Boolean).join(" · ")}</small><small>{a.isin}</small>{a.isin === r.voorstel && <small><strong>Je eerdere keuze bij deze omschrijving</strong></small>}</span></label>)}
     {aandelen.length > inBeeld.length && <button type="button" className={styles.link} onClick={() => zetAlles(true)}>Nog {aandelen.length - inBeeld.length} tonen</button>}
-    {!resultaat && !bekend?.volledig ? <p role="status" className="muted">Kandidaten zoeken…</p>
-      : resultaat === "fout" ? <Let>Het zoeken naar kandidaten is mislukt. <button type="button" className={styles.link} onClick={() => zoek([product])}>Opnieuw zoeken</button></Let>
+    {!stand && !volledig ? <p role="status" className="muted">Kandidaten zoeken…</p>
+      : stand === "fout" && !volledig ? <Let>Het zoeken naar kandidaten is mislukt. <button type="button" className={styles.link} onClick={() => zoek([product])}>Opnieuw zoeken</button></Let>
       : !aandelen.length ? <small>Bij deze omschrijving is geen kandidaat gevonden. Zoek op de naam van het bedrijf of op het ISIN.</small>
-      : !(resultaat?.volledig || bekend?.volledig) && <small>Er kan een kandidaat ontbreken: niet elke notering is met een ISIN te bevestigen.</small>}
-    <form className={styles.zoek} onSubmit={e => { e.preventDefault(); if (tekst.trim()) zoekZelf(); }}>
+      : !volledig && <small>Er kan een kandidaat ontbreken: niet elke notering is met een ISIN te bevestigen.</small>}
+    <form className={styles.zoek} onSubmit={e => { e.preventDefault(); if (tekst.trim()) zoekVerder(); }}>
       <label>Ander aandeel, op ISIN of naam<input value={tekst} autoComplete="off" spellCheck={false} onChange={e => zetTekst(e.target.value)}/></label>
       <button disabled={!tekst.trim() || zelf.bezig}>{zelf.bezig ? "Zoeken…" : "Zoeken"}</button></form>
-    {zelf.groepen?.length === 0 && <Let>Geen bevestigd aandeel gevonden bij “{tekst}”. De regel blijft open.</Let>}
+    {zelf.melding && <Let>{zelf.melding}</Let>}
     {verwant.length > 0 && <fieldset className={styles.verwant}><legend>Ook voor deze regels met dezelfde omschrijving</legend>
       {verwant.length > 1 && <button type="button" className={styles.link} onClick={() => zetMee(mee.length === verwant.length ? [] : verwant.map(x => x.key))}>{mee.length === verwant.length ? "Geen selecteren" : `Alle ${verwant.length} selecteren`}</button>}
       <div>{verwant.map(x => <label key={x.key} className={styles.vink}><input type="checkbox" checked={mee.includes(x.key)} onChange={e => zetMee(m => e.target.checked ? [...m, x.key] : m.filter(k => k !== x.key))}/>

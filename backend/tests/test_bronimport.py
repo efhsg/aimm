@@ -133,19 +133,23 @@ def test_kosten_houden_hun_eigen_koppeling():
 A, C = "US02079K3059", "US02079K1079"
 KOP_ING = ("Datum;Naam;Aantal;Type;Waarde valuta;Waarde;Gerealiseerd rendement valuta;Gerealiseerd rendement;Koers valuta;Koers;Wisselkoers;Nummer;Via;Transactiedatum;Valutadatum;Boekdatum;"
            "Afwikkelingsdatum;Orderbedrag valuta;Orderbedrag;ING kosten valuta;ING kosten;Belasting valuta;Belasting;Notabedrag valuta;Notabedrag;Rente methode;Rentedagen;Opgelopen rente valuta;Opgelopen rente\n")
+KOP_GELD = "Datum;Omschrijving;Rekeningtype;Valuta;Bedrag;Tegenrekening;Transactienummer;Waarderingsdatum;ING kosten valuta;ING kosten;Belasting valuta;Belasting\n"
 
 
-def ing(rijen, keuzes=None, boekingen=None, opgeslagen=(), aandelen=(A, C)):
+def ing(rijen, keuzes=None, boekingen=None, opgeslagen=(), aandelen=(A, C), geld=()):
     """Een ING-import zonder nummers. `rijen`: per regel de dag en het getekende aantal Alphabet, met € 2 kosten. Geeft ook de boekingen per aandeel en de bewaarde bronregels."""
     csv = KOP_ING + "".join(f"{dag}-01-2026;Alphabet;{q};Effecten {'koop' if q > 0 else 'verkoop'};EUR;{-90 * q};;;USD;100;;;Internet;{dag}-01-2026;{dag}-01-2026;{dag}-01-2026;;USD;100;EUR;2;;;EUR;90;;;;\n" for dag, q in rijen)
     gelezen = [{"naam": "b.csv", **lees_overzicht("ING", csv.encode("utf-16"))}] if rijen else []
-    kandidaten = {"Alphabet": {"aandelen": [{"isin": i, "naam": i, "code": i, "beurs": "US", "valuta": "USD"} for i in (A, C)], "volledig": True}}
+    if geld:
+        tekst = KOP_GELD + "".join(f"{dag}-01-2026;Effecten koop Alphabet;Beleggen;EUR;-90;;;{dag}-01-2026;EUR;2;;\n" for dag in geld)
+        gelezen.append({"naam": "g.csv", **lees_overzicht("ING", tekst.encode("utf-16"))})
+    kandidaten = {"Alphabet": [{"tekst": "Alphabet", "aandelen": [{"isin": i, "naam": i, "code": i, "beurs": "US", "valuta": "USD"} for i in (A, C)], "volledig": True}]}
     registraties = {i: {"boekingen": b, "bronregels": []} for i, b in (boekingen or {}).items()}
     voorstel, plan = importvoorstel(gelezen, list(opgeslagen), {i: {"naam": i, "code": i} for i in aandelen}, registraties, {1: {"broker": "ING", "naam": "Beleggen"}}, 1,
                                     {"regels": keuzes or {}, "begin": {}, "kandidaten": kandidaten}, None, date(2026, 12, 31))
     nummer = {b["id"]: n for n, b in enumerate((b for rij in plan["boekingen"].values() for b in rij if b["id"] < 0), 1 + max([0, *(b["id"] for rij in (boekingen or {}).values() for b in rij)]))}
     na = {**(boekingen or {}), **{i: [{**b, "id": nummer.get(b["id"], b["id"])} for b in rij] for i, rij in plan["boekingen"].items()}}
-    bewaard = {o["id"]: o for o in opgeslagen} | {(id := r["id"] or 1000 + n): {**r, "id": id, "rekening": 1, "koppelingen": [{**k, "boeking": nummer.get(k["boeking"], k["boeking"])} for k in r["koppelingen"]]}
+    bewaard = {o["id"]: o for o in opgeslagen} | {(id := r["id"] or 1000 + len(opgeslagen) + n): {**r, "id": id, "rekening": 1, "koppelingen": [{**k, "boeking": nummer.get(k["boeking"], k["boeking"])} for k in r["koppelingen"]]}
                                                   for n, r in enumerate(plan["regels"])}
     return voorstel, na, list(bewaard.values())
 
@@ -171,3 +175,26 @@ def test_een_herziene_aandeelkeuze_verhuist_alles_of_niets():
     _, weer, zelfde = ing(rijen, {"0:2": {"isin": C}, "0:3": {"isin": C}}, na, bewaard)
     assert weer[A] == [] and sorted(b["id"] for b in weer[C]) == sorted(b["id"] for b in na[A]) and len(na[A]) == 4
     assert not ing(rijen, boekingen=weer, opgeslagen=zelfde)[0]["wijzigt"]
+
+
+def test_een_antwoord_geldt_alleen_voor_wat_de_belegger_toen_zag():
+    """Koop en open verkoop op één dag laten geen bewezen stuk over. Een ander aandeel vraagt een nieuwe vergelijking met eigen invoer, en een
+    afrekening met een ander aandeel dan haar koop houdt beide open."""
+    for rijen in ([("06", 1), ("06", -1)], [("06", -1), ("06", 1)]):
+        koop = next(n for n, (_, q) in enumerate(rijen, 2) if q > 0)
+        voorstel, _, _ = ing(rijen, {f"0:{koop}": {"isin": A}})
+        assert next(p for p in voorstel["posities"] if p["isin"] == A)["samen"]["wordt"] == {"totaal": None, "bekend": {"waarde": "0", "exact": "0"}}
+
+    eigen = {**boeking(100, "koop", "2026-01-06", 1), "bedrag": Decimal(100), "valuta": "USD", "code": "X"}
+    apart = {"soort": "apart", "voor": A}
+    assert ing([("06", 1)], {"0:2": {"isin": A, **apart}}, {A: [eigen]})[0]["aantallen"]["nieuw"] == 1
+    voorstel, na, _ = ing([("06", 1)], {"0:2": {"isin": C, **apart}}, {C: [eigen]})
+    assert na == {C: [eigen]} and voorstel["regels"][0]["acties"][:2] == ["koppel", "apart"]
+    _, na, bewaard = ing([("06", 1)], {"0:2": {"isin": A}}, {C: [eigen]})
+    assert ing([("06", 1)], {"0:2": {"isin": C}}, na, bewaard)[1] == na
+
+    _, na, bewaard = ing([], {"0:2": {"isin": A}}, geld=["06"])
+    voorstel, na, bewaard = ing([("06", 1)], {"0:2": {"isin": C}}, na, bewaard)
+    assert voorstel["aantallen"]["controleren"] == 2 and not any(na.values())
+    voorstel, na, _ = ing([], {f"s{bewaard[0]['id']}": {"isin": C}}, na, bewaard)
+    assert voorstel["aantallen"]["controleren"] == 0 and len(na[C]) == 2
