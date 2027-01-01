@@ -1,7 +1,7 @@
 # Tussen welke twee opeenvolgende boekjaren veranderde de operationele marge het meest?
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md) · opmaak volgens
-[design.md](../../../docs/ontwerp/design.md#opbouw-van-een-tegel)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md) · opmaak volgens
+[design.md](../../../../docs/ontwerp/design.md#opbouw-van-een-tegel)
 
 ## Resultaat
 
@@ -44,13 +44,13 @@ klein of gewoon is. Het getal, het gemiddelde, de vergelijking en elk bestaand v
 | Omzet, bedrijfsresultaat en hun periode | Normalisatie, ongewijzigd |
 | Welke overgang telt, de bedragen en de zin | Analyse, bij de tegel van de marge |
 | De plaats van de regel en de aanvulling van design.md | Rapportage, zonder eigen berekening |
-| Wat de regel wel en niet laat zien | De bouwer vult het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md) onder Vergelijking bij herzieningen aan. De grootste jaarverandering hoeft niet te verklaren waarom de nieuwste marge boven of onder het gemiddelde ligt. |
+| Wat de regel wel en niet laat zien | De bouwer vult het [kwaliteitskader](../../../../docs/theorie/kwaliteitskader.md) onder Vergelijking bij herzieningen aan. De grootste jaarverandering hoeft niet te verklaren waarom de nieuwste marge boven of onder het gemiddelde ligt. |
 
 Opgeslagen analyses worden opnieuw berekend volgens de bestaande werkwijze, zonder bronopvraag.
 
 **Bij botsing.** De regel gaat voor een voorbeeldbedrag; de bouwer meldt het verschil. De regel voegt alleen
 iets toe: wijzigt een bestaand cijfer of een bestaande zin, dan is de bouw fout. De tegel wordt ongeveer drie
-regels hoger. Dat gaat voor de hoogte die [Cijfers eerst](../.archive/verdienkracht-cijfers-eerst/spec.md) bij Shell noemt.
+regels hoger. Dat gaat voor de hoogte die [Cijfers eerst](../verdienkracht-cijfers-eerst/spec.md) bij Shell noemt.
 
 ## Acceptatietest eigenaar
 

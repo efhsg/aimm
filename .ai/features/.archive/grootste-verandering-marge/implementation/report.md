@@ -6,10 +6,10 @@ De tegel **Operationele marge** noemt onder de vergelijking met het gemiddelde d
 waartussen de marge het meest veranderde, met beide marges, de omzet en het bedrijfsresultaat. De regel volgt de
 keuze voor 5 of 10 jaar en staat ook in **Vergelijk met…** en het cijferpakket, dat de dialoog meestuurt.
 
-- Welke overgang telt: `_grootste_verandering` in [kerncijfers.py](../../../../backend/aimm/analyse/kerncijfers.py).
-- De zin: `_grootste_verandering` in [kerntegels.py](../../../../backend/aimm/analyse/kerntegels.py), uit de omzet en het
+- Welke overgang telt: `_grootste_verandering` in [kerncijfers.py](../../../../../backend/aimm/analyse/kerncijfers.py).
+- De zin: `_grootste_verandering` in [kerntegels.py](../../../../../backend/aimm/analyse/kerntegels.py), uit de omzet en het
   resultaat van de jaarrij waaruit de marge is berekend.
-- De plaats: `metVerandering` in [kerncijfers.tsx](../../../../frontend/app/verdienkracht/kerncijfers.tsx).
+- De plaats: `metVerandering` in [kerncijfers.tsx](../../../../../frontend/app/verdienkracht/kerncijfers.tsx).
 - `ANALYSEVERSIE` ging van 65 naar 66, zodat opgeslagen analyses zonder bronopvraag opnieuw worden berekend.
 - design.md en het kwaliteitskader zijn aangevuld.
 
@@ -62,3 +62,54 @@ komt in de broncache niet voor.
   `pakkettekst`.
 - Twee jaren in verschillende valuta komen in de broncache niet als grootste overgang voor. De zin noemt dan bij elk
   bedrag de eigen valuta; dat is niet op echte gegevens bewezen.
+
+<!-- promptmanager-loop-run-trace run=972 -->
+## Runspoor AIMM #377
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #377 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #377
+- Keten: `Implementation`
+- Branch: `delivery/run-972-grootste-verandering-marge` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `b84fa4ab4143`, spec `9516aef996b5`
+
+### Release
+
+- Automatisch geaccepteerd op 2027-01-02 00:22:33 na een positieve acceptatieproef (item #17011) en het oordeel van de Supervisor (item #17012).
+- Releasecommit: `fa082ab866aa`
+- Mergecommit: `56664c4fb7a6`
+- Gedeployde commit: `56664c4fb7a6`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b84fa4ab4143`, spec `9516aef996b5`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b84fa4ab4143`, spec `9516aef996b5`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b84fa4ab4143`, spec `9516aef996b5`
+- Eerdere controlerondes: 1
+
+### Hoofdbranch
+
+- Hoofdbranch `4dcb6e87de15` samengevoegd vóór de review: merge `1b0a7d93e82d`
+- Controles op het samengevoegde resultaat (item #16997): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `90ab96b248b8`, spec `9516aef996b5`, bevindingen: 1
+  - laag: Bij een onderneming die bedragen in miljoenen rapporteert met over 2023–2025 omzet 300, 300 en 200 en bedrijfsresultaat 31, 32 en 22 kiest de nieuwe functie aantoonbaar 2023–2024 doordat de decimale deling beide exact gelijke stijgingen van een derde procentpunt verschillend afrondt, waardoor de be…
+  - Tegelijk met de controles (item #16997): controles green in 167 s, review in 44 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `b84fa4ab4143`, spec `9516aef996b5`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #17004): controles green in 189 s, review in 33 s
+
+### Acceptatieproeven
+
+- Versie `fa082ab866aa`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
