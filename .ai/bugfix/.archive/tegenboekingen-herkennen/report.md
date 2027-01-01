@@ -5,7 +5,7 @@
 Op `56664c4f` blijven bij **Mijn aandelen → CSV importeren → DEGIRO** twee regels
 ‘Kapitaalsuitkering’ ter controle staan. Ook zonder bestanden geeft de importcontrole
 voor de bestaande rekening twee open regels en nul nieuwe boekingen.
-De [bronproef](../../../docs/onderzoek/degiro-csv-bronproef.md) liet hun betekenis nog open.
+De [bronproef](../../../../docs/onderzoek/degiro-csv-bronproef.md) liet hun betekenis nog open.
 
 De monitor heeft de oorspronkelijke export en de bewaarde regels vergeleken.
 Op 11 juli 2025 is de bijschrijving van 07:22 om 07:42 volledig teruggenomen.
@@ -18,8 +18,8 @@ de historie vervalsen. Gebruik fictieve aantallen in de proefomgeving.
 
 ## Oorzaak
 
-De [DEGIRO-lezer](../../../backend/aimm/normalisatie/lezers/degiro.py) bewaart de
-kenmerken en het getekende bedrag. [Analyse](../../../backend/aimm/analyse/bronimport.py)
+De [DEGIRO-lezer](../../../../backend/aimm/normalisatie/lezers/degiro.py) bewaart de
+kenmerken en het getekende bedrag. [Analyse](../../../../backend/aimm/analyse/bronimport.py)
 zet elke onbekende mutatie afzonderlijk op controleren, ook als het paar samen
 volledig verklaard is. Opslag bewaart de open vraag en het importscherm toont haar
 bij elk volgend bezoek.
@@ -54,7 +54,7 @@ Herhaal met een ander aandeel en een andere onbekende omschrijving. Laat daarna
 **Oorzaak.** Analyse beoordeelde elke onbekende geldregel los. Er was geen stap die naar een tweede regel keek
 die haar opheft, en ook geen manier om zo'n regel zonder boeking als verklaard te bewaren.
 
-**Herstel.** Alleen [Analyse](../../../backend/aimm/analyse/bronimport.py) is gewijzigd.
+**Herstel.** Alleen [Analyse](../../../../backend/aimm/analyse/bronimport.py) is gewijzigd.
 
 - `_streep_weg` beoordeelt alle onbekende geldregels met een ISIN op de gekozen rekening, aangeboden en bewaard
   samen, volgens de regel uit Gewenst gedrag. Een regel met een onleesbaar veld telt mee als mogelijke partner.
@@ -92,3 +92,52 @@ partner en het verschil van een cent. `scripts/check.sh` (589 tests en de types)
 - Ontbreekt de valutadag of staan er twee gelijke paren op dezelfde dag, dan blijven de regels open.
 - Regels zonder ISIN in de bron, zoals bij ING, vallen buiten deze herkenning.
 - Boekte de belegger een van beide regels eerder zelf, dan blijft die eigen boeking staan. AIMM meldt dat niet.
+
+<!-- promptmanager-loop-run-trace run=974 -->
+### Runspoor AIMM #379
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #379 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #379
+- Keten: `Bugfix`
+- Branch: `delivery/run-974-tegenboekingen-herkennen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `6f5f37b79440`, spec `8637d23e809b`
+
+#### Release
+
+- Automatisch geaccepteerd op 2027-01-02 00:35:30 na een positieve acceptatieproef (item #17027).
+- Releasecommit: `a12a1d780416`
+- Mergecommit: `e8d2c732b614`
+- Gedeployde commit: `e8d2c732b614`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6f5f37b79440`, spec `8637d23e809b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6f5f37b79440`, spec `8637d23e809b`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `6f5f37b79440`, spec `8637d23e809b`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `9ba13626ef65` samengevoegd vóór de review: merge `a12a1d780416`
+- Controles op het samengevoegde resultaat (item #17020): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 8, gecontroleerde versie inhoud `6f5f37b79440`, spec `8637d23e809b`, bevindingen: 1
+  - hoog: Een fictieve DEGIRO-import met twee tegengestelde bedragen en lege omschrijvingen verklaarde beide regels automatisch, omdat de omschrijving alleen als groepssleutel dient en ontbrekende tekst geen gebrek oplevert, waardoor de belegger ondanks onvoldoende bewijs twee mogelijk verschillende mutaties…
+  - Tegelijk met de controles (item #17020): controles green in 166 s, review in 60 s
+
+#### Acceptatieproeven
+
+- Versie `a12a1d780416`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

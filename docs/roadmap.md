@@ -71,7 +71,7 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
 Bij de CSV-import blijven twee elkaar opheffende geldregels soms open.
-Het [bugfixrapport](../.ai/bugfix/tegenboekingen-herkennen/report.md) beschrijft de proef.
+Het [bugfixrapport](../.ai/bugfix/.archive/tegenboekingen-herkennen/report.md) beschrijft de proef.
 
 [Een administratieve ISIN-wissel herkennen](../.ai/features/.archive/administratieve-isin-wissel/spec.md)
 kan bij ING en DEGIRO als een Eurex-bericht, de mutaties en de portefeuilleoverzichten
