@@ -15,6 +15,7 @@ from fastapi import BackgroundTasks
 
 from aimm import analyse, app, normalisatie
 from aimm.analyse import gemiddeldewinst
+from aimm.analyse.koersverantwoording import grens
 from aimm.analyse.koerswinst import koers_en_winst
 from aimm.analyse.prijs import _aantal, _alle_soorten, _basis, _beurswaarde, _herkomst, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
@@ -1041,3 +1042,5 @@ def test_de_koers_loopt_alleen_door_over_een_bewezen_omruil_van_een_op_een(ander
     splitsingen = {"vanaf": "1900-01-01", "tot": "2026-12-22", "lijst": [s] if (s := anders.get("splitsing")) else []}
     uit = wissel.begin(koersreeks.begin(regels, ISIN, "AS"), regels, ISIN, "AS", {"verslagen": verslagen}, splitsingen)
     assert (uit["vanaf"], uit.get("wissel", {}).get("reden", {}).get("soort")) == (vanaf, reden)
+    # Analyse legt elke reden uit, ook zonder winst om te vergelijken.
+    assert not reden or "kreeg het aandeel een nieuwe ISIN" in grens({"soort": "beurs", "vanaf": vanaf}, {**uit, "bron": "ESMA FIRDS"}, "EODHD")

@@ -44,3 +44,39 @@ historie begint de lijn op 2 oktober 2023 met de reden voor de grens.
 Controleer ook de andere kant van de keuze bij Shell Amsterdam uit
 de broncache. De bewezen overgang op 31 januari 2022 laat de lijn
 met de bestaande onderbouwing doorlopen over die datum.
+
+## Reparatie
+
+**Oorzaak.** `_wisselreden` in `analyse/koersverantwoording.py` gebruikte de zin voor `onbevestigd`
+ook voor elke reden die zij niet kende. Die zin noemt twee verslagen en hun gelijke winst;
+bij `geen_verslag` levert Normalisatie die niet.
+
+**Herstel.** De zin over vergelijkbare winst hoort nu alleen bij `onbevestigd`. `geen_verslag`
+krijgt een eigen uitleg zonder winst of omruilverhouding: AIMM vindt geen bruikbare
+jaarverslagen van vóór en na die dag waarvan de verwaterde winst per aandeel te vergelijken is.
+Die zin klopt zowel zonder bruikbaar verslag vóór de wissel als zonder vergelijkingspaar.
+De tak voor een wissel zonder reden is weg, want Normalisatie geeft bij elke begrensde wissel
+een reden. Normalisatie en de selectie van koersen zijn niet gewijzigd.
+
+**Bereik.** Elke berekening van Prijs stelt deze uitleg op via `koerskaart`. Het herstel geldt
+dus voor het bijwerken vanuit Mijn aandelen, het openen van Prijs en alles wat de opgeslagen
+uitkomst leest. De uitleg geldt ook als de wissel na een eerdere bewezen wissel komt (`voorganger`).
+`PRIJSVERSIE` blijft gelijk: de mislukte berekening is nooit bewaard en de andere teksten
+zijn ongewijzigd. De volgende opening haalt FIRDS opnieuw op.
+
+**Bewijs**, op 1 januari 2027 in de eigen testomgeving, met echte koersen en FIRDS:
+
+| Invoer | Vóór | Na |
+|---|---|---|
+| `SAMPO.HE`, `loop-65` nr. 12: koers, overige bronnen, FIRDS, daarna twee keer openen | TypeError bij FIRDS en bij openen; FIRDS niet bewaard | Alle stappen slagen, FIRDS bewaard, 10,57 EUR van 30 december 2026; lijn vanaf 2 oktober 2023 met de reden |
+| `SHELL.AS`, leveringen uit het register, zelfde stappen | Niet gemeten | 47,06 EUR van 31 december 2026; lijn loopt door over 31 januari 2022 met −2,78 USD over 2020 in beide verslagen en de omruil van A en B |
+| Shell Amsterdam met alleen de levering uit `loop-65` (zonder SEC-verslagen van vóór ESEF) | Niet gemeten | `geen_verslag`: lijn vanaf 31 januari 2022 met de nieuwe uitleg |
+
+Bij Sampo bevatten de verslagen van vóór de wissel (2020–2022) geen bruikbare winst per aandeel.
+De bestaande proef over de ISIN-wissel in `test_prijs.py` laat Analyse nu ook elke reden
+uitleggen. `test_prijs.py` (174 proeven) en de architectuurcontrole slagen.
+
+**Grenzen.** De stappen zijn rechtstreeks in de API-container aangeroepen, niet via de browser.
+Voor Shell Amsterdam is in de testdatabase de notering van de klaargezette Londense regel
+omgezet naar `SHELL.AS`. Wie de proef herhaalt, heeft de levering uit het register nodig:
+`klaarzetten.sh` kent alleen `SHEL.LSE` uit `loop-65`, en die mist het bewijs voor de overgang.

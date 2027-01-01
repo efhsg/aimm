@@ -71,11 +71,10 @@ def doorloop(wissel):
 
 
 def _wisselreden(wissel, bronnaam):
-    """Waarom de lijn bij een nieuwe ISIN begint, of None als er geen twee verslagen zijn om te vergelijken."""
-    if (reden := wissel.get("reden")) is None:
-        return None
+    """Waarom de lijn bij een nieuwe ISIN begint. Alleen een reden die op de vergelijking van twee verslagen rust, noemt hun winst."""
     winst, voor, na, omruil = (wissel.get(k) for k in ("winst", "voor", "na", "een_op_een"))
-    soort, eerder = reden["soort"], opsomming(wissel["eerder"])
+    reden, eerder = wissel["reden"], opsomming(wissel["eerder"])
+    soort = reden["soort"]
 
     def bedrag(kant):
         return per_aandeel(winst[kant], winst["valuta"], 8)
@@ -114,17 +113,18 @@ def _wisselreden(wissel, bronnaam):
                 "namen": f"geeft bij ISIN {opsomming(reden.get('zonder_naam') or [''])} geen naam van het aandeel"}.get(
                     reden.get("mist"), f"maakt uit de naam bij ISIN {eerder} niet duidelijk om welke soort het gaat")
         return f"{verklaard()}, maar {bronnaam} {mist}. Daardoor staat niet vast welke soort bij welke ISIN hoort. {_NIET_MEE}"
-    return (f"{gelijk()}, maar AIMM vindt geen uitdrukkelijke bevestiging dat elk aandeel onder ISIN {eerder} één nieuw aandeel werd. {_NIET_MEE}")
+    if soort == "onbevestigd":
+        return f"{gelijk()}, maar AIMM vindt geen uitdrukkelijke bevestiging dat elk aandeel onder ISIN {eerder} één nieuw aandeel werd. {_NIET_MEE}"
+    return ("AIMM vindt geen bruikbare jaarverslagen van vóór en na die dag waarvan de verwaterde winst per aandeel te vergelijken is. "
+            "Daardoor staat niet vast of oudere koersen vergelijkbaar zijn; zij tellen niet mee.")
 
 
 def grens(g, begin, splitsingsbron):
     """Waarom de lijn later begint dan de geleverde koersen."""
     soort, wissel, bronnaam, vanaf = g["soort"], begin.get("wissel"), begin["bron"], f"De lijn begint op {dag(g['vanaf'])}"
     if soort in ("beurs", "voorganger") and wissel:
-        reden = _wisselreden({**wissel, "splitsingsbron": splitsingsbron}, bronnaam)
-        if reden or soort == "voorganger":
-            return (f"{vanaf}: {'die dag' if g['vanaf'] == wissel['datum'] else 'op ' + dag(wissel['datum'])} kreeg het aandeel een nieuwe ISIN. "
-                    f"{reden or 'Oudere koersen zijn niet aantoonbaar vergelijkbaar en tellen niet mee.'}")
+        return (f"{vanaf}: {'die dag' if g['vanaf'] == wissel['datum'] else 'op ' + dag(wissel['datum'])} kreeg het aandeel een nieuwe ISIN. "
+                f"{_wisselreden({**wissel, 'splitsingsbron': splitsingsbron}, bronnaam)}")
     if soort == "voorganger":
         return (f"{vanaf}. De handel onder ISIN {opsomming(begin['doorloop'][-1]['eerder'])} op deze beurs begon op {dag(begin['vanaf'])}; dat koersen van een "
                 "eerdere notering daarmee vergelijkbaar zijn, is niet aangetoond.")
