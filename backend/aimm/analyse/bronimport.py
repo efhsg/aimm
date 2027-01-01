@@ -3,6 +3,8 @@
 - **Overlap.** Een bronregel is dezelfde als haar bronvelden gelijk zijn. Komt zij in één bestand twee keer voor, dan zijn het er twee; in twee
   bestanden telt zij even vaak als in het bestand waarin zij het vaakst staat. Naam van het bestand, volgorde en orderreferentie bewijzen niets.
 - **Eén paar per bewijs.** Een uitvoering of kostenpost verklaart hoogstens één regel uit het andere overzicht. Wat over is, blijft open.
+- **Tegenboeking.** Twee onbekende geldregels bij een aandeel die elkaar precies opheffen, verklaren elkaar en boeken niets. Is er meer dan één
+  mogelijke partner, dan blijven ze open.
 - **Eigen invoer.** Een boeking van de belegger verklaart zoveel als zij groot is. Alleen zijn keuze koppelt haar, ook bij de kosten van een transactie.
 - **Elke post apart.** Een transactie en haar kosten zijn eigen boekingen: elk kan nieuw, gekoppeld of verwijderd zijn.
 - **Opnieuw beoordeeld.** Een open regel, een verklaring en een koppeling met een splitsing gelden zolang de gegevens van nu ze dragen.
@@ -219,6 +221,7 @@ class _Regel:
         self.verhuisd = None      # het ISIN waar de boekingen van deze regel vandaan komen
         self.waarschuwingen = []  # wat anders blijft dan de bron of niet vaststaat, zonder datum of bedrag: het overzicht telt gelijke samen, `reden` noemt de feiten
         self.hint = None          # welk bewijs voor een ISIN-wissel bij deze open regel ontbreekt
+        self.tegen = None         # de regel die deze precies opheft
         self.een_van = ()         # de aandelen waarbij gelijke regels al zijn verwerkt, als niet vaststaat bij welk deze hoort
 
     def zet(self, status, reden, kort=None):
@@ -232,6 +235,11 @@ class _Regel:
     @property
     def bekend(self):
         return self.opgeslagen is not None and self.opgeslagen["open"] is None
+
+    @property
+    def rustend(self):
+        """Of deze regel al eerder is weggestreept en nu niet is aangeboden. Zij blijft terug te vinden, maar hoort niet bij wat de belegger nu importeert."""
+        return self.tegen is not None and self.bekend and self.key.startswith("s")
 
     @property
     def band(self):
@@ -386,7 +394,8 @@ class _Voorstel:
                 y.naast |= x.naast
         rest = [_Regel(f"s{o['id']}", o["bestand"], o["regel"], o) for r in eerder.values() for o in r]
         # Een open regel van eerder die nu een wissel bewijst, komt in beeld.
-        self.stil = [x for x in rest if x.bekend and not x.opgeslagen.get("omgezet") and not (x.te_kiezen and (self.herzien and x.r["isin"] == self.herzien or self.keuzes.get(x.key, {}).get("isin")))]     # eerder verwerkt en nu niet aangeboden
+        # Een weggestreepte regel heeft geen boeking die haar toont. Zij blijft dus in beeld en wordt elke keer opnieuw beoordeeld.
+        self.stil = [x for x in rest if x.bekend and x.r["betekenis"] != "onbekend" and not x.opgeslagen.get("omgezet") and not (x.te_kiezen and (self.herzien and x.r["isin"] == self.herzien or self.keuzes.get(x.key, {}).get("isin")))]     # eerder verwerkt en nu niet aangeboden
         self.regels += [x for x in rest if x not in self.stil]
 
     def naam(self, isin):
@@ -608,6 +617,7 @@ class _Voorstel:
         self.regels += [x for x in opnieuw if x.status == "controleren"]
         self.stil = [x for x in self.stil if x.status != "controleren"]
         self.regels.sort(key=lambda x: x.orde)
+        self._streep_weg()
         for x in sorted(self.regels, key=lambda x: not x.bekend):
             if x.status:
                 x.onzeker = x.status == "controleren" and x.stuk and x.bewaar
@@ -644,6 +654,28 @@ class _Voorstel:
             elif not x.status and soort != "stukmutatie" and r["isin"] not in self.aandelen:
                 x.zet("controleren", "Dit aandeel staat nog niet in Mijn aandelen. Kies een notering om het toe te voegen.", "Dit aandeel staat nog niet in Mijn aandelen. Kies een notering om het toe te voegen.").onzeker = x.stuk
                 x.vraag = "notering"
+
+    def _streep_weg(self):
+        """Onbekende geldregels die elkaar precies opheffen. Een veld dat niet te lezen is, sluit een regel niet uit als mogelijke partner; dan staat het paar niet vast."""
+        def velden(r):
+            return bron_isin(r), r["datum"], r["valutadatum"], r["valuta"], r["bedrag"] and abs(Decimal(r["bedrag"]))
+
+        per = defaultdict(list)
+        for x in self.regels:
+            if x.r["betekenis"] == "onbekend" and not (x.weg or x.r["order"] or x.r["aantal"]):
+                per[x.r["omschrijving"]].append(x)
+        for regels in per.values():
+            for x in regels:
+                eigen = velden(x.r)
+                past = [y for y in regels if y is not x and all(a is None or a == b for a, b in zip(velden(y.r), eigen))]
+                if len(past) != 1 or not all(eigen) or velden(past[0].r) != eigen:
+                    continue
+                y, = past
+                if x.r["gebrek"] or y.r["gebrek"] or "controleren" in (x.status, y.status) or Decimal(x.r["bedrag"]) + Decimal(y.r["bedrag"]):
+                    continue
+                x.tegen = y
+                x.zet("verwerkt", f"Tegenboeking: {y.plek} noemt {gemeld(y.r['bedrag'], y.r['valuta'])} en heft deze regel van {gemeld(x.r['bedrag'], x.r['valuta'])} precies op. "
+                      "Omschrijving, boekdag en valutadag zijn gelijk. Er komt geen boeking bij.")
 
     def _geld_bij_wissel(self, x):
         """De wissel waarbij deze geldbeweging hoort, als die al is verwerkt. Een nieuwe wissel met zo'n geldbeweging komt niet tot stand."""
@@ -1413,7 +1445,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
                 x.kort = hint
     standen_na = _Standen(v, registraties, rekeningen, rekening, wacht_op_opvolger)
     stukregels, mogelijk, bronregels_na, stand_op = standen_na.stukregels, standen_na.mogelijk, standen_na.bronregels_na, standen_na.op
-    datums = [x.r["datum"] for x in v.regels if x.r["datum"]]
+    datums = [x.r["datum"] for x in v.regels if x.r["datum"] and not x.rustend]
     peildatum = peildatum or min(max(map(_dag, datums), default=vandaag), vandaag)
     plan = {"boekingen": {isin: v.boekingen[isin] for isin in sorted(v.toegevoegd | verhuisd)}, "regels": [], "weg": [], "verplaatst": {**g.verplaatst, **v.verplaatst},
             "wissels": [w for w in wissels if w["van"] not in wacht_op_opvolger]}
@@ -1446,7 +1478,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         kandidaten = v.kandidaten(x) if x.te_kiezen and not x.bekend else o and o["kandidaten"]
         # Een regel die eerder is verwerkt en waarvan een boeking weg is, houdt die lege koppeling.
         eerder_verwerkt = x.bekend and x.r["betekenis"] not in _VERKLAARD and not open_ and o["koppelingen"] and not x.koppel
-        verklaard = x.r["betekenis"] in ("afrekening", "nettobijschrijving", "transactiekosten", "kosten") and x.r["overzicht"] in ("rekening", "geld")
+        verklaard = x.r["betekenis"] in ("afrekening", "nettobijschrijving", "transactiekosten", "kosten") and x.r["overzicht"] in ("rekening", "geld") or x.tegen
         if stil and x.r["isin"] == o["regel"]["isin"] or blijft or eerder_verwerkt or not (open_ or links or verklaard or x.r["betekenis"] == "wissel"):
             continue
         onzeker = x.onzeker if open_ else x.r["betekenis"] in _VERKLAARD and bool(links)
@@ -1454,7 +1486,8 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         if not o or any(o[k] != nu[k] for k in nu) or any(o["regel"][k] != x.r[k] for k in ("isin", "betekenis")) or open_ and any(o["regel"].get(k) != x.r.get(k) for k in ("mutatiesoort", "geld")) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
             nu["regel"], nu["kandidaten"] = zoals_bron(x.r, o, kandidaten)
             plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "naast": sorted(x.naast - {x.r["kenmerk"]}), **nu})
-        if x.vervangt and not open_:
+        # Een onbekende regel heeft geen boeking die aan de vorige versie hangt: de keuze van de belegger geldt dan ook als de nieuwe versie open blijft.
+        if x.vervangt and (not open_ or x.r["betekenis"] == "onbekend"):
             plan["weg"].append(x.vervangt.opgeslagen["id"])
     # Wat eerder is bewaard en verder gelijk blijft, gaat met de wissel mee naar de opvolger.
     geschreven = {r["id"] for r in plan["regels"]} | {*plan["weg"]}
@@ -1471,7 +1504,8 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
     # De aandelen die de belegger importeert: wat de bronregels noemen en waarvan hij de boekingen hier wijzigt. Een geldbeweging zonder aandeel hoort er niet bij.
     bij = defaultdict(list)
     for x in v.regels:
-        if not x.weg and x.status != "geld":
+        # Voor een tegenboeking alleen hoeft de belegger geen aandeel toe te voegen.
+        if not x.weg and x.status != "geld" and not x.rustend and not (x.tegen and x.r["isin"] not in aandelen):
             # `voor`: het aandeel waarheen de belegger een verwerkte regel wil verplaatsen.
             for isin in {x.r["isin"], x.voor, *x.een_van} - {None}:
                 bij[isin].append(x)
