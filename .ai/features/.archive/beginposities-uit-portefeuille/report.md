@@ -7,9 +7,9 @@ dat de stand aansluit op de boekingen, of wat niet is overgenomen. Bij DEGIRO vu
 
 ## Keuzes
 
-- **Normalisatie** leest posities: [degiro.py](../../../backend/aimm/normalisatie/lezers/degiro.py) en [ing.py](../../../backend/aimm/normalisatie/lezers/ing.py). Koers en waarde gaan niet mee.
+- **Normalisatie** leest posities: [degiro.py](../../../../backend/aimm/normalisatie/lezers/degiro.py) en [ing.py](../../../../backend/aimm/normalisatie/lezers/ing.py). Koers en waarde gaan niet mee.
   Van ING wordt alleen de tabel gelezen, niet de persoonlijke regels erboven. Het rekeningnummer is dus ook geen rekeningkenmerk; de belegger bevestigt de rekening.
-- **Analyse beslist** in `_met_beginstand` ([bronimport.py](../../../backend/aimm/analyse/bronimport.py)). Zij beoordeelt eerst de transacties zonder het overzicht.
+- **Analyse beslist** in `_met_beginstand` ([bronimport.py](../../../../backend/aimm/analyse/bronimport.py)). Zij beoordeelt eerst de transacties zonder het overzicht.
   Komen de boekingen dan al op de stand uit, ook door aankopen uit dezelfde import, dan blijft de historie gelden. Anders volgt een beginpositie via de bestaande regel voor handmatige beginposities.
 - **Geen onterechte nul.** Een onleesbaar of dubbel genoemd aantal laat de stand open. Transacties van dat aandeel wachten, tenzij een boeking tot en met de begindag of een beginpositie de stand bewijst.
 - **Niet overgenomen standen** worden niet bewaard. Bevestigen vraagt er een vinkje voor; opnieuw aanbieden kan altijd.

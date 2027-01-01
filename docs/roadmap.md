@@ -65,7 +65,7 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [beginposities inlezen](../.ai/features/beginposities-uit-portefeuille/spec.md)
+In voorbereiding is [beginposities inlezen](../.ai/features/.archive/beginposities-uit-portefeuille/spec.md)
 uit een portefeuilleoverzicht van DEGIRO of ING.
 
 Bij [CSV-import per aandeel](../.ai/features/.archive/csv-import-per-aandeel/spec.md)

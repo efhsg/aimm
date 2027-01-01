@@ -17,7 +17,7 @@ Een beginstand is geen exportperiode. De einddatum voor de controle blijft apart
 instelbaar. Zonder bruikbare begindatum of bij meerdere beginbestanden vraagt AIMM
 me dit eerst op te lossen. De begindag mag niet na de controledag liggen.
 
-In het [compacte aandelenoverzicht](../.archive/csv-import-per-aandeel/spec.md)
+In het [compacte aandelenoverzicht](../csv-import-per-aandeel/spec.md)
 zie ik per aandeel de voorgestelde beginpositie met datum naast de gebruikelijke
 notering en eindstand. De bekende notering blijft staan. Nieuwe noteringen kies ik
 zoals nu. De aandelenklasse van een ING-transactie zonder ISIN moet ik nog steeds
@@ -42,19 +42,19 @@ nul. Een kasregel of uitkeringsrecht levert geen stukken op.
 Gebruik de bestaande taakverdeling. Normalisatie leest de ondersteunde CSV’s.
 Analyse bepaalt de beginposities, overlap en gevolgen voor het bezit. De applicatie
 coördineert. Opslag bewaart de bevestigde boeking met herleidbare bron, zoals bij
-andere imports. Rapportage toont het voorstel volgens [het ontwerp](../../../docs/ontwerp/design.md).
+andere imports. Rapportage toont het voorstel volgens [het ontwerp](../../../../docs/ontwerp/design.md).
 Werk dat ontwerp bij. Houd de persoonlijke kopgegevens van ING buiten de boekingen.
 Gebruik geen privébestanden of privégegevens in Git, logboeken, gedeelde cache of Duiding.
 Geen waardering, automatische eindcontrole met een tweede overzicht of nieuwe brokerkoppeling.
 
 ## Bronproef
 
-Op `469f9418` maakt [Analyse](../../../backend/aimm/analyse/bronimport.py)
-beginposities uit handmatige keuzes. De bestaande [CSV-route](../../../backend/aimm/app.py)
+Op `469f9418` maakt [Analyse](../../../../backend/aimm/analyse/bronimport.py)
+beginposities uit handmatige keuzes. De bestaande [CSV-route](../../../../backend/aimm/app.py)
 leest de overzichten nog niet als beginstand. De zes historische CSV’s zijn lokaal
 gecontroleerd voor 31 december 2024, 2025 en 2026. De standen van 2024 met latere
-mutaties sluiten aan op de [DEGIRO](../../../docs/onderzoek/degiro-csv-bronproef.md)-
-en [ING-proef](../../../docs/onderzoek/ing-csv-bronproef.md). Daar dienden de
+mutaties sluiten aan op de [DEGIRO](../../../../docs/onderzoek/degiro-csv-bronproef.md)-
+en [ING-proef](../../../../docs/onderzoek/ing-csv-bronproef.md). Daar dienden de
 portefeuillebestanden nog alleen als controle. Hier zijn ze zelf de invoer.
 
 - DEGIRO gebruikt UTF-8 en komma’s. De kop is
