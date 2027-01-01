@@ -65,7 +65,7 @@ export function jaarcijferlijst(analyse: Uitkomst["analyse"], { kaart, velden }:
       tekst: isOpen(c) ? "open" : [waarde(c), c.peildatum, ...posten.map(p => p.tekst), c.basis, afwijkend(c, rij), c.herkomst?.voorbehoud && "met voorbehoud", metStatus("", c).replace(/^ · /, "")].filter(Boolean).join(" · "),
       vooraan: isOpen(c) && c.reden ? [c.reden] : undefined,
       toelichting: [...isOpen(c) && c.peildatum ? [c.peildatum] : [], ...herkomst ? isOpen(c) ? openregels(herkomst)
-        : toelichting(rij, herkomst, c.begrip, isBedrag(c) ? `miljoenen ${c.eenheid}` : c.eenheid) : [], ...posten.flatMap(p => p.uitleg),
+        : toelichting(rij, herkomst, c.begrip, isBedrag(c) ? `miljoenen ${c.eenheid}` : c.eenheid) : [], ...c.eerder ? [c.eerder] : [], ...posten.flatMap(p => p.uitleg),
         ...[...new Set([...c.voorbehoud ?? [], ...grens?.split("\n") ?? []])].filter(Boolean).map(zin => `Voorbehoud · ${zin}`)] }];
   }));
 }

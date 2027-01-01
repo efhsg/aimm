@@ -16,6 +16,11 @@ def miljoen(waarde):
     return getal(deel, 1 if abs(deel) < 100 else 0)
 
 
+def miljoenen(waarde, valuta):
+    """Zoals het verslag het meldt, dus zonder af te ronden wat een bronpost zelf noemt."""
+    return f"{getal(Decimal(waarde) / 10**6, 6)} miljoen {valuta}"
+
+
 def klein(tekst):
     """De eerste letter klein, voor een zin binnen een zin."""
     return tekst[:1].lower() + tekst[1:]

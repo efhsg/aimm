@@ -10,7 +10,7 @@ per periode. Rapportage zet die bij het cijfer en beslist zelf niets. Een cijfer
 from collections import defaultdict
 
 from .kerncijfers import PERIODEN
-from .vergelijking import sluit_niet_aan, weken
+from .vergelijking import herzien_verloop, sluit_niet_aan, weken
 
 
 def met_jaargrenzen(analyse, bedragen, eigen=None, per_periode=None):
@@ -87,6 +87,11 @@ def maatgrenzen(reeks, maat):
     """De breuken en voorbehouden die de uitkomst bij een maat vastlegt."""
     return [*breukgrenzen([breuk for r in reeks[1:] if (breuk := maat(r).get("breuk"))]),
             *per_tekst({r["jaar"]: maat(r).get("voorbehoud") for r in reeks})]
+
+
+def herzieningsgrenzen(jaren, veld, naam):
+    """Waar een herziening het verloop van dit jaarbedrag bepaalt, of waarom dat niet is vast te stellen."""
+    return breukgrenzen(herzien_verloop(jaren, veld, naam))
 
 
 def breukgrenzen(breuken):

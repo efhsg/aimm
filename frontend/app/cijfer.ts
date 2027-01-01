@@ -12,6 +12,7 @@ export type Uitkomstcijfer = {
   /** De uitkomst of het voorbehoud in enkele woorden, voor een regel naast het getal of in een grafiek. */ kort?: string[];
   /** In welk ander bedrag dit al zit. */ inbegrepen?: string; /** Velden van dezelfde kaart die niet in de waarde tellen, maar haar of de conclusie nog kunnen raken. */ buiten?: string[];
   /** Wat de vergelijking met andere jaren of de som begrenst. */ vergelijking?: string[];
+  /** Wat oudere verslagen voor hetzelfde bedrag meldden. */ eerder?: string;
 };
 /** Wat voor elk punt van een reeks geldt. `status` gaat over de reeks als geheel en `reden` zegt waarom zij geen punten heeft. */
 export type Reeks = { begrip: string; voluit?: string; eenheid?: string; per?: string; status?: string; formule?: string; reden?: string; voorbehoud?: string[]; herkomst?: Herkomst };

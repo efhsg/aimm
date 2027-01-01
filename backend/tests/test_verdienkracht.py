@@ -3,6 +3,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from aimm import analyse, normalisatie
 from aimm.brondata import Bronbestand, Levering
 from aimm.normalisatie.lezers.xbrl import beste_feit
@@ -1016,3 +1018,27 @@ def test_rendement_met_deelnemingen_vraagt_voor_elk_jaar_bewijs_en_bedrag():
     assert kwaliteit((["post"], "5"), (["post"], "-1")) == ("Met deelnemingen", "12")
     assert kwaliteit((["post"], "5"), (["post"], None)) == ("Zonder deelnemingen", None)
     assert kwaliteit((["post"], "5"), ([], "5")) == ("Deels zonder deelnemingen", None)
+
+
+@pytest.mark.parametrize("toen, nu, vertekent", [("929", "-2323", True), ("1660", "1747", False), ("929", None, False)])
+def test_eerdere_winst_voor_belasting_blijft_herleidbaar_zonder_rendement(toen, nu, vertekent):
+    """De balans ontbreekt, dus elk rendement is open. Een dubbel pakket telt eenmaal en een onbeslist conflict is geen herziening."""
+    def rij(jaar, bedrag, opgaven):
+        periode = {"start": f"{jaar}-01-01", "datum": f"{jaar}-12-31", "valuta": "EUR"}
+        return {"jaar": jaar, **periode, "voor_belasting": bedrag, "perioden": {"voor_belasting": periode} if bedrag else {},
+                "bronnen": {"voor_belasting": [r for r, w in opgaven if w == bedrag]},
+                "opgaven": [{**periode, "referentie": r, "publicatie": None, "voor_belasting": w} for r, w in opgaven]}
+
+    vorig = "1209000000" if vertekent else "4010000000"
+    toen, nu = toen + "000000", nu and nu + "000000"
+    reeks = {"model": "verzekeraar", "grondslag": "IFRS", "reden": None, "opgehaald_op": "2026-12-16", "jaren": [
+        rij(2021, vorig, [("A", vorig), ("A-kopie", vorig)]), rij(2022, nu, [("A", toen), ("A-kopie", toen), ("B", nu or "1")])],
+        "grondslagbewijs": [{"verslag": "ESEF", "referentie": r, "boekjaar": j, "uitgesloten": None} for r, j in (("A", 2022), ("A-kopie", 2022), ("B", 2023))]}
+    uitkomst = analyseer(reeks)
+    eerste, laatste = (r["cijfers"]["voor_belasting"] for r in uitkomst["jaren"])
+    assert "eerder" not in eerste
+    if nu:
+        assert laatste["eerder"].count("het jaarverslag over 2022") == 1 and "het jaarverslag over 2023" in laatste["eerder"]
+    else:
+        assert "eerder" not in laatste
+    assert ("voor_belasting" in uitkomst["jaargrenzen"]["bedragen"]) == vertekent

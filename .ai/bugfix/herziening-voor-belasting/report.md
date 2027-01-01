@@ -51,3 +51,56 @@ deze post geen waarschuwing over het verloop. Bij Sampo geven dubbele
 pakketten geen dubbele melding. De gelijke opgaven over 2021 leveren
 geen herziening op. Controleer ook dat een eerder bewaarde analyse het
 herstel bij openen krijgt zonder nieuwe bronopvraag.
+
+## Reparatie
+
+**Oorzaak.** Normalisatie bewaarde alle opgaven al, maar Analyse vergeleek alleen maatstaven
+zoals rendement en nooit het jaarbedrag zelf.
+
+**Herstel.** `vergelijking.py` in Analyse beslist nu over beide vragen:
+
+- `eerdere_opgaven` zet bij het geldende bedrag wat oudere verslagen over dezelfde periode in
+  dezelfde valuta meldden. De zin noemt boekjaar, beide waarden, eenheid en verslagen. Hij staat
+  in het nieuwe veld `eerder` van het cijfer en is geen voorbehoud. Gelijke kopieën vallen samen.
+  Is het geldende bedrag open, dan volgt geen zin.
+- `herzien_verloop` toetst het verloop van het bedrag met de bestaande functie `breuken` en
+  dezelfde drempels. De waarschuwing loopt via de bestaande `jaargrenzen`, ook bij een open
+  rendement.
+
+Normalisatie is ongewijzigd. Analyseversie 64 laat een bewaarde analyse bij openen opnieuw
+rekenen uit de opgeslagen jaarcijfers.
+
+**Bereik.** Banken en verzekeraars, IFRS en US GAAP: de tabel onder de rendementskaart, de
+waarschuwing bij die kaart, het cijferpakket en de cijferlijst van het gesprek.
+
+**Bewijs.** In de testomgeving, op de leveringen uit het rapport, vooraf teruggezet naar
+analyseversie 63 zonder de nieuwe velden. Bedragen over 2022 in miljoenen EUR:
+
+| Aandeel | Eerder → nu bij het bedrag | Waarschuwing 2021–2022 |
+|---|---|---|
+| ASR | 929 → −2.323 | ja, eerder verloop 1.209 → 929 |
+| Sampo | 1.863 → 2.744, eenmaal gemeld | ja, eerder verloop 3.171 → 1.863 |
+| NN | 1.660 → 1.747 | nee |
+| Nordea | 4.768 → 4.762 | nee |
+
+- Na openen stond bij alle vier versie 64 in de database. 2021 kreeg geen melding.
+- De pagina loopt op 1280 en 360 pixels niet buiten beeld. Het cijferpakket is bij ASR gelezen.
+  De cijferlijst van het gesprek is alleen in de code en met de typecontrole nagegaan.
+- Oude en nieuwe Analyse op dezelfde 13 genormaliseerde reeksen van banken en verzekeraars
+  verschillen alleen in `eerder`, de grens bij dit bedrag en de analyseversie.
+- `scripts/check.sh` (549 tests en typecontrole) en `scripts/architectuur.sh` zijn groen. Eén nieuwe
+  test dekt tekenwissel, klein verschil, dubbel pakket en onbeslist conflict bij een open rendement.
+
+**Ook zichtbaar geworden.** ASR 2024 (1.608 → 1.625), Santander 2023 en 2024, Bank of America
+2016, 2023 en 2024, en Progressive 2022 en 2023. Santander en Bank of America krijgen ook een
+waarschuwing over 2022–2023.
+
+**Open gelaten.**
+
+- Bij Progressive is het verschil (922,1 → 922) waarschijnlijk afronding. De opgaven bewijzen
+  dat niet, daarom zegt de zin "eerder gemeld" en niet "herzien".
+- De openingsvraag noemt alleen maatstaven van het nieuwste jaar en niet dit bedrag. Zij is
+  ongewijzigd, net als de toetscijfers bij een besluit.
+- De regel over ASR, NN, Sampo en Nordea in `docs/roadmap.md` beschrijft nog de oude stand.
+- De testomgeving logde eenmaal `SAMPO.HE: prijs aanvullen mislukt` (TypeError) bij het aanvullen van
+  koersbronnen. Die route leest de nieuwe velden niet. De oorzaak is niet onderzocht.
