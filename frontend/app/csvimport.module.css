@@ -1,4 +1,4 @@
-/* CSV importeren: drie stappen met rechts de gekozen regel of de samenvatting. */
+/* CSV importeren: drie stappen met de aandelen, en op verzoek de bronregels met rechts de gekozen regel. */
 .import {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -321,7 +321,7 @@
   font-weight: 600;
 }
 
-.regels ul, .open {
+.regels ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -594,39 +594,56 @@
   overflow-y: auto;
 }
 
-/* Het voorstel. */
-.posities table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+/* Eén aandeel met zijn eindstand, en daaronder wat nog ontbreekt. */
+.een > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
 }
 
-.posities :is(th, td) {
-  padding: 14px 18px;
+.import .een > div > :global(.card) {
+  margin: 0;
+}
+
+.aandeel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+  padding: 14px 22px;
   border-top: 1px solid var(--border-subtle);
-  font-weight: 400;
-  text-align: left;
-  vertical-align: top;
 }
 
-.posities tbody th {
-  font-weight: 600;
+.aandeelkop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
 }
 
-.posities thead th {
-  padding-block: var(--s3);
-  background: var(--elevated);
-  color: var(--text-2);
-  font-size: var(--fs-2);
+.aandeelkop > div:first-child {
+  min-width: 0;
 }
 
-.posities td .verschil {
+.eindstand {
+  flex: none;
   font-size: var(--fs-4);
+  text-align: right;
 }
 
-.posities summary {
-  color: var(--link);
-  font-size: var(--fs-2);
+.onbekend {
+  color: var(--warn);
+}
+
+.knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+
+.lijstkop {
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--border);
 }
 
 .voetnoot {
@@ -634,11 +651,6 @@
   border-top: 1px solid var(--border-subtle);
   color: var(--text-2);
   font-size: var(--fs-2);
-}
-
-.open {
-  display: grid;
-  gap: var(--s3);
 }
 
 .venster {
@@ -691,6 +703,10 @@
 }
 
 @media (max-width: 720px) {
+  .aandeel {
+    padding-inline: var(--s4);
+  }
+
   .kop {
     margin-bottom: var(--s4);
   }
@@ -780,33 +796,5 @@
   .balk button {
     padding-inline: var(--s3);
     font-size: var(--fs-2);
-  }
-
-  .posities thead {
-    display: none;
-  }
-
-  .posities tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--s1) 10px;
-    padding: var(--s3) var(--s4);
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .posities :is(th, td) {
-    padding: 0;
-    border: none;
-  }
-
-  .posities tbody th {
-    grid-column: 1 / -1;
-  }
-
-  .posities td::before {
-    content: attr(data-label);
-    display: block;
-    color: var(--text-2);
-    font-size: var(--fs-1);
   }
 }

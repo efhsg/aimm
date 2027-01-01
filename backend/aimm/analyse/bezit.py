@@ -518,15 +518,20 @@ def bezit(boekingen, rekeningen, bronregels=()):
     return _Reeks(boekingen, rekeningen, open_punten(boekingen, rekeningen, bronregels)).uitkomst()
 
 
-def stand_op_dag(boekingen, rekeningen, bronregels, rekening, dag):
-    """De stand van één rekening aan het einde van een dag, of None als die niet vaststaat."""
+def stand_op_dag(boekingen, rekeningen, bronregels, rekening, dag, geld=False):
+    """De stand van één rekening aan het einde van een dag, of None met de reden als die niet vaststaat. `geld`: of een bronregel tot en met die dag
+    dividend of kosten noemt. Zonder beginpositie of boeking in stukken wijst zo'n bedrag op bezit zonder aantal, en dus niet op nul."""
     reeks = _Reeks([b for b in boekingen if b["datum"] is None or b["datum"] <= dag or b["soort"] == "beginpositie"], rekeningen,
                    [p for p in open_punten(boekingen, rekeningen, bronregels) if p["vanaf"] is None or p["vanaf"] <= dag])
     if rekening not in reeks.na:
-        return _uit(Fraction(0))
+        if geld or any(b["soort"] in GELDSOORTEN and b["rekening"] == rekening for b in reeks.boekingen):
+            return None, f"De beginstand ontbreekt. Tot en met {_dag(dag)} zijn hier wel geldbedragen bekend, maar geen stukken."
+        return _uit(Fraction(0)), None
     begin = reeks.begin.get(rekening)
     s = reeks.na[rekening]
-    return None if s.open or begin and begin["datum"] > dag else _uit(s.stand)
+    if begin and begin["datum"] > dag:
+        return None, f"De beginpositie is van {_dag(begin['datum'])}. De stand van vóór die dag is niet bekend."
+    return (None, s.open) if s.open else (_uit(s.stand), None)
 
 
 def boek_bij(boekingen, rekeningen, nieuwe):

@@ -197,6 +197,7 @@ class _Regel:
         self.voorstel = None      # het aandeel dat de belegger eerder bij deze omschrijving koos
         self.voor = None          # het aandeel waarover een vraag bij deze regel gaat, als dat niet het eigen aandeel is
         self.verhuisd = None      # het ISIN waar de boekingen van deze regel vandaan komen
+        self.een_van = ()         # de aandelen waarbij gelijke regels al zijn verwerkt, als niet vaststaat bij welk deze hoort
 
     def zet(self, status, reden):
         self.status, self.reden = status, reden
@@ -335,11 +336,12 @@ class _Voorstel:
         for kenmerk, n in aangeboden.items():
             isins = {o["regel"]["isin"] for o in eerder[kenmerk] if o["open"] is None and o["regel"]["isin"]}
             if n < len(eerder[kenmerk]) and len(isins) > 1:
-                verdeeld[kenmerk] = opsomming(sorted(self.naam(i) for i in isins))
+                verdeeld[kenmerk] = sorted(isins)
         for n, x in enumerate(self.regels):
             if x.weg:
                 continue
-            if namen := verdeeld.get(x.r["kenmerk"]):
+            if isins := verdeeld.get(x.r["kenmerk"]):
+                namen, x.een_van = opsomming(sorted(self.naam(i) for i in isins)), isins
                 x.zet("controleren", f"Deze regel is al verwerkt. Gelijke regels staan bij {namen}; bij welke deze hoort, staat niet vast. De aantallen blijven bevestigd en er komt geen boeking bij.").bewaar = False
             elif eerder[x.r["kenmerk"]]:
                 o = eerder[x.r["kenmerk"]].pop(0)
@@ -1048,18 +1050,29 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         if x.vervangt and not open_:
             plan["weg"].append(x.vervangt.opgeslagen["id"])
 
-    posities, historie = [], []
+    posities, historie, standen = [], [], {}
     geraakt = {x.r["isin"] for x in v.regels if x.r["isin"] in aandelen and (x.koppel or x.onzeker or x.stuk and x.opgeslagen and x.opgeslagen["open"])} | v.toegevoegd
     # Ook een kandidaat die nu zeker wordt, wijzigt.
     geraakt |= {isin for isin in (*mogelijk, *v.geraakt, *(k["isin"] for x in v.regels if x.opgeslagen and x.opgeslagen["kandidaten"] and not x.opgeslagen["regel"]["isin"] for k in x.opgeslagen["kandidaten"]["aandelen"])) if isin in aandelen}
-    for isin in sorted(geraakt, key=lambda i: aandelen[i]["naam"]):
+    # De aandelen die de belegger importeert: wat de bronregels noemen en waarvan hij de boekingen hier wijzigt. Een geldbeweging zonder aandeel hoort er niet bij.
+    bij = defaultdict(list)
+    for x in v.regels:
+        if not x.weg and x.status != "geld":
+            # `voor`: het aandeel waarheen de belegger een verwerkte regel wil verplaatsen.
+            for isin in {x.r["isin"], x.voor, *x.een_van} - {None}:
+                bij[isin].append(x)
+    genoemd = {*bij, *(i for i in (*v.toegevoegd, *v.geraakt, *keuzes["begin"]) if i in aandelen)}
+    # Bronregels met dividend of kosten, ook als zij nog open staan of hun boeking is verwijderd.
+    met_geld = {x.r["isin"] for x in [*v.stil, *v.regels] if x.r["isin"] and not x.weg and not x.stuk and x.r["betekenis"] not in _BUITEN and (not x.r["datum"] or _dag(x.r["datum"]) <= peildatum)}
+    for isin in sorted(geraakt | genoemd & set(aandelen), key=lambda i: aandelen[i]["naam"]):
         eerst, daarna = registraties.get(isin, {"boekingen": [], "bronregels": []}), v.boekingen.get(isin, [])
         regels_na = [*(p for p in eerst["bronregels"] if p["rekening"] != rekening), *stukregels[isin]]
+        standen[isin] = stand_op_dag(daarna, rekeningen, regels_na, rekening, peildatum, isin in met_geld)
+        if isin not in geraakt:
+            continue
         was, wordt = bezit(eerst["boekingen"], rekeningen, eerst["bronregels"]), bezit(daarna, rekeningen, regels_na)
-        posities.append({"isin": isin, "naam": aandelen[isin]["naam"], "code": aandelen[isin]["code"],
-                         "rekening": {"was": stand_op_dag(eerst["boekingen"], rekeningen, eerst["bronregels"], rekening, peildatum), "wordt": stand_op_dag(daarna, rekeningen, regels_na, rekening, peildatum)},
-                         "samen": {"was": {k: was[k] for k in ("totaal", "bekend")}, "wordt": {k: wordt[k] for k in ("totaal", "bekend")}}, "redenen": wordt["redenen"],
-                         "later": any(b["datum"] and b["datum"] > peildatum for b in daarna if b["soort"] not in GELDSOORTEN),
+        posities.append({"isin": isin, "rekening": {"was": stand_op_dag(eerst["boekingen"], rekeningen, eerst["bronregels"], rekening, peildatum)[0], "wordt": standen[isin][0]},
+                         "samen": {"was": {k: was[k] for k in ("totaal", "bekend")}, "wordt": {k: wordt[k] for k in ("totaal", "bekend")}},
                          "voorgeschiedenis": [{k: g[k] for k in ("datum", "begin", "uitkomst", "tekort", "sluit_aan")} for g in wordt["voorgeschiedenis"] if g["rekening"] == rekening and g not in was["voorgeschiedenis"]]})
         # Zonder eerdere stukken op deze rekening rust de stand op de aanname dat de historie bij de eerste regel begint.
         def raakt(b):
@@ -1067,6 +1080,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         if isin in v.toegevoegd and not any(raakt(b) for b in eerst["boekingen"]) and any(raakt(b) for b in daarna) and not any(b["soort"] == "beginpositie" and raakt(b) for b in daarna):
             historie.append({"isin": isin, "naam": aandelen[isin]["naam"], "vanaf": min(b["datum"] for b in daarna if raakt(b)).isoformat()})
 
+    overzicht, punten = _overzicht(v, bij, genoemd, standen, {h["isin"]: h["vanaf"] for h in historie}, keuzes["begin"], peildatum)
     tellen = Counter(x.status for x in v.regels)
     gelijk = Counter((x.r["kenmerk"], x.bestand) for x in v.regels if x.r["betekenis"] == "uitvoering")
     gehad, regels, groepen = Counter(), [], {}
@@ -1101,12 +1115,50 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
     if soorten == {"rekening"}:
         let_op.append("Alleen geldmutaties. Zij wijzigen geen aantallen; voeg daarvoor het transactieoverzicht toe.")
     over_perioden, plan["perioden"] = dekking(bestanden, perioden, vandaag)
-    voorstel = {"peildatum": peildatum.isoformat(), "regels": regels, "posities": posities, "historie": historie,
-                "zoeken": {x.r["product"]: v.te_tonen(x) for x in v.regels if v.aanwijsbaar(x) and x.r["product"]}, "mogelijk": [k for isin, k in sorted(mogelijk.items()) if isin not in aandelen], "beginfouten": v.beginfout, "akkoord": akkoord, "let_op": let_op, "dekking": over_perioden,
+    voorstel = {"peildatum": peildatum.isoformat(), "aandelen": overzicht, "punten": punten, "regels": regels, "posities": posities,
+                "zoeken": {x.r["product"]: v.te_tonen(x) for x in v.regels if v.aanwijsbaar(x) and x.r["product"]}, "mogelijk": [{**k, "naam": aandelen.get(isin, k)["naam"]} for isin, k in sorted(mogelijk.items()) if isin not in genoemd], "beginfouten": v.beginfout, "akkoord": akkoord, "let_op": let_op, "dekking": over_perioden,
                 "aantallen": {"regels": len(regels), **{s: tellen[s] for s in ("nieuw", "verwerkt", "controleren", "geld")},
                               **{naam: sum(p["gevolg"] == wat for r in regels for p in r["gevolgen"]) for naam, wat in (("boekingen", "nieuw"), ("gekoppeld", "gekoppeld"), ("verhuisd", "verhuist"))}},
                 "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"] or plan["perioden"])}
     return voorstel, plan
+
+
+def _punten(regels):
+    """Wat de belegger bij deze regels nog moet controleren: elke reden één keer, met de eerste regel waar zij geldt. Wat op een andere regel wacht, volgt daaruit."""
+    uit = {}
+    for x in regels:
+        if x.status == "controleren" and not x.weg and not x.wacht_op:
+            uit.setdefault(x.reden, {"tekst": x.reden, "key": x.key, "aantal": 0})["aantal"] += 1
+    return list(uit.values())
+
+
+def _overzicht(v, bij, genoemd, standen, historie, begin, peildatum):
+    """Per aandeel de eindstand op deze rekening volgens het voorstel en wat daarvoor nog ontbreekt, en de open punten die bij geen aandeel horen.
+
+    `bij`: per ISIN de bronregels. `standen`: per gevolgd of gekozen aandeel de stand en waarom zij ontbreekt. `historie`: per ISIN de eerste dag als de
+    stand op de aanname rust dat er vooraf geen stukken waren. Zolang de belegger bij een naam zonder ISIN geen aandeel koos, krijgt die naam een eigen plaats."""
+    uit, naamloos = [], defaultdict(list)
+    for isin in genoemd:
+        regels = bij[isin]
+        gezocht = next((k for x in regels if x.te_kiezen for k in v.kandidaten(x)["aandelen"] if k["isin"] == isin), {})
+        wat = v.aandelen.get(isin) or {**gezocht, "naam": gezocht.get("naam") or next((x.r["product"] for x in regels if x.r["product"]), isin)}
+        stand, reden = standen.get(isin, (None, None))
+        punten = _punten(regels)
+        # Staat de reden al bij een open regel, dan hoeft zij er niet nog eens.
+        if reden and any(p["tekst"] in reden for p in punten):
+            reden = None
+        vraagt = isin in v.aandelen and (isin in historie or isin in begin or any(x.vraag == "begin" for x in regels) or stand is None and not any(
+            b["soort"] == "beginpositie" and b["rekening"] == v.rekening for b in v.boekingen.get(isin, [])))
+        uit.append({"isin": isin, "naam": wat["naam"], "notering": {k: wat.get(k) for k in ("code", "beurs", "valuta")} if isin in v.aandelen else None, "stand": stand, "reden": reden,
+                    "punten": punten, "aanname": historie.get(isin), "begin": vraagt, "regel": None,
+                    "later": any(b["datum"] and b["datum"] > peildatum and b["soort"] not in GELDSOORTEN and v.rekening in (b["rekening"], b["naar"]) for b in v.boekingen.get(isin, []))})
+    for x in v.regels:
+        if x.vraag == "aandeel" and x.r["product"]:
+            naamloos[_naamdelen(x.r["product"])].append(x)
+    for regels in naamloos.values():
+        uit.append({"isin": None, "naam": regels[0].r["product"], "notering": None, "stand": None, "reden": None, "punten": _punten(regels), "aanname": None, "begin": False, "regel": regels[0].key, "later": False})
+    geplaatst = {x.key for regels in [*bij.values(), *naamloos.values()] for x in regels}
+    return sorted(uit, key=lambda a: (a["naam"].casefold(), a["isin"] or "")), _punten(x for x in v.regels if x.key not in geplaatst)
 
 
 def open_kandidaten(regels):

@@ -229,3 +229,22 @@ def test_wat_zeker_heet_houdt_rekening_met_alles_wat_bekend_is():
     eerst, later, elders = eigen, {**eigen, "id": 101, "datum": date(2026, 1, 9)}, {**eigen, "id": 102, "rekening": 2}
     assert [zeker([eerst], *punten) for punten in ((koop,), (koop, verkoop), (verkoop, koop), (koop, geld("verkoop", "-1")), (koop, geld("koop", "-90")), (koop, geld("koop", "90")))] == ["1", "0", "0", "0", "1", "0"]
     assert [zeker([eerst, b], koop, verkoop) for b in (later, elders)] == ["1", "1"]
+
+
+def test_dividend_zonder_boeking_in_stukken_is_geen_bewezen_nul():
+    """Ook met bezit elders en als het dividend al is verwerkt. Een aankoop telt vanaf haar dag, en een herhaalde import houdt haar eindstand."""
+    dividend = KOP_REKENING + f'06-01-2026,09:45,06-01-2026,Shell,{ISIN},Dividend,,EUR,"5,00",EUR,"5,00",\n'
+    elders = {**boeking(100, "koop", "2026-01-02", 3), "rekening": 2, "bedrag": Decimal(31), "valuta": "EUR", "code": "X"}
+    REKENINGEN[2] = {"broker": "ING", "naam": "Beleggen"}
+    try:
+        voorstel, na, bewaard = importeer([elders], [dividend])
+        weer = importeer(na, [dividend], opgeslagen=bewaard)[0]
+    finally:
+        del REKENINGEN[2]
+    for v in (voorstel, weer):
+        assert [(a["stand"], "beginstand ontbreekt" in a["reden"], a["begin"]) for a in v["aandelen"]] == [(None, True, True)]
+    koop = KOP + regel(3, "-93,00")
+    voorstel, na, bewaard = importeer([], [koop, dividend])
+    assert [(a["stand"]["exact"], a["aanname"]) for a in voorstel["aandelen"]] == [("3", "2026-01-06")]
+    weer = importeer(na, [koop, dividend], opgeslagen=bewaard)[0]
+    assert not weer["wijzigt"] and [(a["stand"]["exact"], a["aanname"]) for a in weer["aandelen"]] == [("3", None)]
