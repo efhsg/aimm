@@ -53,10 +53,10 @@ def volg(app, isin, code):
 
 
 def ing_handel(*regels):
-    """Per regel dag, naam, getekend aantal en type. Een order heeft een koers van USD 20."""
-    def rij(dag, naam, q, soort):
+    """Per regel dag, naam, getekend aantal, type en eventueel de waarde in euro. Een order heeft een koers van USD 20."""
+    def rij(dag, naam, q, soort, waarde=""):
         order = soort.startswith("Effecten")
-        return f"{dag};{naam};{q};{soort};{f'EUR;{-18 * q}' if order else ';'};;;{'USD;20' if order else ';'};;;Internet;{dag};{dag};{dag};;{f'USD;{20 * abs(q)};EUR;0' if order else ';;;'};;;{f'EUR;{18 * abs(q)}' if order else ';'};;;;\n"
+        return f"{dag};{naam};{q};{soort};{f'EUR;{-18 * q}' if order else f'EUR;{waarde}' if waarde else ';'};;;{'USD;20' if order else ';'};;;Internet;{dag};{dag};{dag};;{f'USD;{20 * abs(q)};EUR;0' if order else ';;;'};;;{f'EUR;{18 * abs(q)}' if order else ';'};;;;\n"
     return (KOP_ING + "".join(rij(*r) for r in regels)).encode("utf-16")
 
 
@@ -64,7 +64,7 @@ def ing_stand(dag, *posities):
     return (f"Naam;ISIN;Type;Aantal({dag});Koers({dag});Waarde EUR({dag});\n" + "".join(f"{naam};{isin};{soort};{q};1,00;{q},00;\n" for naam, isin, soort, q in posities)).encode("utf-8-sig")
 
 
-WISSEL_ING = ("09-05-2025", "Barrick Gold", -10, "Lichting"), ("09-05-2025", "Barrick Mining", 10, "Deponering")
+WISSEL_ING = ("09-05-2025", "Barrick Gold", -10, "Overboeking effecten buiten ING"), ("09-05-2025", "Barrick Mining", 10, "Deponering effecten")
 VOOR, NA = ing_stand("31-12-2024", ("Barrick Gold", OUD, "Aandelen", 10)), ing_stand("31-05-2025", ("Barrick Mining", NIEUW, "Aandelen", 10), ("Barrick Mining", "-", "Dividenden en coupons", 10), ("Barrick Mining", "-", "-", 10))
 
 
@@ -108,6 +108,9 @@ def test_ing_wissel_van_beginstand_tot_verkoop(app):
     uit = importeer(app, "ING", bestanden, {"1:4": {"isin": NIEUW}}, barrick)
     assert [c["klopt"] for c in uit["controles"]] == [True, False] and [p["isin"] for p in uit["controles"][1]["afwijkingen"]] == ["US02079K3059"]
     rij = next(a for a in uit["aandelen"] if a["isin"] == NIEUW)
+    # De export noemt geen ISIN; de koppeling en de status staan er apart bij.
+    assert {(r["isin_bron"], r["isin_toen"], r["isin"]) for r in uit["regels"] if r["soort"] == "ISIN-wissel"} == {(None, OUD, NIEUW), (None, NIEUW, NIEUW)}
+    assert [w["status"] for a in eerst["aandelen"] for w in a["wissels"]] == ["wacht_op_notering"] and rij["wissels"][0]["status"] == "nieuw"
     assert rij["stand"]["exact"] == "0" and [(w["van"], w["naar"], w["datum"]) for w in rij["wissels"]] == [(OUD, NIEUW, "2025-05-09")]
     id = volg(app, NIEUW, "B")
     nu = app.lees_transacties(id)
@@ -161,8 +164,46 @@ def test_degiro_wissel_alleen_met_beide_overzichten_en_het_juiste_aandeel(app):
     assert sum(r["status"] == "controleren" for r in uit["regels"]) >= 2 and not any(a["wissels"] or a["stand"] for a in uit["aandelen"])
     assert not any(c["klopt"] for c in uit["controles"] if c["dag"] == "2025-05-31")
     uit = importeer(app, "DEGIRO", [degiro_handel(*historie, *wissel(NIEUW)), voor, na(NIEUW)])
+    assert {(r["isin_bron"], r["isin_toen"]) for r in uit["regels"] if r["soort"] == "ISIN-wissel"} == {(OUD, OUD), (NIEUW, NIEUW)}
     assert all(c["klopt"] for c in uit["controles"]) and not uit["aantallen"]["controleren"]
     assert stand(app, nieuw) == "10" and [b["soort"] for b in app.lees_transacties(nieuw)["boekingen"]] == ["koop"]
+
+
+def test_geld_een_omgekeerde_keuze_of_een_tegenstrijdig_bericht_houdt_de_wissel_open(app, monkeypatch):
+    """Elk van deze gevallen leek eerder een bewezen wissel: het geld verdween of het bezit verhuisde op tegenstrijdig bewijs."""
+    from aimm.normalisatie import beursberichten
+    from aimm.ophalen import eurex
+
+    volg(app, OUD, "GOLD")
+    volg(app, NIEUW, "B")
+    af, bij = WISSEL_ING
+    over = [(VOOR, "begin"), (NA, "controle")]
+
+    def proef(*regels, keuzes=None, bewaar=False):
+        uit = importeer(app, "ING", [ing_handel(*regels), *over], keuzes, bewaar=bewaar)
+        return uit, [r for r in uit["regels"] if r["soort"] == "Mutatie in stukken" and r["status"] == "controleren"]
+
+    for anders, bedrag in (((*bij[:3], "Ruil met bijbetaling", "-50"), "-50"), ((*bij, "-50"), "-50")):
+        uit, open_ = proef(af, anders)
+        assert len(open_) == 2 and not any(a["wissels"] for a in uit["aandelen"]) and [g["bedrag"] for r in open_ for g in r["geld"]] == [bedrag]
+    assert "blijft samen een bedrag over" in open_[0]["reden"]
+    # De belegger koppelde de regels omgekeerd toen de overzichten er nog niet waren.
+    importeer(app, "ING", [ing_handel(af, bij)], {"0:2": {"isin": NIEUW}, "0:3": {"isin": OUD}})
+    uit, open_ = proef(af, bij)
+    assert len(open_) == 2 and not any(a["wissels"] for a in uit["aandelen"]) and f"hoort daar {OUD}" in open_[0]["reden"]
+    goed = {"0:2": {"isin": OUD}, "0:3": {"isin": NIEUW}}
+    # Het bericht noemt in de tekst het derivaat en in de tabel het aandeel.
+    dag = date(2025, 5, 9)
+    zin = f"Further, as the ISIN of Barrick Mining Corporation shares has changed to {RECHT} the contracts reference data will change as specified in the following table:"
+    fout = eurex.bewaard(dag).inhoud.replace(b"<p>", b"<p>" + zin.encode() + b" ")
+    bericht, = beursberichten(dag, fout)
+    assert bericht["administratief"] and bericht["wissels"] == [(OUD, NIEUW)]
+    with monkeypatch.context() as m:
+        m.setattr(app, "_beursberichten", lambda *_, **__: {dag: [bericht]})
+        uit, open_ = proef(af, bij, keuzes=goed)
+        assert len(open_) == 2 and "spreekt zichzelf tegen" in open_[0]["reden"]
+    uit, open_ = proef(af, bij, keuzes=goed, bewaar=True)
+    assert not open_ and any(a["wissels"] for a in uit["aandelen"]) and uit["controles"][0]["klopt"]
 
 
 def test_een_bericht_met_iets_extra_s_is_geen_administratieve_wissel():

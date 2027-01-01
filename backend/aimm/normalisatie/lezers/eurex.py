@@ -2,7 +2,10 @@
 
 De tabel noemt het oude en nieuwe ISIN van het onderliggende aandeel in eigen kolommen, los van het ISIN van het derivaat (Product-ISIN). Een bericht
 heet alleen administratief als zijn hele tekst uit bekende administratieve zinnen bestaat. Elke andere zin, zoals over een splitsing, overname,
-uitkering of andere soort aandelen, neemt dat weg, ook als de lezer haar niet kent."""
+uitkering of andere soort aandelen, neemt dat weg, ook als de lezer haar niet kent.
+
+`relaties` zijn alle uitspraken van het bericht over een oud en een nieuw ISIN, ook die van een derivaat of een ongewijzigd ISIN. Het oude ISIN
+ontbreekt als de zin alleen het nieuwe noemt. Of zij bij elkaar passen, beslist Analyse."""
 
 import json
 import re
@@ -28,6 +31,8 @@ _ZINNEN = re.compile("|".join((
     r"Further details about name change and ISIN change are available on the company[’'`]s website\.",
     r"Trading in the affected contracts was suspended and is to be resumed on \w+, \d{1,2} \w+ \d{4}, as per schedule\.",
     rf"\* ?The given technical ISIN of product \w+ remains unchanged, it will be mapped to the new ISIN {_ISIN}\.")))
+
+_TEKSTRELATIE = re.compile(rf"(?:shares has changed to|mapped to the new ISIN) ({_ISIN})")
 
 
 class _Pagina(HTMLParser):
@@ -84,9 +89,16 @@ def _dag(tekst):
     return datetime.strptime(_net(tekst), "%b %d, %Y").date()
 
 
+def _kolomparen(kop):
+    """De kolommen met een oud en een nieuw ISIN van hetzelfde, zoals het aandeel of het derivaat."""
+    namen = [cel.casefold() for cel in kop]
+    return [(n, namen.index(f"{naam[:-4]} new")) for n, naam in enumerate(namen) if "isin" in naam and naam.endswith(" old") and f"{naam[:-4]} new" in namen]
+
+
 def _bericht(dag, adres, html):
     pagina = _Pagina(html)
     titel, tekst, paren, leesbaar = _net(pagina.titel), [pagina.tekst], set(), False
+    relaties = set()
     if not titel or _dag(pagina.dag) != dag:
         raise ValueError("Een beursbericht noemt een andere dag dan de lijst.")
     for tabel in pagina.tabellen:
@@ -97,6 +109,8 @@ def _bericht(dag, adres, html):
             continue
         leesbaar = True
         for rij in rijen:
+            # Zoals het er staat, ook als het ISIN niet klopt: een schrijffout is ook tegenspraak.
+            relaties |= {(rij[oud], rij[nieuw]) for oud, nieuw in _kolomparen(kop) if len(rij) == len(kop) and (rij[oud] or rij[nieuw])}
             isins = [geldig_isin(rij[k]) for k, in kolommen] if len(rij) == len(kop) else [None]
             # Een regel met een andere indeling of zonder twee geldige ISIN's is niet te duiden en telt als onbekende tekst.
             if not all(isins):
@@ -105,8 +119,10 @@ def _bericht(dag, adres, html):
                 paren.add(tuple(isins))
     tekst = _net(" ".join(tekst))
     genoemd = {isin for deel in re.findall(rf"\b{_ISIN}\b", tekst) if (isin := geldig_isin(deel))} | {isin for paar in paren for isin in paar}
+    relaties |= {(None, isin) for isin in _TEKSTRELATIE.findall(tekst)}
     rest = _ZINNEN.sub(" ", tekst)
     return {"datum": dag.isoformat(), "titel": titel, "bron": adres, "wissels": sorted(paren), "isins": sorted(genoemd),
+            "relaties": [{"van": van, "naar": naar} for van, naar in sorted(relaties, key=lambda r: (r[0] or "", r[1]))],
             "administratief": leesbaar and bool(_MELDT.search(tekst)) and not re.search(r"\w", rest)}
 
 

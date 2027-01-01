@@ -93,6 +93,10 @@ def _transactie(cel, regel):
     if None not in (waarde, totaal) and abs(waarde + (transactie or 0) + (autofx or 0) - totaal) > Decimal("0.02"):
         raise Onleesbaar("Waarde, kosten en totaal in euro sluiten niet op elkaar aan.")
     regel["kosten"] = [{"naam": naam, "bedrag": str(-bedrag), "valuta": "EUR"} for naam, bedrag in (("Transactiekosten", transactie), ("AutoFX Kosten", autofx)) if bedrag]
+    if regel["betekenis"] == "stukmutatie":
+        lokaal = _optioneel(cel["lokale waarde"], "De lokale waarde")
+        regel.update(mutatiesoort="zonder order", geld=[{"naam": naam, "bedrag": str(bedrag), "valuta": munt} for naam, bedrag, munt in (
+            ("Lokale waarde", lokaal, regel["valuta"]), ("Waarde EUR", waarde, "EUR"), ("Totaal EUR", totaal, "EUR")) if bedrag])
 
 
 def _mutatie(cel, regel):

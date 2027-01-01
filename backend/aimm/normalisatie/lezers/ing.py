@@ -27,6 +27,7 @@ _POSITIEKOP = re.compile(r"\ufeff?\s*naam\s*;\s*isin\s*;\s*type\s*;\s*aantal\s*\
 # Alleen deze soorten zijn bewezen. Een andere soort met een aantal kan stukken wijzigen en blijft open.
 _SOORTEN = {"effecten koop": "uitvoering", "effecten verkoop": "uitvoering", "deponering effecten": "stukmutatie", "overboeking effecten buiten ing": "stukmutatie",
             "uitkeren": "uitkering", "toekennen uitkering": "recht"}
+_MUTATIES = {"deponering effecten": "deponering", "overboeking effecten buiten ing": "overboeking"}
 _MET_GELD = {"effecten koop": "afrekening", "effecten verkoop": "afrekening", "uitkeren": "nettobijschrijving"}
 _ALGEMEEN = re.compile(r"\b(kosten|rente|storting|opname|overboeking|overschrijving|tarief|fee)\b", re.I)
 _OVER_EFFECTEN = re.compile(r"\b(effecten|dividend\w*|uitkering\w*|belasting|claim\w*|coupon\w*)\b", re.I)
@@ -82,6 +83,16 @@ def _lees(lees):
         return None
 
 
+def _geldcomponent(cel):
+    """Elk bedrag dat de regel naast de stukken noemt, of None als er een niet te lezen is. Nota en order tellen alleen als de waarde ontbreekt."""
+    def delen():
+        belasting, kosten = _inhoudingen(cel)
+        hoofd = next(((kop, b) for kop in ("waarde", "notabedrag", "orderbedrag") if (b := _bedrag(cel, kop))), None)
+        return [{"naam": kop.capitalize(), "bedrag": str(b[0]), "valuta": b[1]} for kop, b in ([hoofd] if hoofd else [])] + [
+            _post(naam, b, teken=-1) for naam, b in (("ING kosten", kosten), ("Belasting", belasting)) if b]
+    return _lees(delen)
+
+
 def _uitkering(cel, regel):
     """Het bruto bedrag staat alleen vast als twee gegevens in de regel erop uitkomen. Alleen een inhouding bewijst dat het een dividend is."""
     belasting, kosten = _inhoudingen(cel)
@@ -116,6 +127,9 @@ def _belegging(cel, regel):
         regel["datum"] = _lees(lambda: _datum(cel["boekdatum"], "De boekdatum"))
         regel["omschrijving"] = f"{cel['type']} · {cel['aantal'] or 'aantal onbekend'}"
         return
+    if betekenis in ("stukmutatie", "onbekend"):
+        # Wat geen bewezen soort is, kan ook geld kosten of opleveren. Dat hoort zichtbaar bij de regel.
+        regel.update(mutatiesoort=_MUTATIES.get(soort, "onbekend"), geld=_geldcomponent(cel))
     if soort in _MET_GELD:
         regel["afrekening"] = _afrekening(soort, cel["boekdatum"], cel["valutadatum"], _lees(lambda: _bedrag(cel, "waarde")), cel)
     if not regel["product"]:

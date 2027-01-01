@@ -1,11 +1,12 @@
 """Wanneer twee bronregels één administratieve ISIN-wissel zijn, en wat dat met de gegevens van die rekening doet.
 
 - **Bewijs.** Drie dingen samen: een openbaar beursbericht dat op die dag alleen een nieuwe naam of een nieuw ISIN meldt, één afboeking en één even grote
-  bijboeking zonder order, en een portefeuilleoverzicht van vóór en een van na de wissel waarvan de standen aansluiten op de boekingen ertussen. Ontbreekt
+  bijboeking van een bewezen soort zonder geldbedrag, en een portefeuilleoverzicht van vóór en een van na de wissel waarvan de standen aansluiten op de boekingen ertussen. Ontbreekt
   er iets, dan blijft alles open en zegt `hints` wat.
 - **Namen.** Noemt een export geen ISIN, dan koppelen alleen de overzichten de naam aan het oude en het nieuwe aandeel, en alleen voor deze twee regels.
 - **Gevolg.** De boekingen van deze rekening gaan ongewijzigd naar de opvolger. Er komt geen boeking bij. Bronregels en overzichten van vóór de wissel
-  noemen het oude ISIN; `vertaal` leest ze als de opvolger en bewaart in `isin_bron` wat er stond.
+  noemen het oude ISIN; `vertaal` leest ze als de opvolger. `isin_toen` is het aandeel waaraan de regel op haar eigen dag is gekoppeld. `isin_bron` is
+  wat er letterlijk stond, of None als de export geen ISIN noemt.
 - **Eén rekening.** Wat op een andere rekening staat, blijft bij het oude ISIN.
 
 Een wissel heeft `datum`, `van`, `naar`, `bron`, `titel` en `kenmerken`: de afboeking en de bijboeking."""
@@ -17,8 +18,24 @@ from fractions import Fraction
 
 from .bezit import GELDSOORTEN, verplaats
 from .kerncijfers import dagtekst
+from .notatie import gemeld
 
 _STUKKEN = ("uitvoering", "stukmutatie", "positie")
+# De soorten die een administratieve wissel kunnen zijn. Een andere soort, zoals een ruil, bewijst dat niet.
+_SOORTEN = {"af": ("zonder order", "overboeking", "deponering"), "bij": ("zonder order", "deponering")}
+_STATUS = {"wacht_op_notering": "Kies hierboven een notering om de wissel te verwerken.", "nieuw": "Je bezit loopt door; er komt geen verkoop of aankoop bij.", "verwerkt": "Eerder verwerkt."}
+WISSELGEVOLG = {"voorganger": "Je bezit liep door.", "opvolger": "Het bezit van deze rekening staat sindsdien bij de opvolger."}
+
+
+def wisselstatus(w, nieuw, wacht):
+    """Hoe ver deze wissel is, met de tekst voor de belegger. `nieuw`: nog niet eerder bevestigd. `wacht`: ISIN's die op een notering wachten."""
+    status = "wacht_op_notering" if w["van"] in wacht else "nieuw" if w in nieuw else "verwerkt"
+    return {"status": status, "tekst": _STATUS[status]}
+
+
+def bron_isin(r):
+    """Het ISIN dat de export zelf noemt, of None."""
+    return None if r.get("zonder_isin") else r["isin_bron"] if "isin_toen" in r else r["isin"]
 
 
 def naamdelen(tekst):
@@ -34,13 +51,13 @@ class Tegenspraak(ValueError):
 def _regel(r, w, dag=None):
     """Een bronregel zoals zij na de wissel telt. `dag`: de dag van het portefeuilleoverzicht waarin zij staat."""
     if r["kenmerk"] in w["kenmerken"] and r["betekenis"] == "stukmutatie":
-        return {**r, "betekenis": "wissel", "isin": w["naar"], "isin_bron": w["van" if r["aantal"].startswith("-") else "naar"]}
+        return {**r, "betekenis": "wissel", "isin": w["naar"], "isin_bron": bron_isin(r), "isin_toen": w["van" if r["aantal"].startswith("-") else "naar"]}
     dag = dag or r["datum"]
     if r["isin"] == w["van"]:
         # De geldkant van de wissel staat op de dag zelf; dividend van vóór de wissel kan er ook na nog onder het oude ISIN staan.
         mee = dag and dag < w["datum"] if r["betekenis"] in _STUKKEN else r["betekenis"] != "afrekening" or dag and dag <= w["datum"]
-        return {**r, "isin": w["naar"], "isin_bron": r.get("isin_bron") or w["van"]} if mee else r
-    if r["betekenis"] == "positie" and r["isin"] == w["naar"] and dag and dag < w["datum"] and not r.get("isin_bron"):
+        return {**r, "isin": w["naar"], "isin_bron": bron_isin(r), "isin_toen": r.get("isin_toen") or w["van"]} if mee else r
+    if r["betekenis"] == "positie" and r["isin"] == w["naar"] and dag and dag < w["datum"] and not r.get("isin_toen"):
         return {**r, "gebrek": r["gebrek"] or f"Het overzicht noemt {w['naar']} al vóór de wissel van {dagtekst(w['datum'])}."}
     return r
 
@@ -155,12 +172,12 @@ def wisselketen(wissels, isin):
 
 def uit_bron(r):
     """De bronregel zoals zij vóór een wissel werd gelezen."""
-    if "isin_bron" not in r:
+    if "isin_toen" not in r:
         return r
-    oud = {k: w for k, w in r.items() if k != "isin_bron"}
+    oud = {k: w for k, w in r.items() if k not in ("isin_bron", "isin_toen")}
     if r["betekenis"] == "wissel":
-        return {**oud, "betekenis": "stukmutatie", "isin": None if r.get("zonder_isin") else r["isin_bron"]}
-    return {**oud, "isin": r["isin_bron"]}
+        return {**oud, "betekenis": "stukmutatie", "isin": r["isin_bron"]}
+    return {**oud, "isin": r["isin_toen"]}
 
 
 # -- Een wissel bewijzen
@@ -174,8 +191,10 @@ def _mutaties(g, rekening):
             return
         keuze = g.keuzes["regels"].get(key, {})
         keer[r["kenmerk"]][bron] += 1
-        eerste = regels.setdefault(r["kenmerk"], {"r": r, "q": Decimal(r["aantal"]), "gekozen": set(), "gekoppeld": False})
-        eerste["gekozen"] |= {i for i in (keuze.get("isin"), o and o["regel"]["isin"], r["isin"]) if i} if r.get("zonder_isin") else set()
+        eerste = regels.setdefault(r["kenmerk"], {"r": r, "q": Decimal(r["aantal"]), "gekozen": set(), "bewaard": set(), "gekoppeld": False})
+        if r.get("zonder_isin"):
+            eerste["gekozen"] |= {keuze["isin"]} if keuze.get("isin") else set()
+            eerste["bewaard"] |= {i for i in (o and o["regel"]["isin"], r["isin"]) if i}
         eerste["gekoppeld"] |= keuze.get("soort") == "koppel"
     for n, b in enumerate(g.bestanden):
         for r in b["regels"]:
@@ -183,6 +202,9 @@ def _mutaties(g, rekening):
     for o in g.opgeslagen:
         if o["rekening"] == rekening:
             noteer("s", f"s{o['id']}", o["regel"])
+    for m in regels.values():
+        # Een nieuwe keuze vervangt wat eerder bij deze regel is bewaard.
+        m["gekozen"] = m["gekozen"] or m["bewaard"]
     return [m for kenmerk, m in regels.items() for _ in range(max(keer[kenmerk].values()))]
 
 
@@ -211,7 +233,49 @@ def _namen(overzichten, isin):
     return {naam for naam, isins in bij.items() if naam and isins == {isin}}
 
 
-def _weeg(bericht, berichten, mutaties, overzichten, dag):
+def _geldregels(g, rekening, paar, namen, dag):
+    """De losse geldregels van deze dag die het oude of het nieuwe aandeel noemen."""
+    def noemt(r):
+        tekst = f" {naamdelen(r['product'])} {naamdelen(r['omschrijving'])} "
+        return r["isin"] in paar or any(f" {naam} " in tekst for naam in namen)
+    regels = [*(r for b in g.bestanden for r in b["regels"]), *(o["regel"] for o in g.opgeslagen if o["rekening"] == rekening)]
+    return [r for r in regels if r["betekenis"] in ("geld", "onbekend") and dag.isoformat() in (r["datum"], r["valutadatum"])
+            and (r["bedrag"] or r.get("geld", []) != []) and noemt(r)]
+
+
+def _geen_wissel(a, b, van, naar, geldregels):
+    """Waarom een even grote afboeking en bijboeking toch geen administratieve wissel bewijzen, of None."""
+    for m, kant, isin in ((a, "af", van), (b, "bij", naar)):
+        r, naam = m["r"], "afboeking" if kant == "af" else "bijboeking"
+        if "mutatiesoort" not in r or "geld" not in r:
+            return f"De {naam} is bewaard zonder haar soort en bedragen. Voeg de export met deze regel opnieuw toe."
+        if r["mutatiesoort"] not in _SOORTEN[kant]:
+            return f"De export noemt de {naam} “{r['omschrijving'] or r['mutatiesoort']}”. Die soort bewijst geen administratieve wissel."
+        if m["gekoppeld"]:
+            return f"Je koos bij de {naam} een eigen splitsing of overboeking. Neem die keuze terug om de wissel te gebruiken."
+        if m["gekozen"] - {isin}:
+            return f"Je koos bij de {naam} {' en '.join(sorted(m['gekozen'] - {isin}))}, maar volgens het bericht hoort daar {isin}. Kies bij die regel {isin} of neem je keuze terug."
+    if a["r"]["geld"] is None or b["r"]["geld"] is None:
+        return "Een bedrag bij de afboeking of de bijboeking is niet te lezen."
+    saldo = defaultdict(Decimal)
+    for deel in (*a["r"]["geld"], *b["r"]["geld"]):
+        saldo[deel["naam"], deel["valuta"]] += Decimal(deel["bedrag"])
+    if rest := [f"{naam} {gemeld(str(bedrag), munt)}" for (naam, munt), bedrag in saldo.items() if bedrag]:
+        return f"Bij de afboeking en de bijboeking blijft samen een bedrag over: {', '.join(rest)}. Een administratieve wissel kost of levert geen geld."
+    if a["r"]["kosten"] or b["r"]["kosten"]:
+        return "De export noemt kosten bij de afboeking of de bijboeking. Een administratieve wissel kost geen geld."
+    if geldregels:
+        return f"Op die dag noemt de export ook een geldbeweging bij dit aandeel: “{geldregels[0]['omschrijving'] or geldregels[0]['product']}”."
+    return None
+
+
+def _spreekt_tegen(bericht):
+    """Of een uitspraak in het bericht over een oud of nieuw ISIN niet past bij de wissel in de tabel."""
+    (van, naar), = bericht["wissels"]
+    return any((r["van"] == van) != (r["naar"] == naar) if r["van"] else r["naar"] != naar for r in bericht["relaties"])
+
+
+def _weeg(bericht, berichten, mutaties, overzichten, dag, geldregels):
     """Het oordeel over één bericht: de wissel en de overzichten die haar moeten bevestigen, of welke regels openblijven en waarom."""
     (van, naar), = bericht["wissels"]
     voor, na = [o for o in overzichten if o[0] < dag], [o for o in overzichten if o[0] >= dag]
@@ -235,6 +299,8 @@ def _weeg(bericht, berichten, mutaties, overzichten, dag):
 
     if not bericht["administratief"]:
         return open_("Het bericht meldt meer dan een nieuwe naam of een nieuw ISIN, of is niet volledig te duiden. Dat bewijst geen administratieve wissel.")
+    if _spreekt_tegen(bericht):
+        return open_("Het bericht spreekt zichzelf tegen: de tekst en de tabel noemen niet hetzelfde oude en nieuwe ISIN.")
     if any(b is not bericht and {van, naar} & set(b["isins"]) for b in berichten):
         return open_("Een ander bericht van die dag noemt hetzelfde aandeel. Daardoor staat niet vast dat de wissel alleen administratief is.")
     if not betrokken and voor and na:
@@ -255,8 +321,8 @@ def _weeg(bericht, berichten, mutaties, overzichten, dag):
     (a,), (b,) = af, bij
     if a["q"] != -b["q"]:
         return open_("De afboeking en de bijboeking zijn niet even groot.")
-    if a["gekoppeld"] or b["gekoppeld"] or (a["gekozen"] | b["gekozen"]) - {van, naar}:
-        return open_("Je koos bij deze regels een eigen splitsing, een overboeking of een ander aandeel. Neem die keuze terug om de wissel te gebruiken.")
+    if reden := _geen_wissel(a, b, van, naar, geldregels({van, naar}, namen[van] | namen[naar] | {naamdelen(m["r"]["product"]) for m in (a, b)} - {""})):
+        return open_(reden)
     # Zonder ISIN in de export moet een overzicht van na de wissel de opvolger zelf noemen; dat deed het al bij de naam.
     eind = next((n for n, (_, regels) in enumerate(na) if any(r["isin"] == naar for r in regels)), 0)
     return {**uit, "wissel": {"datum": bericht["datum"], "van": van, "naar": naar, "bron": bericht["bron"], "titel": bericht["titel"], "kenmerken": [a["r"]["kenmerk"], b["r"]["kenmerk"]]},
@@ -289,7 +355,8 @@ def herken(g, berichten, rekening, rekeningen, dag_van, stand_bij):
     wissels, hints, namen = [], {}, defaultdict(set)
     for dag in sorted({date.fromisoformat(m["r"]["datum"]) for m in _mutaties(g, rekening)}):
         for bericht in [b for b in berichten.get(dag, ()) if len(b["wissels"]) == 1]:
-            oordeel = _weeg(bericht, berichten[dag], _mutaties(g, rekening), _overzichten(g, rekening, dag_van), dag)
+            oordeel = _weeg(bericht, berichten[dag], _mutaties(g, rekening), _overzichten(g, rekening, dag_van), dag,
+                            lambda paar, namen: _geldregels(g, rekening, paar, namen, dag))
             if not oordeel:
                 continue
             reden = oordeel.get("reden")

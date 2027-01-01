@@ -38,7 +38,7 @@ type Kandidaat = { id: number; /** 0 is de boeking zelf, daarna de kosten in vol
 type Kant = { isin: string | null; aantal: string | null; plek: string } | null;
 type Regel = {
   key: string; bestand: string; vindplaats: string; overzicht: string; /** Bewaard bij een eerdere import. */ eerder: boolean;
-  datum: string | null; tijd: string | null; valutadatum: string | null; product: string | null; isin: string | null; /** Het ISIN in de export, als de regel na een ISIN-wissel bij de opvolger telt. */ isin_bron: string | null; aantal: string | null; koers: string | null; valuta: string | null;
+  datum: string | null; tijd: string | null; valutadatum: string | null; product: string | null; isin: string | null; /** Het ISIN dat de export zelf noemt. */ isin_bron: string | null; /** Het ISIN waaraan de regel op haar eigen dag is gekoppeld. */ isin_toen: string | null; /** Bedragen bij een mutatie in stukken. */ geld: { naam: string; bedrag: string; valuta: string }[]; aantal: string | null; koers: string | null; valuta: string | null;
   bedrag: string | null; kosten: { naam: string; bedrag: string; valuta: string }[]; omschrijving: string | null; beurs: string | null; soort: string; deel: [number, number] | null;
   aandeel: string | null; status: Status; reden: string | null; kandidaten: Kandidaat[]; wissel: { van: Kant; naar: Kant; /** Het beursbericht dat de wissel bevestigt. */ bron?: string; titel?: string } | null; /** Regels die bij dezelfde mutatie horen. */ samen: string[];
   acties: (NonNullable<Regelkeuze["soort"] | Regelkeuze["versie"] | Regelkeuze["aard"]> | "terug")[]; vraag: "notering" | "begin" | "aandeel" | null; wacht_op: string | null;
@@ -63,11 +63,11 @@ type Eindstand = {
   /** De dag van de eerste boeking in stukken, als de stand op de aanname rust dat er vooraf geen stukken waren. */ aanname: string | null; /** Wat het portefeuilleoverzicht hier voorstelt of bevestigt. */ beginstand: { soort: "nieuw" | "sluit_aan"; tekst: string } | null; /** Of een beginpositie op te geven is. */ begin: boolean; /** Of er boekingen na de peildatum zijn. */ later: boolean;
   /** De ISIN-wissels die bij dit aandeel uitkomen. */ wissels: Wissel[]; /** Of er een verschil, vraag, aanname, waarschuwing of nieuwe ISIN-wissel bij staat. */ aandacht: boolean;
 };
-/** Een bewezen administratieve ISIN-wissel. `key`: de afboeking in de export. `nieuw`: nog niet eerder bevestigd. */
-type Wissel = { datum: string; van: string; naar: string; bron: string; titel: string; key: string; nieuw: boolean };
+/** Een bewezen administratieve ISIN-wissel. `key`: de afboeking in de export. `status` en `tekst`: hoe ver zij is, uit de analyse. */
+type Wissel = { datum: string; van: string; naar: string; bron: string; titel: string; key: string; status: "wacht_op_notering" | "nieuw" | "verwerkt"; tekst: string };
 /** Een positie op een controledag. Zonder `broker` of `aimm` is dat aantal niet bekend. */
 type Vergelijking = {
-  soort: "verschil" | "alleen_broker" | "alleen_aimm" | "onbekend" | "sluit_aan"; isin: string | null; /** Het ISIN op de controledag. */ isin_toen: string | null; naam: string; /** Of het overzicht dit aandeel noemt; leeg als het aandeel niet vaststaat. */ in_overzicht: boolean | null;
+  soort: "verschil" | "alleen_broker" | "alleen_aimm" | "onbekend" | "sluit_aan"; isin: string | null; /** Het ISIN op de controledag. */ isin_toen: string | null; /** Het ISIN van nu, als dat sindsdien wisselde. */ isin_nu: string | null; naam: string; /** Of het overzicht dit aandeel noemt; leeg als het aandeel niet vaststaat. */ in_overzicht: boolean | null;
   broker: Aantal | null; aimm: Aantal | null; /** AIMM min broker. */ verschil: Aantal & { teken: "" | "+" | "-" } | null; tekst: string | null; /** De open regel die dit onzeker maakt. */ key: string | null;
 };
 type Eindcontrole = { dag: string; bestand: string; klopt: boolean; tekst: string; afwijkingen: Vergelijking[]; gelijk: Vergelijking[] };
@@ -529,10 +529,12 @@ function Detail({ BROKER, r, voorstel, rekening, keuzes, kiesRegels, kiesNoterin
     <div className={styles.feiten}>
       <Paar kop={r.soort}>{inhoudVan(r)}</Paar>
       {r.kosten.map(k => <Paar key={k.naam} kop={k.naam}>{geldTekst(k.bedrag, k.valuta)}</Paar>)}
+      {r.geld.map(g => <Paar key={g.naam} kop={`${g.naam} in de export`}>{geldTekst(g.bedrag, g.valuta)}</Paar>)}
       {r.afrekening && <Paar kop="Afrekening">{geldTekst(r.afrekening.bedrag, r.afrekening.valuta)}</Paar>}
       {r.groep !== null && r.product && r.aandeel && <Paar kop="Naam in de export">{r.product}</Paar>}
-      {r.isin && <Paar kop={r.isin_bron ? "ISIN in de export" : "ISIN"}>{r.isin_bron ?? r.isin}</Paar>}
-      {r.isin_bron && r.isin_bron !== r.isin && <Paar kop="ISIN na de wissel">{r.isin}</Paar>}
+      {(r.isin || r.isin_bron) && <Paar kop="ISIN in de export">{r.isin_bron ?? "Niet genoemd"}</Paar>}
+      {r.isin_toen && r.isin_toen !== r.isin_bron && <Paar kop={`Gekoppeld ISIN${r.datum ? ` op ${korteDag(r.datum)}` : ""}`}>{r.isin_toen}</Paar>}
+      {r.isin && r.isin !== r.isin_toen && <Paar kop="ISIN na de wissel">{r.isin}</Paar>}
       {r.beurs && <Paar kop="Beurs in de export">{r.beurs}</Paar>}
       {r.tijd && <Paar kop="Tijd">{r.tijd}</Paar>}
       {r.valutadatum && <Paar kop="Valutadatum">{korteDag(r.valutadatum)}</Paar>}
@@ -709,7 +711,7 @@ const VERGELIJKING: Record<Vergelijking["soort"], (broker: Broker) => string> = 
 function Dagcontrole({ BROKER, c, open }: { BROKER: Broker; c: Eindcontrole; open: (key: string) => void }) {
   const id = useId();
   const rij = (p: Vergelijking, n: number) => <li key={n} className={styles.aandeel}>
-    <div className={styles.aandeelkop}><div><b>{p.naam}</b><small>{p.isin_toen ?? "ISIN niet bekend"}{p.isin_toen !== p.isin && ` · nu ${p.isin}`}</small></div>
+    <div className={styles.aandeelkop}><div><b>{p.naam}</b><small>{p.isin_toen ?? "ISIN niet bekend"}{p.isin_nu && ` · nu ${p.isin_nu}`}</small></div>
       {p.soort !== "sluit_aan" && <b className={`${styles.eindstand} ${styles.onbekend}`}>{VERGELIJKING[p.soort](BROKER)}</b>}</div>
     <dl className={styles.standen}>
       <div><dt>{BROKER}</dt><dd>{p.broker ? stuks(p.broker) : p.in_overzicht === false ? "Niet in overzicht" : "Onbekend"}</dd></div>
@@ -748,8 +750,8 @@ function Aandeelrij({ BROKER, a, voorstel, rekening, open, keuzes, kiesNotering,
     {regel && <>{wijzigt !== "aandeel" && <Let><b>Welk aandeel is dit?</b> {kandidaten ? `${aantalVan(kandidaten, "kandidaat", "kandidaten")} bij deze naam. ` : !gezochtOp[regel.product!] ? "Kandidaten zoeken… " : ""}Een gelijke naam bewijst geen gelijke klasse.{a.punten[0] && a.punten[0].aantal > 1 && ` Dit geldt voor ${a.punten[0].aantal} regels.`}</Let>}
       <div className={styles.knoppen}><button type="button" aria-expanded={wijzigt === "aandeel"} onClick={() => schakel("aandeel")}>{wijzigt === "aandeel" ? "Keuze sluiten" : "Aandeel kiezen"}</button><button type="button" className={styles.link} onClick={() => open(regel.key)}>Details openen</button></div>
       {wijzigt === "aandeel" && <Aandeelkeuze key={regel.key} r={regel} {...{ voorstel, gezochtOp, zoek, zoekZelf, kiesAandeel, actueel }}/>}</>}
-    {a.wissels.map(w => <Let key={w.key} soort={a.notering ? "goed" : "let"}><b>Administratieve ISIN-wissel op {korteDag(w.datum)}</b>
-      <div>Oud {w.van} → nieuw {w.naar}. {!a.notering ? "Kies hierboven een notering om de wissel te verwerken." : w.nieuw ? "Je bezit loopt door; er komt geen verkoop of aankoop bij." : "Eerder verwerkt."}</div>
+    {a.wissels.map(w => <Let key={w.key} soort={w.status === "wacht_op_notering" ? "let" : "goed"}><b>Administratieve ISIN-wissel op {korteDag(w.datum)}</b>
+      <div>Oud {w.van} → nieuw {w.naar}. {w.tekst}</div>
       <div className={styles.knoppen}><a href={w.bron} target="_blank" rel="noopener noreferrer">Beursbericht van Eurex openen</a>
         <button type="button" className={styles.link} onClick={() => open(w.key)}>Bronregels bekijken</button></div></Let>)}
     {a.reden && <Let>{a.reden}</Let>}

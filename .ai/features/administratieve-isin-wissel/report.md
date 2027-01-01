@@ -13,10 +13,26 @@ opvolger en loopt de bezitsperiode door. Vandaar leidt een link naar het oude aa
   bestand. Het bericht van 9 mei 2025 ligt als terugval bij de app. Het is op 1 januari 2027 opgehaald.
 - **Administratief.** Een bericht telt alleen als zijn hele tekst uit bekende administratieve zinnen bestaat en de tabel één oud
   en één nieuw ISIN van het onderliggende aandeel noemt. Elke andere zin houdt de wissel open.
-- **Bewijs in de rekening.** Nodig zijn één afboeking, één even grote bijboeking, een overzicht van ervoor en een van erna. De
+- **Bewijs in de rekening.** Nodig zijn één afboeking, één even grote bijboeking, beide van een bewezen soort en zonder geld, een overzicht van ervoor en een van erna. De
   import wordt proefgerekend alsof de wissel geldt. Alle overzichten moeten dan aansluiten en geen andere regel mag nog twijfel geven.
 - **Opslag.** Er komt geen boeking bij. De bestaande boekingen van alleen deze rekening verhuizen met hetzelfde nummer.
 - **Geen uitzonderingen.** Geen bedrijfsnaam, ticker of ISIN staat in de verwerking. Eén regel geldt voor ING en DEGIRO.
+
+## Herstel na de review
+
+Vier aannames bleken onjuist. Per aanname staat waar zij besliste en wat er nu geldt.
+
+- **R1-F1: “elke regel met een aantal en zonder order kan een wissel zijn”.** De ING-lezer gaf een onbekende soort door zonder
+  haar bedrag. Analyse nam daarna elke mutatie in stukken als bewijs, en het scherm had geen bedrag om te tonen. Nu bewaart
+  Normalisatie de soort en elk bedrag van de regel. Analyse aanvaardt alleen een bewezen soort per kant, zonder geld dat per
+  saldo overblijft en zonder losse geldregel van die dag die het aandeel noemt. Het detail toont de bedragen.
+- **R1-F2: “een gekozen ISIN past als het een van de twee is”.** Analyse nam de keuzes van beide regels samen. Nu telt elke
+  keuze voor haar eigen kant. Een omgekeerde keuze houdt de wissel open en de reden noemt regel en ISIN.
+- **R1-F3: “een bericht spreekt zichzelf niet tegen”.** De lezer bewaarde alleen welke ISIN's voorkwamen. Nu geeft hij elke
+  uitgesproken relatie door, uit de tekst en uit elk paar ISIN-kolommen. Analyse eist dat alle relaties bij de wissel passen.
+- **R1-F4: “het oude of nieuwe ISIN van de wissel stond in de export”.** Analyse vulde het bron-ISIN met de koppeling en
+  Rapportage leidde de status af. Nu levert Analyse het werkelijke bron-ISIN, het gekoppelde ISIN van die dag en het ISIN na de
+  wissel apart, met status en tekst. Rapportage toont die, ook bij de controledagen en in Transacties.
 
 ## Bewijs
 
@@ -29,7 +45,22 @@ opvolger en loopt de bezitsperiode door. Vandaar leidt een link naar het oude aa
 | Lezer | 28 echte berichten | Barrick, Douglas, Exxon Mobil, Fresenius en Sysco administratief. Splitsingen, overnames en kapitaalwijzigingen niet |
 | Onafhankelijk (monitor) | Zes gemaskeerde echte ING-exports en vier historische overzichten, backendversie 8eff8779c9f93147 | Eén juiste wissel, alle controles sluiten aan, ook los na bewaren. Herhaling geeft nul nieuwe boekingen |
 
-Na ontvangst van de uitslag van de monitor wijzigde de bouwer in de backend alleen of een nieuwe wissel in de lijst is uitgeklapt, en een test.
+Op de herstelde versie (575 backendtests, typecontrole en architectuurcontrole zonder fouten):
+
+| Proef | Invoer | Uitkomst |
+|---|---|---|
+| R1-F1 | Echt bericht van 9 mei 2025, ING-bijboeking “Ruil met bijbetaling” met EUR −50, en een gewone deponering met EUR −50 | Beide regels open. Het detail toont “Waarde in de export” met het bedrag, ook op 360 px |
+| R1-F1, geldregel | Losse ING-geldregel “Ruil met bijbetaling Barrick Mining” op die dag | Open met die omschrijving als reden. Een algemene overschrijving houdt niets tegen |
+| R1-F2 | Eerst omgekeerd gekoppeld en bewaard, daarna beide overzichten | Open; de reden noemt het juiste ISIN. Na herstel van de keuzes is de wissel bewezen |
+| R1-F3 | Toegestane zin noemt DE000A3CQWS0, de tabel CA06849F1080 | Open: “Het bericht spreekt zichzelf tegen” |
+| R1-F4 | ING en DEGIRO | ING: export “Niet genoemd”, gekoppeld en nieuw ISIN apart. DEGIRO: het echte bron-ISIN. Status uit Analyse |
+| Bestaande proeven | ING en DEGIRO, met controle van eind 2024 na opslag en herhaalde import | Alles sluit aan, geen nieuwe boekingen |
+| Relaties | Echte berichten over Barrick, Douglas, Exxon Mobil, Fresenius en Sysco | Alle vijf administratief en zonder tegenspraak |
+
+De nagemaakte ING-exports gebruikten eerst de soorten “Lichting” en “Deponering”, die niet in de bronproef staan. Zij zijn vervangen
+door de bewezen soorten “Overboeking effecten buiten ING” en “Deponering effecten”.
+
+De proef van de monitor is van vóór dit herstel en bewijst de nieuwe regel voor soort en geld niet op echte exports.
 In de proef van de monitor kregen twee andere namen zonder ISIN een testnotering; hun identiteit is daarmee niet bewezen.
 
 Ook los beproefd, niet als test bewaard: alle volgorden van de bestanden, open regels van een eerdere import die later bewijs krijgen,
@@ -38,6 +69,10 @@ verkoop onder de oude naam (blijft open) en een onbereikbare bron (blijft open).
 
 ## Grenzen
 
+- De bouwer zag geen echte ING-regels van de wissel. De bronproef noemt twee soorten zonder bijpassende geldmutatie. Gebruikt ING bij
+  een wissel een andere soort of een bedrag dat niet wegvalt, dan blijft de wissel open en noemt de reden dat. De gemaskeerde
+  exports van de monitor opnieuw inlezen beslist dit.
+- Een open mutatie uit een eerdere AIMM-versie mist soort en bedrag. De reden vraagt dan de export opnieuw toe te voegen.
 - Alleen wissels die Eurex meldt, zijn te herkennen. Andere blijven ter beoordeling.
 - Noemt een verder administratief bericht ook iets anders, zoals een wijziging in een mandje (Schaeffler), dan blijft de wissel open.
 - Is bij het oude aandeel een overboeking tussen rekeningen geboekt, of heeft het nieuwe ISIN al eigen historie van vóór de wissel, dan

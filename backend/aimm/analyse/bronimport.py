@@ -23,7 +23,7 @@ from fractions import Fraction
 
 from .bezit import DAGEN_MUTATIE, GELDSOORTEN, OPEN_REGEL, bezit, boek_bij, getekend, hoeveelheid, met_teken, open_punten, stand_op_dag, tegenspraak, verplaats, wijzig_bezit
 from .kerncijfers import dagtekst
-from .isinwissel import Gegevens, herken, isin_op, naamdelen as _naamdelen, uit_bron
+from .isinwissel import Gegevens, bron_isin, herken, isin_op, naamdelen as _naamdelen, uit_bron, wisselstatus
 from .notatie import gemeld, getal, opsomming
 
 OVERZICHT = {"transacties": "Transactieoverzicht", "rekening": "Rekeningoverzicht", "beleggingen": "Beleggingstransacties", "geld": "Geldtransacties",
@@ -1244,7 +1244,7 @@ def _eindcontrole(v, bestand, stand_op, raakt, mogelijk, wissels):
 
     def meld(soort, naam, isin=None, *, broker=None, aimm=None, tekst=None, key=None):
         verschil = Fraction(aimm["exact"]) - Fraction(broker["exact"]) if soort != "sluit_aan" and broker and aimm else None
-        uit.append({"soort": soort, "isin": isin, "isin_toen": isin and isin_op(isin, dag, wissels), "naam": naam, "in_overzicht": isin in bij if isin else None, "broker": broker, "aimm": aimm, "verschil": verschil and getekend(verschil), "tekst": tekst, "key": key})
+        uit.append({"soort": soort, "isin": isin, "isin_toen": (toen := isin and isin_op(isin, dag, wissels)), "isin_nu": isin if isin != toen else None, "naam": naam, "in_overzicht": isin in bij if isin else None, "broker": broker, "aimm": aimm, "verschil": verschil and getekend(verschil), "tekst": tekst, "key": key})
 
     for isin in sorted(bij.keys() | raakt(dag)):
         r, (aimm, reden) = bij.get(isin), stand_op(isin, dag)
@@ -1429,7 +1429,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
             continue
         onzeker = x.onzeker if open_ else x.r["betekenis"] in _VERKLAARD and bool(links)
         nu = {"open": reden, "onzeker": onzeker, "koppelingen": [{"post": n, "boeking": id, "aangemaakt": gemaakt} for n, (id, gemaakt) in sorted(links.items())], "kandidaten": kandidaten}
-        if not o or any(o[k] != nu[k] for k in nu) or any(o["regel"][k] != x.r[k] for k in ("isin", "betekenis")) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
+        if not o or any(o[k] != nu[k] for k in nu) or any(o["regel"][k] != x.r[k] for k in ("isin", "betekenis")) or open_ and any(o["regel"].get(k) != x.r.get(k) for k in ("mutatiesoort", "geld")) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
             nu["regel"], nu["kandidaten"] = zoals_bron(x.r, o, kandidaten)
             plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "naast": sorted(x.naast - {x.r["kenmerk"]}), **nu})
         if x.vervangt and not open_:
@@ -1482,9 +1482,9 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
     per_kenmerk = {x.r["kenmerk"]: x for x in reversed(v.regels) if x.r["betekenis"] == "wissel" and not x.weg}
     for a in overzicht:
         # De keten die bij dit aandeel uitkomt, voor zover haar regels in beeld zijn. De boekingen zelf gingen al mee.
-        a["wissels"] = [{**{k: w[k] for k in ("datum", "van", "naar", "bron", "titel")}, "key": x.key, "nieuw": w in wissels} for w in alle_wissels
+        a["wissels"] = [{**{k: w[k] for k in ("datum", "van", "naar", "bron", "titel")}, "key": x.key, **wisselstatus(w, wissels, wacht_op_opvolger)} for w in alle_wissels
                         if (x := per_kenmerk.get(w["kenmerken"][0])) and x.r["isin"] == a["isin"]]
-        a["aandacht"] = not a["stand"] or bool(a["punten"] or a["waarschuwingen"] or a["aanname"] or any(w["nieuw"] for w in a["wissels"])) or a["isin"] in afwijkend | verleden | v.beginfout.keys()
+        a["aandacht"] = not a["stand"] or bool(a["punten"] or a["waarschuwingen"] or a["aanname"] or any(w["status"] != "verwerkt" for w in a["wissels"])) or a["isin"] in afwijkend | verleden | v.beginfout.keys()
     tellen = Counter(x.status for x in v.regels)
     gelijk = Counter((x.r["kenmerk"], x.bestand) for x in v.regels if x.r["betekenis"] == "uitvoering")
     gehad, regels, groepen = Counter(), [], {}
@@ -1497,7 +1497,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         negatief = r["bedrag"] and r["betekenis"] in _SOORT and Decimal(r["bedrag"]) < 0
         regels.append({"key": x.key, "bestand": x.bestand, "vindplaats": _vindplaats(r), "overzicht": OVERZICHT[r["overzicht"]], "eerder": x.key.startswith("s"),
                        **{veld: r[veld] for veld in ("datum", "tijd", "valutadatum", "product", "isin", "aantal", "koers", "valuta", "bedrag", "kosten", "omschrijving")},
-                       "isin_bron": r.get("isin_bron"), "beurs": " · ".join(filter(None, (r["beurs"], r["uitvoeringsplaats"]))) or None, "soort": soort + (" · tegenboeking" if negatief else ""),
+                       "isin_bron": bron_isin(r), "isin_toen": r.get("isin_toen") or r["isin"], "geld": r.get("geld") or [], "beurs": " · ".join(filter(None, (r["beurs"], r["uitvoeringsplaats"]))) or None, "soort": soort + (" · tegenboeking" if negatief else ""),
                        "deel": [gehad[k], gelijk[k]] if gelijk[k] > 1 else None, "aandeel": aandelen.get(r["isin"], {}).get("naam"),
                        "status": x.status, "reden": x.reden, "kandidaten": x.kandidaten, "wissel": x.wissel, "samen": x.samen, "acties": x.acties, "vraag": x.vraag, "wacht_op": x.wacht_op,
                        "gevolgen": x.gevolgen, "let_op": r.get("let_op"), "voorstel": x.voorstel if x.vraag == "aandeel" else None, "blijft_open": x.bewaar and x.status == "controleren", "voor": x.voor or r["isin"],

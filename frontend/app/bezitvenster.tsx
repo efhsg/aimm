@@ -241,7 +241,7 @@ function Wissel({ w, opvolger }: { w: Isinwissel; /** Het bezit ging naar het an
   const a = w.aandeel;
   return <section className={styles.wissel} aria-label={`ISIN-wissel op ${korteDag(w.datum)}`}>
     <strong>ISIN-wissel op {korteDag(w.datum)}</strong>
-    <p>Oud {w.van} → nieuw {w.naar}. {opvolger ? "Het bezit van deze rekening staat sindsdien bij de opvolger." : "Je bezit liep door."}</p>
+    <p>Oud {w.van} → nieuw {w.naar}. {w.gevolg}</p>
     {a && <p>{opvolger ? "Opvolger" : "Eerdere analyse"}: <a href={adres("verdienkracht", a.id)}>{a.naam} · {a.code}</a>{a.besluit && <> · <a href={adres("beslissing", a.id)}>Beslissing</a></>}{a.lijsten.length > 0 && ` · op ${a.lijsten.join(", ")}`}</p>}
     <small>{w.rekening} · {w.regels.map(r => `${r.bestand}, ${r.vindplaats}`).join(" en ")} · <a href={w.bron} target="_blank" rel="noopener noreferrer">Beursbericht van Eurex openen</a></small>
   </section>;

@@ -463,14 +463,14 @@ def _isinwissels(db, id, rekeningen):
     aandelen = {a["isin"]: a for a in Aandelen(db).lijst()}
     isin = next(a["isin"] for a in aandelen.values() if a["id"] == id)
 
-    def toon(w, ander):
+    def toon(w, ander, rol):
         a = aandelen.get(w[ander])
-        return {**{k: w[k] for k in ("datum", "van", "naar", "bron", "titel")}, "rekening": "{broker} · {naam}".format(**rekeningen[w["rekening"]]),
+        return {**{k: w[k] for k in ("datum", "van", "naar", "bron", "titel")}, "gevolg": analyse.WISSELGEVOLG[rol], "rekening": "{broker} · {naam}".format(**rekeningen[w["rekening"]]),
                 "regels": analyse.wisselbronnen(w, opslag.bronregels_op(w["rekening"], w["datum"])),
                 "aandeel": a and {"id": a["id"], "naam": a["naam"], "code": a["code"], "besluit": bool(Beslissingen(db).actief(a["isin"], a["code"])),
                                   "lijsten": [lijst["naam"] for lijst in Lijsten(db).alle()["lijsten"] if a["id"] in lijst["aandelen"]]}}
 
-    return {"voorgangers": [toon(w, "van") for w in analyse.wisselketen(wissels, isin)], "opvolgers": [toon(w, "naar") for w in wissels if w["van"] == isin]}
+    return {"voorgangers": [toon(w, "van", "voorganger") for w in analyse.wisselketen(wissels, isin)], "opvolgers": [toon(w, "naar", "opvolger") for w in wissels if w["van"] == isin]}
 
 
 @app.get("/api/v1/bezit")
