@@ -98,6 +98,14 @@ def test_een_portefeuilleoverzicht_geeft_een_beginstand_en_nooit_een_dubbele_of_
     _, _, eerder = importeer(eigen, [KOP + regel(-2, "62,00", "").replace("06-01-2026", "01-06-2024")])
     rij, na, _, uit = voorstel("5", eigen, eerder=eerder)
     assert rij["stand"] is None and rij["beginstand"] is None and na == eigen and uit["status"]["soort"] == "open"
+    # Ook een latere bronregel telt, als haar gekoppelde splitsing naar vóór de peildag is verplaatst en zij elkaar nu tegenspreken.
+    splits, koppel = {**boeking(101, "splitsing", "2026-01-06", 2)}, {"soort": "koppel", "boeking": 101}
+    _, na, eerder = importeer([*eigen, splits], [KOP + regel(-5, "155,00", "") + regel(10, "-310,00", "")], {"0:2": koppel, "0:3": koppel})
+    assert voorstel("5", na, eerder=eerder)[0]["beginstand"]["soort"] == "sluit_aan"
+    verplaatst = [{**b, "datum": date(2024, 12, 24)} if b["id"] == 101 else b for b in na]
+    for aantal in ("5", "10"):
+        rij, na, _, _ = voorstel(aantal, verplaatst, eerder=eerder)
+        assert rij["stand"] is None and rij["beginstand"] is None and na == verplaatst
 
 
 def test_ing_portefeuille_telt_een_recht_niet_mee():

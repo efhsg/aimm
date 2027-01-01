@@ -68,16 +68,39 @@ In Analyse en Normalisatie nagerekend, voor beide brokers waar het beide raakt: 
 Bij DEGIRO bleven een afgeronde koers (333 × 1,01 = 335,66), een bedrag in USD met een andere eurowaarde en `1.500` met passende waarde geldig.
 `test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (17), net als de webbouw met typecontrole en de architectuurcontrole. F1, F2 en F3 staan in de bestaande test voor een onterechte beginstand.
 
-**Niet herhaald:** de bronproef met de echte overzichten. Die bestanden staan niet in deze omgeving. Het bewijs van de monitor geldt voor `b584d5212b0d375b`, van vóór de waardecontrole bij DEGIRO.
-Te herhalen: de drie DEGIRO-overzichten van eind 2024, 2025 en 2026 en één ING-overzicht, met dezelfde aantallen als uitkomst.
+De monitor herhaalde op deze versie de volledige bronproef met alle zes echte overzichten, inclusief de waardecontrole bij DEGIRO. Alle aantallen klopten per ISIN in voorstel en opslag, ook samen met de exports en bij herimport.
+
+## Herstel van R2-F1
+
+R1-F3 kwam terug in een andere vorm. De aanname was: **de begincontrole kan zelf bepalen welke bronregels een stand onzeker maken.** Zij stelde een eigen lijst samen (`open_regels`) met alleen de datum van de regel.
+De eindcontrole behoudt ook de koppeling met een splitsing of overboeking. Verplaatst de belegger die boeking naar vóór de begindag, dan telt ook een latere bronregel.
+
+| Plek waar de aanname besliste | Wat er nu geldt |
+|---|---|
+| “Sluit aan”, de keuze om de historie te laten staan en de tekst bij een afwijkende stand, alle in `_met_beginstand` | `stukregels` in `_Voorstel` levert één lijst voor de stand op de begindag en op de peildatum. `open_regels` is vervallen |
+| Of een koppeling blijft staan, alleen in de eindcontrole bepaald | `koppeling` in `_Voorstel`, ook voor wat Opslag bewaart. De regels zijn niet gewijzigd |
+| De melding noemde een bronregel “tot en met die dag” | “Een bronregel die deze stand kan raken, staat nog open” |
+
+Bewijs op backendversie `cefe73b484216552`, zelfde opdracht als hierboven, in de browser met fictieve boekingen.
+
+| Proef | Uitkomst |
+|---|---|
+| Heineken: 5 gekocht in maart 2025, splitsing 2 voor 1 op 6 januari 2026 met gekoppelde bronregels. Overzicht met 5 op 31 december 2025 | 5 stuks, sluit aan |
+| Splitsing gecorrigeerd naar 24 december 2025. Overzicht met 10, en ook met 5 | Beide keren stand onbekend, geen groene bevestiging, geen nieuwe boeking |
+| R1-F3: ASML met 5 gekocht, een onverklaarde afboeking van 2 en 5 in het overzicht | Stand onbekend, geen groene bevestiging, geen nieuwe boeking |
+| Acceptatie 1, DEGIRO, op een nieuwe rekening | Begin 5 en 3, eind 2025 3 en 3. Shell sluit aan met 10 en houdt alleen de koop van 1 maart 2024. Herimport: niets nieuws |
+| Acceptatie 2, ING op 390 px, op een nieuwe rekening | Eén beginpositie van 1.250 met herkomst. Annuleren bewaart niets. Met 1.300 blijft 1.250 staan en staan beide aantallen er |
+
+De bestaande test voor een onterechte beginstand bevat nu ook de verplaatste splitsing. Zij faalt op de vorige Analyse met de gemelde groene bevestiging en slaagt op het herstel.
+`test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (17), net als de architectuurcontrole. De volledige testreeks en de bronproef met de echte overzichten zijn op deze versie niet gedraaid.
 
 ## Open
 
-- Noemt DEGIRO de slotkoers in een andere eenheid dan de lokale waarde, zoals pence en ponden, dan blijft zo'n regel zichtbaar open. De bronproef met de echte bestanden moet uitwijzen of dat voorkomt.
+- Noemt DEGIRO de slotkoers in een andere eenheid dan de lokale waarde, zoals pence en ponden, dan blijft zo'n regel zichtbaar open. In de drie echte overzichten komt dat niet voor.
 - De controle op de waarde geldt niet voor ING: dat overzicht noemt de valuta van de koers niet.
 - Slaat de belegger de import op zonder de onbekende stand aan te vullen, dan toont Mijn aandelen de stand volgens zijn boekingen. Een niet overgenomen stand wordt niet bewaard.
 
 - ING-regels met een ander type dan Aandelen worden niet overgenomen en staan als open punt in beeld. De bronproef kent alleen Aandelen.
 - Verwijdert de belegger een ingelezen beginpositie en biedt hij het overzicht opnieuw aan, dan stelt AIMM haar weer voor. Een verwijderde transactie blijft wel weg.
 - De bestandsnaam staat bij de boeking, zoals bij andere imports. Bevat die een rekeningnummer, dan staat dat daar ook.
-- In de testomgeving staan de fictieve rekeningen Proef en Herstel nog, bij DEGIRO en ING. Gebruik voor een nieuwe proef een andere rekeningnaam.
+- In de testomgeving staan nog fictieve rekeningen bij DEGIRO en ING: Proef, Herstel, Acceptatie, Splitsing en Ronde 3. Gebruik voor een nieuwe proef een andere rekeningnaam.
