@@ -198,7 +198,7 @@ class _Regel:
         self.voorstel = None      # het aandeel dat de belegger eerder bij deze omschrijving koos
         self.voor = None          # het aandeel waarover een vraag bij deze regel gaat, als dat niet het eigen aandeel is
         self.verhuisd = None      # het ISIN waar de boekingen van deze regel vandaan komen
-        self.waarschuwingen = []  # wat na een besluit anders blijft dan de bron of niet vaststaat, ook als de regel niet meer open is
+        self.waarschuwingen = []  # wat anders blijft dan de bron of niet vaststaat, zonder datum of bedrag: het overzicht telt gelijke samen, `reden` noemt de feiten
         self.een_van = ()         # de aandelen waarbij gelijke regels al zijn verwerkt, als niet vaststaat bij welk deze hoort
 
     def zet(self, status, reden):
@@ -514,7 +514,7 @@ class _Voorstel:
                     if x.r["betekenis"] not in _VERKLAARD and o.opgeslagen["koppelingen"]:
                         x.koppel = {n: p for n, p in o.vast.items() if n < len(_posten(x.r))}
                         x.zet("verwerkt", " ".join(filter(None, ("Een gewijzigde versie van een eerder verwerkte bronregel. Je boeking blijft zoals zij is; controleer haar bij Transacties.", self._mist(x)))))
-                        x.waarschuwingen.append(x.reden)
+                        x.waarschuwingen.append("Een eerder verwerkte bronregel is gewijzigd. Je boeking blijft zoals zij was.")
         for k, regels in nu.items():
             for x in regels:
                 if x.vervangt or keuze(x) == "andere":
@@ -653,8 +653,8 @@ class _Voorstel:
         verschillen = [bronvermelding(boekingen[p["boeking"]], [{**p, "regel": x.r, "bestand": "", "broker": "", "naam": ""}])[0]["verschil"] for p in x.opgeslagen["koppelingen"] if p["boeking"] in boekingen]
         x.koppel = {}
         eerder = [] if len(x.vast) == 0 else ["Eerder bevestigd voor deze rekening." if any(gemaakt for _, gemaakt in x.vast.values()) else "Eerder gekoppeld aan je eigen invoer."]
-        x.waarschuwingen += [*(f"{v} Je wijziging blijft staan." for v in verschillen if v), *([mist] if mist else [])]
-        x.zet("verwerkt", " ".join([*eerder, *x.waarschuwingen]))
+        x.waarschuwingen += [*(["Je boeking wijkt af van de bron en blijft staan."] if any(verschillen) else []), *(["Een boeking uit de bron heb je verwijderd. Zij blijft weg."] if mist else [])]
+        x.zet("verwerkt", " ".join([*eerder, *(f"{v} Je wijziging blijft staan." for v in verschillen if v), *([mist] if mist else [])]))
         x.acties = ["opnieuw"] if mist else []
 
     def _afrekening(self, x):
@@ -712,8 +712,8 @@ class _Voorstel:
         for x in self.regels:
             for n, (id, gemaakt) in sorted(x.koppel.items()):
                 if x.reden and n not in x.vast and not gemaakt and x.r["betekenis"] not in _VERKLAARD and (rest := self.rest.get(id)):
-                    x.waarschuwingen.append(f"Van je {'eigen kosten' if n else 'boeking'} is {_omvang(rest, _posten(x.r)[n])} nog niet door de bron verklaard.")
-                    x.reden += f" {x.waarschuwingen[-1]}"
+                    x.waarschuwingen.append("Een deel van je eigen boeking is nog niet door de bron verklaard.")
+                    x.reden += f" Van je {'eigen kosten' if n else 'boeking'} is {_omvang(rest, _posten(x.r)[n])} nog niet door de bron verklaard."
 
     def _tel_eigen(self):
         """Wat eigen boekingen nog kunnen verklaren, na wat eerdere imports daaraan koppelden."""
@@ -942,8 +942,9 @@ class _Voorstel:
             bij = [y for y in self.regels if not y.weg and y.r["betekenis"] == "dividend" and [y.r[k] for k in ("isin", "datum", "tijd", "valutadatum", "valuta")] == sleutel and Decimal(y.r["bedrag"] or 0) > 0]
             tekst = "Een inhouding" if Decimal(x.r["bedrag"]) > 0 else "Een tegenboeking van ingehouden belasting"
             if len(bij) != 1:
-                x.waarschuwingen.append(f"{tekst}. Bij welk dividend zij hoort, staat niet vast.")
-            x.reden = " ".join(filter(None, (x.reden, f"{tekst} bij het dividend van {gemeld(bij[0].r['bedrag'], bij[0].r['valuta'])} in {bij[0].plek}." if len(bij) == 1 else x.waarschuwingen[-1])))
+                x.waarschuwingen.append("Bij een inhouding of haar tegenboeking staat niet vast bij welk dividend zij hoort.")
+            x.reden = " ".join(filter(None, (x.reden, f"{tekst} bij het dividend van {gemeld(bij[0].r['bedrag'], bij[0].r['valuta'])} in {bij[0].plek}." if len(bij) == 1 else
+                                             f"{tekst}. Bij welk dividend zij hoort, staat niet vast.")))
 
 
 def _apart_opnemen(keuze, n):
@@ -1146,8 +1147,8 @@ def _punten(regels):
 
 
 def _waarschuwingen(regels):
-    """Wat de belegger bij deze regels moet weten, ook als zij zijn overgenomen. Wat al als open punt geldt, staat er niet nog eens."""
-    return _per_tekst((tekst, x) for x in regels if x.status != "geld" and not x.weg for tekst in (x.r.get("let_op"), *x.waarschuwingen) if tekst and not (x.status == "controleren" and tekst in x.reden))
+    """Wat de belegger bij deze regels moet weten, ook als zij zijn overgenomen: elke soort één keer, met het aantal regels."""
+    return _per_tekst((tekst, x) for x in regels if x.status != "geld" and not x.weg for tekst in dict.fromkeys((x.r.get("let_op"), *x.waarschuwingen)) if tekst)
 
 
 def _per_tekst(paren):

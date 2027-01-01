@@ -624,7 +624,7 @@ function Noteringvoorstel({ isin, kies, meer }: { isin: string; kies: (o: Optie)
   if (!voorstel) return melding;
   const { ticker, beurs, valuta } = voorstel.notering;
   return <div className={styles.knoppen}><span>Voorstel om te volgen: <b>{noteringTekst({ code: `${ticker}.${beurs}`, beurs: voorstel.beursnaam, valuta })}</b>
-      {kiesbaar.length > 1 && <small>Het aandeel staat op meer beurzen. Dit zegt niet waar je order is uitgevoerd.{!voorstel.primair && " Een primaire notering is niet bevestigd; let op beurs en valuta."}</small>}</span>
+      <small>Je kiest hier de notering om het aandeel te volgen. Zij zegt niet waar je order is uitgevoerd.</small></span>
     <button type="button" className="btn-primary" onClick={() => kies(voorstel)}>Notering gebruiken</button>
     {kiesbaar.length > 1 && <button type="button" className={styles.link} onClick={meer}>Andere notering kiezen</button>}</div>;
 }
@@ -632,7 +632,7 @@ function Noteringvoorstel({ isin, kies, meer }: { isin: string; kies: (o: Optie)
 /** Een bevestigde notering voor een ISIN dat nog niet in Mijn aandelen staat, via dezelfde zoekfunctie als bij toevoegen. */
 function Noteringkeuze({ isin, nu, kies }: { isin: string; /** De notering die al is gekozen. */ nu?: Optie["notering"]; kies: (o: Optie) => void }) {
   const stand = useNoteringen(isin), [zelf, zetKeuze] = useState<Optie>();
-  const keuze = zelf ?? stand.kiesbaar.find(o => o.notering.ticker === nu?.ticker && o.notering.beurs === nu.beurs) ?? (stand.kiesbaar.length === 1 ? stand.kiesbaar[0] : undefined);
+  const keuze = zelf ?? stand.kiesbaar.find(o => o.notering.ticker === nu?.ticker && o.notering.beurs === nu.beurs) ?? stand.kiesbaar.find(o => o.voorstel);
   if (stand.melding) return stand.melding;
   return <div className={styles.noteringen}>{stand.groepen.map((g, i) => <Noteringen key={i} groep={g} alles bezig={false} keuze={keuze} kies={zetKeuze}/>)}
     <button type="button" className="btn-primary" disabled={!keuze} onClick={() => keuze && kies(keuze)}>Deze notering gebruiken</button>

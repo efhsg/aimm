@@ -54,7 +54,7 @@ De gedeelde aanname: **het scherm kan uit een lijst zelf afleiden wat het voorst
 
 | Plek waar die aanname besliste | Wat er nu beslist |
 |---|---|
-| **F1.** Het scherm verhief de eerste optie met bewijs tot voorstel; de kandidatenzoeker had dezelfde regel nog eens | `_voorgesteld` in [app.py](../../../backend/aimm/app.py) wijst één optie aan, voor beide. Bij meer beurzen zegt het scherm dat het voorstel niet de uitvoeringsbeurs bewijst en of de primaire notering ontbreekt. “Andere notering kiezen” toont meteen alle opties |
+| **F1.** Het scherm verhief de eerste optie met bewijs tot voorstel; de kandidatenzoeker had dezelfde regel nog eens | `_voorgesteld` in [app.py](../../../backend/aimm/app.py) wijst één optie aan, voor beide. De uitleg erbij staat onder R2-F1. “Andere notering kiezen” toont meteen alle opties |
 | **F2.** `ietsOpen` in het scherm telde alleen open punten en ontbrekende standen, in de balk en de terugmelding | Analyse geeft `waarschuwingen` per aandeel en zonder aandeel, en één `status`: iets open, alleen een waarschuwing, of geen open vragen. “Niets meer te controleren” bestaat niet meer |
 | **F2, verwante gevallen.** Ook een verwijderde of gewijzigde boeking, een gewijzigde bronregel, een onverklaard deel van eigen invoer en een inhouding zonder aanwijsbaar dividend stonden alleen in de regeldetails | Dezelfde `waarschuwingen` |
 | **F3.** De dag van de eerste boeking in stukken heette “de eerste regel in de export”, bij het aantal en bij het vinkje | Beide noemen de eerste boeking in stukken. Staat er eerder al een geldbedrag bij het aandeel, ook uit een eerdere import, dan waarschuwt Analyse |
@@ -65,11 +65,26 @@ De berekening van standen, de keuzes en de voorwaarden voor bevestiging zijn gel
 | Proef, in de browser met fictieve boekingen zonder Transacties te openen | In Controleren en Bevestigen |
 |---|---|
 | DEGIRO, twee bestanden: dividend TotalEnergies op 2 januari, aankoop van 3 op 6 januari | 3 stuks; aanname vóór 6 januari, “de eerste boeking in stukken”; waarschuwing over 2 januari; dekking onbekend van beide bestanden |
-| Notering bij dat aandeel | Voorstel TTE.PA in EUR met de uitleg over de uitvoeringsbeurs; vijf opties na één klik |
+| Notering bij dat aandeel | Voorstel TTE.PA in EUR; vijf opties na één klik |
 | ING op 390 px: aankoop met € 2 kosten zonder valuta | 1 stuk; “Zonder kosten overgenomen. De valuta ontbreekt.”; “Geen open vragen, wel een waarschuwing”, ook na opslag. Niets schuift zijwaarts |
 
-Via de applicatie: bij Shell (`GB00BP6MXD84`) noemt EODHD SHEL.LSE in GBX primair; dat verklaart het voorstel in de browserproef van de eigenaar. Bij twee bevestigde, niet-primaire noteringen in nagebootste invoer wijst de applicatie er precies één aan; het zinnetje dat het scherm dan toont, is niet in de browser bekeken. De verwante gevallen bij F2 zijn evenmin apart beproefd.
-`test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (15), net als de typecontrole en de architectuurcontrole. De bestaande nieuwe test dekt nu ook het eerdere dividend en de onbekende dekking. De proef op de echte exports is niet herhaald op de herstelde versie.
+Via de applicatie: bij Shell (`GB00BP6MXD84`) noemt EODHD SHEL.LSE in GBX primair; dat verklaart het voorstel in de browserproef van de eigenaar. Bij twee bevestigde, niet-primaire noteringen in nagebootste invoer wijst de applicatie er precies één aan. De verwante gevallen bij F2 zijn evenmin apart beproefd.
+`test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (15), net als de typecontrole en de architectuurcontrole. De bestaande nieuwe test dekt nu ook het eerdere dividend en de onbekende dekking.
+
+De monitor herhaalde daarna alle controles met de echte DEGIRO- en ING-exports op dit herstel (`757d592752ceabf2`: `cd backend; sha256sum aimm/analyse/{bezit,bronimport}.py aimm/app.py | sha256sum`), met dezelfde goede uitkomsten, ook bij herimport.
+In een eigen browser gaven de drie DEGIRO-bestanden op 1366 en 390 px twee voorstellen, zonder regelfilters of horizontale overloop, en pas na “Transacties tonen” alle 91 bronregels.
+
+## Herstel van R2-F1 en R2-F2
+
+| Aanname | Waar zij besliste | Wat er nu geldt |
+|---|---|---|
+| **F1. Uit aantal en vlaggen van de opties volgt wat over beurzen vaststaat.** Twee opties kunnen ook één beurs in twee valuta's zijn | Het voorbehoud bij het voorstel, en de keuzelijst die een enige optie zelf aanvinkte | Eén vaste zin bij elk voorstel: je kiest de notering om te volgen, en zij zegt niet waar je order is uitgevoerd. De keuzelijst vinkt de bestaande keuze aan, en anders het voorstel van de applicatie. Toepassen blijft een eigen klik |
+| **F2. De reden bij een regel is ook geschikt als waarschuwing in het overzicht.** Daarmee kwamen datum, aantal en prijs per boeking mee | Een gewijzigde of verwijderde boeking, een gewijzigde bronregel, een onverklaard deel van eigen invoer en een inhouding zonder aanwijsbaar dividend | Analyse geeft per soort één algemene zin zonder feiten van de boeking, met het aantal regels. De reden met de feiten staat in de details |
+
+Proef in de browser op 390 px, met twee aankopen Shell die na de import via de API van 31 naar 32 euro zijn gecorrigeerd. Herimport toont in beide stappen één keer “Je boeking wijkt af van de bron en blijft staan. Dit geldt voor 2 regels.”, 5 stukken en geen nieuwe gegevens.
+“Details openen” noemt datum, aantal en € 31,00. Bij Unilever staan de vaste zin en het voorstel, met negen opties na één klik.
+`test_bronimport.py` en `test_bezit.py` slagen (12), net als de typecontrole en de architectuurcontrole. De standen zijn niet gewijzigd. De andere soorten waarschuwing onder F2 zijn niet apart beproefd.
+“Zonder kosten overgenomen” houdt de reden uit de bronlezing. Verschillen die redenen, dan staat elke reden apart.
 
 ## Open
 
