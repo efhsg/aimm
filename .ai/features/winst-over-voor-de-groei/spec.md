@@ -69,8 +69,8 @@ de groei daar nog eens van betalen telt dubbel.
 | te weinig | de bovengrens van wat overbleef ligt onder het bedrag |
 | open | in elk ander geval |
 
-**Het verschil** is het gemiddelde min het bedrag, volgens dezelfde regel: een bedrag dat over is, een bedrag
-dat minstens te kort is, of open. De telling noemt van alle getoonde boekjaren hoeveel er genoeg en hoeveel
+**Het verschil** is het gemiddelde min het bedrag: over, te kort of open. Rust het op een grens, dan staat
+er "minstens" bij, gerekend met de grens die het oordeel draagt. De telling noemt van alle getoonde boekjaren hoeveel er genoeg en hoeveel
 er open zijn, ook als een open jaar buiten het gemiddelde valt.
 
 **Standaard** toont de kaart 8%, het rekenvoorbeeld van de kaart erboven, op de kas van het laatste boekjaar.
@@ -96,6 +96,8 @@ verschillen, geldt de spec.
 - **Onder de grafiek**, niet ingeklapt: de aanname, het kapitaal zonder kas per 100 omzet van elk van de vijf
   jaren, en dat een tekort uit kas of met leningen kan zijn betaald. Verder elk voorbehoud van de gekozen
   vereiste groei, ook haar status tegenover de rente, en van dividend, inkoop en kas.
+  Wijkt de moederwinst in een van de jaren af van de groepswinst, dan staat er dat het kapitaal van de hele
+  groep is en dat winst en dividend van minderheidsaandeelhouders niet meetellen.
 - **Bekijk bedragen** geeft per jaar moederwinst, dividend aan de eigen aandeelhouders, inkoop en wat
   overbleef, en per eis en kasbedrag de vereiste groei en het bedrag.
 - **Telefoon.** De tegels zijn drie regels. Een grens staat als `≥` of `≤` voor het getal. Onder elk jaar
@@ -196,8 +198,9 @@ zij open omdat het aantal aandelen niet na te rekenen is.
 | Shell, USD | 10.959 · 16.467 · −3.651 · −6.472 · −4.514 | 2.558 | ≈ 5.003 | 2 van 5 |
 | Sligro, EUR | open · ≤ 20 · ≤ 26 · ≤ −18 · ≤ 11 | ≤ 10 | ≈ 43 | 0 van 5, 1 open |
 
-Bij Disney en TotalEnergies vraagt de groei in dit scenario respectievelijk ≈ 5.291 en ≈ 3.721 mln USD.
-De eerdere tellingen berustten op groepswinst en zijn niet bewezen voor de moederwinst.
+Bij Disney bleef van de moederwinst 3.145, 2.354, 614, 7.101 en −1.735 mln USD over, gemiddeld 2.296; de groei
+vraagt in dit scenario ≈ 5.291, zodat alleen 2025 genoeg is. Nagerekend op 1 januari 2027 op de opgeslagen
+uitkomsten, na de keuze voor de moederwinst.
 
 Bij Alphabet is het dividend over 2021 open en over 2024 en 2025 een bovengrens; de vereiste groei is een
 ondergrens. Bij Netflix meldt het verslag geen afzonderlijke post voor dividend, zodat elk jaar alleen een
