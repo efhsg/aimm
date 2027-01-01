@@ -134,6 +134,9 @@ def _belegging(cel, regel):
         regel["datum"] = _lees(lambda: _datum(cel["boekdatum"], "De boekdatum"))
         regel["omschrijving"] = f"{cel['type']} · {cel['aantal'] or 'aantal onbekend'}"
         return
+    # Elke leesbare datum blijft staan, ook als een ander veld de regel onvolledig maakt.
+    hoofddag = "boekdatum" if betekenis == "uitkering" else "transactiedatum"
+    regel.update(datum=_lees(lambda: _datum(cel[hoofddag], "De datum")), valutadatum=_lees(lambda: _datum(cel["valutadatum"], "De valutadatum")))
     if betekenis in ("stukmutatie", "onbekend"):
         # Wat geen bewezen soort is, kan ook geld kosten of opleveren. Dat hoort zichtbaar bij de regel.
         regel.update(mutatiesoort=_MUTATIES.get(soort, "onbekend"), geld=_geldcomponent(cel), boekdatum=_lees(lambda: _datum(cel["boekdatum"], "De boekdatum")))
@@ -141,8 +144,7 @@ def _belegging(cel, regel):
         regel["afrekening"] = _afrekening(soort, cel["boekdatum"], cel["valutadatum"], _lees(lambda: _bedrag(cel, "waarde")), cel)
     if not regel["product"]:
         raise Onleesbaar("De naam ontbreekt.")
-    regel["datum"] = _datum(cel["boekdatum"], "De boekdatum") if betekenis == "uitkering" else _datum(cel["transactiedatum"], "De transactiedatum")
-    regel["valutadatum"] = _lees(lambda: _datum(cel["valutadatum"], "De valutadatum"))
+    regel["datum"] = _datum(cel[hoofddag], f"De {hoofddag}")
     if betekenis == "uitkering":
         return _uitkering(cel, regel)
     if betekenis == "onbekend":

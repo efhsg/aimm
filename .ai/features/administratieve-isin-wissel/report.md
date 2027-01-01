@@ -74,6 +74,14 @@ Eén aanname zat achter beide bevindingen: “wat AIMM weglaat of niet herkent, 
 | ING Beleggingen, onbekende soort zonder aantal | Transactiedatum, valutadatum en boekdatum |
 | De wisselregels zelf | ING: transactiedatum, valutadatum en boekdatum. DEGIRO noemt er maar één |
 
+### Vijfde ronde
+
+- **R5-F1: “wat na een onleesbaar veld komt, doet er niet toe”.** De lezers stopten bij het eerste ontbrekende veld. Bij ING gingen zo de
+  valutadatum (zonder transactiedatum) en beide datums (zonder naam) verloren, terwijl de boekdatum wel doorging. Analyse zag dan alleen
+  een latere dag. Bij DEGIRO vielen door een fout in ISIN, boekdatum of tijd beide datums weg. Nu lezen beide lezers elke datum apart,
+  vóór de controles. DEGIRO bewaart zo ook tijd, valuta en bedrag van een onbekende geldregel. De foutmelding en de status
+  “Te controleren” blijven. De toets in Analyse en de herkenning zijn niet gewijzigd.
+
 **Wat de bron bewijst.** Een geldregel hoort bij de wissel als zij op een transactie-, boek- of valutadag van de wissel valt en de volledige
 naam uit de export of het overzicht, of een van beide ISIN's, noemt. Een afgekorte of anders gespelde naam bewijst dat verband niet.
 
@@ -131,15 +139,27 @@ Na de vierde ronde (586 backendtests en architectuurcontrole zonder fouten). De 
 | R4-F1, ING | Onbekende soort zonder aantal, alleen de boekdatum op 9 mei. Daarna met boekdatum 20 juni | Open op 9 mei; op 20 juni blijft de wissel geldig |
 | Eerder | Bijbetaling, nota en nul, en de drie acceptatieproeven met hun negatieve varianten | Ongewijzigde uitkomst |
 
-In de tweede tot en met vierde ronde is het scherm niet opnieuw in een browser geopend. Alleen een gegevenstype in de schermcode wijzigde, omdat een
+Na de vijfde ronde (588 backendtests en architectuurcontrole zonder fouten). De nieuwe proef faalt op beide routes op de versie ervoor:
+
+| Proef | Invoer | Uitkomst |
+|---|---|---|
+| R5-F1 | ING “Bijbetaling” EUR −50 zonder transactiedatum, geboekt 12 mei, valutadatum 9 mei, samen en in stappen | Beide wisselregels en de geldregel open. Melding “De transactiedatum ontbreekt.” blijft. Stand onbekend, controle sluit niet aan |
+| R5-F1, ING zonder naam | ISIN in het type, alleen transactie- of valutadatum op 9 mei | Open |
+| R5-F1, DEGIRO | Tijd, ISIN of een van beide datums onleesbaar, andere datum op 9 mei | Open |
+| Grens | Alle leesbare datums op 20 juni, bij beide brokers | De geldregel staat open, de wissel blijft geldig |
+| Eerder | Datumproeven en de drie acceptatieproeven met hun negatieve varianten | Ongewijzigde uitkomst |
+
+In de tweede tot en met vijfde ronde is het scherm niet opnieuw in een browser geopend. Alleen een gegevenstype in de schermcode wijzigde, omdat een
 nul zonder valuta kan voorkomen. De velden zijn in het antwoord van de app getoetst.
 
 De nagemaakte ING-exports gebruikten eerst de soorten “Lichting” en “Deponering”, die niet in de bronproef staan. Zij zijn vervangen
 door de bewezen soorten “Overboeking effecten buiten ING” en “Deponering effecten”.
 
 De monitor herhaalde de proef met de gemaskeerde echte ING-exports na de eerste ronde (backendversie 6f7840c28fabeb7c): één juiste
-wissel, alle vier de controles juist na opslag en nul nieuwe boekingen. De strengere toets op nota, order en geldregels uit de
-tweede tot en met vierde ronde is van daarna en is niet met die exports beproefd.
+wissel, alle vier de controles juist na opslag en nul nieuwe boekingen. Na de vierde
+ronde (backendversie 4495b3ffef0459c3) bevestigde de monitor met de gemaskeerde echte exports van beide brokers opnieuw alle ING-controles,
+ook de historische, en de DEGIRO-eindstanden van 2025 en 2026, voor en na opslag. Alleen ING bevat de echte wissel. Het herstel van de
+vijfde ronde is van daarna.
 In de proef van de monitor kregen twee andere namen zonder ISIN een testnotering; hun identiteit is daarmee niet bewezen.
 
 Ook los beproefd, niet als test bewaard: alle volgorden van de bestanden, open regels van een eerdere import die later bewijs krijgen,
@@ -154,6 +174,9 @@ verkoop onder de oude naam (blijft open) en een onbereikbare bron (blijft open).
   te herkennen. Een naam van één gewoon woord kan een wissel onnodig openhouden.
 - Vallen alle datums van een geldregel buiten de dagen van de wissel, dan telt zij niet als tegenbewijs, ook als zij het aandeel noemt.
   Een bijbetaling van 12 mei met valutadatum 12 mei houdt een wissel van 9 mei dus niet tegen.
+- Een onleesbare regel met een aantal telt zelf niet als geldregel. Staat zij zonder naam in de export, met het ISIN alleen in de omschrijving
+  of met een onjuist ISIN, dan blijft zij open en is de eindstand onzeker, maar houdt zij de wissel niet tegen. Dat geldt bij ING ook voor een
+  regel zonder naam met te weinig kolommen.
 - Is één van twee datums op een geldregel ingevuld maar onleesbaar, dan telt alleen de leesbare.
 - Een open mutatie uit een eerdere AIMM-versie mist soort en bedrag. De reden vraagt dan de export opnieuw toe te voegen.
 - Alleen wissels die Eurex meldt, zijn te herkennen. Andere blijven ter beoordeling.

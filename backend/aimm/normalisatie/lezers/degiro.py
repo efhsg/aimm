@@ -103,17 +103,27 @@ def _mutatie(cel, regel):
     """Een geldbeweging. Een saldo of valutawissel is nooit een bedrag bij een aandeel."""
     tekst = " ".join(cel["omschrijving"].split())
     regel["omschrijving"] = tekst
+
+    def neem(veld, lees):
+        try:
+            regel[veld] = lees()
+        except Onleesbaar:
+            pass
+
+    # Wat leesbaar is, blijft staan, ook als een ander veld de regel onvolledig maakt.
+    neem("datum", lambda: datum(cel["datum"]))
+    neem("valutadatum", lambda: datum(cel["valutadatum"], "De valutadatum"))
     afrekening = _AFREKENING.fullmatch(tekst)
     if _GELD.search((afrekening["label"] or "") if afrekening else tekst) or not cel["isin"] and not afrekening and tekst.lower() not in _VAST and not _KOSTEN.search(tekst):
         regel.update(betekenis="geld", verwijzing=cel["isin"] or None)
-        # Buiten de selectie telt het bedrag niet mee; het staat er alleen ter herkenning.
-        for veld, lees in (("datum", lambda: datum(cel["datum"])), ("valutadatum", lambda: datum(cel["valutadatum"], "De valutadatum")), ("valuta", lambda: valuta(cel["mutatie"])), ("bedrag", lambda: str(_getal(cel["bedrag"], "Het bedrag")))):
-            try:
-                regel[veld] = lees()
-            except Onleesbaar:
-                pass
-        return
-    regel["betekenis"] = "afrekening" if afrekening else _VAST.get(tekst.lower()) or ("kosten" if _KOSTEN.search(tekst) else "onbekend")
+    else:
+        regel["betekenis"] = "afrekening" if afrekening else _VAST.get(tekst.lower()) or ("kosten" if _KOSTEN.search(tekst) else "onbekend")
+    if regel["betekenis"] in ("geld", "onbekend"):
+        neem("valuta", lambda: valuta(cel["mutatie"]))
+        neem("bedrag", lambda: str(_getal(cel["bedrag"], "Het bedrag")))
+    if regel["betekenis"] == "geld":
+        return     # buiten de selectie telt het bedrag niet mee; het staat er alleen ter herkenning
+    neem("tijd", lambda: _tijd(cel["tijd"]))
     regel["isin"] = _isin(cel["isin"])
     regel["datum"], regel["tijd"] = datum(cel["datum"]), _tijd(cel["tijd"])
     regel["valutadatum"] = datum(cel["valutadatum"], "De valutadatum") if cel["valutadatum"] else None

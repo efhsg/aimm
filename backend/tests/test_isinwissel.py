@@ -249,6 +249,22 @@ def test_geld_bij_degiro_telt_ook_op_de_valutadatum(app, stappen):
     assert not any(a["wissels"] or a["stand"] for a in uit["aandelen"]) and not any(c["klopt"] for c in uit["controles"] if c["dag"] == "2025-05-31")
 
 
+@pytest.mark.parametrize("stappen", [False, True])
+def test_een_onvolledige_geldregel_houdt_haar_leesbare_datums(app, stappen):
+    """Zonder transactiedatum telt de valutadatum van de bijbetaling nog."""
+    volg(app, OUD, "GOLD")
+    volg(app, NIEUW, "B")
+    regel = "12-05-2025;Barrick Mining;;Bijbetaling;EUR;-50,00;;;;;;;Internet;;09-05-2025;12-05-2025" + ";" * 13 + "\n"
+    handel = (ing_handel(*WISSEL_ING).decode("utf-16") + regel).encode("utf-16")
+    over = [(VOOR, "begin"), (NA, "controle")]
+    if stappen:
+        importeer(app, "ING", [handel])
+    uit = importeer(app, "ING", over if stappen else [handel, *over])
+    assert sum(r["soort"] == "Mutatie in stukken" and r["status"] == "controleren" and "Bijbetaling" in r["reden"] for r in uit["regels"]) == 2
+    assert "De transactiedatum ontbreekt." in next(r["reden"] for r in uit["regels"] if r["soort"] == "Bijbetaling")
+    assert not any(a["wissels"] or a["stand"] for a in uit["aandelen"]) and not any(c["klopt"] for c in uit["controles"])
+
+
 def test_een_aangewezen_aankoop_houdt_het_isin_van_haar_eigen_dag(app):
     volg(app, OUD, "GOLD")
     volg(app, NIEUW, "B")
