@@ -18,6 +18,7 @@ from ..boekwaarde.opbouw import Verslag, winst
 from ..lezers.sec import indiening, regels
 from ..lezers.xbrl import US_GAAP, beste_feit, boekjaar, per_aandeel, samengesteld, valuta
 from ..per_aandeel import _feit, _getal, _jaarfeiten, _jaarlang
+from ..publicaties import geldend
 from ..xbrl import zonder_pakket
 
 _IFRS, _IFRS_GEDEELD = koppeltabellen.ifrs("ondernemingen"), koppeltabellen.ifrs("gedeeld")
@@ -71,17 +72,21 @@ class _Publicatie(NamedTuple):
     kolommen: object        # () -> de bedragen in de kolommen van het eigen vermogen, met dezelfde sleutels
     andere_uitkering: frozenset = frozenset()
     pakketreden: str | None = None   # waarom onbekend is of een eigen begrip zo'n uitkering is
+    onbeslist: str | None = None     # waarom de valuta van het eigen boekjaar niet vaststaat
 
 
 def esef(uitsplitsingen, pakketten, bron):
     """Per referentie de feiten zonder uitsplitsing en in de kolommen van het eigen vermogen."""
     andere, uit = _IFRS["aandeelhouders"]["andere_uitkering"], {}
-    for pub in {p for per_pub in uitsplitsingen.values() for p in per_pub}:
+    publicaties = {p for per_pub in uitsplitsingen.values() for p in per_pub}
+    open_ = {einde: geldend([p for p in publicaties if p.verslagperiode == einde], bron)[1] for einde in {p.verslagperiode for p in publicaties}}
+    for pub in publicaties:
+        onbeslist = open_[pub.verslagperiode]
         opgaven = {}
         for per_pub in uitsplitsingen.values():
             for f in per_pub.get(pub, ()):
                 eenheid = _per_aandeel(f.valuta_per_aandeel) or (AANDELEN if f.in_aandelen else f.valuta)
-                if f.begrip and f.periode and eenheid:
+                if f.begrip and f.periode and eenheid and not (onbeslist and f.periode[1].isoformat() == pub.verslagperiode):
                     sleutel = f.begrip, f.periode[0], f.periode[1].isoformat(), eenheid, next(iter(f.uitsplitsing.values()), None)
                     opgaven.setdefault(sleutel, []).append((_getal(f.waarde), f.marge, f.id))
         feiten, marges = {}, {}
@@ -93,7 +98,7 @@ def esef(uitsplitsingen, pakketten, bron):
         smal = {andere, *(smal for breed, smal in ankers if breed == andere)}
         uit[pub.referentie] = _Publicatie(pub.referentie, pub.gepubliceerd, pub.bekend_op, pub.verslagperiode, feiten, _ESEF,
                                           lambda sleutel, _, marges=marges: marges.get(sleutel) or None,
-                                          lambda feiten=feiten: {k: w for k, (w, _) in feiten.items() if k[-1]}, frozenset(smal), zonder_pakket(staten))
+                                          lambda feiten=feiten: {k: w for k, (w, _) in feiten.items() if k[-1]}, frozenset(smal), zonder_pakket(staten), onbeslist)
     return uit, partial(_feit, bron)
 
 
@@ -162,6 +167,7 @@ def boekjaren(jaren, winsten, bewijzen):
         return gelezen[sleutel]
 
     per_jaar = {w["jaar"]: next((b["feit"] for b in w["bedragen"].values() if b.get("feit")), None) for w in winsten}
+    onbeslist = {_verslagjaar(p): p.onbeslist for p in publicaties.values() if p.onbeslist}
     uit, eigen = [], set()
     for rij in jaren:
         aandeel = per_jaar.get(rij["jaar"])
@@ -172,7 +178,7 @@ def boekjaren(jaren, winsten, bewijzen):
         pub = periode and (publicaties.get(aandeel["referentie"]) if aandeel else min(
             (p for p in publicaties.values() if p.eind == periode[1]), key=lambda p: (p.bekend_op, p.referentie), default=None))
         uit.append({"jaar": rij["jaar"], **({**lees(pub, *periode), **_marge_per_aandeel(pub, aandeel)} if pub else {
-            "moederwinst": {"reden": "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
+            "moederwinst": {"reden": rij.get("valutareden") or onbeslist.get(rij["jaar"]) or "Geen gelezen jaarverslag meldt de winst van de aandeelhouders over dit boekjaar."}})})
         if pub and _verslagjaar(pub) == rij["jaar"] and "waarde" in uit[-1]["teller"]:
             eigen.add(rij["jaar"])
     bekend = {j["jaar"]: j for j in uit}

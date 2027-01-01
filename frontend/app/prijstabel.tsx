@@ -15,6 +15,7 @@ export type Feit = {
   /** De kolom van het verloop van het eigen vermogen, als het bedrag alleen daar staat. */
   lid?: string;
   referentie: string; publicatie?: string | null; bekend_op?: string | null; link?: string | null; link_reden?: string | null;
+  /** Waarom dit bedrag telt, als het verslag het ook in een andere valuta geeft. */ valutakeuze?: string;
 };
 type Jaarwinst = { jaar: number; status?: string; waarde?: string | null; reden?: string; feit?: Feit };
 type Uitkomst = {
@@ -171,5 +172,6 @@ export function Winstbron({ feit: f }: { feit: Feit }) {
     <br/>Uit {f.referentie}{f.publicatie ? ` · gepubliceerd ${dag(f.publicatie.slice(0, 10))}`
       : f.bekend_op && ` · bekend op ${dag(f.bekend_op.slice(0, 10))}`}
     {f.link && <><br/><a href={f.link} target="_blank" rel="noopener noreferrer">Open de publicatie</a></>}
-    {f.link_reden && <><br/>{f.link_reden}</>}</p>;
+    {f.link_reden && <><br/>{f.link_reden}</>}
+    {f.valutakeuze && <><br/>{f.valutakeuze}</>}</p>;
 }

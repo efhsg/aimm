@@ -52,7 +52,7 @@ from .winstbrugcijfers import met_winstbrugcijfers
 from .zonderkas import met_zonder_kas
 
 
-ANALYSEVERSIE = 61
+ANALYSEVERSIE = 63
 # Vanaf welke versie Rapportage elke uitkomst nog kan tonen zoals zij toen was. Een nieuwere versie verhoogt alleen de grens van de uitkomst waarvan de
 # vorm wijzigt: Prijs rekent bij een onleesbaar bronbestand met de jaarcijfers van de bewaarde Verdienkracht, en die blijft dan geldig.
 # Verdienkracht: `jaargrenzen` bij elk jaarbedrag, los van de schermperiode. Beide: elk cijfer van elke kaart in de vorm van `cijfer.py`.

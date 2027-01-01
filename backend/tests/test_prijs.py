@@ -38,8 +38,9 @@ def bestand(inhoud, moment=NU):
 
 
 def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", soort="publicatie", cfi="ESVUFR",
-          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", bedragen=None):
+          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", bedragen=None, verslagen=()):
     reeks = {**ONDERNEMING, "per_aandeel": {
+        "verslagen": verslagen,
         "winst": {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False,
                   "controle_vanaf": vanaf, "controle_soort": soort, "bekend_op": "2026-03-18",
                   "jaren": [{"jaar": 2025, "bedragen": bedragen or {"alle": {"waarde": winst, "feit": {}}}}]},
@@ -227,6 +228,11 @@ class Bron:
 
     regel = naam
 
+    valutareden = valuta_uitleg = naam
+
+    def valuta(self, *_):
+        return ()
+
 
 @pytest.mark.parametrize("herpublicatie, vorige", [
     ({2025: "3.00"}, "2.53"),  # zonder vergelijkingsbedrag: beide jaren uit de eerste indiening
@@ -239,12 +245,52 @@ def test_beide_jaren_komen_uit_dezelfde_indiening(herpublicatie, vorige):
         pub = Indiening(naam)
         feiten[pub] = [SimpleNamespace(begrip=begrip, periode=(f"{jaar}-01-01", date(jaar, 12, 31)), id=None, waarde=waarde,
                                        valuta_per_aandeel="USD", uitsplitsing={}) for jaar, waarde in bedragen.items()]
-    winst = per_aandeel.esef(list(feiten), feiten, {}, Bron(), {"EODHD": bestand({}), "ESEF-register": bestand({})})["winst"]
+    winst = per_aandeel.esef(feiten, {}, Bron(), {"EODHD": bestand({}), "ESEF-register": bestand({})})["winst"]
     if vorige == "open":
         assert "jaren" not in winst and winst["reden"]
     else:
         assert [(b["waarde"], b["feit"]["referentie"]) for j in winst["jaren"] for b in j["bedragen"].values()] == [
             ("3.00", "eerste"), (vorige, "eerste")]
+
+
+@pytest.mark.parametrize("correctie, onbeslist, verwacht", [
+    ({2025: "4.64", 2024: "2.53"}, None, {2025: ("4.64", "2026-03-20"), 2024: ("2.53", "2026-03-10")}),   # een gelijk bedrag was al bekend
+    ({}, "De valuta staat niet vast.", {})])                                                          # het vervangen bedrag vult niets aan
+def test_een_latere_indiening_vervangt_de_winst_in_elke_reeks(correctie, onbeslist, verwacht):
+    class Keuze(Bron):
+        def valutareden(self, referentie, _):
+            return onbeslist if referentie == "later" else None
+
+    def pub(naam, dag):
+        return Indiening(naam, gepubliceerd=dag, ook_ongedateerd=False, bekend_op=dag)
+
+    feiten = {pub(naam, dag): [SimpleNamespace(begrip=per_aandeel._IFRS["winst"][0], periode=(f"{jaar}-01-01", date(jaar, 12, 31)), id=None, waarde=waarde,
+                                               valuta_per_aandeel="USD", uitsplitsing={}) for jaar, waarde in bedragen.items()]
+              for naam, dag, bedragen in (("eerst", "2026-03-10", {2025: "3.00", 2024: "2.53"}), ("later", "2026-03-20", correctie))}
+    aandeel = per_aandeel.esef(feiten, {}, Keuze(), {"EODHD": bestand({}), "ESEF-register": bestand({})})
+    assert {j["jaar"]: b["waarde"] for j in aandeel["winst"].get("jaren", ()) for b in j["bedragen"].values()} == {j: w for j, (w, _) in verwacht.items()}
+    assert {j["jaar"]: b["waarde"] for j in aandeel["boekjaren"] for b in j["bedragen"].values()} == {j: w for j, (w, _) in verwacht.items()}
+    winsten = historie.Winsten(aandeel["verslagen"], [])
+    assert {j: (b["bekend"]["op"], b["feit"]["referentie"]) for j in verwacht for b in winsten.uit(0, j)[1].values()} == {
+        j: (dag, "later") for j, (_, dag) in verwacht.items()}   # de aandeelhouderswinst volgt deze bron
+    assert historie._bekend(aandeel["verslagen"][0]["versies"])["op"] == "2026-03-10"   # het boekjaar zelf was bij de eerste indiening bekend
+    # Een gelijk vergelijkend bedrag bewijst niet dat ook de jaarwinst een splitsing tussen beide indieningen nog mist.
+    gesplitst = historie.Winsten(aandeel["verslagen"], [{"datum": "2026-03-16", "nieuw": "2", "oud": "1"}])
+    assert {b["basis"] for j in verwacht for b in gesplitst.uit(0, j)[1].values()} <= {None}
+
+
+@pytest.mark.parametrize("winst, vorig, telt", [
+    ("4.10", "3.00", False),   # het gelijke vergelijkende bedrag toont dat het verslag de splitsing mist
+    ("2.05", "1.50", True),
+    ("2.05", "0.00", False)])  # nul bewijst niets
+def test_koers_winst_volgt_de_bewezen_aandelenbasis_en_niet_de_publicatiedag(winst, vorig, telt):
+    def verslag(jaar, dag, bedragen):
+        return {"boekjaar": jaar, "eind": f"{jaar}-12-31", "versies": [{
+            "valuta": "USD", "voortgezet": False, "referentie": str(jaar), "soort": "ESEF", "bekend_op": dag, "bekend_soort": "publicatie",
+            "jaren": [{"jaar": j, "eind": f"{j}-12-31", "bedragen": {"alle": {"waarde": w}}} for j, w in bedragen.items()]}]}
+
+    verslagen = [verslag(2024, "2025-03-12", {2024: "3.00" if float(vorig) else vorig}), verslag(2025, "2026-03-12", {2025: winst, 2024: vorig})]
+    assert ("waarde" in prijs(splitsing="2026-03-10", winst=winst, verslagen=verslagen)["koers_winst"]) is telt
 
 
 GEPLAATST, INGEKOCHT = per_aandeel._IFRS["geplaatst_lid"], per_aandeel._IFRS["ingekocht_lid"]

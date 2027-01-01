@@ -200,6 +200,29 @@ def effectsoort(code):
     return {"ES": "gewoon", "EP": "preferent", "ED": "certificaat"}.get(code[:2])
 
 
+# Waar EODHD een groepsbedrag van een boekjaar noemt.
+_GROEPSBEDRAGEN = {"omzet": ("Income_Statement", "totalRevenue"), "voor_belasting": ("Income_Statement", "incomeBeforeTax"),
+                   "activa": ("Balance_Sheet", "totalAssets"), "aandeelhouders": ("Balance_Sheet", "totalStockholderEquity"),
+                   "operationeel": ("Cash_Flow", "totalCashFromOperatingActivities")}
+
+
+def groepsbedragen(inhoud):
+    """Per jaareinde de groepsbedragen bij EODHD, zonder hun valutalabel: dat is niet betrouwbaar. Een onleesbaar of leeg bedrag ontbreekt."""
+    uit, financien = {}, json.loads(inhoud, parse_float=Decimal).get("Financials")
+    for naam, (staat, veld) in _GROEPSBEDRAGEN.items():
+        jaren = financien.get(staat) if isinstance(financien, dict) else None
+        jaren = jaren.get("yearly") if isinstance(jaren, dict) else None
+        for dag, rij in jaren.items() if isinstance(jaren, dict) else ():
+            try:
+                bedrag = Decimal(str(rij[veld]))
+                dag = date.fromisoformat(dag)
+            except (InvalidOperation, KeyError, TypeError, ValueError):
+                continue
+            if bedrag.is_finite() and bedrag:
+                uit.setdefault(dag, {})[naam] = bedrag
+    return uit
+
+
 def aandelen(inhoud):
     """(het aantal uitstaande aandelen, de gedateerde kwartaalcijfers, de gedateerde jaarcijfers) bij EODHD. Een gedateerd
     cijfer is (datum, aantal). Het aantal is None en een lijst leeg als EODHD het niet levert."""

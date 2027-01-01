@@ -14,6 +14,7 @@ from hashlib import sha256
 
 from . import grondslag, per_aandeel
 from .lezers.esef import opgave, register
+from .lezers.identificatie import groepsbedragen
 from .lezers.sec import indieningen, opgeslagen_instanties, oudere_lijsten
 from .ondernemingen import tussentijds
 from .sec_kandidaat import INDIENINGEN, JAARVERSLAG, NAMEN, kandidaten, lijst
@@ -42,7 +43,10 @@ def invoer(sleutel, kenmerken, bestanden):
         recent = {naam: oudere_lijsten(bestanden[naam].inhoud) for naam in (INDIENINGEN, *map(lijst, ciks)) if naam in bestanden}
         lijsten = {*recent, *(naam for ouder in recent.values() for naam in ouder)} & bestanden.keys()
         nummers = publicaties.keys() | opgeslagen_instanties(bestanden)
+        # Bij parallelle valuta's in een ESEF-verslag wegen de groepsbedragen van EODHD mee in de keuze.
+        eodhd = groepsbedragen(bestanden["EODHD"].inhoud) if verslagen else {}
         delen = [sleutel, asdict(kenmerken), ciks, verslagen, recent,
+                 {f"{dag}": {naam: f"{bedrag:f}" for naam, bedrag in posten.items()} for dag, posten in eodhd.items()},
                  {naam: [i for i in indieningen(bestanden[naam].inhoud) if _telt(i, nummers)] for naam in lijsten},
                  {naam: None if naam in _WISSELEND | lijsten else b.digest for naam, b in bestanden.items()}]
     except (AttributeError, KeyError, TypeError, ValueError):

@@ -123,8 +123,8 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
     winst = _winst(aandeel.get("winst") or zonder, eenheid)
     soorten = (aandeel.get("aantal") or {}).get("soorten")
     aantal = _aantal({k: v for k, v in (aandeel.get("aantal") or {}).items() if k != "soorten"}, koers, eenheid) or zonder
-    koers_winst = _koers_winst(koers, eenheid, winst, gegevens, verloop["punten"])
     boekjaren = gegevens.pop("historie")
+    koers_winst = _koers_winst(koers, eenheid, winst, boekjaren, gegevens, verloop["punten"])
     historie = _historie(boekjaren, koers, eenheid, gegevens["splitsingen"])
     _met_winst(verloop, gegevens.pop("jaarwinsten"), gegevens.pop("wisselkoersen"), koers, eenheid, zonder["reden"], historie,
                (aandeel.get("voor_esef") or {}).get("reden"))
@@ -270,8 +270,11 @@ def _basis(splitsingen, vanaf, bekend, wat, koersdatum, *, na=False):
 
 def _gesplitst(splitsingen, vanaf, tot, na):
     """De eerste bekende splitsing in de periode als reden, of None."""
-    return next((f"Het aandeel is gesplitst op {_dag(s['datum'])} ({_kaal(s['nieuw'])} voor {_kaal(s['oud'])})."
-                 for s in splitsingen.get("lijst", ()) if (vanaf < s["datum"] if na else vanaf <= s["datum"]) and s["datum"] <= tot), None)
+    return next((_splitsingszin(s) for s in splitsingen.get("lijst", ()) if (vanaf < s["datum"] if na else vanaf <= s["datum"]) and s["datum"] <= tot), None)
+
+
+def _splitsingszin(s):
+    return f"Het aandeel is gesplitst op {_dag(s['datum'])} ({_kaal(s['nieuw'])} voor {_kaal(s['oud'])})."
 
 
 def _winst(winst, eenheid):
@@ -301,7 +304,16 @@ def _eenheid(eenheid):
     return None
 
 
-def _koers_winst(koers, eenheid, winst, gegevens, punten):
+def _aandelenbasis(boekjaren, jaar, eenheid):
+    """Waarom de winst per aandeel over dit jaar niet op de aandelenbasis van de koers staat, of None. Normalisatie stelt die basis vast uit
+    alle verslagen, ook voor de lijn en de tabel per jaar. De publicatiedag alleen bewijst niet dat het verslag een eerdere splitsing bevat."""
+    nu = next((_jaarwinst(j, _soort(eenheid)).get("nu") for j in boekjaren if j["jaar"] == jaar), None) or {}
+    if "onzeker" in nu:
+        return andere_basis(nu["onzeker"])
+    return next((_splitsingszin(s) for s in nu.get("splitsingen", ())), None)
+
+
+def _koers_winst(koers, eenheid, winst, boekjaren, gegevens, punten):
     bedrag = winst.get("jaar") or {}
     reden = koers.get("reden") or _eenheid(eenheid) or winst.get("reden") or bedrag.get("reden")
     if reden:
@@ -310,7 +322,7 @@ def _koers_winst(koers, eenheid, winst, gegevens, punten):
         return niet_zinvol("Koers / winst", f"De winst per aandeel over {bedrag['jaar']}", winst_per_aandeel(bedrag["waarde"], winst["valuta"]))
     wat = "de publicatie van de winst" if winst["controle_soort"] == "publicatie" else "het boekjaareinde"
     periode, reden = _basis(gegevens["splitsingen"], winst["controle_vanaf"], winst["bekend_op"], wat, koers["datum"])
-    if reden:
+    if reden := reden or _aandelenbasis(boekjaren, bedrag["jaar"], eenheid):
         return {"reden": reden}
     dag = _rekendag(koers, winst["valuta"], winst["bekend_op"], gegevens["wisselkoers"], punten)
     if "reden" in dag:

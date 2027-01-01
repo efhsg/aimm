@@ -78,7 +78,8 @@ export const bijzin = {
     const verandering = beweging(w.winst);
     return verandering && `${verandering}, ${bijzin.bedragen(w)}${bijzin.omrekening(w)}`;
   },
-  in_koersvaluta: ({ winst_in_koersvaluta: c, winst_eind_koersvaluta: eind }: Winstcijfers) => c && `${verschil(c.waarde!)} in ${eind!.eenheid}`,
+  /** De valuta komt van de slotkoers: een winst die al in de koersvaluta staat, heeft geen omgerekend bedrag. */
+  in_koersvaluta: ({ winst_in_koersvaluta: c, slotkoers_eind: koers }: Winstcijfers) => c && `${verschil(c.waarde!)} in ${koers.eenheid}`,
   verhouding: ({ koers_winst_begin: begin, koers_winst_eind: eind }: Winstcijfers) =>
     [begin, eind].some(c => c.woorden ?? c.waarde) ? [begin, eind].map(c => c.woorden ?? keer(c)).join(" → ") : undefined,
   /** Of een kant een uitkomst in woorden heeft; de verandering is dan open, maar beide kanten horen erbij. */

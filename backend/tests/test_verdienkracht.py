@@ -689,7 +689,9 @@ def _esef_kas(posten, relaties=(), winst=None, verslag=None, tweede_staat=None, 
                   for tag, v in bedragen.items()}
         bestanden[pad] = bron(dict(documentInfo=dict(namespaces=namen), facts=feiten))
     if tweede_staat is not None:
-        register[-1]["attributes"].update(published=None, date_added="2027-03-01")
+        # Beide pakketten zijn pas na het laatste boekjaar geregistreerd: hun volgorde blijft onbekend.
+        for pakket in register:
+            pakket["attributes"].update(published=None, date_added="2027-03-01")
     bestanden["ESEF-register"] = bron(dict(data=register))
     for ref, relaties in (("kas", relaties), ("winst", tweede_staat)):
         if relaties is None:

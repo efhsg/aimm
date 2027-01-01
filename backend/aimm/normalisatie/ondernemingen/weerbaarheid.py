@@ -69,7 +69,7 @@ def weerbaarheid(jaren, kas, verslagen, bron):
     rijen = [per_jaar.get(jaar, {"jaar": jaar}) for jaar in range(min(per_jaar), max(per_jaar) + 1)]
     standen = [_stand(rij, jaren, verslagen) for rij in rijen]
     rentes = [_rente(rij, kas.get(rij["jaar"], {}), verslagen, leaserente, saldo, bron) if "start" in rij else {
-        "reden": _GEEN_RESULTAAT if stand else _GEEN_JAAR} for rij, stand in zip(rijen, standen)]
+        "reden": rij.get("valutareden") or (_GEEN_RESULTAAT if stand else _GEEN_JAAR)} for rij, stand in zip(rijen, standen)]
     lasten, weerlegd = [_hoogste_rentelast(rente) for rente in rentes], set()
     balansen = [_balans(rij, stand, verslagen, weerlegd, bron, last) for rij, stand, last in zip(rijen, standen, lasten)]
     if weerlegd:
@@ -88,7 +88,7 @@ def _stand(rij, jaren, verslagen):
     if "start" in rij:
         return None, rij["datum"], rij["valuta"]
     bekend = [r for r in jaren if "start" in r]
-    if not bekend:
+    if not bekend or "valutareden" in rij:
         return None
     buur = min(bekend, key=lambda r: (abs(r["jaar"] - rij["jaar"]), -r["jaar"]))
 
@@ -154,7 +154,7 @@ def _hoogste_rentelast(rente):
 def _balans(rij, stand, verslagen, weerlegd, bron, rentelast):
     """Kas en verplichtingen uit het verslag van de gekozen eindbalans, en anders uit het nieuwste verslag dat de stand bewijst."""
     if stand is None:
-        return {k: {"reden": _GEEN_JAAR} for k in ("kas", "kort", "totaal")}
+        return {k: {"reden": rij.get("valutareden", _GEEN_JAAR)} for k in ("kas", "kort", "totaal")}
     gekozen = (rij.get("eind") or {}).get("referentie")
     opties = sorted((v for v in _nieuwste(verslagen.values()) if _meldt_balans(v, stand)),
                     key=lambda v: v.pub.referentie != gekozen)

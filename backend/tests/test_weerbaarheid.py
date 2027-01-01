@@ -94,7 +94,8 @@ def test_een_belegging_binnen_een_getelde_belegging_telt_eenmaal():
     buiten, stand = "us-gaap:ShortTermInvestments", (None, "2025-12-31", "USD")
     bedragen = {t: (Decimal(w), Decimal(0)) for t, w in {kas: 40, buiten: 50, binnen: 50, activa: 90}.items()}
     verslag = weerbaarheid.Verslag(_PUB, {stand: bedragen}, {"balans": ({}, {activa: {kas: 1, buiten: 1}, buiten: {binnen: 1}})}, (), dict, dict)
-    bron = namedtuple("Bron", "naam postnaam feit regel")(lambda *_: "x", None, lambda *_, **__: (None,) * 4, lambda _: None)
+    bron = namedtuple("Bron", "naam postnaam feit regel valuta_uitleg")(
+        lambda *_: "x", None, lambda *_, **__: (None,) * 4, lambda _: None, lambda *_: None)
     assert weerbaarheid._kas(weerbaarheid._TABELLEN[False], verslag, stand, bron)["waarde"] == "90"
 
 

@@ -247,7 +247,8 @@ class Winsten:
                 "voortgezet": versie["voortgezet"], "verslag": self.verslagen[bron]["boekjaar"],
                 "feit": self._bedrag(versie, jaar, soort).get("feit"), "bekend_op": versie["bekend_op"],
                 "bekend": None if waarde is None else _bekend([
-                    v for v, w in self._opgaven(bron, jaar, soort) if self._gelijk((v, w), (versie, waarde))]),
+                    o for v, w in self._opgaven(bron, jaar, soort) if self._gelijk((v, w), (versie, waarde))
+                    for o in (v, *(e for e in v.get("eerder_bekend", ()) if jaar in e["jaren"]))]),
                 "basis": self.basis[id(versie)], "bevestigd": waarde is not None and self._bevestigd(bron, jaar, soort, (versie, waarde)),
                 **({"herzien": herzien} if waarde is not None and (herzien := self._herzien(bron, jaar, soort, (versie, waarde))) else {})}
         return gemeld[0]["eind"], bedragen, None
@@ -413,7 +414,8 @@ class Winsten:
         return round(orde) != 0 and abs(orde - round(orde)) < Decimal("0.05")
 
     def _volgens_datums(self, i, versie):
-        """(laagste, hoogste) aantal splitsingen in de bedragen: tot het verslageinde zeker, na publicatie zeker niet."""
+        """(laagste, hoogste) aantal splitsingen in de bedragen: tot het verslageinde zeker, na publicatie zeker niet.
+        `eerder_bekend` telt hier niet: dat één bedrag gelijk al eerder bekend was, bewijst niet de aandelenbasis van de hele indiening."""
         return tuple(sum(s["datum"] <= dag for s in self.splitsingen) for dag in (self.verslagen[i]["eind"], versie["bekend_op"]))
 
     def _aandelenbasis(self, i, versie, datums, alle):

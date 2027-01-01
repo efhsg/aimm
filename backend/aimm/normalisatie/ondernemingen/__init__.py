@@ -69,7 +69,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
                 feiten = perioden.get((None, stand["datum"], stand["valuta"]), {})
                 voortgezet.segmentbalans(stand, feiten, segmenten[stand["referentie"]], posten, controle)
 
-    kas = {}
+    kas = defaultdict(dict)
 
     def kasgegevens(jaar, publicatie, sleutel, posten):
         if publicatie in pakketten:
@@ -78,7 +78,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
         else:
             perioden, staten = bewijs(publicatie.referentie)
             feiten = perioden.get(sleutel, {})
-        kas.setdefault(jaar, {})[publicatie, sleutel] = posten, staten, feiten
+        kas[jaar][publicatie, sleutel] = posten, staten, feiten
         return staten, feiten
 
     def maak_jaar(jaar, publicatie, sleutel, posten):
@@ -149,7 +149,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
     bron = (herkomst.sec("ondernemingen", bestanden, kenmerken.cik) if reeks["bron"] == "SEC"
             else herkomst.esef("ondernemingen", vindplaatsen, pakketten, bestanden))
     aandeel = (per_aandeel.sec(feiten, bron.feiten, bestanden, bron) if reeks["bron"] == "SEC" else
-               per_aandeel.esef(pakketten, aandeelfeiten, toelichtingen[per_aandeel.TOELICHTING], bron, bestanden))
+               per_aandeel.esef(aandeelfeiten, toelichtingen[per_aandeel.TOELICHTING], bron, bestanden))
     if aandeel:
         aandeel["tussentijds"] = {
             **(tussentijds.sec(kenmerken, aandeel["winst"], feiten, bestanden, bron) if reeks["bron"] == "SEC"

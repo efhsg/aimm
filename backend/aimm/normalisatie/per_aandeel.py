@@ -28,6 +28,7 @@ from .lezers import identificatie as eodhd_lezer
 from .lezers.sec import aandelenfeiten, indieningen, regels, standaardfeiten
 from .lezers.toelichting import enige_soort
 from .lezers.xbrl import DEI, US_GAAP, aandelensoort, beste_feit, boekjaar, per_aandeel, samengesteld, valuta, zelfde_bedrag
+from .publicaties import geldend
 
 _IFRS = koppeltabellen.ifrs("gedeeld")["per_aandeel"]
 _US = koppeltabellen.us_gaap("gedeeld")["per_aandeel"]
@@ -81,6 +82,24 @@ def _jaren(opgaven, eind, begrippen):
     return {"reden": f"Het jaarverslag over {jaar} meldt geen verwaterde winst per aandeel als XBRL-bedrag."}
 
 
+def _eerder_bekend(uitkomst, vervangen):
+    """Welke jaren uit een geldende indiening een vervangen indiening al gelijk meldde, met de dag waarop die bekend was. Alleen die dag
+    telt nog: de bedragen en hun bron komen uit de geldende indiening. `vervangen`: per publicatie haar opgaven, zoals voor `_jaren`."""
+    uit = []
+    for pub, opgaven in vervangen.items():
+        gemeld = {}
+        for *post, waarde, _ in opgaven:
+            gemeld.setdefault(tuple(post), set()).add(waarde)
+
+        def gelijk(soort, bedrag):
+            f = bedrag.get("feit")
+            return f and gemeld.get((f["begrip"], f["start"], f["eind"], f["eenheid"], soort)) == {Decimal(bedrag["waarde"])}
+
+        if jaren := [j["jaar"] for j in uitkomst.get("jaren", ()) if all(gelijk(s, b) for s, b in j["bedragen"].items())]:
+            uit.append({"bekend_op": pub.bekend_op[:10], "bekend_soort": _bekend_soort(pub), "jaren": jaren})
+    return {"eerder_bekend": uit} if uit else {}
+
+
 def _winst(jaren, eind, controle):
     """Het laatste boekjaar en het jaar ervoor uit de uitkomst van `_jaren`, met hun controleperiode."""
     open_ = {"boekjaar": boekjaar(date.fromisoformat(eind)), "eind": eind}
@@ -112,23 +131,34 @@ def _feit(bron, referentie, publicatie, bekend_op, periode, begrip, waarde, eenh
             "bekend_op": bekend_op, "link": link, "link_reden": reden}
     if regel := bron.regel(begrip):
         feit["regel"] = regel
+    if keuze := bron.valuta_uitleg(referentie, eind, eenheid):
+        feit["valutakeuze"] = keuze
     return feit
 
 
 # ---------------------------------------------------------------- ESEF
 
 
-def esef(publicaties, feiten, toelichtingen, bron, bestanden):
-    """Uit de publicatie(s) over het laatste boekjaar. `feiten`: per publicatie de feiten in valuta per aandeel en in aandelen."""
+def esef(feiten, toelichtingen, bron, bestanden):
+    """Uit de publicatie(s) over het laatste boekjaar. `feiten`: per publicatie de feiten in valuta per aandeel en in aandelen, ook van een
+    indiening die een latere heeft vervangen."""
     # Naast de getoonde boekjaren het verslag ervoor: dat laat zien op welke aandelenbasis het oudste jaar staat.
-    einden = sorted({p.verslagperiode for p in publicaties})[-MAX_BOEKJAREN - 1:]
+    einden = sorted({p.verslagperiode for p in feiten})[-MAX_BOEKJAREN - 1:]
     eind = einden[-1]
-    per_eind = {e: sorted((p for p in publicaties if p.verslagperiode == e), key=lambda p: p.referentie) for e in einden}
-    recent = per_eind[eind]
-    opgaven = {pub: _opgaven(pub, feiten.get(pub, ()), bron) for pubs in per_eind.values() for pub in pubs}
-    jaren = {pub: _jaren(o, pub.verslagperiode, _IFRS) for pub, o in opgaven.items()}
-    winsten = [_winst(jaren[pub], eind, _controle(pub, eind, bestanden)) for pub in recent]
-    verklaard = {pub: v for e, pubs in per_eind.items() for pub in pubs if (v := bron.verklaringen(pub.referentie, e))}
+    per_eind = {e: sorted((p for p in feiten if p.verslagperiode == e), key=lambda p: p.referentie) for e in einden}
+    opgaven = {pub: _opgaven(pub, feiten[pub], bron) for pubs in per_eind.values() for pub in pubs}
+    # Eén keuze per verslagjaar, voor de actuele winst en elke historische reeks. Een vervangen indiening is nergens de bron van een bedrag;
+    # zij staat achteraan in het verslag, zodat vaststaat wanneer het boekjaar voor het eerst bekend was.
+    jaren = {}
+    for e, pubs in per_eind.items():
+        geldig, reden = geldend(pubs, bron)
+        actueel = {pub: {"reden": reden} if reden else _jaren(opgaven[pub], e, _IFRS) for pub in geldig}
+        vervangen = {pub: opgaven[pub] for pub in pubs if pub not in actueel}
+        jaren[e] = {**{pub: {**o, **_eerder_bekend(o, vervangen)} for pub, o in actueel.items()},
+                    **dict.fromkeys(vervangen, {"reden": "Een latere indiening over hetzelfde boekjaar heeft deze vervangen."})}
+        if e == eind:
+            recent, winst = geldig, _uit_een_indiening([_winst(o, eind, _controle(pub, eind, bestanden)) for pub, o in actueel.items()])
+    verklaard = {pub: v for e, per_pub in jaren.items() for pub in per_pub if (v := bron.verklaringen(pub.referentie, e))}
 
     def omruil(pub):
         """Wat het verslag over een omruil van aandelen zegt en wanneer zijn jaarrekening is goedgekeurd."""
@@ -136,15 +166,15 @@ def esef(publicaties, feiten, toelichtingen, bron, bestanden):
             return {}
         return {"goedgekeurd": v.goedgekeurd, "een_op_een": v.een_op_een, "link": bron.feit(pub.referentie, None, pub.verslagperiode, None, None)[2]}
 
-    verslagen = [_verslag(e, [{**jaren[pub], **omruil(pub), "referentie": pub.referentie, "soort": "ESEF",
-                               "bekend_op": _controle(pub, e, bestanden)["bekend_op"], "bekend_soort": _bekend_soort(pub)} for pub in pubs])
-                 for e, pubs in per_eind.items()]
+    verslagen = [_verslag(e, [{**o, **omruil(pub), "referentie": pub.referentie, "soort": "ESEF",
+                               "bekend_op": _controle(pub, e, bestanden)["bekend_op"], "bekend_soort": _bekend_soort(pub)} for pub, o in per_pub.items()])
+                 for e, per_pub in jaren.items()]
     soorten = {soort for pub in recent for _, _, dag, _, soort, *_ in opgaven[pub] if dag == eind}
-    vervangen = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
+    omgeruild = [{**v.vervanging, "referentie": pub.referentie, "link": bron.feit(pub.referentie, None, eind, None, None)[2]}
                  for pub, v in verklaard.items() if pub in recent and v.vervanging]
     # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
-    return {"winst": _uit_een_indiening(winsten), "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
-            "vervanging": max(vervangen, key=lambda v: v["datum"], default=None),
+    return {"winst": winst, "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
+            "vervanging": max(omgeruild, key=lambda v: v["datum"], default=None),
             "aantal": aantal({**_uitstaand(recent, feiten, bron), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
                 [(pub, v.klassen) for pub, v in verklaard.items() if pub in recent and v.klassen])}, bestanden["EODHD"], verslagen)}

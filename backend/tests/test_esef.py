@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
 from multiprocessing import get_context
@@ -10,10 +10,12 @@ import pytest
 
 from aimm import bronlevering, normalisatie
 from aimm.brondata import Bronbestand, Levering
+from aimm.normalisatie import verslagvaluta
 from aimm.normalisatie.banken import _esef_jaar
+from aimm.normalisatie.lezers.esef import Feit
 from aimm.normalisatie.ondernemingen import bedrijfsresultaat
 from aimm.normalisatie.publicaties import laatste
-from aimm.normalisatie.xbrl import Publicatie, onbereikbaar
+from aimm.normalisatie.xbrl import Onbeslist, Publicatie, onbereikbaar
 from aimm.normalisatie.xbrl import esef as lees_esef
 from aimm.ophalen import esef
 from aimm.ophalen.web import Antwoord
@@ -25,7 +27,10 @@ def test_registratie_voor_afsluiting_volgend_boekjaar_bewijst_volgorde():
     nieuw = Publicatie("2024-12-29", "2025-02-26", "nieuw", "2025-02-26")
     assert laatste([nieuw, oud]) == [nieuw]
     assert len(laatste([oud._replace(bekend_op="2024-12-29"), nieuw])) == 2
-    assert len(laatste([oud, nieuw._replace(ook_ongedateerd=True)])) == 2
+    # Een verslag over een later jaar kan niet vóór het einde van dat jaar zijn verschenen, ook niet zonder publicatiedatum.
+    for ongedateerd in (nieuw._replace(ook_ongedateerd=True), nieuw._replace(gepubliceerd=None)):
+        assert laatste([oud, ongedateerd]) == [ongedateerd]
+        assert len(laatste([oud._replace(bekend_op="2024-12-29"), ongedateerd])) == 2
 
 
 def test_samenstelling_van_de_gerapporteerde_banktotalen():
@@ -210,6 +215,70 @@ def test_zonder_bruikbaar_rapportpakket_blijft_een_bedrag_open_met_reden(pakket,
     rij = bedrijfsresultaat._jaar(2025, publicatie, {tag: {Decimal(waarde)}}, {tag: (Decimal(waarde), Decimal(0))}, staten, ankers)
     assert rij["omzet"] is None and "omzet" in rij["gemeld"]
     assert rij["zonder_pakket"]["omzet"] == f"Het rapportpakket bij het jaarverslag over 2025 {oorzaak}"
+
+
+@pytest.mark.parametrize("eodhd, genoemd, in_2025", [
+    ({"2024-12-31": 300, "2025-12-31": 330}, None, "KRW"),    # EODHD noemt de bedragen in KRW, ook als zijn label USD zegt
+    ({"2024-12-31": 300, "2025-12-31": 330}, "USD", "USD"),   # het verslag zelf gaat voor, ook bij een ongewijzigd vergelijkingsjaar
+    ({"2024-12-31": 300}, None, None)])                       # een ander boekjaar beslist niet over dit jaar
+def test_parallelle_valuta_geeft_alleen_bedragen_in_de_bewezen_verslaggevingsvaluta(eodhd, genoemd, in_2025):
+    nu = datetime(2026, 12, 31, tzinfo=UTC)
+    omzet, kas = "ifrs-full:Revenue", "ifrs-full:CashFlowsFromUsedInOperatingActivities"
+
+    def verslag(*bedragen, tekst=None):
+        feiten = [(b, f"{jaar}-01-01T00:00:00/{jaar + 1}-01-01T00:00:00", {"unit": f"iso4217:{munt}"}, waarde + i)
+                  for jaar, munt, waarde in bedragen for i, b in enumerate((omzet, kas))]
+        # Deze post ontbreekt in KRW.
+        feiten.append(("ifrs-full:GrossProfit", "2025-01-01T00:00:00/2026-01-01T00:00:00", {"unit": "iso4217:USD"}, 9))
+        if tekst:
+            feiten.append(("ifrs-full:DescriptionOfPresentationCurrency", "2025-01-01T00:00:00/2026-01-01T00:00:00", {"language": "en"}, tekst))
+        return {"documentInfo": {"namespaces": {"ifrs-full": "https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full", "l": "http://standards.iso.org/iso/17442",
+                                                "iso4217": "http://www.xbrl.org/2003/iso4217"}},
+                "facts": {str(n): {"value": str(waarde), "dimensions": {"concept": b, "entity": "l:LEI", "period": periode, **rest}}
+                          for n, (b, periode, rest, waarde) in enumerate(feiten)}}
+
+    staten = {staat: {"yearly": {dag: {veld: str(waarde + i), "currency_symbol": "USD"} for dag, waarde in eodhd.items()}}
+              for i, (staat, veld) in enumerate((("Income_Statement", "totalRevenue"), ("Cash_Flow", "totalCashFromOperatingActivities")))}
+    bestanden = {naam: Bronbestand(nu, json.dumps(inhoud).encode()) for naam, inhoud in {
+        "ESEF-register": {"data": [{"attributes": {"period_end": f"{jaar}-12-31", "date_added": f"{jaar + 1}-03-01", "fxo_id": str(jaar), "json_url": f"/LEI/{jaar}.json"}}
+                                   for jaar in (2024, 2025)]},
+        "/LEI/2024.json": verslag((2024, "KRW", 300), (2024, "USD", 22)),
+        "/LEI/2025.json": verslag((2024, "USD", 20), (2024, "KRW", 300), (2025, "USD", 24), (2025, "KRW", 330), tekst=genoemd),
+        "EODHD": {"Financials": staten}}.items()}
+    feiten = [(eind[:4], valuta) for _, uit in lees_esef(bestanden, "LEI", {}) for _, _, eind, valuta, *_ in uit]
+    assert {valuta for jaar, valuta in feiten if jaar == "2024"} == {"KRW"}
+    over_2025 = [valuta for jaar, valuta in feiten if jaar == "2025"]
+    if in_2025:
+        assert set(over_2025) == {in_2025}
+    else:
+        assert len(over_2025) == 1 and isinstance(over_2025[0], Onbeslist)
+
+
+def test_valutakeuze_geldt_per_pakket_en_alleen_op_een_aantoonbaar_verschil():
+    namen = {"ifrs-full": "https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full", "iso4217": "http://www.xbrl.org/2003/iso4217"}
+    posten = "Revenue", "CashFlowsFromUsedInOperatingActivities", "ProfitLossBeforeTax"
+
+    def feiten(jaar, tekst=None, decimalen=None, **per_munt):
+        def feit(begrip, waarde, **meer):
+            return Feit("f", {"value": str(waarde), "decimals": decimalen, "dimensions": {
+                "concept": f"ifrs-full:{begrip}", "entity": "l:LEI", "period": f"{jaar}-01-01T00:00:00/{jaar + 1}-01-01T00:00:00", **meer}}, namen)
+
+        return [feit(b, w, unit=f"iso4217:{munt}") for munt, waarden in per_munt.items() for b, w in zip(posten, waarden) if w] + (
+            [feit("DescriptionOfPresentationCurrency", tekst)] if tekst else [])
+
+    def valuta(verslagen, eodhd):
+        uit = verslagvaluta.keuzes(verslagen, lambda: eodhd)
+        return {pub: [k.valuta for k in keuzes if k.eind == "2024-12-31"] for pub, keuzes in uit.items()}
+
+    eind, bedragen = date(2024, 12, 31), dict(KRW=(300_000, 70_000), USD=(220_400, 51_400))
+    # Een gecorrigeerd pakket over hetzelfde jaar houdt zijn eigen keuze.
+    assert valuta({"eerst": (eind, feiten(2024, **bedragen)), "correctie": (eind, feiten(2024, "USD", **bedragen))},
+                  {eind: {"omzet": Decimal(300_000), "operationeel": Decimal(70_000)}}) == {"eerst": ["KRW"], "correctie": ["USD"]}
+    # Herhaalde bedragen bewijzen alleen iets als de andere valuta dezelfde posten aantoonbaar anders geeft.
+    for herhaald, keuze in ((feiten(2024, KRW=(300_000, 70_000), USD=(211_500, 49_000)), "KRW"),
+                            (feiten(2024, KRW=(300_000, 70_000, 9), USD=(None, None, 7)), None),              # ontbreekt in USD
+                            (feiten(2024, KRW=(300_000, 70_000), USD=(220_000, 51_000), decimalen=-3), None)):  # alleen afgerond
+        assert valuta({"eigen": (eind, feiten(2024, **bedragen)), "later": (date(2025, 12, 31), herhaald)}, {})["eigen"] == [keuze]
 
 
 @pytest.mark.parametrize("nu_gemeld, op_schijf, opgevraagd", [
