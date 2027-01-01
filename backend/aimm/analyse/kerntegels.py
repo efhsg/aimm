@@ -41,6 +41,7 @@ def _maattegel(analyse, periode, rijen, maat):
         "cijfer": cijfer(begrip=naam, periode={"jaar": c["jaar"]}, waarde=c.get("waarde"), eenheid="%", reden=c.get("reden")),
         **({"gemiddelde": cijfer(begrip=naam, periode={"jaren": c["gemiddeld_jaren"]}, waarde=c["gemiddeld"], eenheid="%")} if "gemiddeld" in c else {}),
         "vergelijking": _tegenover(c),
+        **({"verandering": _grootste_verandering(c["grootste_verandering"], rijen)} if "grootste_verandering" in c else {}),
         "status": _regels(afgeleid, _ontbrekend([int(jaar) for jaar, _ in open_]), f"beperkt vergelijkbaar: {opsomming(bereiken)}" if bereiken else None, voorbehoud),
         "voluit": {"vergelijking": " ".join(c[k] for k in ("reden", "vergelijking_reden") if k in c), "status": _regels(
             afgeleid, *(m["tekst"] for m in meldingen),
@@ -54,6 +55,19 @@ def _tegenover(c):
     gemiddeld = f"het gemiddelde over {jarenreeks(c['gemiddeld_jaren'])}"
     return (f"Gelijk aan {gemiddeld}" if c["plaats"] == "gelijk"
             else f"{getal(abs(Decimal(c['verschil'])), 1, 1)} procentpunt {c['plaats']} {gemiddeld}")
+
+
+def _grootste_verandering(overgang, rijen):
+    """De overgang met de bedragen waarop beide marges rusten, elk in de valuta van zijn jaar."""
+    per_jaar = {r["jaar"]: r for r in rijen}
+    van, tot = (per_jaar[overgang[k]] for k in ("van", "tot"))
+
+    def bedragen(veld):
+        eenheid = "" if van["valuta"] == tot["valuta"] else f" miljoen {van['valuta']}"
+        return f"van {miljoen(van[veld])}{eenheid} naar {miljoen(tot[veld])} miljoen {tot['valuta']}"
+
+    marges = " naar ".join(f"{getal(r['kapitaal']['marge']['waarde'], 1, 1)}%" for r in (van, tot))
+    return f"Grootste verandering: {van['jaar']}–{tot['jaar']}, van {marges}. Omzet {bedragen('omzet')}, bedrijfsresultaat {bedragen('resultaat')}."
 
 
 # ---------------------------------------------------------------- de kas

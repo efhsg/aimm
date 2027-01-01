@@ -992,6 +992,9 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     assert [(i["jaar"], i["soort"]) for i in perioden["5"]["marge"]["invloed"]] == [(2022, "piek")]
     ontleding = perioden["10"]["ontleding"]
     assert ontleding["maten"]["marge"]["waarden"]["2020"] == "-14.1" and "reden" in ontleding["bijdrage"]
+    # De grootste margeverandering gaat nooit over een ontbrekend jaar heen: hier zou 2020–2022 het grootst zijn.
+    del reeks[2]["kapitaal"]["marge"]
+    assert kerncijfers(reeks, None)["perioden"]["10"]["marge"]["grootste_verandering"] == {"van": 2019, "tot": 2020}
     # Alleen het nieuwste jaar bekend: geen historische vergelijking.
     eenmalig = kerncijfers(reeks[-1:], None)["perioden"]["5"]["marge"]
     assert "gemiddeld" not in eenmalig and eenmalig["vergelijking_reden"]

@@ -112,6 +112,13 @@ def gemiddelde(bekend):
     return {"gemiddeld": str(sum(bekend.values()) / len(bekend)), "gemiddeld_jaren": list(bekend)}
 
 
+def _grootste_verandering(bekend):
+    """De twee opeenvolgende boekjaren met het grootste verschil, omhoog of omlaag; bij een gelijk verschil de nieuwste. Nooit over een
+    ontbrekend jaar heen."""
+    verschillen = [(abs(waarde - bekend[jaar - 1]), jaar) for jaar, waarde in bekend.items() if jaar - 1 in bekend]
+    return {"van": max(verschillen)[1] - 1, "tot": max(verschillen)[1]} if verschillen else None
+
+
 def _tegenover_gemiddelde(reeks, maat):
     """Het nieuwste jaar tegenover het gemiddelde van alle bekende jaarwaarden van de periode, inclusief dat jaar."""
     nieuw = reeks[-1]
@@ -123,6 +130,8 @@ def _tegenover_gemiddelde(reeks, maat):
     # De omzet zit in de marge en niet in het rendement.
     if maat == "marge" and (voorbehoud := _voorbehoud([r for r in reeks if r["jaar"] in bekend])):
         uitkomst["voorbehoud"] = voorbehoud
+    if maat == "marge" and (verandering := _grootste_verandering(bekend)):
+        uitkomst["grootste_verandering"] = verandering
     waarde, reden = maatwaarde(nieuw, maat)
     if waarde is None:
         uitkomst["reden"] = f'{TEKST[maat]} {nieuw["jaar"]}: {reden}'

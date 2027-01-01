@@ -85,6 +85,8 @@ Meld een herziening als zij minstens 1% van het eerdere cijfer bedraagt en minst
 
 Geen melding is geen bewijs van volledige vergelijkbaarheid. Een nieuwe boekhoudregel zonder aangepaste vergelijkingscijfers blijft onzichtbaar.
 
+Bij de operationele marge staat daarom altijd tussen welke twee opeenvolgende boekjaren zij het meest veranderde, met de omzet en het bedrijfsresultaat van beide jaren. Zo ziet de belegger of de omzet, het resultaat of beide bewogen. De regel noemt geen oorzaak en is geen waarschuwing: ook een gewone verandering staat er. De grootste jaarverandering hoeft niet te verklaren waarom de nieuwste marge boven of onder het gemiddelde ligt.
+
 ## Van kwaliteit naar prijs
 
 Bedrijfskwaliteit bepaalt welke toekomstverwachtingen verdedigbaar zijn. Een scenario beschrijft een economische toestand met bijbehorende vraag, prijzen, kosten, herinvestering en financiering. Het is geen verzameling los gekozen gunstige of ongunstige getallen.

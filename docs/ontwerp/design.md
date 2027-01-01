@@ -468,6 +468,8 @@ De regels staan in een vaste volgorde onder elkaar:
 4. Eén vergelijking in woorden, in gewone tekst: “… ten opzichte van 2024”. Ontbreekt
    het getal of de vergelijking, dan staat hier de reden. Staat het oordeel over kas en winst vast, dan sluit het hier af.
    Zegt een los jaar iets anders dan het totaal, dan volgt “Per jaar:” met de jaren per oordeel.
+   Bij **Operationele marge** volgt op een eigen regel “Grootste verandering:” met de twee opeenvolgende boekjaren binnen de
+   periode, beide marges, de omzet en het bedrijfsresultaat. Het is gewone tekst, geen status. Zonder zo’n overgang valt zij weg.
 5. Eén statusregel in `--fs-2` en `--text-2`, met een gestreepte streep links en zonder punt aan het eind.
    Daarin staat alleen wat het getal, de vergelijking of het oordeel begrenst, elk feit één keer: hoe het getal
    is vastgesteld, welke jaren ontbreken, welke betaling nog niet is afgetrokken of waarom een conclusie open is.
