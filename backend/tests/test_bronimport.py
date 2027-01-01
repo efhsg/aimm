@@ -140,6 +140,12 @@ def test_een_eindcontrole_boekt_niets_en_noemt_onzekerheid_nooit_akkoord():
     for regels, soort in ((((ISIN, 4), (ISIN, 4)), "onbekend"), (((ISIN, "vier"),), "onbekend"), ((("", 4),), "onbekend"), ((), "alleen_aimm")):
         c = controle([overzicht("controle", "2026-12-31", (A, 2), *regels)], {ISIN: na[ISIN]})[0]["controles"][0]
         assert {p["isin"]: p["soort"] for p in c["afwijkingen"]}.items() >= {(ISIN, soort), (A, "alleen_broker")}
+    # Nul is alleen een bewezen stand na een eigen boeking, ook als de regel van de broker niet te lezen is.
+    leeg = [*na[ISIN], {**na[ISIN][-1], "id": 99, "datum": date(2026, 3, 1), "soort": "verkoop", "aantal": Decimal(4)}]
+    for boekingen, nul in (({}, None), ({ISIN: leeg}, "0")):
+        for regels in (((ISIN, ""),), ((ISIN, 4), (ISIN, 4))):
+            p, = controle([overzicht("controle", "2026-12-31", *regels)], boekingen)[0]["controles"][0]["afwijkingen"]
+            assert (p["soort"], p["aimm"] and p["aimm"]["exact"], "niets in stukken geboekt" in p["tekst"]) == ("onbekend", nul, nul is None)
     # Zonder ISIN is de aankoop nergens te tellen, ook niet als de stand in de boekingen al op het overzicht uitkomt.
     _, boekingen, bewaard = ing([("06", 1)])
     c = controle([overzicht("controle", "2026-12-31", (ISIN, 4))], {**boekingen, ISIN: na[ISIN]}, bewaard, "ING")[0]["controles"][0]

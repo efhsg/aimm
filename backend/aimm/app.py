@@ -652,7 +652,7 @@ def _importvoorstel(db, vraag):
 
     bestanden, gelezen = [], []
     for b in vraag.bestanden:
-        wat = {"naam": b.naam, "overzicht": None, "fout": None, "regels": 0, "van": None, "tot": None, "bevestigen": True, "elders": [], "stand": None}
+        wat = {"naam": b.naam, "overzicht": None, "fout": None, "regels": 0, "van": None, "tot": None, "bevestigen": True, "elders": [], "herhaalt": None, "stand": None}
         bestanden.append(wat)
         try:
             overzicht = normalisatie.lees_overzicht(vraag.broker, b.inhoud)
@@ -666,8 +666,8 @@ def _importvoorstel(db, vraag):
                 "elders": analyse.elders(overzicht["regels"], opgeslagen, registraties, rekeningen, rekening)}
     te_bevestigen, tegenspraak = analyse.rekeningcontrole(gelezen, rekening, opslag.rekeningkenmerken(vraag.broker), {r: wat["naam"] for r, wat in rekeningen.items()})
     leesbaar = [(b, wat) for b, wat in zip(vraag.bestanden, bestanden) if not wat["fout"]]
-    for (_, wat), zelf in zip(leesbaar, te_bevestigen):
-        wat["bevestigen"] = zelf
+    for (_, wat), zelf, eerder in zip(leesbaar, te_bevestigen, analyse.herhaald(gelezen)):
+        wat |= {"bevestigen": zelf, "herhaalt": eerder}
     uit = {"broker": vraag.broker, "rekening": rekeningen[rekening]["naam"], "bestanden": bestanden, "tegenspraak": tegenspraak, "standvragen": analyse.standvragen(gelezen, vraag.peildatum, vandaag := datetime.now(TIJDZONE).date()), "voorstel": None}
     klaar = not tegenspraak and not uit["standvragen"] and len(leesbaar) == len(bestanden) and all(b.bevestigd or not wat["bevestigen"] for b, wat in leesbaar)
     plan = None

@@ -79,7 +79,7 @@ type Voorstel = {
 };
 type Controle = {
   rekening: string; kenmerk: string; tegenspraak: string[]; /** Wat eerst op te lossen is voordat een portefeuilleoverzicht een beginstand of controle kan zijn. */ standvragen: string[]; voorstel: Voorstel | null;
-  bestanden: { naam: string; overzicht: string | null; fout: string | null; regels: number; van: string | null; tot: string | null; bevestigen: boolean; elders: { rekening: string; aantal: number }[];
+  bestanden: { naam: string; overzicht: string | null; fout: string | null; regels: number; van: string | null; tot: string | null; bevestigen: boolean; elders: { rekening: string; aantal: number }[]; /** Een eerder bestand met precies dezelfde boekingen. */ herhaalt: string | null;
     /** Alleen bij een portefeuilleoverzicht: de dag van de stand en of het bestand die zelf noemt. */ stand: { datum: string | null; in_bestand: boolean } | null }[];
 };
 
@@ -251,7 +251,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   async function voegToe(lijst: File[]) {
     if (!lijst.length) return;
     meld(undefined);
-    const rij = [...bestanden], dubbel: string[] = [];
+    const rij = [...bestanden];
     let omvang = rij.reduce((n, b) => n + b.inhoud.length * 0.75, 0);
     try {
       for (const bestand of lijst) {
@@ -261,7 +261,6 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
           break;
         }
         const inhoud = await lees(bestand);
-        if (rij.some(b => b.inhoud === inhoud)) { dubbel.push(bestand.name); continue; }
         // DEGIRO geeft elke export dezelfde naam. De vindplaats moet toch één bestand aanwijzen.
         let eigen = bestand.name.slice(0, 180);
         for (let n = 2; rij.some(b => b.naam === eigen); n++) eigen = bestand.name.slice(0, 180).replace(/(\.[^.]*)?$/, einde => ` (${n})${einde}`);
@@ -270,7 +269,6 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
     } catch {
       meld({ soort: "fout", kop: "Een bestand was niet te lezen.", tekst: "Kies het opnieuw." });
     }
-    if (dubbel.length) meld({ soort: "info", kop: "Dit bestand staat er al.", tekst: dubbel.join(", ") });
     zetBestanden(rij);
   }
   /** Het aandeel bij een of meer regels zonder ISIN. De notering van een nieuw aandeel blijft een eigen vraag. */
@@ -393,6 +391,7 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
             {!wat ? rekeningnaam && <small>Bestand lezen…</small> : wat.fout ? <div role="alert"><Let soort="fout">{wat.fout}</Let></div> : <>
               <small>{wat.overzicht} · {aantalVan(wat.regels, "regel", "regels")}</small>
               {wat.stand ? <small>{wat.stand.datum ? `Stand aan het einde van ${korteDag(wat.stand.datum)}` : "De dag van deze stand ontbreekt nog."}</small> : <small>{wat.van && wat.tot ? wat.van === wat.tot ? `Boekingen van ${korteDag(wat.van)}` : `Boekingen van ${korteDag(wat.van)} tot en met ${korteDag(wat.tot)}` : "Geen datums gevonden"}</small>}
+              {wat.herhaalt && <Let soort="info">Dezelfde boekingen staan al in {wat.herhaalt}. Ze tellen eenmaal; je kunt dit bestand weghalen.</Let>}
               {wat.elders.map(e => <Let key={e.rekening}>Op {BROKER} · {e.rekening} {e.aantal === 1 ? "staat al 1" : `staan al ${e.aantal}`} van de {aantalVan(wat.regels, "regel", "regels")} uit dit bestand. Kies zelf welke rekening klopt.</Let>)}
               {wat.bevestigen ? <label className={styles.vink}><input type="checkbox" checked={b.bevestigd} onChange={e => wijzig(nr, { bevestigd: e.target.checked })}/>Hoort bij {BROKER} · {rekeningnaam}</label>
                 : <small>Rekening {BROKER} · {rekeningnaam} is eerder bevestigd.</small>}

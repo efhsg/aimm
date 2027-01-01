@@ -1061,6 +1061,17 @@ def elders(regels, opgeslagen, registraties, rekeningen, rekening):
     return uit
 
 
+def herhaald(bestanden):
+    """Per bestand de naam van een eerder bestand met precies dezelfde boekingen, of None. Zulke regels tellen eenmaal. Een gelijk portefeuilleoverzicht
+    is geen herhaling: het kan de stand van een andere dag zijn."""
+    uit, gehad = [], {}
+    for b in bestanden:
+        sleutel = b["overzicht"] != "portefeuille" and tuple(r["kenmerk"] for r in b["regels"])
+        uit.append(gehad.get(sleutel) if sleutel else None)
+        gehad.setdefault(sleutel, b["naam"])
+    return uit
+
+
 def standdag(bestand):
     """Voor welke dag een portefeuilleoverzicht de stand noemt en of het bestand die zelf noemt, of None bij een ander overzicht. De dag uit het
     bestand (`datum`) gaat voor; alleen zonder die dag telt wat de belegger opgaf (`opgegeven`)."""
@@ -1206,13 +1217,18 @@ def _eindcontrole(v, bestand, stand_op, raakt, mogelijk):
 
     for isin in sorted(bij.keys() | raakt(dag)):
         r, (aimm, reden) = bij.get(isin), stand_op(isin, dag)
-        eigen, gebrek = _bewijst(v.boekingen.get(isin, []), v.rekening, dag), r and gebreken.get(r["van"])
+        gebrek = r and gebreken.get(r["van"])
+        # Zonder boeking in stukken tot en met deze dag is nul geen bewezen stand, wat het overzicht ook noemt.
+        if leeg := bool(aimm) and not _bewijst(v.boekingen.get(isin, []), v.rekening, dag):
+            aimm, reden = None, "In AIMM is hier tot en met deze dag niets in stukken geboekt."
         # Een kandidaat die verder nergens staat, is geen positie. De open regel zelf staat hieronder.
-        if not r and (isin in mogelijk and not eigen and not any(x.r["isin"] == isin for x in v.regels) or aimm and Fraction(aimm["exact"]) == 0 and (naamloos or not eigen)):
+        if not r and (leeg or isin in mogelijk and not _bewijst(v.boekingen.get(isin, []), v.rekening, dag) and not any(x.r["isin"] == isin for x in v.regels) or naamloos and aimm and Fraction(aimm["exact"]) == 0):
             continue
         naam = v.aandelen.get(isin, {}).get("naam") or r and r["product"] or next((x.r["product"] for x in v.regels if x.r["isin"] == isin and x.r["product"]), isin)
         broker = hoeveelheid(Fraction(r["aantal"])) if r and not gebrek else None
-        if gebrek or not aimm:
+        if leeg and not gebrek:
+            meld("alleen_broker", naam, isin, broker=broker, tekst=reden)
+        elif gebrek or not aimm:
             begin = [x for x in v.regels if x.status == "controleren" and x.r["betekenis"] == "positie"]
             open_ = next((x for x in [*wachtend, *begin] if x.r["isin"] == isin or x.mogelijk and isin in {k["isin"] for k in v.kandidaten(x)["aandelen"]}), None)
             meld("onbekend", naam, isin, broker=broker, aimm=aimm, tekst=" ".join(filter(None, (gebrek, reden))) or "De beginstand uit het portefeuilleoverzicht staat niet vast.", key=open_ and (open_.wacht_op or open_.key))
@@ -1224,8 +1240,7 @@ def _eindcontrole(v, bestand, stand_op, raakt, mogelijk):
         elif Fraction(aimm["exact"]) == Fraction(r["aantal"]):
             meld("sluit_aan", naam, isin, broker=broker, aimm=aimm)
         else:
-            meld("verschil" if Fraction(aimm["exact"]) else "alleen_broker", naam, isin, broker=broker, aimm=aimm if eigen else None,
-                 tekst=None if eigen else "In AIMM is hier tot en met deze dag niets in stukken geboekt.")
+            meld("verschil" if Fraction(aimm["exact"]) else "alleen_broker", naam, isin, broker=broker, aimm=aimm)
     for r in naamloos:
         meld("onbekend", r["product"] or _vindplaats(r), tekst=f"{gebreken[r['van']]} Zie {_vindplaats(r)} van {bestand['naam']}.")
     zonder = defaultdict(list)
@@ -1388,8 +1403,8 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         let_op.append("Alleen geldmutaties. Zij wijzigen geen aantallen; voeg daarvoor het transactieoverzicht toe.")
     over_perioden, plan["perioden"], vast = dekking(exports, perioden, vandaag)
     onbekend = [b["naam"] for b in exports if b not in vast]
-    # Een beginstand is geen exportperiode. Op haar eigen dag is er niets te dekken. Een eindcontrole toetst de stand zelf.
-    if onbekend or not exports and not perioden and not controles and not (portefeuille and standdag(portefeuille)["datum"] == peildatum):
+    # Een beginstand is geen exportperiode. Op haar eigen dag is er niets te dekken. Een eindcontrole dekt geen periode en neemt deze melding dus niet weg.
+    if onbekend or not exports and not perioden and not (portefeuille and standdag(portefeuille)["datum"] == peildatum):
         onbekend = f"Dekking onbekend{f' van {opsomming(onbekend)}' if onbekend else ''}. De datums laten niet zien of je de hele periode hebt geëxporteerd."
     # Eén oordeel over de hele controle: eerst wat nog een antwoord of bewijs vraagt, dan wat alleen een waarschuwing is.
     if punten or v.beginfout or any(not a["stand"] or a["punten"] for a in overzicht):

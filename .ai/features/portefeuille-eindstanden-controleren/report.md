@@ -14,7 +14,7 @@ Wat aansluit is uit te klappen. Dit werkt met en zonder andere bestanden. Een ei
 - **Geen getal waar het niet bekend is.** Ontbreekt een positie in het overzicht of in AIMM, dan staat dat er in woorden en zonder verschil. Bewijzen de boekingen nul stuks terwijl de broker er wel noemt, dan staat het verschil er wel.
 - **Doel en dag.** `standvragen` in Analyse controleert ze. Het scherm kiest niets vooraf. Of een positie leesbaar is, beslist `_niet_te_lezen` voor beginstand en controle samen.
 
-## Bewijs
+## Bewijs van de eerste bouw
 
 Backendversie: `cd backend; sha256sum aimm/analyse/{__init__,bezit,bronimport}.py aimm/app.py | sha256sum`.
 De proeven zijn op `4327aabd2bfedb52`. Daarna is alleen de zin “Alle 2 posities sluiten aan” ingekort tot “2 posities sluiten aan” (`f0442c69fc4c8409`).
@@ -36,7 +36,30 @@ Er kwamen evenveel boekingen als zonder controles. Na opslag gaf een losse contr
 **In Analyse nagerekend:** een volledige verkoop die in het overzicht ontbreekt sluit aan, een positie met bewezen nul geeft het volle verschil, en een beginstand die op een notering wacht of na de controledag begint blijft onbekend.
 `test_bronimport.py` en `test_bezit.py` slagen (15), net als de typecontrole en de architectuurcontrole. Eén test is nieuw: een controle boekt niets en noemt een verschil of onzekerheid nooit akkoord. De volledige testreeks is niet gedraaid.
 
+## Herstel van R1-F1 tot en met R1-F3
+
+| Aanname | Waar zij besliste | Wat er nu geldt |
+|---|---|---|
+| **F1.** Nul uit de standberekening is een bewezen stand | In `_eindcontrole` keek alleen de tak voor een leesbare, afwijkende positie of er geboekt was. Een onleesbare of dubbele positie gaf “0 stuks” door | De bestaande toets `_bewijst` geldt direct na de standberekening, dus voor elke tak. Zonder boeking is het aantal onbekend, met de reden erbij |
+| **F2.** Een controledag dekt ook de periode van het voorstel | De voorwaarde voor “Dekking onbekend” in `importvoorstel` | Controles tellen daar niet mee. De melding staat er dus ook bij een losse controle |
+| **F3.** Gelijke inhoud is hetzelfde overzicht | Het scherm weigerde elk bestand met gelijke inhoud | Het scherm beslist dit niet meer. `standvragen` beoordeelt de dag. Gelijke transacties telt Analyse al eenmaal; `herhaald` meldt dat bij het tweede bestand |
+
+Bewijs op backendversie `12205646d976216d`, zelfde opdracht als hierboven, in de browser met fictieve aantallen:
+
+| Proef | Uitkomst |
+|---|---|
+| F1, DEGIRO zonder boekingen: ASML zonder aantal, Ahold twee keer genoemd | Beide “AIMM: Onbekend”, met “niets in stukken geboekt” |
+| F1, Ahold volledig verkocht, daarna een overzicht zonder aantal | “AIMM: 0 stuks”, want dat is bewezen |
+| F2, begin eind 2024, peildatum eind 2026, zonder en met aansluitende controle eind 2025 | “Dekking onbekend” staat er beide keren |
+| F3, driemaal hetzelfde overzicht: begin eind 2024, controles op 30 en 31 december 2025 | Elk met een eigen dag; beide dagen sluiten aan. Twee keer 30 december wordt geweigerd |
+| F3, hetzelfde transactiebestand twee keer | De melding noemt het eerste bestand. De eindstand is 4, zonder dubbele boekingen |
+| Acceptatie 1, en daarna alleen de controles | 2025 verschil +1, 2026 sluit aan. Zonder nieuwe gegevens, geen opslag |
+| Acceptatie 2, ING op 390 px, alleen een controle | Shell alleen bij ING, Heineken alleen in AIMM, Apple telt eenmaal. Niets schuift zijwaarts |
+
+F1 staat in de bestaande test voor de eindcontrole, met en zonder bewezen verkoop. `test_bronimport.py` en `test_bezit.py` slagen (15), net als de webbouw met typecontrole en de architectuurcontrole.
+De proef met de aankoop zonder ISIN en de bronproef met de echte overzichten zijn op deze versie niet herhaald. De standberekening zelf is niet gewijzigd.
+
 ## Open
 
 - Een ander type dan Aandelen bij ING blijft “Nog niet te controleren”, zoals bij de beginstand.
-- In de testomgeving staan fictieve rekeningen met de naam “Proef” en een nummer.
+- In de testomgeving staan fictieve rekeningen met de naam “Proef” of “Herstel” en een nummer.
