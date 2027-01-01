@@ -38,7 +38,7 @@ open en bij 10 die van kas met de verplichtingen. Na de reparaties zijn dat er 9
 | [Kas en verplichtingen](#wat-de-normalisatie-nog-kan-verbeteren) | De ontvangen leasebetalingen van Ahold blijven een voorbehoud; het [onderzoek](onderzoek/ontvangsten-ahold.md) adviseert niet te bouwen. Bij Apple en Nike blijven leasebetalingen onzeker. Bij 7 van 22 ondernemingen blijft de kasdekking in het laatste jaar open; het [onderzoek](onderzoek/kas-en-verplichtingen.md#wat-open-blijft) zegt waarom. |
 | [Omzet, bedrijfsresultaat en rendement](#andere-vragen-aan-de-normalisatie) | Verschillen tussen gepubliceerde totalen, herzieningen en afgestoten activiteiten beperken de vergelijking van marges en rendementen. |
 | [Beurswaarde](#wat-veronderstelt-de-koers) | In de [proef van 25 december](../.ai/bugfix/.archive/beurswaarde-open-bij-bewezen-klasse/report.md) was de beurswaarde voor 18 van 22 ondernemingen beschikbaar. Zonder voldoende bewijs voor het aantal aandelen blijven afhankelijke prijsmaatstaven open. Voor Alphabet, Nike en Ford geldt sinds 31 december de [regel voor meer soorten aandelen](../.ai/features/.archive/beurswaarde-bij-meer-soorten-aandelen/report.md). |
-| [Banken en verzekeraars](#afbakening) | De kostenratio is open bij Nordea in 2021 en 2022 en bij ING in 2022. Bij Tryg verschillen de [beschikbare publicaties](#stand-na-09e). Bij ASR, NN, Sampo en Nordea ontbreekt de [eerdere opgave van de winst vóór belasting](../.ai/bugfix/.archive/herziening-voor-belasting/report.md) over 2022. |
+| [Banken en verzekeraars](#afbakening) | De kostenratio is open bij Nordea in 2021 en 2022 en bij ING in 2022. Bij Tryg verschillen de [beschikbare publicaties](#stand-na-09e). |
 | [Architectuur](#architectuur-bekende-afwijkingen) | Onder meer Vergelijking en Beslissing trekken nog zelf enkele conclusies. Neem die regels mee bij wijziging van het betreffende scherm. Geef voorrang aan fouten die een oordeel veranderen of de volgende stap blokkeren. |
 
 **Ontwikkelproces.** Waar kunnen we de [doorlooptijd van bouw tot livegang](#doorlooptijd-van-bouw-tot-livegang) verkorten?
@@ -441,6 +441,11 @@ De kolom Stand vermeldt per afwijking het herstel en wat nog openstaat.
   het scherm toont zo'n fout als "niet te lezen".
 
 ## Opleveringen en eerdere proeven
+
+Sinds 1 januari 2027 toont Verdienkracht bij banken en verzekeraars ook de
+[eerdere opgave van de winst vóór belasting](../.ai/bugfix/.archive/herziening-voor-belasting/report.md)
+als die afwijkt (AIMM #359, `7fe6b7c4`). Voor 2022 is het verschil zichtbaar bij ASR,
+NN, Sampo en Nordea. Bij ASR en Sampo staat er ook hoe de herziening het verloop vanaf 2021 beïnvloedt.
 
 [10 · Weerbaarheid](../.ai/features/.archive/10-weerbaarheid/spec.md) staat live op **Verdienkracht**.
 In het laatste boekjaar van de 15 ondernemingen uit de bronproef bewijst de kas 6 keer een tekort en 4 keer een overschot.
