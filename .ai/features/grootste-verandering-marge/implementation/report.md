@@ -37,6 +37,25 @@ Geen andere tegel heeft de regel. Sligro, met een ontbrekend 2020, houdt over 10
 ontbrekend jaar heen vergelijkt: zonder die grens zou 2020–2022 winnen. Deze test en de typecontrole slagen.
 De volledige testsuite is hier niet gedraaid.
 
+## Herstel R1-F1: gelijke verschillen
+
+**Aanname die niet klopte:** twee exact gelijke margeverschillen blijven gelijk na de decimale deling. Die deling rondt
+af op 28 cijfers, zodat een derde procentpunt twee verschillende waarden kreeg en niet de nieuwste overgang won.
+De aanname besliste alleen in `_grootste_verandering` in `kerncijfers.py`. De tegel, de vergelijking en het
+cijferpakket volgen die keuze. De functie vergelijkt nu de exacte breuken van bedrijfsresultaat en omzet.
+De marge zelf, de zin en de behandeling van ontbrekende jaren zijn ongewijzigd.
+
+| Nagebootste reeks, omzet en resultaat in miljoenen | Vóór | Na |
+|---|---|---|
+| 2023–2025: 300, 300, 200 en 31, 32, 22 (review) | 2023–2024 | 2024–2025 |
+| 2023–2025: 300, 300, 300 en 32, 31, 30 (daling) | 2023–2024 | 2024–2025 |
+| 2022, 2023, 2025: 300, 300, 200 en 31, 32, 22 (2024 ontbreekt) | 2022–2023 | 2022–2023 |
+
+De analyse van `1b0a7d93` en de herstelde analyse zijn op alle 42 leveringen volledig gelijk, dus ook de schermproef
+hierboven blijft gelden. Alle 26 tests in `test_verdienkracht.py` slagen; de test over het ontbrekende jaar kreeg
+jaarbedragen, omdat de keuze daar nu op rust. Er is geen aparte test voor gelijke verschillen toegevoegd: dat geval
+komt in de broncache niet voor.
+
 ## Grenzen
 
 - Er is geen gesprek gestart. Dat de dialoog de regel toont, volgt uit de gedeelde tegel en de gedeelde
