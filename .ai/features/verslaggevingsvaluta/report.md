@@ -53,6 +53,7 @@ registreert de testopzet in `test_verdienkracht.py` beide pakketten nu pas na he
 | R4-F1 | is één bedrag gelijk al eerder bekend, dan staat de hele indiening op de aandelenbasis van die dag | `historie._volgens_datums`, en daarmee de reeksen van Verdienkracht en Prijs | de oorspronkelijke datumregel geldt weer: alleen de dag van de indiening zelf en de vergelijking met andere verslagjaren bepalen de basis; `eerder_bekend` zegt alleen nog sinds wanneer een bedrag bekend is |
 | R5-F1 | een verslag met een publicatiedatum van na een splitsing bevat die splitsing | alleen nog de actuele koers/winst (`analyse/prijs.py`), en wat daaruit volgt: de vereiste groei en bij banken en verzekeraars het omgekeerde op de koers. De lijn, de tabel per jaar, het gemiddelde en twaalf maanden volgden al de basis uit Normalisatie | de actuele koers/winst volgt dezelfde vastgestelde basis (`nu` uit `historie`): open als die niet vaststaat of een splitsing mist. De uitzondering voor een gelijke jaarwinst is weer vervallen |
 | R6-F1 | alleen een onzekerheid over een splitsing raakt de actuele koers/winst | alleen `_aandelenbasis` in `analyse/prijs.py`; de lijn, de tabel per jaar, het gemiddelde en twaalf maanden namen al elke onzekerheid over | de keuze op soort is weg: elke onzekerheid die Normalisatie over de aandelenbasis meldt, laat de koers/winst open, met de bestaande uitleg van `andere_basis` |
+| A1-F1 | rekent de koerskaart een winst om, dan is ook de laatste winst omgerekend | alleen `bijzin.in_koersvaluta` in `frontend/app/koerscijfers.ts`, gebruikt door de kaart, haar samenvatting en het gesprek | de valuta komt van de slotkoers, die er in elke periode is |
 | R1-F3 | een ontbrekend bedrag is een verschillend bedrag | vergelijking met een ander verslag, vergelijking met EODHD en een vergelijkingsjaar waarvan de posten over de valuta's verdeeld zijn | alleen aantoonbaar verschillende bedragen van dezelfde posten tellen |
 
 ## Bewijs
@@ -113,6 +114,19 @@ aandelen vervangen kunnen zijn; zonder later jaarverslag weerlegt niets dat.
 
 Zonder onderbreking blijven de uitkomsten uit de tabel hierboven gelijk.
 
+**Prijs in de browser (A1-F1).** Met een bewaarde USD/KRW-koers staat de winst over 2024 in KRW en die over 2025 in USD. Alleen de eerste heeft dan een
+omgerekend bedrag. Het scherm zocht de valuta bij de tweede en viel uit (“This page couldn’t load”). Proef: kopie van de database van de
+testomgeving met de bewaarde koers- en wisselkoersbestanden, in een afgesloten netwerk zonder bronnen; eerst het scherm van vóór het herstel, dan dat erna.
+
+| Samsung-variant | Vóór herstel | Na herstel, 1 jaar |
+|---|---|---|
+| 2025 in USD | tabblad valt uit | 4.950,00 KRW → 4,64 USD, +34,8% in USD; koers/winst 18,9 → 14,1 |
+| 2024 in USD, 2025 in KRW | werkt | gelijk: 3,63 USD → 6.603,00 KRW, +36,2% in USD |
+| De echte levering, alles in KRW | werkt | gelijk: 4.950,00 → 6.603,00 KRW, +43,7% in USD |
+
+Na herstel werken ook de periode Alles, alle uitklapbare delen en een scherm van 360 pixels breed, zonder fout in de browser. Bij de USD-variant
+opent ook het cijferpakket. De verandering in de gemelde valuta blijft open met de reden dat beide jaren in een andere valuta staan.
+
 **Andere ondernemingen.** Alle 40 andere leveringen in de broncache zijn op main en op deze versie doorgerekend. In 21 verandert niets.
 In 19 werkt de volgorderegel door, meestal alleen in de bronverwijzing of een reden. Omzet, bedrijfsresultaat en meldingen over
 herzieningen van gewone ondernemingen zijn gelijk. Dit verslag noemde eerder alleen Iberdrola en Sligro; een scherpere vergelijking
@@ -142,7 +156,7 @@ ontbrekende tegenhanger en een afrondingsverschil. Een derde test dekt de vervan
 bekendheidsdatums en het geldende pakket als bron. Zij bewaakt ook dat een gelijk vergelijkend bedrag geen
 aandelenbasis bewijst. Een vierde test dekt dat de actuele koers/winst de bewezen aandelenbasis volgt; op de vorige versie faalt die.
 Alle 546 backendtests slagen, met database. De architectuurcontrole is schoon.
-Prijs is in de eerste bouwronde berekend met de bewaarde koersbestanden. De schermen zijn niet in de browser bekeken.
+Prijs is in de eerste bouwronde berekend met de bewaarde koersbestanden. Het tabblad Prijs is daarna in de browser bekeken (A1-F1); dat herstel raakt alleen het scherm.
 
 ## Resterende risico's
 
@@ -150,7 +164,7 @@ Prijs is in de eerste bouwronde berekend met de bewaarde koersbestanden. De sche
   verklaart. Bij 300.000.000 mln KRW voor 2022 (−0,7%) toont AIMM het nieuwe bedrag zonder melding. Het oude blijft wel bij de
   opgaven bewaard.
 - **Koers/winst van Samsung.** Er is nog geen wisselkoers USD/KRW bewaard; tot die er is, blijft koers/winst open met die reden. Met een
-  nagebootste koers van 1.450 berekent AIMM haar wel. De echte opvraag is niet beproefd.
+  nagebootste of eerder bewaarde koers berekent AIMM haar wel. De echte opvraag is niet beproefd.
 - **Beurswaarde van Samsung.** Zij blijft open, omdat het aantal aandelen niet is na te rekenen. Ook sommige kasposten blijven om
   bestaande redenen open.
 - **Bewijs uit de praktijk.** Van de 111 ESEF-verslagen in de broncache hebben alleen die van Samsung parallelle valuta's. Een onbekende
