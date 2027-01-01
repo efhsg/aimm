@@ -193,7 +193,8 @@ def _positie(van, tot, rij, breedte):
     """Wat er van één product in portefeuille is. De koers en de waarde zijn geen aankoopprijs en gaan niet mee."""
     naam, isin, soort, aantal = [*rij, *[""] * 4][:4]
     regel = bronregel("portefeuille", van, tot, "positie", rij, product=naam or None, omschrijving=soort or None)
-    if isin == soort == "-":
+    # Een recht en een regel met dividend of coupons zijn geen stukken, ook als zij naar het aandeel heten.
+    if isin == soort == "-" or soort.lower() == "dividenden en coupons":
         return {**regel, "betekenis": "recht"}
     try:
         if not geldig_isin(isin):

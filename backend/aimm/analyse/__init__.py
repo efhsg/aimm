@@ -27,7 +27,10 @@ from .bronimport import open_kandidaten as open_kandidaten
 from .bronimport import rekeningcontrole as rekeningcontrole
 from .bronimport import standdag as standdag
 from .bronimport import standvragen as standvragen
+from .bronimport import wisselbronnen as wisselbronnen
 from .groeicijfers import met_groeicijfers
+from .isinwissel import wisseldagen as wisseldagen
+from .isinwissel import wisselketen as wisselketen
 from .jaarcijfers import met_jaarcijfers
 from .kerncijfers import PERIODEN, gemiddelde
 from .kerntegels import met_kerntegels

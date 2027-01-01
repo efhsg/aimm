@@ -18,7 +18,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from pydantic import Base64Bytes, BaseModel, ConfigDict, Field, field_validator
 
 from .bronlevering import bevestigingen, lever
-from .ophalen import haal_prijsbron, zoek_cusips, zoek_isins, zoek_kenmerken, zoek_koppeling, zoek_noteringen
+from .ophalen import haal_beursberichten, haal_prijsbron, zoek_cusips, zoek_isins, zoek_kenmerken, zoek_koppeling, zoek_noteringen
 from .noteringen import ZOEKBEURZEN, Notering, beursnaam, gekoppeld, geldig_isin, isins_uit_cusips, isins_uit_firds, kenmerken, lees_bron, normaliseer
 from .opslag import (Aandelen, Beslissingen, Bezit, Bronfout, Gesprekken, Jaarcijfers, Leesfout, Lijsten, Ontbreekt, Ophaalacties, Ophaalstand, Prijzen, Renten, Waarderingen,
                      bereikbaar, broncache as _broncache, vul_kernen)
@@ -452,7 +452,25 @@ def _bezit(db, id):
     eigen = {b["id"]: b for b in registratie["boekingen"]}
     return {**registratie["uitkomst"], "boekingen": [{**b, "bronnen": analyse.bronvermelding(eigen[b["id"]], herkomst.get(b["id"], []))} for b in registratie["uitkomst"]["boekingen"]], "volgen": registratie["volgen"], "versie": registratie["versie"], "geboekt": len(registratie["boekingen"]),
             "op_lijst": any(id in lijst["aandelen"] for lijst in Lijsten(db).alle()["lijsten"]),
-            "te_kiezen": [{"id": r, **wat} for r, wat in rekeningen.items() if r in gebruikt], "te_kiezen_brokers": opslag.BROKERS}
+            "te_kiezen": [{"id": r, **wat} for r, wat in rekeningen.items() if r in gebruikt], "te_kiezen_brokers": opslag.BROKERS, **_isinwissels(db, id, rekeningen)}
+
+
+def _isinwissels(db, id, rekeningen):
+    """De administratieve wissels waardoor bezit bij dit aandeel uitkwam (`voorgangers`) of ervan wegging (`opvolgers`), met het andere aandeel zoals het in Mijn aandelen staat."""
+    opslag = Bezit(db)
+    if not (wissels := opslag.isinwissels()):
+        return {"voorgangers": [], "opvolgers": []}
+    aandelen = {a["isin"]: a for a in Aandelen(db).lijst()}
+    isin = next(a["isin"] for a in aandelen.values() if a["id"] == id)
+
+    def toon(w, ander):
+        a = aandelen.get(w[ander])
+        return {**{k: w[k] for k in ("datum", "van", "naar", "bron", "titel")}, "rekening": "{broker} · {naam}".format(**rekeningen[w["rekening"]]),
+                "regels": analyse.wisselbronnen(w, opslag.bronregels_op(w["rekening"], w["datum"])),
+                "aandeel": a and {"id": a["id"], "naam": a["naam"], "code": a["code"], "besluit": bool(Beslissingen(db).actief(a["isin"], a["code"])),
+                                  "lijsten": [lijst["naam"] for lijst in Lijsten(db).alle()["lijsten"] if a["id"] in lijst["aandelen"]]}}
+
+    return {"voorgangers": [toon(w, "van") for w in analyse.wisselketen(wissels, isin)], "opvolgers": [toon(w, "naar") for w in wissels if w["van"] == isin]}
 
 
 @app.get("/api/v1/bezit")
@@ -631,8 +649,47 @@ def _kandidaat(n):
     return {"isin": n.isin, "naam": n.naam, "code": n.code, "beurs": beursnaam(n.beurs) or n.beurs, "valuta": n.valuta}
 
 
-def _importvoorstel(db, vraag):
-    """Het voorstel voor de belegger en wat Opslag daarvoor bewaart. Leest alleen; een nieuwe rekening heeft nog nummer 0."""
+# Zo lang geldt een opgehaald bestand met beursberichten, en zo lang wacht een nieuwe poging na de vorige.
+BERICHTEN_GELDIG, BERICHTEN_WACHT = timedelta(days=1), timedelta(minutes=10)
+_berichtpogingen: dict[date, datetime] = {}
+
+
+def _beursberichten(db, dagen, haal):
+    """Per dag de gelezen beursberichten uit Opslag. Met `haal` komt eerst binnen wat ontbreekt of verouderd is; de opvraag noemt alleen de dag.
+    Mislukt zij, dan blijft het vorige bestand staan. Een dag zonder leesbaar bestand ontbreekt."""
+    opslag, nu = Bezit(db), datetime.now(TIJDZONE)
+
+    def lees(dag, bestand):
+        try:
+            return normalisatie.beursberichten(dag, bestand.inhoud)
+        except ValueError as fout:
+            print(f"beursberichten {dag}: {fout}", flush=True)
+            return None
+
+    bewaard = opslag.beursberichten(dagen)
+    nodig = [dag for dag in dagen if haal and (dag not in bewaard or nu - bewaard[dag].opgehaald_op > BERICHTEN_GELDIG) and nu - _berichtpogingen.get(dag, nu - timedelta(days=1)) > BERICHTEN_WACHT]
+    if nodig:
+        db.commit()     # geen open transactie tijdens de opvraag
+        _berichtpogingen.update(dict.fromkeys(nodig, nu))
+
+        def vraag_op(dag):
+            try:
+                return haal_beursberichten(dag)
+            except ValueError as fout:
+                print(f"beursberichten {dag}: {fout}", flush=True)
+
+        with ThreadPoolExecutor(max_workers=4) as tegelijk:
+            for dag, bestand in zip(nodig, tegelijk.map(vraag_op, nodig)):
+                if bestand and lees(dag, bestand) is not None:
+                    opslag.bewaar_beursberichten(dag, bestand)
+        db.commit()
+        bewaard = opslag.beursberichten(dagen)
+    return {dag: gelezen for dag, bestand in bewaard.items() if (gelezen := lees(dag, bestand)) is not None}
+
+
+def _importvoorstel(db, vraag, haal=False):
+    """Het voorstel voor de belegger en wat Opslag daarvoor bewaart. Een nieuwe rekening heeft nog nummer 0. Met `haal` komen ontbrekende
+    beursberichten eerst binnen; verder leest dit alleen."""
     opslag = Bezit(db)
     rekeningen, naam = opslag.rekeningen(), " ".join(vraag.rekening.naam.split())
     if vraag.rekening.id is None and (vraag.broker not in opslag.BROKERS or not naam):
@@ -674,8 +731,9 @@ def _importvoorstel(db, vraag):
     if klaar and (bestanden or rekening):
         keuzes = {"regels": {k: r.model_dump() for k, r in vraag.keuzes.regels.items()}, "begin": {isin: b.model_dump() for isin, b in vraag.keuzes.begin.items()}, "herzien": vraag.herzien,
                   "kandidaten": {tekst: [z.controleer() for z in acties] for tekst, acties in vraag.keuzes.zoekacties.items()}}
+        berichten = _beursberichten(db, analyse.wisseldagen(gelezen, opgeslagen, rekening, vandaag), haal)
         uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, vandaag,
-                                                         opslag.exportperioden().get(rekening, []))
+                                                         opslag.exportperioden().get(rekening, []), berichten, opslag.isinwissels(rekening))
         plan |= {"rekening": rekening, "aandelen": aandelen, "noteringen": noteringen, "kenmerken": {b["kenmerk"] for b in gelezen if b["kenmerk"]}}
     # Wat de belegger bevestigt, is precies dit antwoord. Is er intussen iets gewijzigd, dan is ook het kenmerk anders.
     return {**uit, "kenmerk": sha256(json.dumps(uit, sort_keys=True, default=str).encode()).hexdigest()}, plan
@@ -683,9 +741,9 @@ def _importvoorstel(db, vraag):
 
 @app.post("/api/v1/import/controle")
 def controleer_import(vraag: Importvraag):
-    """Wat deze bestanden zouden wijzigen. Er wordt niets bewaard, ook geen rekening of aandeel."""
+    """Wat deze bestanden zouden wijzigen. Van de belegger wordt niets bewaard, ook geen rekening of aandeel; alleen openbare beursberichten."""
     with verbinding() as db:
-        return _importvoorstel(db, vraag)[0]
+        return _importvoorstel(db, vraag, haal=True)[0]
 
 
 @app.post("/api/v1/import")
@@ -719,6 +777,8 @@ def bevestig_import(vraag: Importbevestiging):
             for k in r["koppelingen"]:
                 k["boeking"] = nummers.get(k["boeking"], k["boeking"])
         opslag.bewaar_bronregels(rekening, plan["regels"], plan["weg"])
+        for wissel in plan["wissels"]:
+            opslag.bewaar_isinwissel(rekening, wissel)
         for periode in plan["perioden"]:
             opslag.bewaar_periode(rekening, **periode)
         for kenmerk in plan["kenmerken"]:

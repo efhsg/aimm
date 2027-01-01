@@ -27,7 +27,11 @@ export type Boeking = {
 /** Waar de boekingen van vóór een beginpositie op uitkomen. */
 type Voorgeschiedenis = { rekening: number; beginpositie: number; datum: string; begin: Aantal; uitkomst: Aantal | null; tekort: string | null; sluit_aan: boolean };
 type Stand = Omit<Positie, "volgen" | "geboekt"> & { rekeningen: Rekeningstand[]; perioden: Periode[] };
-export type Bezit = Positie & Stand & { versie: number; /** Of het aandeel op een persoonlijke lijst staat. */ op_lijst: boolean; voorgeschiedenis: Voorgeschiedenis[]; boekingen: Boeking[]; te_kiezen: Rekening[]; te_kiezen_brokers: string[] };
+/** Een administratieve ISIN-wissel op één rekening, met het andere aandeel als dat in Mijn aandelen staat. */
+export type Isinwissel = { datum: string; van: string; naar: string; bron: string; titel: string; rekening: string; regels: { bestand: string; vindplaats: string }[];
+  aandeel: { id: number; naam: string; code: string; besluit: boolean; lijsten: string[] } | null };
+export type Bezit = Positie & Stand & { versie: number; /** Of het aandeel op een persoonlijke lijst staat. */ op_lijst: boolean; voorgeschiedenis: Voorgeschiedenis[]; boekingen: Boeking[]; te_kiezen: Rekening[]; te_kiezen_brokers: string[];
+  /** De wissels waardoor bezit hier uitkwam. */ voorgangers: Isinwissel[]; /** De wissels waardoor bezit naar een ander aandeel ging. */ opvolgers: Isinwissel[] };
 type Gevolg = { fouten: string[]; toelichting: string | null; was: Omit<Positie, "volgen" | "geboekt">; wordt: Stand;
   /** Geen stand of periode wijzigt. */ ongewijzigd: boolean; /** Deze wijziging sluit de positie. */ sluit: boolean; voorgeschiedenis: Voorgeschiedenis[];
   gevolgen: ({ id: number; datum: string | null; soort: Soort | null } & Record<"was" | "wordt", Pick<Positie, "totaal" | "bekend">>)[] };

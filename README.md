@@ -119,7 +119,8 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   [Het overzicht](frontend/app/overzicht.ts) combineert de zoekterm met persoonlijke lijst, positie of broker en sector of industrie.
   Een aandeel op meerdere lijsten telt één keer. De browser onthoudt de weergave en sortering, en per tabblad de zoekterm en filters.
   [Analyse](backend/aimm/analyse/bezit.py) bepaalt uit de boekingen, handmatig of [uit een CSV van DEGIRO of ING](backend/aimm/analyse/bronimport.py), de aantallen per rekening, per broker en samen,
-  en de perioden van bezit. Opslag bewaart de uitkomst bij de registratie. Na verkoop blijft de historie via **Eerder in portefeuille** bereikbaar.
+  en de perioden van bezit. Bij een administratieve ISIN-wissel beslist [isinwissel.py](backend/aimm/analyse/isinwissel.py) of de overzichten van de belegger en een openbaar beursbericht van Eurex hetzelfde bewijzen.
+  De applicatie vraagt die berichten per kalenderdag op, na een geslaagde opvraag hoogstens eenmaal per dag, en noemt daarbij niets over de belegger. Opslag bewaart ze in `beursberichten` en een bevestigde wissel per rekening in `isinwissels`. Opslag bewaart de uitkomst bij de registratie. Na verkoop blijft de historie via **Eerder in portefeuille** bereikbaar.
   [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
   `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
   Opslag bewaart de indeling per levering. De applicatie legt de getoetste identificatie vast vóór de jaarstukken, zodat de sector ook zonder jaarstukken
