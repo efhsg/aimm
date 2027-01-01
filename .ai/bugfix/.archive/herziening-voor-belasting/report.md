@@ -104,3 +104,46 @@ waarschuwing over 2022–2023.
 - De regel over ASR, NN, Sampo en Nordea in `docs/roadmap.md` beschrijft nog de oude stand.
 - De testomgeving logde eenmaal `SAMPO.HE: prijs aanvullen mislukt` (TypeError) bij het aanvullen van
   koersbronnen. Die route leest de nieuwe velden niet. De oorzaak is niet onderzocht.
+
+<!-- promptmanager-loop-run-trace run=954 -->
+### Runspoor AIMM #359
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #359 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #359
+- Keten: `Bugfix`
+- Branch: `delivery/run-954-herziening-voor-belasting` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `4470bb15ff0d`, spec `be73f1aeef0d`
+
+#### Release
+
+- Automatisch geaccepteerd op 2027-01-01 15:40:02 na een positieve acceptatieproef (item #16655).
+- Releasecommit: `7030640ca2a1`
+- Mergecommit: `7fe6b7c455a2`
+- Gedeployde commit: `7fe6b7c455a2`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4470bb15ff0d`, spec `be73f1aeef0d`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4470bb15ff0d`, spec `be73f1aeef0d`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `4470bb15ff0d`, spec `be73f1aeef0d`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `4470bb15ff0d`, spec `be73f1aeef0d`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16650): controles green in 163 s, review in 86 s
+
+#### Acceptatieproeven
+
+- Versie `7030640ca2a1`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
