@@ -8,6 +8,7 @@ import type { Prijsuitkomst } from "../prijs";
 import { nogmaals } from "../prijshistorie";
 import { vanDeKas } from "../uitkering";
 import { vereistecijfers } from "../vereistegroei";
+import { winstoverkort } from "../winstover";
 import { overPeriode, rendementsvoorbehoud } from "../verdienkracht";
 import { groeitekst, groeiwaarde, reeksnamen } from "../verdienkracht/groei";
 import { deeltekst } from "../verdienkracht/kapitaalallocatie";
@@ -145,6 +146,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       met(deel.waarde != null ? vanDeKas(deel) : deel.woorden, typeof kas?.opbouw === "string" && kas.opbouw, ...kas?.voorbehoud ?? [])]];
   },
   vereistegroei: ({ a }) => a && "vereiste_groei" in a ? vereistecijfers(a.vereiste_groei) : [["vereiste groei per jaar"]],
+  winstover: ({ a }) => winstoverkort(a && "winst_over" in a ? a.winst_over : undefined),
   prijshistorie({ a }) {
     if (!a || !("historie" in a)) return [koersWinst(a)];
     const { zelf: { middelste: zelf }, ervoor: { middelste: ervoor } } = a.historie.spreiding;

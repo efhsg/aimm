@@ -12,6 +12,7 @@ import { Jaarstaven, gemiddeldgetal, gemiddeldpunt, staafnaam, type Gemiddeldewi
 import { Tussenwinst, tussentijds, twaalfTot, type Twaalfmaanden } from "./twaalfmaanden";
 import { Prijsbedragen, Rij, Slotkoersbron, Tabelrij, Winstbron, tabelregels, type Aandeeldeel, type Feit, type Koersdeel, type Maatstaf, type Prijskaart, type Tabelregel } from "./prijstabel";
 import { Jaarrij, Uitkeringskaart, Uitkeringsrendement, laatsteUitkering, type Jaarregel, type Rekendag, type Uitkering } from "./uitkering";
+import { Winstoverkaart, type WinstOver } from "./winstover";
 import { VereisteGroeikaart, type VereisteGroei } from "./vereistegroei";
 import { Ophaalmelding, Verslagmelding, achterstand } from "./verslagmelding";
 import { Grenzen } from "./verdienkracht/bronverantwoording";
@@ -35,6 +36,7 @@ export type Prijsanalyse = Aandeeldeel & {
     naast_elkaar: Record<"jaarwinst" | "gemiddelde" | "kasrendement", Maatstaf> }>;
   /** Ontbreekt in een gesprek dat vóór stap 13 is vastgelegd. */
   vereiste_groei?: VereisteGroei;
+  /** Ontbreekt in gesprekken van vóór deze kaart. */ winst_over?: WinstOver;
   kasrendement: Rekendag & {
     waarde?: string; reden?: string; geschat?: true;
     /** Geldt voor de kas, de beurswaarde en het rendement. */ status?: string;
@@ -150,7 +152,7 @@ export function Prijs({ aandeel: { naam }, cijfers, prijs: { passend, koers, fou
         knop={!bezig && <button onClick={cijfers.ververs}>Opnieuw ophalen</button>}/>
       <Verslagmelding cijfers={cijfers} pagina={verdienkracht}/>
       {a && <Prijsmaten a={a} naam={naam} achterstand={achterstand(cijfers.volledig?.jaarverslag)} verdienkracht={verdienkracht}
-        na={{ vereistegroei: <>
+        na={{ ["winst_over" in a && a.winst_over ? "winstover" : "vereistegroei"]: <>
           <Vang bij={waardering.concept} terugval={<Waarderingsfout w={waardering} kop="Deze berekening is niet te tonen.">Een deel van de bewaarde uitkomst is niet te lezen. Zij is niet gewijzigd.</Waarderingsfout>}><Waarderingskaart w={waardering}/></Vang>
           <Vang bij={waardering.concept} terugval={<Melding soort="fout" kop="De koop- en houdgrens van deze berekening is niet te tonen."/>}><Prijsgrenzenkaart w={waardering}/></Vang>
           <Vang bij={waardering.concept} terugval={<Melding soort="fout" kop="De maximale positie van deze berekening is niet te tonen."/>}><Positiekaart w={waardering}/></Vang></> }}/>}
@@ -178,6 +180,7 @@ export function prijskaarten({ a, naam, achterstand, verdienkracht }: Maten): [K
     maatstaven(<Tegels a={a} achterstand={melding} verdienkracht={verdienkracht}/>, null),
     ["uitkering", <Uitkeringskaart u={a.uitkering} naam={naam}/>],
     ...a.vereiste_groei ? [["vereistegroei", <VereisteGroeikaart v={a.vereiste_groei}/>] as [Kaart, ReactNode]] : [],
+    ...a.winst_over ? [["winstover", <Winstoverkaart v={a.winst_over}/>] as [Kaart, ReactNode]] : [],
     ["prijshistorie", <Perspectief a={a} achterstand={achterstand !== undefined}/>],
   ];
 }

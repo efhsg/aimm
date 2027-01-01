@@ -11,6 +11,7 @@ from .cijfer import cijfer
 from .herkomst import formule
 from .kerncijfers import PERIODEN, maatwaarde
 from .notatie import getal, jarenreeks, klein, miljoen, opsomming, zonder_punt
+from .ontbrekend import ontbrekend_boekjaar
 from .vaststelling import BEREKEND
 
 # De conclusie gaat over zoveel laatste boekjaren, ook als het scherm er meer toont, en vraagt minstens zoveel aansluitende jaren.
@@ -20,6 +21,8 @@ _NAAM = "Rendement zonder kas"
 _KAS = {"begin": "Kas aan het begin", "eind": "Kas aan het eind"}
 _GEDAALD, _GESTEGEN, _GEEN_EXTRA = "gedaald", "gestegen", "geen extra kapitaal"
 _ONBESLIST = "is niet te zeggen of extra kapitaal meer opleverde"
+_KASMAXIMUM = "Het verslag meldt de kas alleen samen met geblokkeerde kas en dus als maximum."
+_ANDERE_BALANS = "De balans telt alleen de voortgezette activiteiten, de kas is van de hele groep."
 _LET_OP = "pas toegevoegd kapitaal kan later nog resultaat opleveren."
 _UITLEG = ("Zonder kas = hetzelfde kapitaal, zonder de kas en kortlopende beleggingen die ook tellen bij “Kan het bedrijf een klap aan?”. "
            "Langlopende beleggingen blijven in het kapitaal. De omloop rekent met kas.")
@@ -43,6 +46,18 @@ def met_zonder_kas(analyse):
     return {**analyse, "zonder_kas": _conclusie(jaren[-_VENSTER:])}
 
 
+def eindkapitaal(rij):
+    """Het kapitaal zonder kas op de balans aan het einde van dit boekjaar, met de kas en de grens van het rendement zonder kas, of de reden
+    waarom het openblijft. Is de kas een maximum, dan is het kapitaal minstens dit bedrag."""
+    kapitaal, kas = rij["kapitaal"], rij["cijfers"][f"{_PLEK}.kas_eind"]
+    if reden := (ontbrekend_boekjaar(rij) or kapitaal["herkomst"]["eind"]["reden"] if "eind" not in kapitaal
+                 else _ANDERE_BALANS if "voortgezet" in rij["eind"] else None if "waarde" in kas else kas["reden"]):
+        return {"reden": reden}
+    return {"waarde": str(Decimal(kapitaal["eind"]) - Decimal(kas["waarde"])), "valuta": rij["eind"].get("valuta") or rij["valuta"],
+            "eind": str(kapitaal["eind"]), "kas": kas["waarde"], "datum": rij["eind"].get("datum"),
+            **({"grens": "minstens", "grens_reden": _KASMAXIMUM} if _is_maximum(kas) else {})}
+
+
 # ---------------------------------------------------------------- per boekjaar
 
 
@@ -61,7 +76,7 @@ def _cijfers(rij, kas, basis):
     maximum, resultaat = any(_is_maximum(c) for c in standen.values()), Decimal(rij["resultaat"])
     teller = "Bedrijfsresultaat"
     grens = ("hoogstens" if resultaat > 0 else "minstens") if maximum and resultaat else None
-    kasreden = "Het verslag meldt de kas alleen samen met geblokkeerde kas en dus als maximum."
+    kasreden = _KASMAXIMUM
     return {**uit,
             "gemiddeld": cijfer(begrip=gemiddeld_naam, periode=periode, waarde=str(gemiddeld), eenheid=rij["valuta"], status=BEREKEND,
                                 **({"grens": "minstens", "reden": kasreden} if maximum else {}),
@@ -87,7 +102,7 @@ def _open(rij, standen):
     if reden := maatwaarde(rij, "rendement")[1]:
         return reden
     if any("voortgezet" in rij[kant] for kant in standen):
-        return "De balans telt alleen de voortgezette activiteiten, de kas is van de hele groep."
+        return _ANDERE_BALANS
     redenen = dict.fromkeys(f"{c['begrip']}: {klein(zonder_punt(c['reden']))}." for c in standen.values() if "waarde" not in c)
     return " ".join(redenen) or None
 

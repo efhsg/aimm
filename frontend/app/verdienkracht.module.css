@@ -1260,3 +1260,26 @@
   .vereistetabel td[colspan] { grid-column: 1 / -1; }
   .vereistetabel tbody tr { border-top: 1px solid var(--border-subtle); }
 }
+
+/* Winst over voor de groei: twee keuzes, drie tegels en een streeplijn voor wat de groei vraagt. */
+.overkeuzes { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); margin-bottom: var(--s4); }
+.overkeuzes .periode { margin: 0; }
+.overkeuzes button { min-height: 44px; }
+.overtegels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.overtekort { fill: url(#winstover-tekort); stroke: var(--err); }
+@media (max-width: 480px) {
+  .overkeuzes .periode { gap: var(--s1); }
+  .overkeuzes .periode > span { flex-basis: 100%; }
+  .overkeuzes button { padding-inline: var(--s3); }
+}
+.index .overwijzer { stroke: var(--text); stroke-width: 1; }
+.index .overlijn { stroke: var(--text); stroke-width: 2; stroke-dasharray: 6 4; }
+
+/* Op een telefoon is elke tegel een regel: links de naam, rechts het getal, met de uitleg eronder. */
+@media (max-width: 800px) {
+  .overtegels { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+  .overtegels li { display: grid; grid-template-columns: minmax(7rem, 1fr) auto; align-items: baseline; gap: 0 var(--s3); padding: var(--s2) var(--s3); }
+  .overtegels li > strong { font-size: var(--fs-4); text-align: right; }
+  .overtegels li > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .overtegels .tegelkop { flex-wrap: wrap; gap: 0 var(--s2); }
+}
