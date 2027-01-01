@@ -65,6 +65,9 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
+In voorbereiding is [eindstanden controleren](../.ai/features/portefeuille-eindstanden-controleren/spec.md)
+met meerdere portefeuilleoverzichten van DEGIRO of ING.
+
 [Beginposities inlezen](../.ai/features/.archive/beginposities-uit-portefeuille/spec.md)
 kan met één portefeuilleoverzicht van DEGIRO of ING per rekening, los of samen met
 de transacties. [Gebouwd en beproefd](../.ai/features/.archive/beginposities-uit-portefeuille/report.md)
