@@ -3,8 +3,9 @@ import venster from "./aandelen.module.css";
 import { aantalTekst, geldTekst, isNul, korteDag, standTekst, stuks, type Positie } from "./bezit";
 import styles from "./bezit.module.css";
 import { beginInvoer, Boekingvelden, Gevolgen, isGeld, Perioden, rekeningnaam, SOORTNAAM, uitInvoer, useToets, Voorgeschiedenistekst,
-  type Bezit, type Boeking, type Invoer, type Wijziging } from "./boekingformulier";
+  type Bezit, type Boeking, type Invoer, type Isinwissel, type Wijziging } from "./boekingformulier";
 import { Melding } from "./melding";
+import { adres } from "./aandeel";
 import type { Aandeel } from "./overzicht";
 import { haal } from "./toegang";
 import { MIN } from "./verdienkracht/notatie";
@@ -146,6 +147,7 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit, herzie }: {
     </div>
     {melding && <Melding soort={melding.soort} kop={melding.kop}>{melding.tekst}</Melding>}
     <Samenvatting bezit={bezit}/>
+    {[...bezit.voorgangers, ...bezit.opvolgers].map(w => <Wissel key={w.rekening + w.van} w={w} opvolger={bezit.opvolgers.includes(w)}/>)}
     <div className={styles.kop}>
       <div><h3>Transacties</h3><p className="muted">{!bezit.boekingen.some(uitImport) && "Handmatig · "}{bezit.geboekt} {bezit.geboekt === 1 ? "boeking" : "boekingen"}</p></div>
       <button type="button" className="btn-primary" onClick={() => ga({ soort: "boeken" })}>{bezit.geboekt ? "+ Transactie" : "Positie invoeren"}</button>
@@ -231,6 +233,17 @@ function Samenvatting({ bezit: { status, totaal, bekend, brokers, rekeningen, te
         <strong>{standTekst(samen(broker))}</strong></li>, ...r.map(({ id, naam, aantal, bekend_vanaf, laatst_bevestigd }) => <li key={id} data-broker={te_kiezen_brokers.indexOf(broker)}>
       <strong>{broker}</strong><small>{naam}{bekend_vanaf && ` · bekend vanaf ${korteDag(bekend_vanaf)}`}{laatst_bevestigd && ` · laatst bevestigd ${aantalTekst(laatst_bevestigd)} st.`}</small><strong>{aantal ? `${aantalTekst(aantal)} st.` : "Onbekend"}</strong></li>)])}</ul>}
     <Perioden perioden={perioden}/>
+  </section>;
+}
+
+/** Een ISIN-wissel: waar het bezit vandaan komt of naartoe ging, met de bron en de weg naar het andere aandeel. */
+function Wissel({ w, opvolger }: { w: Isinwissel; /** Het bezit ging naar het andere aandeel. */ opvolger: boolean }) {
+  const a = w.aandeel;
+  return <section className={styles.wissel} aria-label={`ISIN-wissel op ${korteDag(w.datum)}`}>
+    <strong>ISIN-wissel op {korteDag(w.datum)}</strong>
+    <p>Oud {w.van} → nieuw {w.naar}. {w.gevolg}</p>
+    {a && <p>{opvolger ? "Opvolger" : "Eerdere analyse"}: <a href={adres("verdienkracht", a.id)}>{a.naam} · {a.code}</a>{a.besluit && <> · <a href={adres("beslissing", a.id)}>Beslissing</a></>}{a.lijsten.length > 0 && ` · op ${a.lijsten.join(", ")}`}</p>}
+    <small>{w.rekening} · {w.regels.map(r => `${r.bestand}, ${r.vindplaats}`).join(" en ")} · <a href={w.bron} target="_blank" rel="noopener noreferrer">Beursbericht van Eurex openen</a></small>
   </section>;
 }
 

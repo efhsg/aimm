@@ -27,6 +27,7 @@ _POSITIEKOP = re.compile(r"\ufeff?\s*naam\s*;\s*isin\s*;\s*type\s*;\s*aantal\s*\
 # Alleen deze soorten zijn bewezen. Een andere soort met een aantal kan stukken wijzigen en blijft open.
 _SOORTEN = {"effecten koop": "uitvoering", "effecten verkoop": "uitvoering", "deponering effecten": "stukmutatie", "overboeking effecten buiten ing": "stukmutatie",
             "uitkeren": "uitkering", "toekennen uitkering": "recht"}
+_MUTATIES = {"deponering effecten": "deponering", "overboeking effecten buiten ing": "overboeking"}
 _MET_GELD = {"effecten koop": "afrekening", "effecten verkoop": "afrekening", "uitkeren": "nettobijschrijving"}
 _ALGEMEEN = re.compile(r"\b(kosten|rente|storting|opname|overboeking|overschrijving|tarief|fee)\b", re.I)
 _OVER_EFFECTEN = re.compile(r"\b(effecten|dividend\w*|uitkering\w*|belasting|claim\w*|coupon\w*)\b", re.I)
@@ -82,6 +83,23 @@ def _lees(lees):
         return None
 
 
+# De bedragen van een regel zoals zij in het detail heten.
+_BEDRAGEN = {"waarde": "Waarde", "notabedrag": "Notabedrag", "orderbedrag": "Orderbedrag", "opgelopen rente": "Opgelopen rente", "ing kosten": "ING kosten", "belasting": "Belasting",
+             "bronbelasting": "Bronbelasting"}
+_AFWIKKELING = ("waarde", "notabedrag", "orderbedrag", "opgelopen rente")
+
+
+def _geldcomponent(cel):
+    """Elk bedrag dat de regel naast de stukken of het geld noemt, of None als er een niet te lezen is. Een lege cel ontbreekt; een nul staat erbij,
+    ook zonder valuta. ING schrijft nota en order zonder teken. Zij horen bij de waarde en noemen die in `hoort_bij`. Het gerealiseerd rendement is
+    een uitkomst en geen bedrag van de afwikkeling."""
+    def deel(kop, naam):
+        bedrag = _getal(cel[kop], f"Het bedrag bij {naam}")
+        munt = valuta(cel[f"{kop} valuta"]) if bedrag or cel[f"{kop} valuta"] else None
+        return {"naam": naam, "bedrag": str(bedrag if kop in _AFWIKKELING else -abs(bedrag)), "valuta": munt, "hoort_bij": "Waarde" if kop in ("notabedrag", "orderbedrag") else None}
+    return _lees(lambda: [deel(kop, naam) for kop, naam in _BEDRAGEN.items() if cel.get(kop)])
+
+
 def _uitkering(cel, regel):
     """Het bruto bedrag staat alleen vast als twee gegevens in de regel erop uitkomen. Alleen een inhouding bewijst dat het een dividend is."""
     belasting, kosten = _inhoudingen(cel)
@@ -116,12 +134,17 @@ def _belegging(cel, regel):
         regel["datum"] = _lees(lambda: _datum(cel["boekdatum"], "De boekdatum"))
         regel["omschrijving"] = f"{cel['type']} · {cel['aantal'] or 'aantal onbekend'}"
         return
+    # Elke leesbare datum blijft staan, ook als een ander veld de regel onvolledig maakt.
+    hoofddag = "boekdatum" if betekenis == "uitkering" else "transactiedatum"
+    regel.update(datum=_lees(lambda: _datum(cel[hoofddag], "De datum")), valutadatum=_lees(lambda: _datum(cel["valutadatum"], "De valutadatum")))
+    if betekenis in ("stukmutatie", "onbekend"):
+        # Wat geen bewezen soort is, kan ook geld kosten of opleveren. Dat hoort zichtbaar bij de regel.
+        regel.update(mutatiesoort=_MUTATIES.get(soort, "onbekend"), geld=_geldcomponent(cel), boekdatum=_lees(lambda: _datum(cel["boekdatum"], "De boekdatum")))
     if soort in _MET_GELD:
         regel["afrekening"] = _afrekening(soort, cel["boekdatum"], cel["valutadatum"], _lees(lambda: _bedrag(cel, "waarde")), cel)
     if not regel["product"]:
         raise Onleesbaar("De naam ontbreekt.")
-    regel["datum"] = _datum(cel["boekdatum"], "De boekdatum") if betekenis == "uitkering" else _datum(cel["transactiedatum"], "De transactiedatum")
-    regel["valutadatum"] = _lees(lambda: _datum(cel["valutadatum"], "De valutadatum"))
+    regel["datum"] = _datum(cel[hoofddag], f"De {hoofddag}")
     if betekenis == "uitkering":
         return _uitkering(cel, regel)
     if betekenis == "onbekend":
@@ -152,6 +175,8 @@ def _geld(cel, regel):
     soort = next((s for s in _MET_GELD if re.search(rf"\b{s}\b", tekst, re.I)), None)
     regel["betekenis"] = _MET_GELD[soort] if soort else "onbekend" if _OVER_EFFECTEN.search(tekst) and not _ALGEMEEN.search(tekst) else "geld"
     regel["datum"] = _lees(lambda: _datum(cel["datum"], "De datum"))
+    if not soort:
+        regel.update(valutadatum=_lees(lambda: _datum(cel["waarderingsdatum"], "De waarderingsdatum")), geld=_geldcomponent(cel))
     bedrag = _lees(lambda: (_getal(cel["bedrag"], "Het bedrag"), valuta(cel["valuta"])))
     if bedrag:
         regel.update(bedrag=str(bedrag[0]), valuta=bedrag[1])
@@ -193,7 +218,8 @@ def _positie(van, tot, rij, breedte):
     """Wat er van één product in portefeuille is. De koers en de waarde zijn geen aankoopprijs en gaan niet mee."""
     naam, isin, soort, aantal = [*rij, *[""] * 4][:4]
     regel = bronregel("portefeuille", van, tot, "positie", rij, product=naam or None, omschrijving=soort or None)
-    if isin == soort == "-":
+    # Een recht en een regel met dividend of coupons zijn geen stukken, ook als zij naar het aandeel heten.
+    if isin == soort == "-" or soort.lower() == "dividenden en coupons":
         return {**regel, "betekenis": "recht"}
     try:
         if not geldig_isin(isin):

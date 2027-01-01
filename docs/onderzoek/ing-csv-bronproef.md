@@ -90,6 +90,7 @@ eind 2025 en 2026 bij expliciet gekozen aandelenklassen. Onbewezen overboekingen
    aandelenregel een gelijknamige regel met een streep bij ISIN en Type. Het aantal op
    die regel sluit precies aan op de open uitkering. De aard van dat recht blijft onbewezen.
    Het aantal bij de aandelen optellen zou de stand ten onrechte verdubbelen.
+   Ook een gelijknamige regel met Type **Dividenden en coupons** en een streep bij ISIN is geen stuk.
 
 ## Controle van de import in AIMM
 
