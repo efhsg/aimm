@@ -265,6 +265,7 @@ export type Tegelregel = { tekst?: string; beeld?: string };
 /** Een tegel van Kerncijfers: het cijfer, één vergelijking en wat haar begrenst. `voluit` noemt ook de redenen die anders alleen op de kaart staan. */
 export type Kerntegel = {
   cijfer: Uitkomstcijfer; gemiddelde?: Uitkomstcijfer; vergelijking?: string | null; /** De jaren die iets anders zeggen dan de periode. */ per_jaar?: string;
+  /** Bij de marge: de grootste verandering tussen twee opeenvolgende boekjaren, met de bedragen. */ verandering?: string;
   status: Tegelregel[]; voluit?: { vergelijking?: string; status: Tegelregel[] };
   /** Het verloop in de grafiek, met wat het betekent. */ punten?: { jaar: number; waarde?: string; winst?: string; open?: true; geschat?: true; sluitAan?: true }[];
   beschrijving?: string; uitleg?: string[];

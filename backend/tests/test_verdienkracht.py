@@ -943,6 +943,7 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
         rij = {"jaar": n, "datum": f"{n}-09-26", "kapitaal": {}}
         if resultaat is not None:
             r, m, o = (Decimal(resultaat), Decimal(omzet), (Decimal(begin) + Decimal(eind)) / 2)
+            rij |= {"resultaat": str(r), "omzet": str(m)}
             rij["kapitaal"] = {"rendement": {"waarde": str(100 * r / o)}, "marge": {"waarde": str(100 * r / m)},
                                "omloop": {"waarde": str(100 * m / o)}}
         if vrij is not None:
@@ -980,7 +981,7 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     marges = {2019: "6.7", 2020: "-14.1", 2021: "8.5", 2022: "16.6", 2023: "9.7", 2024: "10.5", 2025: "10.3"}
     reeks = [jaar(n) for n in marges]
     for rij, (n, marge) in zip(reeks, marges.items()):
-        rij["kapitaal"] = {"marge": {"waarde": marge}}
+        rij |= {"resultaat": marge, "omzet": "100", "kapitaal": {"marge": {"waarde": marge}}}
         if n > 2020:
             rij["kapitaal"]["rendement"] = {"waarde": {2021: "7.3", 2022: "20", 2023: "9.7"}.get(n, "9.5")}
     perioden = kerncijfers(reeks, None)["perioden"]
@@ -992,6 +993,9 @@ def test_kerncijfers_rendementsbijdrage_en_vergelijkbare_kasstroom():
     assert [(i["jaar"], i["soort"]) for i in perioden["5"]["marge"]["invloed"]] == [(2022, "piek")]
     ontleding = perioden["10"]["ontleding"]
     assert ontleding["maten"]["marge"]["waarden"]["2020"] == "-14.1" and "reden" in ontleding["bijdrage"]
+    # De grootste margeverandering gaat nooit over een ontbrekend jaar heen: hier zou 2020–2022 het grootst zijn.
+    del reeks[2]["kapitaal"]["marge"]
+    assert kerncijfers(reeks, None)["perioden"]["10"]["marge"]["grootste_verandering"] == {"van": 2019, "tot": 2020}
     # Alleen het nieuwste jaar bekend: geen historische vergelijking.
     eenmalig = kerncijfers(reeks[-1:], None)["perioden"]["5"]["marge"]
     assert "gemiddeld" not in eenmalig and eenmalig["vergelijking_reden"]

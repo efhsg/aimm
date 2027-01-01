@@ -71,12 +71,12 @@ export function Tegel({ naam, periode, getal, beeld, vergelijking, status, link,
 }
 
 /** Marge of rendement: het nieuwste jaar tegenover het gemiddelde. */
-function Kengetal({ tegel: { cijfer: c, vergelijking, status, gemiddelde: midden }, gemiddelde: { invloed = [] }, waarden, reeks, link, bij }: {
+function Kengetal({ tegel: { cijfer: c, vergelijking, verandering, status, gemiddelde: midden }, gemiddelde: { invloed = [] }, waarden, reeks, link, bij }: {
   tegel: Kerntegel; gemiddelde: Gemiddelde; waarden: Record<string, string | null>; reeks: Jaar[]; link: [string, string]; bij?: string | false;
 }) {
   const jaren: Minijaar[] = reeks.map(({ jaar }) => ({ jaar, waarde: getal(waarden[jaar]), sluitAan: true }));
   const soort = Object.fromEntries(invloed.map(i => [i.jaar, i.soort]));
-  return <Tegel naam={c.begrip} periode={c.periode.jaar} link={link} getal={kengetal(c)} vergelijking={vergelijking} status={[...regels(status), bij]}
+  return <Tegel naam={c.begrip} periode={c.periode.jaar} link={link} getal={kengetal(c)} vergelijking={metVerandering(vergelijking, verandering)} status={[...regels(status), bij]}
     beeld={heeftVerloop(jaren) && <Minigrafiek jaren={jaren} gemiddeld={getal(midden?.waarde)} uitschieters={invloed.map(i => i.jaar)}
       label={`${c.begrip} per jaar. ${jaren.map(({ jaar, waarde }) =>
         `${jaar}: ${waarde == null ? "ontbreekt" : `${punt(waarde)}%`}${soort[jaar] ? `, ${soort[jaar]}` : ""}`).join(". ")}.${
@@ -89,11 +89,12 @@ const kengetal = (c: Uitkomstcijfer) => isOpen(c) ? ontbreekt : <strong>{c.grens
     `kaartvoorbehoud` is de tekst waarnaar de tegel met ‘zie de kaart’ verwijst. */
 export function tegelVoluit(cijfers: Periodecijfers, welke: "marge" | "rendement" | "kas_per_winst", kaartvoorbehoud?: string): Tegelinhoud & { gemiddeld?: Tegelinhoud } {
   const { cijfer: c, gemiddelde, voluit, ...tegel } = cijfers.tegels[welke];
-  return { periode: c.periode.jaar ?? bereik(c.periode.jaren), getal: kengetal(c), vergelijking: voluit?.vergelijking ?? metPerJaar(tegel),
+  return { periode: c.periode.jaar ?? bereik(c.periode.jaren), getal: kengetal(c), vergelijking: metVerandering(voluit?.vergelijking ?? metPerJaar(tegel), tegel.verandering),
     gemiddeld: gemiddelde && { getal: kengetal(gemiddelde), periode: `gemiddeld ${jarenreeks(gemiddelde.periode.jaren ?? [])}`, status: [] },
     status: [...regels(voluit?.status ?? tegel.status), kaartvoorbehoud && `voorbehoud: ${kaartvoorbehoud}`] };
 }
 
+const metVerandering = (vergelijking: ReactNode, verandering?: string) => verandering ? <>{vergelijking && <>{vergelijking}<br/></>}{verandering}</> : vergelijking;
 const metPerJaar = ({ vergelijking, per_jaar }: Pick<Kerntegel, "vergelijking" | "per_jaar">) => per_jaar ? <>{vergelijking && <>{vergelijking}<br/></>}<b>Per jaar:</b> {per_jaar}</> : vergelijking;
 
 const VERHOUDING = "verhouding";

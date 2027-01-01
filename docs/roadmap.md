@@ -59,7 +59,7 @@ van de eigen aandeelhouders is, en toont die aanname. Bij 13 van de 20 ondernemi
 het dividend nu een vast bedrag; bij Samsung en Alphabet blijft het een bovengrens.
 
 In voorbereiding is [de grootste verandering van de marge](../.ai/features/grootste-verandering-marge/spec.md),
-geschreven en gereviewd op 1 januari 2027 (AIMM #376) en nog niet gebouwd. De tegel **Operationele marge** noemt dan de twee boekjaren
+geschreven en gereviewd op 1 januari 2027 (AIMM #376) en [gebouwd](../.ai/features/grootste-verandering-marge/implementation/report.md). De tegel **Operationele marge** noemt dan de twee boekjaren
 waartussen de marge het meest veranderde, met de omzet en het bedrijfsresultaat van beide. Bij Adyen blijkt zo dat
 de marge in 2023 steeg terwijl het bedrijfsresultaat vrijwel gelijk bleef.
 
