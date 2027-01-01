@@ -1181,6 +1181,15 @@ class Bezit:
             CREATE TABLE IF NOT EXISTS rekeningkenmerken (broker text, kenmerk text, rekening bigint NOT NULL REFERENCES rekeningen, PRIMARY KEY (broker, kenmerk));
             CREATE TABLE IF NOT EXISTS exportperioden (rekening bigint NOT NULL REFERENCES rekeningen, overzicht text, van date, tot date, PRIMARY KEY (rekening, overzicht, van, tot));
         """)
+        # Een bevestigde administratieve wissel geldt voor één rekening: haar boekingen staan sindsdien bij `naar`. `kenmerken`: de afboeking en de bijboeking
+        # in de export, in die volgorde. `bron`: het adres van het beursbericht. `beursberichten`: per dag de openbare pagina's zelf, zonder iets over de belegger.
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS isinwissels (
+                rekening bigint NOT NULL REFERENCES rekeningen, datum date NOT NULL, van text NOT NULL, naar text NOT NULL,
+                bron text NOT NULL, titel text NOT NULL, kenmerken jsonb NOT NULL, PRIMARY KEY (rekening, van)
+            );
+            CREATE TABLE IF NOT EXISTS beursberichten (dag date PRIMARY KEY, opgehaald_op timestamptz NOT NULL, inhoud bytea NOT NULL);
+        """)
 
     def alle(self, aandeel=None):
         """Per aandeel de volgkeuze, de versie, de boekingen, de bronregels die op stukken wijzen (open met `tekst`, of gekoppeld aan een `boeking`, leeg als die is verwijderd) en de vastgelegde uitkomst. Zonder eigen keuze volgt de belegger het aandeel.
@@ -1343,6 +1352,29 @@ class Bezit:
 
     def koppel_kenmerk(self, broker, kenmerk, rekening):
         self.db.execute("INSERT INTO rekeningkenmerken VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (broker, kenmerk, rekening))
+
+    def isinwissels(self, rekening=None):
+        """De bevestigde wissels, de oudste eerst, van één of elke rekening."""
+        return [{**w, "datum": w["datum"].isoformat()} for w in self.db.execute(
+            "SELECT * FROM isinwissels WHERE rekening = coalesce(%s, rekening) ORDER BY datum, rekening, van", (rekening,))]
+
+    def bewaar_isinwissel(self, rekening, w):
+        self.db.execute("INSERT INTO isinwissels (rekening, datum, van, naar, bron, titel, kenmerken) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                        (rekening, w["datum"], w["van"], w["naar"], w["bron"], w["titel"], Jsonb(w["kenmerken"])))
+
+    def bronregels_op(self, rekening, datum):
+        """De bronregels van één dag op een rekening, met het bestand waarin zij stonden."""
+        return self.db.execute("SELECT bestand, regel FROM bronregels WHERE rekening = %s AND datum = %s ORDER BY id", (rekening, datum)).fetchall()
+
+    def beursberichten(self, dagen):
+        return {r["dag"]: Bronbestand(r["opgehaald_op"], r["inhoud"]) for r in self.db.execute("SELECT * FROM beursberichten WHERE dag = ANY(%s)", (list(dagen),))}
+
+    def bewaar_beursberichten(self, dag, bestand):
+        """Vervang het bestand van deze dag, behalve als intussen een nieuwer bestand is bewaard."""
+        self.db.execute("""
+            INSERT INTO beursberichten VALUES (%s, %s, %s) ON CONFLICT (dag) DO UPDATE SET opgehaald_op = excluded.opgehaald_op, inhoud = excluded.inhoud
+            WHERE beursberichten.opgehaald_op <= excluded.opgehaald_op
+        """, (dag, bestand.opgehaald_op, bestand.inhoud))
 
     def volg(self, aandeel, volgen):
         self.db.execute("UPDATE bezit SET volgen = %s WHERE aandeel = %s", (volgen, aandeel))

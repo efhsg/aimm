@@ -58,6 +58,22 @@ td > .positie {
   color: var(--err);
 }
 
+/* Waar het bezit door een ISIN-wissel vandaan komt of naartoe ging. */
+.wissel {
+  margin: var(--s3) 0;
+  padding-left: var(--s3);
+  border-left: 3px solid var(--border-strong);
+  overflow-wrap: anywhere;
+}
+
+.wissel p {
+  margin: 2px 0;
+}
+
+.wissel small {
+  color: var(--text-2);
+}
+
 /* Het venster met de transacties. */
 .ruim {
   width: min(720px, calc(100% - 24px));

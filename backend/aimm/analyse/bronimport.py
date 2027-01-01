@@ -11,6 +11,7 @@
 - **Beginstand.** Een portefeuilleoverzicht geeft per aandeel de stand aan het einde van zijn dag. Komen de boekingen daar al op uit, dan blijft de
   historie gelden. Anders volgt een beginpositie, als de bestaande boekingen die toelaten. Zij vervangt niets.
 - **Eindcontrole.** Een portefeuilleoverzicht dat de belegger als controle aanwijst, wordt alleen vergeleken met de standen na het voorstel. Het boekt niets.
+- **Wissel.** Een bewezen administratieve ISIN-wissel boekt niets. `isinwissel.py` beslist of zij vaststaat en leest de gegevens van deze rekening daarna bij de opvolger.
 - **Stukken.** Alleen een uitgevoerde order wordt een koop of verkoop. Blijft een mutatie open, dan wacht wat er op die rekening na komt.
 
 `bezit.py` beslist wat een boeking met de standen doet. Dit bestand rekent geen standen."""
@@ -22,6 +23,7 @@ from fractions import Fraction
 
 from .bezit import DAGEN_MUTATIE, GELDSOORTEN, OPEN_REGEL, bezit, boek_bij, getekend, hoeveelheid, met_teken, open_punten, stand_op_dag, tegenspraak, verplaats, wijzig_bezit
 from .kerncijfers import dagtekst
+from .isinwissel import Gegevens, bron_isin, geld_bij_wissel, herken, isin_op, naamdelen as _naamdelen, noemt_geld, uit_bron, wisselstatus
 from .notatie import gemeld, getal, opsomming
 
 OVERZICHT = {"transacties": "Transactieoverzicht", "rekening": "Rekeningoverzicht", "beleggingen": "Beleggingstransacties", "geld": "Geldtransacties",
@@ -113,13 +115,16 @@ def _handel(r):
     return r["datum"], r["valuta"], Decimal(r["koers"])
 
 
-def _naamdelen(tekst):
-    return " ".join((tekst or "").casefold().split())
-
-
-def _met_aandeel(r, isin, betekenis=None):
-    """De bronregel met het aandeel dat de belegger aanwees. Een ISIN uit de bron zelf blijft staan."""
-    return {**r, "isin": isin, "betekenis": betekenis or r["betekenis"]} if r.get("zonder_isin") else r
+def _met_aandeel(r, isin, wissels, betekenis=None):
+    """De bronregel met het aandeel dat de belegger aanwees, en hoe dat op haar eigen dag heette. Een ISIN uit de bron zelf blijft staan."""
+    if not r.get("zonder_isin"):
+        return r
+    nu = {**r, "isin": isin, "betekenis": betekenis or r["betekenis"]}
+    if nu["betekenis"] == "wissel":
+        return nu
+    nu = {k: w for k, w in nu.items() if k not in ("isin_bron", "isin_toen")}
+    toen = isin_op(isin, _dag(r["datum"]), wissels) if isin and r["datum"] else isin
+    return nu if toen == isin else {**nu, "isin_bron": None, "isin_toen": toen}
 
 
 def dekking(bestanden, bekend, vandaag):
@@ -165,6 +170,12 @@ def _vindplaats(r):
     return f"regel {r['van']}" + (f"–{r['tot']}" if r["tot"] != r["van"] else "")
 
 
+def wisselbronnen(wissel, bronregels):
+    """Waar de afboeking en de bijboeking van een bevestigde wissel in de exports staan, in die volgorde."""
+    bij = {b["regel"]["kenmerk"]: b for b in bronregels}
+    return [{"bestand": bij[k]["bestand"], "vindplaats": _vindplaats(bij[k]["regel"])} for k in wissel["kenmerken"] if k in bij]
+
+
 def bronvermelding(boeking, koppelingen):
     """Waar een boeking in de exports staat, en wat de belegger er daarna aan wijzigde."""
     uit = []
@@ -207,6 +218,7 @@ class _Regel:
         self.voor = None          # het aandeel waarover een vraag bij deze regel gaat, als dat niet het eigen aandeel is
         self.verhuisd = None      # het ISIN waar de boekingen van deze regel vandaan komen
         self.waarschuwingen = []  # wat anders blijft dan de bron of niet vaststaat, zonder datum of bedrag: het overzicht telt gelijke samen, `reden` noemt de feiten
+        self.hint = None          # welk bewijs voor een ISIN-wissel bij deze open regel ontbreekt
         self.een_van = ()         # de aandelen waarbij gelijke regels al zijn verwerkt, als niet vaststaat bij welk deze hoort
 
     def zet(self, status, reden, kort=None):
@@ -259,7 +271,7 @@ class _Regel:
     @property
     def geld(self):
         """Of deze regel een geldbedrag bij een aandeel noemt."""
-        return not self.stuk and self.r["betekenis"] not in (*_BUITEN, "positie")
+        return not self.stuk and self.r["betekenis"] not in (*_BUITEN, "positie", "wissel")
 
     @property
     def orde(self):
@@ -272,9 +284,15 @@ class _Voorstel:
         """`wacht`: per ISIN een regel uit het portefeuilleoverzicht die zelf geen stand bewijst."""
         self.aandelen, self.rekeningen, self.rekening, self.vandaag = aandelen, rekeningen, rekening, vandaag
         self.keuzes, self.zoekacties, self.herzien = keuzes["regels"], keuzes.get("kandidaten", {}), keuzes.get("herzien")
+        self.opvolgers, self.wissels = keuzes["opvolgers"], keuzes["wissels"]     # per oud ISIN het nieuwe op deze rekening, en per kenmerk van een bronregel haar wissel
+        self.reeks = sorted({(w["datum"], w["van"]): w for w in self.wissels.values()}.values(), key=lambda w: w["datum"])     # elke wissel eenmaal, op volgorde
         self.boekingen = {isin: list(r["boekingen"]) for isin, r in registraties.items()}
         self.eigen = [o for o in opgeslagen if o["rekening"] == rekening]
-        self.nieuw = -1                     # nieuwe boekingen krijgen een negatief nummer tot Opslag er een geeft
+        self.namen = defaultdict(set, {naam: set(isins) for naam, isins in keuzes["namen"].items()})     # per omschrijving de aandelen die een wissel daarbij noemt
+        for o in self.eigen:
+            if o["regel"]["betekenis"] == "wissel" and o["regel"].get("zonder_isin"):
+                self.namen[_naamdelen(o["regel"]["product"])].add(o["regel"]["isin"])
+        self.nieuw = min([0, *(b["id"] for r in registraties.values() for b in r["boekingen"])]) - 1     # nieuwe boekingen krijgen een negatief nummer tot Opslag er een geeft
         self.toegevoegd = set()             # de aandelen waarvan de boekingen wijzigen
         self.geraakt = set()                # de aandelen die een bronregel verliezen
         self.beginfout, self.verplaatst = {}, {}     # `verplaatst`: per nummer het nieuwe ISIN van een boeking
@@ -364,10 +382,11 @@ class _Voorstel:
                       "Een al verwerkte regel kan bij meer aandelen horen. De aantallen blijven bevestigd.").bewaar = False
             elif eerder[x.r["kenmerk"]]:
                 o = eerder[x.r["kenmerk"]].pop(0)
-                self.regels[n] = y = _Regel(x.key, x.bestand, _met_aandeel(x.r, o["regel"]["isin"], o["regel"]["betekenis"]), o)
+                self.regels[n] = y = _Regel(x.key, x.bestand, _met_aandeel(x.r, o["regel"]["isin"], self.reeks, o["regel"]["betekenis"]), o)
                 y.naast |= x.naast
         rest = [_Regel(f"s{o['id']}", o["bestand"], o["regel"], o) for r in eerder.values() for o in r]
-        self.stil = [x for x in rest if x.bekend and not (x.te_kiezen and (self.herzien and x.r["isin"] == self.herzien or self.keuzes.get(x.key, {}).get("isin")))]     # eerder verwerkt en nu niet aangeboden
+        # Een open regel van eerder die nu een wissel bewijst, komt in beeld.
+        self.stil = [x for x in rest if x.bekend and not x.opgeslagen.get("omgezet") and not (x.te_kiezen and (self.herzien and x.r["isin"] == self.herzien or self.keuzes.get(x.key, {}).get("isin")))]     # eerder verwerkt en nu niet aangeboden
         self.regels += [x for x in rest if x not in self.stil]
 
     def naam(self, isin):
@@ -380,7 +399,7 @@ class _Voorstel:
         self.gekozen, self.verhuizingen = defaultdict(dict), []     # per omschrijving de gekozen aandelen met de handelsvaluta's erbij
         for o in self.eigen:
             r = o["regel"]
-            if r.get("zonder_isin") and r["isin"]:
+            if r.get("zonder_isin") and r["isin"] and r["betekenis"] != "wissel":
                 self.gekozen[_naamdelen(r["product"])].setdefault(r["isin"], set()).update({r["valuta"]} if r["betekenis"] == "uitvoering" else ())
         nu = []
         for x in self.regels:
@@ -394,7 +413,7 @@ class _Voorstel:
                     self.verhuizingen.append((x, kies))
                     continue
                 # Een mutatie in stukken of een afrekening heeft zelf geen boeking. Haar koppeling hoort bij het vorige aandeel.
-                x.r, x.vast = _met_aandeel(x.r, kies), {}
+                x.r, x.vast = _met_aandeel(x.r, kies, self.reeks), {}
                 nu.append((_naamdelen(x.r["product"]), kies))
                 if isin:
                     self.geraakt.add(isin)
@@ -419,9 +438,11 @@ class _Voorstel:
         naam = _naamdelen(x.r["product"])
         zoek = self._gezocht(naam)
         eerder = [o["kandidaten"] for o in self.eigen if o["kandidaten"] and _naamdelen(o["regel"]["product"]) == naam]
-        bij = {k["isin"]: k for bron in eerder + zoek for k in bron["aandelen"]}
-        for isin in self.gekozen[naam]:
-            a = self.aandelen.get(isin, {})
+        bij = {k["isin"]: k for bron in eerder + zoek for k in bron["aandelen"] if k["isin"] not in self.opvolgers}
+        # Na een wissel staat op deze rekening niets meer bij het oude ISIN.
+        opgevolgd = {self.opvolgers[k["isin"]] for bron in eerder + zoek for k in bron["aandelen"] if k["isin"] in self.opvolgers}
+        for isin in {*self.gekozen[naam], *self.namen.get(naam, ()), *opgevolgd}:
+            a = self.aandelen.get(isin, {"naam": x.r["product"]})
             bij.setdefault(isin, {"isin": isin, **{k: a.get(k) for k in ("naam", "code", "beurs", "valuta")}})
         # Een aandeel dat de belegger al volgt, heet naar zijn eigen notering.
         eigen = {isin: {k: a[k] for k in ("naam", "code", "beurs", "valuta") if k in a} for isin, a in self.aandelen.items()}
@@ -488,7 +509,7 @@ class _Voorstel:
             self.geraakt |= {x.verhuisd, isin}
             x.zet("verwerkt", f"{'De boeking verhuist' if len(x.vast) == 1 else 'De boekingen verhuizen'} van {self.naam(x.verhuisd)} naar {self.naam(isin)}." if x.vast else
                   f"Deze regel hoort nu bij {self.naam(isin)}. Haar boeking had je verwijderd.").acties = ["terug"]
-            x.r = _met_aandeel(x.r, isin)
+            x.r = _met_aandeel(x.r, isin, self.reeks)
         if not fouten:
             self.boekingen |= na
             self.toegevoegd |= set(na)
@@ -496,7 +517,9 @@ class _Voorstel:
 
     @staticmethod
     def _gelijkenis(r):
-        """Wat twee versies van dezelfde bronregel gemeen hebben."""
+        """Wat twee versies van dezelfde bronregel gemeen hebben. Van een bewezen wissel staan beide regels vast."""
+        if r["betekenis"] == "wissel":
+            return None
         if r.get("zonder_isin") and r["betekenis"] not in _BUITEN:
             if r["nummer"]:
                 return r["overzicht"], r["nummer"]
@@ -524,7 +547,7 @@ class _Voorstel:
                 if keuze(x) == "gewijzigd" and (o := next((o for o in vroeger[k] if not self._apart(x, o)), None)):
                     vroeger[k].remove(o)
                     x.vervangt, x.acties = o, ["terug"]
-                    x.r = _met_aandeel(x.r, o.r["isin"], o.r["betekenis"])
+                    x.r = _met_aandeel(x.r, o.r["isin"], self.reeks, o.r["betekenis"])
                     if o in self.stil:
                         self.stil.remove(o)
                     else:
@@ -596,6 +619,11 @@ class _Voorstel:
             elif r["gebrek"]:
                 x.zet("controleren", f"{r['gebrek']} Controleer de export of boek de transactie zelf.",
                       "Een bronregel is niet volledig te lezen. Controleer de export of boek de transactie zelf.").onzeker = x.stuk
+            elif soort == "wissel":
+                self._wisselregel(x)
+            elif soort == "geld" and (w := self._geld_bij_wissel(x)):
+                x.zet("controleren", f"Deze geldbeweging noemt het aandeel van de ISIN-wissel van {w['van']} naar {w['naar']} op {dagtekst(w['datum'])}, die AIMM al verwerkte. Een administratieve wissel kost of levert geen geld. Controleer de wissel bij je broker.",
+                      "Een geldbeweging spreekt een eerder verwerkte ISIN-wissel tegen. Controleer die bij je broker.")
             elif soort == "geld":
                 x.zet("geld", "Deze geldbeweging hoort bij de rekening als geheel. AIMM houdt hier alleen stukken, dividend en kosten per aandeel bij.")
             elif soort == "recht":
@@ -616,6 +644,27 @@ class _Voorstel:
             elif not x.status and soort != "stukmutatie" and r["isin"] not in self.aandelen:
                 x.zet("controleren", "Dit aandeel staat nog niet in Mijn aandelen. Kies een notering om het toe te voegen.", "Dit aandeel staat nog niet in Mijn aandelen. Kies een notering om het toe te voegen.").onzeker = x.stuk
                 x.vraag = "notering"
+
+    def _geld_bij_wissel(self, x):
+        """De wissel waarbij deze geldbeweging hoort, als die al is verwerkt. Een nieuwe wissel met zo'n geldbeweging komt niet tot stand."""
+        for w in self.reeks:
+            kanten = [y.r for y in [*self.regels, *self.stil] if y.r["kenmerk"] in w["kenmerken"]]
+            if geld_bij_wissel([x.r], [{"datum": w["datum"], "product": None}, *kanten], {w["van"], w["naar"]}):
+                return w
+        return None
+
+    def _wisselregel(self, x):
+        """Eén kant van een bewezen wissel. Zij boekt niets."""
+        w = self.wissels[x.r["kenmerk"]]
+        kanten = [next((y for y in [*self.regels, *self.stil] if y.r["kenmerk"] == kenmerk and not y.weg), None) for kenmerk in w["kenmerken"]]
+        x.wissel = {naam: y and {"isin": w[naam], "aantal": getal(abs(Decimal(y.r["aantal"])), 6), "plek": y.plek} for naam, y in zip(("van", "naar"), kanten)} | {k: w[k] for k in ("bron", "titel")}
+        x.samen = [y.key for y in kanten if y and y is not x]
+        tekst = f"Administratieve wissel van {w['van']} naar {w['naar']}, bevestigd door het beursbericht van {dagtekst(w['datum'])}. Dit is geen verkoop of aankoop; je bezit loopt door."
+        if x.r["isin"] in self.aandelen:
+            return x.zet("verwerkt", tekst)
+        x.zet("controleren", f"{tekst} Kies een notering bij de opvolger {x.r['isin']}; tot dan blijft de wissel open.", "De ISIN-wissel is bewezen. Kies een notering bij de opvolger om haar te verwerken.").onzeker = True
+        x.vraag = "notering"
+        return x
 
     def _koppel_geld(self, regels):
         """De twee kanten van één boeking in exports zonder gedeeld nummer: gelijk in soort, dagen, bedrag en valuta, met de naam in de omschrijving.
@@ -651,7 +700,7 @@ class _Voorstel:
                             t.zet("controleren", f"De afrekening in {x.plek} hoort bij deze regel, maar daar koos je {hier} en hier {daar}. Kies bij beide regels hetzelfde aandeel.", _ONEENS)
                         continue
                     if t.r["isin"]:
-                        x.r = _met_aandeel(x.r, None)
+                        x.r = _met_aandeel(x.r, None, self.reeks)
                     self.gedekt[x.key] = [t.plek for t in past]
                     if not precies:
                         self.wijkt_af.add(x.key)
@@ -1040,7 +1089,7 @@ def elders(regels, opgeslagen, registraties, rekeningen, rekening):
     for id, wat in rekeningen.items():
         if id == rekening or wat["broker"] != rekeningen[rekening]["broker"]:
             continue
-        daar = [o["regel"] for o in opgeslagen if o["rekening"] == id and o["open"] is None]
+        daar = [o["regel"] for o in opgeslagen if o["rekening"] == id and o["open"] is None and o["regel"]["betekenis"] != "geld"]
         kenmerken, orders = Counter(r["kenmerk"] for r in daar), {r["order"] for r in daar if r["order"]}
         eigen = Counter((isin, b["soort"], b["datum"], b["aantal"] and _hoeveel(b), b["bedrag"], b["valuta"]) for isin, reg in registraties.items() for b in reg["boekingen"] if b["rekening"] == id)
         n = 0
@@ -1199,10 +1248,11 @@ def _met_beginstand(maak, nr, bestand, aandelen, registraties, rekeningen, reken
     return v, meldingen
 
 
-def _eindcontrole(v, bestand, stand_op, raakt, mogelijk):
+def _eindcontrole(v, bestand, stand_op, raakt, mogelijk, wissels):
     """Een portefeuilleoverzicht naast de standen na het voorstel, aan het einde van zijn dag. Vergelijkt alleen en boekt niets.
 
-    `stand_op(isin, dag)`: de stand of waarom zij ontbreekt. `raakt(dag)`: de ISIN's met een boeking of bronregel op deze rekening. `mogelijk`: wat alleen kandidaat is."""
+    `stand_op(isin, dag)`: de stand of waarom zij ontbreekt. `raakt(dag)`: de ISIN's met een boeking of bronregel op deze rekening. `mogelijk`: wat alleen kandidaat is.
+    `wissels`: wat op deze rekening een ander ISIN kreeg. Vóór die dag noemt het overzicht het oude."""
     dag, posities = standdag(bestand)["datum"], [r for r in bestand["regels"] if r["betekenis"] not in _BUITEN]
     gebreken = _niet_te_lezen(posities)
     bij = {r["isin"]: r for r in posities if r["isin"]}
@@ -1213,7 +1263,7 @@ def _eindcontrole(v, bestand, stand_op, raakt, mogelijk):
 
     def meld(soort, naam, isin=None, *, broker=None, aimm=None, tekst=None, key=None):
         verschil = Fraction(aimm["exact"]) - Fraction(broker["exact"]) if soort != "sluit_aan" and broker and aimm else None
-        uit.append({"soort": soort, "isin": isin, "naam": naam, "in_overzicht": isin in bij if isin else None, "broker": broker, "aimm": aimm, "verschil": verschil and getekend(verschil), "tekst": tekst, "key": key})
+        uit.append({"soort": soort, "isin": isin, "isin_toen": (toen := isin and isin_op(isin, dag, wissels)), "isin_nu": isin if isin != toen else None, "naam": naam, "in_overzicht": isin in bij if isin else None, "broker": broker, "aimm": aimm, "verschil": verschil and getekend(verschil), "tekst": tekst, "key": key})
 
     for isin in sorted(bij.keys() | raakt(dag)):
         r, (aimm, reden) = bij.get(isin), stand_op(isin, dag)
@@ -1260,11 +1310,83 @@ def _eindcontrole(v, bestand, stand_op, raakt, mogelijk):
     return {"dag": dag.isoformat(), "bestand": bestand["naam"], "klopt": not open_, "tekst": f"{tekst}.", "afwijkingen": open_, "gelijk": gelijk}
 
 
-def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, peildatum, vandaag, perioden=()):
+def _voorstel(g, aandelen, rekeningen, rekening, vandaag):
+    """Het voorstel voor deze gegevens, met wat het scherm over de beginstand meldt."""
+    nr, portefeuille = next(iter(_overzichten(g.bestanden, "begin")), (None, None))
+
+    def maak(begin, wacht):
+        # Een portefeuilleoverzicht houdt zijn plaats: het nummer van een bestand staat in de sleutel van elke regel.
+        return _Voorstel([b if b["overzicht"] != "portefeuille" else {**b, "regels": []} for b in g.bestanden], g.opgeslagen, aandelen, g.registraties, rekeningen, rekening, {**g.keuzes, "begin": begin}, vandaag, wacht)
+
+    return _met_beginstand(maak, nr, portefeuille, aandelen, g.registraties, rekeningen, rekening, g.keuzes) if portefeuille else (maak(g.keuzes["begin"], {}), {})
+
+
+class _Standen:
+    """De standen na een voorstel. Elke peildatum en controledag gebruikt deze."""
+
+    def __init__(self, v, registraties, rekeningen, rekening, wacht_op_opvolger=()):
+        """`wacht_op_opvolger`: de oude en nieuwe ISIN's van een bewezen wissel waarvan de opvolger nog geen notering heeft."""
+        self.v, self.registraties, self.rekeningen, self.rekening, self.wacht_op_opvolger = v, registraties, rekeningen, rekening, wacht_op_opvolger
+        self.stukregels, self.mogelijk = v.stukregels()
+        # Een stand uit het beginbestand die op een notering wacht, staat nog in geen boeking.
+        self.zonder_notering = {x.r["isin"] for x in v.regels if x.r["betekenis"] == "positie" and x.vraag == "notering"}
+
+    def met_geld(self, dag):
+        """Bronregels met dividend of kosten, ook als zij nog open staan of hun boeking is verwijderd."""
+        return {x.r["isin"] for x in [*self.v.stil, *self.v.regels] if x.r["isin"] and not x.weg and x.geld and (not x.r["datum"] or _dag(x.r["datum"]) <= dag)}
+
+    def bronregels_na(self, isin):
+        return [*(p for p in self.registraties.get(isin, {"bronregels": []})["bronregels"] if p["rekening"] != self.rekening), *self.stukregels.get(isin, ())]
+
+    def op(self, isin, dag):
+        """De stand na het voorstel, of waarom zij ontbreekt."""
+        if isin in self.v.wacht:
+            return None, None     # geen nul: de open regel uit het overzicht noemt al wat ontbreekt
+        if isin in self.wacht_op_opvolger:
+            return None, "De ISIN-wissel telt pas mee als je bij de opvolger een notering kiest."
+        if isin in self.zonder_notering:
+            return None, "De beginstand telt pas mee als je bij dit aandeel een notering kiest."
+        return stand_op_dag(self.v.boekingen.get(isin, []), self.rekeningen, self.bronregels_na(isin), self.rekening, dag, isin in self.met_geld(dag))
+
+    def raakt(self, dag):
+        """De ISIN's met een boeking of bronregel op deze rekening."""
+        return self.met_geld(dag) | self.stukregels.keys() | self.v.wacht.keys() | self.zonder_notering | {
+            isin for isin, boekingen in self.v.boekingen.items() if any(self.rekening in (b["rekening"], b["naar"]) for b in boekingen)}
+
+
+def _met_wissels(g, bevestigd, berichten, aandelen, rekeningen, rekening, vandaag):
+    """De gegevens na elke wissel die op deze rekening vaststaat: wat eerder is `bevestigd` en wat de bestanden nu met een beursbericht bewijzen.
+
+    Ook de nieuwe wissels, de ISIN's die op een notering van de opvolger wachten, en per kenmerk van een open regel welk bewijs ontbreekt."""
+    def dag_van(bestand):
+        return stand and stand["datum"] if (stand := standdag(bestand)) else None
+
+    def stand_bij(na, naar):
+        return _Standen(_voorstel(na, {naar: {"naam": naar}} | aandelen, rekeningen, rekening, vandaag)[0], na.registraties, rekeningen, rekening).op
+
+    for w in bevestigd:
+        g = g.met(w, rekening, rekeningen, dag_van, boek=False)
+    nieuw, hints, namen = herken(g, berichten, rekening, rekeningen, dag_van, stand_bij)
+    opvolger = {}
+    for w in reversed(nieuw):
+        opvolger[w["van"]] = opvolger.get(w["naar"], w["naar"])
+    wacht = set()
+    for w in nieuw:
+        # Zonder notering bij de opvolger is er nog geen plaats voor de boekingen. Dan blijft in Opslag alles zoals het was.
+        if opvolger[w["van"]] not in aandelen:
+            wacht |= {w["van"], w["naar"], opvolger[w["van"]]}
+        g = g.met(w, rekening, rekeningen, dag_van, boek=opvolger[w["van"]] in aandelen)
+    g.keuzes = {**g.keuzes, "namen": namen}
+    return g, nieuw, wacht, hints
+
+
+def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, peildatum, vandaag, perioden=(), berichten=None, bevestigd=()):
     """Wat de regels uit deze bestanden op deze rekening zouden veranderen, en wat Opslag daarvoor bewaart.
 
     `opgeslagen`: de bronregels van eerdere imports bij deze broker. `aandelen`: per ISIN de naam en noteringscode, met de zojuist gekozen noteringen.
-    `registraties`: per ISIN de boekingen en de bronregels die op stukken wijzen. `perioden`: waarover eerder een export op deze rekening is bevestigd. Geeft het voorstel voor de belegger en het plan voor Opslag."""
+    `registraties`: per ISIN de boekingen en de bronregels die op stukken wijzen. `perioden`: waarover eerder een export op deze rekening is bevestigd.
+    `berichten`: per dag de gelezen beursberichten; een dag die ontbreekt, was niet te raadplegen. `bevestigd`: de ISIN-wissels die op deze rekening al zijn verwerkt.
+    Geeft het voorstel voor de belegger en het plan voor Opslag."""
     # Een koppeling die de boekingen van nu niet meer dragen, staat weer open.
     stukken = defaultdict(list)
     for o in opgeslagen:
@@ -1272,26 +1394,49 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
             stukken[o["regel"]["isin"]].append({"id": o["id"], "rekening": o["rekening"], "datum": _dag(o["regel"]["datum"]), "regel": o["regel"], "tekst": None,
                                                 "boeking": next((k["boeking"] for k in o["koppelingen"]), None)})
     heropend = {p["id"]: p["tekst"] for isin, regels in stukken.items() for p in open_punten(registraties.get(isin, {"boekingen": []})["boekingen"], rekeningen, regels)}
+    bewaard = {o["id"]: o for o in opgeslagen}
     opgeslagen = [{**o, "open": heropend.get(o["id"], o["open"]), "heropend": o["id"] in heropend} for o in opgeslagen]
+    g, wissels, wacht_op_opvolger, hints = _met_wissels(Gegevens(bestanden, opgeslagen, registraties, {**keuzes, "namen": {}, "opvolgers": {}, "wissels": {}}),
+                                                        bevestigd, berichten or {}, aandelen, rekeningen, rekening, vandaag)
+    alle_wissels = [*bevestigd, *wissels]
+    # Vanaf hier geldt elke bewezen wissel. `eerst`: de registraties zoals Opslag ze nu heeft.
+    bestanden, eerst, registraties, keuzes = g.bestanden, registraties, g.registraties, g.keuzes
+    verhuisd = {isin for isin in registraties if registraties[isin]["boekingen"] != eerst.get(isin, {"boekingen": []})["boekingen"]}
     exports = [b for b in bestanden if b["overzicht"] != "portefeuille"]
-    nr, portefeuille = next(iter(_overzichten(bestanden, "begin")), (None, None))
+    portefeuille = next((b for _, b in _overzichten(bestanden, "begin")), None)
     controles = [b for _, b in _overzichten(bestanden, "controle")]
-
-    def maak(begin, wacht):
-        # Een portefeuilleoverzicht houdt zijn plaats: het nummer van een bestand staat in de sleutel van elke regel.
-        return _Voorstel([b if b["overzicht"] != "portefeuille" else {**b, "regels": []} for b in bestanden], opgeslagen, aandelen, registraties, rekeningen, rekening, {**keuzes, "begin": begin}, vandaag, wacht)
-
-    v, beginstanden = _met_beginstand(maak, nr, portefeuille, aandelen, registraties, rekeningen, rekening, keuzes) if portefeuille else (maak(keuzes["begin"], {}), {})
+    v, beginstanden = _voorstel(g, aandelen, rekeningen, rekening, vandaag)
+    for x in v.regels:
+        if x.status == "controleren" and x.r["betekenis"] == "stukmutatie" and not x.weg and (hint := hints.get(x.r["kenmerk"])):
+            x.reden, x.hint = f"{x.reden} {hint}", hint
+            if x.vraag != "aandeel":
+                x.kort = hint
+    standen_na = _Standen(v, registraties, rekeningen, rekening, wacht_op_opvolger)
+    stukregels, mogelijk, bronregels_na, stand_op = standen_na.stukregels, standen_na.mogelijk, standen_na.bronregels_na, standen_na.op
     datums = [x.r["datum"] for x in v.regels if x.r["datum"]]
     peildatum = peildatum or min(max(map(_dag, datums), default=vandaag), vandaag)
-    plan = {"boekingen": {isin: v.boekingen[isin] for isin in sorted(v.toegevoegd)}, "regels": [], "weg": [], "verplaatst": v.verplaatst}
-    stukregels, mogelijk = v.stukregels()
+    plan = {"boekingen": {isin: v.boekingen[isin] for isin in sorted(v.toegevoegd | verhuisd)}, "regels": [], "weg": [], "verplaatst": {**g.verplaatst, **v.verplaatst},
+            "wissels": [w for w in wissels if w["van"] not in wacht_op_opvolger]}
+
+    def zoals_bron(r, o, kandidaten):
+        """De regel en haar kandidaten voor Opslag. Wacht de wissel op een notering, dan blijft de regel bij het ISIN uit de bron en staat ook het oude aandeel open."""
+        if r["isin"] not in wacht_op_opvolger and not any(k["isin"] in wacht_op_opvolger for k in (kandidaten or {"aandelen": ()})["aandelen"]):
+            return r, kandidaten
+        if r.get("zonder_isin") and (r["betekenis"] == "wissel" or kandidaten):
+            gezien = {k["isin"] for k in (kandidaten or {"aandelen": ()})["aandelen"]}
+            extra = [{"isin": isin, "naam": r["product"], "code": None, "beurs": None, "valuta": None} for isin in sorted(wacht_op_opvolger - gezien)]
+            kandidaten = {"volledig": False, **(kandidaten or {}), "aandelen": [*(kandidaten or {"aandelen": ()})["aandelen"], *extra]}
+        return bewaard[o["id"]]["regel"] if o else uit_bron(r), kandidaten
+
     for x, stil in [*((x, True) for x in v.stil), *((x, False) for x in v.regels)]:
         o, open_ = x.opgeslagen, x.status == "controleren"
-        if x.weg or not x.bewaar or x.status == "geld":
+        if not x.weg and not o and x.status == "geld" and noemt_geld(x.r):
+            # Telt niet mee, maar kan later een wissel tegenspreken waarvan het andere bewijs nog ontbreekt.
+            plan["regels"].append({"id": None, "bestand": x.bestand, "regel": x.r, "naast": [], "open": None, "onzeker": False, "koppelingen": [], "kandidaten": None})
+        if x.weg or not x.bewaar or x.status == "geld" or stil and x.r["betekenis"] == "geld":
             continue
         if x.verhuisd:
-            plan["regels"].append({"id": o["id"], "bestand": o["bestand"], "regel": _met_aandeel(o["regel"], x.r["isin"]), "naast": o["naast"], "open": None, "onzeker": o["onzeker"],
+            plan["regels"].append({"id": o["id"], "bestand": o["bestand"], "regel": _met_aandeel(o["regel"], x.r["isin"], alle_wissels), "naast": o["naast"], "open": None, "onzeker": o["onzeker"],
                                    "koppelingen": o["koppelingen"], "kandidaten": o["kandidaten"]})
             continue
         if stil:
@@ -1302,18 +1447,26 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         # Een regel die eerder is verwerkt en waarvan een boeking weg is, houdt die lege koppeling.
         eerder_verwerkt = x.bekend and x.r["betekenis"] not in _VERKLAARD and not open_ and o["koppelingen"] and not x.koppel
         verklaard = x.r["betekenis"] in ("afrekening", "nettobijschrijving", "transactiekosten", "kosten") and x.r["overzicht"] in ("rekening", "geld")
-        if stil and x.r["isin"] == o["regel"]["isin"] or blijft or eerder_verwerkt or not (open_ or links or verklaard):
+        if stil and x.r["isin"] == o["regel"]["isin"] or blijft or eerder_verwerkt or not (open_ or links or verklaard or x.r["betekenis"] == "wissel"):
             continue
         onzeker = x.onzeker if open_ else x.r["betekenis"] in _VERKLAARD and bool(links)
         nu = {"open": reden, "onzeker": onzeker, "koppelingen": [{"post": n, "boeking": id, "aangemaakt": gemaakt} for n, (id, gemaakt) in sorted(links.items())], "kandidaten": kandidaten}
-        if not o or any(o[k] != nu[k] for k in nu) or any(o["regel"][k] != x.r[k] for k in ("isin", "betekenis")) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
-            plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "regel": x.r, "naast": sorted(x.naast - {x.r["kenmerk"]}), **nu})
+        if not o or any(o[k] != nu[k] for k in nu) or any(o["regel"][k] != x.r[k] for k in ("isin", "betekenis")) or open_ and any(o["regel"].get(k) != x.r.get(k) for k in ("mutatiesoort", "geld")) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
+            nu["regel"], nu["kandidaten"] = zoals_bron(x.r, o, kandidaten)
+            plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "naast": sorted(x.naast - {x.r["kenmerk"]}), **nu})
         if x.vervangt and not open_:
             plan["weg"].append(x.vervangt.opgeslagen["id"])
+    # Wat eerder is bewaard en verder gelijk blijft, gaat met de wissel mee naar de opvolger.
+    geschreven = {r["id"] for r in plan["regels"]} | {*plan["weg"]}
+    for o in g.opgeslagen:
+        was = bewaard[o["id"]]
+        if o["id"] not in geschreven and o["regel"]["isin"] not in wacht_op_opvolger and any(o[k] != was[k] for k in ("regel", "koppelingen")):
+            plan["regels"].append({**{k: o[k] for k in ("id", "bestand", "regel", "naast", "koppelingen", "kandidaten", "onzeker")}, "open": None if o.get("omgezet") else was["open"]})
 
     posities, historie, standen = [], [], {}
     geraakt = {x.r["isin"] for x in v.regels if x.r["isin"] in aandelen and (x.koppel or x.onzeker or x.stuk and x.opgeslagen and x.opgeslagen["open"])} | v.toegevoegd
     # Ook een kandidaat die nu zeker wordt, wijzigt.
+    geraakt |= {isin for isin in verhuisd if isin in aandelen}
     geraakt |= {isin for isin in (*mogelijk, *v.geraakt, *(k["isin"] for x in v.regels if x.opgeslagen and x.opgeslagen["kandidaten"] and not x.opgeslagen["regel"]["isin"] for k in x.opgeslagen["kandidaten"]["aandelen"])) if isin in aandelen}
     # De aandelen die de belegger importeert: wat de bronregels noemen en waarvan hij de boekingen hier wijzigt. Een geldbeweging zonder aandeel hoort er niet bij.
     bij = defaultdict(list)
@@ -1324,47 +1477,36 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
                 bij[isin].append(x)
     genoemd = {*bij, *(i for i in (*v.toegevoegd, *v.geraakt, *keuzes["begin"]) if i in aandelen)}
 
-    def met_geld(dag):
-        """Bronregels met dividend of kosten, ook als zij nog open staan of hun boeking is verwijderd."""
-        return {x.r["isin"] for x in [*v.stil, *v.regels] if x.r["isin"] and not x.weg and x.geld and (not x.r["datum"] or _dag(x.r["datum"]) <= dag)}
-
-    def bronregels_na(isin):
-        return [*(p for p in registraties.get(isin, {"bronregels": []})["bronregels"] if p["rekening"] != rekening), *stukregels.get(isin, ())]
-
-    # Een stand uit het beginbestand die op een notering wacht, staat nog in geen boeking.
-    zonder_notering = {x.r["isin"] for x in v.regels if x.r["betekenis"] == "positie" and x.vraag == "notering"}
-
-    def stand_op(isin, dag):
-        """De stand na het voorstel, of waarom zij ontbreekt. Elke peildatum en controledag gebruikt deze."""
-        if isin in v.wacht:
-            return None, None     # geen nul: de open regel uit het overzicht noemt al wat ontbreekt
-        if isin in zonder_notering:
-            return None, "De beginstand telt pas mee als je bij dit aandeel een notering kiest."
-        return stand_op_dag(v.boekingen.get(isin, []), rekeningen, bronregels_na(isin), rekening, dag, isin in met_geld(dag))
+    opgevolgd = {w["van"] for w in alle_wissels}
 
     def raakt(dag):
-        return met_geld(dag) | stukregels.keys() | v.wacht.keys() | zonder_notering | {isin for isin, boekingen in v.boekingen.items() if any(rekening in (b["rekening"], b["naar"]) for b in boekingen)}
+        return standen_na.raakt(dag) - {isin for isin in opgevolgd & wacht_op_opvolger if isin not in {w["naar"] for w in alle_wissels}}
 
     for isin in sorted(geraakt | genoemd & set(aandelen), key=lambda i: aandelen[i]["naam"]):
-        eerst, daarna = registraties.get(isin, {"boekingen": [], "bronregels": []}), v.boekingen.get(isin, [])
+        leeg = {"boekingen": [], "bronregels": []}
+        toen, vooraf, daarna = eerst.get(isin, leeg), registraties.get(isin, leeg), v.boekingen.get(isin, [])
         standen[isin] = stand_op(isin, peildatum)
         if isin not in geraakt:
             continue
-        was, wordt = bezit(eerst["boekingen"], rekeningen, eerst["bronregels"]), bezit(daarna, rekeningen, bronregels_na(isin))
-        posities.append({"isin": isin, "rekening": {"was": stand_op_dag(eerst["boekingen"], rekeningen, eerst["bronregels"], rekening, peildatum)[0], "wordt": standen[isin][0]},
+        was, wordt = bezit(toen["boekingen"], rekeningen, toen["bronregels"]), bezit(daarna, rekeningen, bronregels_na(isin))
+        posities.append({"isin": isin, "rekening": {"was": stand_op_dag(toen["boekingen"], rekeningen, toen["bronregels"], rekening, peildatum)[0], "wordt": standen[isin][0]},
                          "samen": {"was": {k: was[k] for k in ("totaal", "bekend")}, "wordt": {k: wordt[k] for k in ("totaal", "bekend")}},
                          "voorgeschiedenis": [{k: g[k] for k in ("datum", "begin", "uitkomst", "tekort", "sluit_aan")} for g in wordt["voorgeschiedenis"] if g["rekening"] == rekening and g not in was["voorgeschiedenis"]]})
         # Zonder eerdere stukken op deze rekening rust de stand op de aanname dat de historie bij de eerste regel begint.
-        if isin in v.toegevoegd and not any(_op_rekening(b, rekening) for b in eerst["boekingen"]) and any(_op_rekening(b, rekening) for b in daarna) and not any(b["soort"] == "beginpositie" and _op_rekening(b, rekening) for b in daarna):
+        if isin in v.toegevoegd and not any(_op_rekening(b, rekening) for b in vooraf["boekingen"]) and any(_op_rekening(b, rekening) for b in daarna) and not any(b["soort"] == "beginpositie" and _op_rekening(b, rekening) for b in daarna):
             historie.append({"isin": isin, "naam": aandelen[isin]["naam"], "vanaf": min(b["datum"] for b in daarna if _op_rekening(b, rekening)).isoformat()})
 
     overzicht, punten, los = _overzicht(v, bij, genoemd, standen, {h["isin"]: h["vanaf"] for h in historie}, keuzes["begin"], beginstanden, peildatum)
-    eindcontroles = [_eindcontrole(v, b, stand_op, raakt, mogelijk) for b in sorted(controles, key=lambda b: standdag(b)["datum"])]
-    # Bij een eindcontrole mag in het scherm dicht wat geen verschil, vraag of waarschuwing heeft.
+    eindcontroles = [_eindcontrole(v, b, stand_op, raakt, mogelijk, alle_wissels) for b in sorted(controles, key=lambda b: standdag(b)["datum"])]
+    # Bij een eindcontrole mag in het scherm dicht wat geen verschil, vraag, waarschuwing of nieuwe ISIN-wissel heeft.
     afwijkend = {p["isin"] for c in eindcontroles for p in c["afwijkingen"]}
     verleden = {p["isin"] for p in posities if p["voorgeschiedenis"]}
+    per_kenmerk = {x.r["kenmerk"]: x for x in reversed(v.regels) if x.r["betekenis"] == "wissel" and not x.weg}
     for a in overzicht:
-        a["aandacht"] = not a["stand"] or bool(a["punten"] or a["waarschuwingen"] or a["aanname"]) or a["isin"] in afwijkend | verleden | v.beginfout.keys()
+        # De keten die bij dit aandeel uitkomt, voor zover haar regels in beeld zijn. De boekingen zelf gingen al mee.
+        a["wissels"] = [{**{k: w[k] for k in ("datum", "van", "naar", "bron", "titel")}, "key": x.key, **wisselstatus(w, wissels, wacht_op_opvolger)} for w in alle_wissels
+                        if (x := per_kenmerk.get(w["kenmerken"][0])) and x.r["isin"] == a["isin"]]
+        a["aandacht"] = not a["stand"] or bool(a["punten"] or a["waarschuwingen"] or a["aanname"] or any(w["status"] != "verwerkt" for w in a["wissels"])) or a["isin"] in afwijkend | verleden | v.beginfout.keys()
     tellen = Counter(x.status for x in v.regels)
     gelijk = Counter((x.r["kenmerk"], x.bestand) for x in v.regels if x.r["betekenis"] == "uitvoering")
     gehad, regels, groepen = Counter(), [], {}
@@ -1372,12 +1514,12 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         k = x.r["kenmerk"], x.bestand
         gehad[k] += 1
         r = x.r
-        soort = {"uitvoering": "Koop" if r["aantal"] and not r["aantal"].startswith("-") else "Verkoop" if r["aantal"] else "Transactie", "stukmutatie": "Mutatie in stukken",
+        soort = {"uitvoering": "Koop" if r["aantal"] and not r["aantal"].startswith("-") else "Verkoop" if r["aantal"] else "Transactie", "stukmutatie": "Mutatie in stukken", "wissel": "ISIN-wissel",
                  "afrekening": "Afrekening", "nettobijschrijving": "Nettobijschrijving", "positie": "Beginstand", "uitkering": "Uitkering", "recht": "Uitkeringsrecht"}.get(r["betekenis"]) or _SOORT.get(r["betekenis"]) or r["omschrijving"]
         negatief = r["bedrag"] and r["betekenis"] in _SOORT and Decimal(r["bedrag"]) < 0
         regels.append({"key": x.key, "bestand": x.bestand, "vindplaats": _vindplaats(r), "overzicht": OVERZICHT[r["overzicht"]], "eerder": x.key.startswith("s"),
                        **{veld: r[veld] for veld in ("datum", "tijd", "valutadatum", "product", "isin", "aantal", "koers", "valuta", "bedrag", "kosten", "omschrijving")},
-                       "beurs": " · ".join(filter(None, (r["beurs"], r["uitvoeringsplaats"]))) or None, "soort": soort + (" · tegenboeking" if negatief else ""),
+                       "isin_bron": bron_isin(r), "isin_toen": r.get("isin_toen") or r["isin"], "geld": r.get("geld") or [], "beurs": " · ".join(filter(None, (r["beurs"], r["uitvoeringsplaats"]))) or None, "soort": soort + (" · tegenboeking" if negatief else ""),
                        "deel": [gehad[k], gelijk[k]] if gelijk[k] > 1 else None, "aandeel": aandelen.get(r["isin"], {}).get("naam"),
                        "status": x.status, "reden": x.reden, "kandidaten": x.kandidaten, "wissel": x.wissel, "samen": x.samen, "acties": x.acties, "vraag": x.vraag, "wacht_op": x.wacht_op,
                        "gevolgen": x.gevolgen, "let_op": r.get("let_op"), "voorstel": x.voorstel if x.vraag == "aandeel" else None, "blijft_open": x.bewaar and x.status == "controleren", "voor": x.voor or r["isin"],
@@ -1420,7 +1562,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
                 "perioden": [{"naam": b["naam"], "overzicht": OVERZICHT[b["overzicht"]], "van": b["van"].isoformat(), "tot": b["tot"].isoformat()} for b in vast],
                 "aantallen": {"regels": len(regels), **{s: tellen[s] for s in ("nieuw", "verwerkt", "controleren", "geld")},
                               **{naam: sum(p["gevolg"] == wat for r in regels for p in r["gevolgen"]) for naam, wat in (("boekingen", "nieuw"), ("gekoppeld", "gekoppeld"), ("verhuisd", "verhuist"))}},
-                "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"] or plan["perioden"])}
+                "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"] or plan["perioden"] or plan["wissels"])}
     return voorstel, plan
 
 
@@ -1473,7 +1615,7 @@ def _overzicht(v, bij, genoemd, standen, historie, begin, beginstanden, peildatu
         if x.vraag == "aandeel" and x.r["product"]:
             naamloos[_naamdelen(x.r["product"])].append(x)
     for regels in naamloos.values():
-        uit.append({"isin": None, "naam": regels[0].r["product"], "notering": None, "stand": None, "reden": None, "punten": _punten(regels), "waarschuwingen": _waarschuwingen(regels), "aanname": None, "beginstand": None, "begin": False, "regel": regels[0].key, "later": False})
+        uit.append({"isin": None, "naam": regels[0].r["product"], "notering": None, "stand": None, "reden": next((x.hint for x in regels if x.hint), None), "punten": _punten(regels), "waarschuwingen": _waarschuwingen(regels), "aanname": None, "beginstand": None, "begin": False, "regel": regels[0].key, "later": False})
     geplaatst = {x.key for regels in [*bij.values(), *naamloos.values()] for x in regels}
     rest = [x for x in v.regels if x.key not in geplaatst]
     return sorted(uit, key=lambda a: (a["naam"].casefold(), a["isin"] or "")), _punten(rest), _waarschuwingen(rest)

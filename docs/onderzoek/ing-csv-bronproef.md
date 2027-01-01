@@ -90,6 +90,7 @@ eind 2025 en 2026 bij expliciet gekozen aandelenklassen. Onbewezen overboekingen
    aandelenregel een gelijknamige regel met een streep bij ISIN en Type. Het aantal op
    die regel sluit precies aan op de open uitkering. De aard van dat recht blijft onbewezen.
    Het aantal bij de aandelen optellen zou de stand ten onrechte verdubbelen.
+   Ook een gelijknamige regel met Type **Dividenden en coupons** en een streep bij ISIN is geen stuk.
 
 ## Controle van de import in AIMM
 
@@ -107,3 +108,17 @@ kosten, dividenden en inhoudingen sloten aan op de bronregels. Annuleren liet de
 intact. Herimport met overlap, in omgekeerde volgorde en met deelbestanden leverde geen
 nieuwe boekingen op. Ook de [DEGIRO-proef](degiro-csv-bronproef.md) gaf op dezelfde versie
 de verwachte eindstanden voor beide jaren.
+
+## Aanvullende proef met de ISIN-wissel
+
+Bij [AIMM #373](../../.ai/features/.archive/administratieve-isin-wissel/report.md) kwam het
+historische overzicht van 31 mei 2025 erbij. Het toont de opvolger na de
+[door Eurex gemelde wissel](https://www.eurex.com/resource/blob/4431906/0a6118f9ea66747008aa72a8036e52f5/data/Info_001_GLDF_en.pdf)
+van 9 mei en vóór de verkoop. Het gelijknamige uitkeringsrecht telt niet mee als aandeel.
+De twee mutaties zonder ISIN kregen in de proef geen handmatige koppeling.
+De import herkende één wissel. Na opslag sloten de vier afzonderlijke controles aan,
+ook die van eind 2024 met het oude ISIN. Herimport in omgekeerde volgorde gaf nul nieuwe boekingen.
+
+De proef gebruikte een aparte database en vooraf gekozen proefnoteringen. Voor twee
+tussentijdse posities zonder aandelenregel op de peildata bewijst de proef alleen
+dat het netto aantal nul is. De belegger moet de aandelenklasse nog bevestigen.

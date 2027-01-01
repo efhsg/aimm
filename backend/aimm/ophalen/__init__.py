@@ -2,12 +2,13 @@
 
 import os
 from collections.abc import Iterable, Mapping, Sequence
+from datetime import date
 from pathlib import Path
 
 from ..brondata import Bronbestand
 from .eodhd import Eodhd
 from .sec import Sec
-from . import esef, sec as sec_bron
+from . import esef, eurex, sec as sec_bron
 from .rente import rente
 
 
@@ -58,6 +59,14 @@ def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbest
         raise ValueError(f"Onbekende bron: {soort}")
     if antwoord.inhoud is None:
         raise ValueError(antwoord.fout or "De bron kon geen gegevens leveren.")
+    return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
+
+
+def haal_beursberichten(dag: date) -> Bronbestand:
+    """De openbare beursberichten van één kalenderdag, zonder iets over de belegger in de opvraag. ValueError met de reden als de bron niets levert."""
+    antwoord = eurex.berichten(dag)
+    if antwoord.inhoud is None:
+        raise ValueError(antwoord.fout)
     return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
 
