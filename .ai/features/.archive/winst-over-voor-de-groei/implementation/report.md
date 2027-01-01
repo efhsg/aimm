@@ -7,11 +7,11 @@ Zij toont per boekjaar wat van de moederwinst overbleef na dividend en inkoop, n
 vereiste groei vraagt. De belegger wisselt tussen vier rendementen en twee kasbedragen. Bank- en
 verzekeringsaandelen krijgen de kaart niet.
 
-- Regel: [winstover.py](../../../../backend/aimm/analyse/winstover.py). Zinnen en cijfers:
-  [winstoverkaart.py](../../../../backend/aimm/analyse/winstoverkaart.py). Beide zonder database of netwerk.
-- Het kapitaal komt uit `eindkapitaal` in [zonderkas.py](../../../../backend/aimm/analyse/zonderkas.py), de eigenaar van
+- Regel: [winstover.py](../../../../../backend/aimm/analyse/winstover.py). Zinnen en cijfers:
+  [winstoverkaart.py](../../../../../backend/aimm/analyse/winstoverkaart.py). Beide zonder database of netwerk.
+- Het kapitaal komt uit `eindkapitaal` in [zonderkas.py](../../../../../backend/aimm/analyse/zonderkas.py), de eigenaar van
   Rendement zonder kas.
-- Scherm, cijferpakket en gesprek: [winstover.tsx](../../../../frontend/app/winstover.tsx).
+- Scherm, cijferpakket en gesprek: [winstover.tsx](../../../../../frontend/app/winstover.tsx).
 - `PRIJSVERSIE` ging van 43 naar 45. De prijsuitkomst wordt daardoor opnieuw berekend.
 - Rekenkader, design.md, README en roadmap zijn aangevuld.
 
@@ -40,7 +40,7 @@ pagina's schuift zijwaarts. Bij Ahold Delhaize staan alle acht uitkomsten in het
 keuzelijst voor cijfers.
 
 **Controles.** Typecontrole zonder fouten, architectuurcontrole zonder schendingen, backendtests: alle 572 geslaagd.
-[test_winstover.py](../../../../backend/tests/test_winstover.py) bewaakt met vereenvoudigde bedragen het oordeel bij een
+[test_winstover.py](../../../../../backend/tests/test_winstover.py) bewaakt met vereenvoudigde bedragen het oordeel bij een
 ondergrens voor de groei (punt 3) en de grenzen door de dividendschuld (punt 2).
 
 ## Herstel na review 1
@@ -59,7 +59,7 @@ ondergrens voor de groei (punt 3) en de grenzen door de dividendschuld (punt 2).
   Rapportage toont beide. Het getoonde verschil en de afrondingsmelding komen uit hetzelfde saldo.
 - **R1-F2:** Analyse merkt zo'n jaar eenmaal als andere valuta. Het gemiddelde, het jaaroordeel, de legenda en de grafiek volgen dat merk. Het bedrag blijft
   staan met zijn eigen valuta, zonder staaf. De dividendschuld noemt de valuta per jaar, en “per 100 EUR omzet” noemt alleen een valuta als elk jaar die heeft.
-- **R1-F3:** `rentestatus` in [groeikaart.py](../../../../backend/aimm/analyse/groeikaart.py) geeft bij elke berekende groei de status. Nieuw zijn “Niet meer dan
+- **R1-F3:** `rentestatus` in [groeikaart.py](../../../../../backend/aimm/analyse/groeikaart.py) geeft bij elke berekende groei de status. Nieuw zijn “Niet meer dan
   de rente” met rente en datum, en “Niet getoetst” als de rente zonder reden ontbreekt. De kaart erboven blijft gelijk.
 
 `PRIJSVERSIE` is nu 45, zodat een uitkomst van de vorige bouwversie niet blijft staan.
@@ -88,3 +88,51 @@ De eerste drie proeven en Genuine Parts zijn ook in de browser bekeken op 375 en
   legenda zegt dat; tegels en tabel blijven in miljoenen.
 - **Niet beproefd:** een echte beurt met Codex of Claude. De testomgeving heeft geen aanmelding.
 - Er was geen conflict met de architectuur.
+
+<!-- promptmanager-loop-run-trace run=970 -->
+## Runspoor AIMM #375
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #375 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #375
+- Keten: `Implementation`
+- Branch: `delivery/run-970-winst-over-voor-de-groei` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `c5b719fb06b3`, spec `7c3ce18373b3`
+
+### Release
+
+- Automatisch geaccepteerd op 2027-01-01 23:39:05 na een positieve acceptatieproef (item #16949) en het oordeel van de Supervisor (item #16957).
+- Releasecommit: `05fff183d2d5`
+- Mergecommit: `9a7bc8ddb048`
+- Gedeployde commit: `9a7bc8ddb048`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c5b719fb06b3`, spec `7c3ce18373b3`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c5b719fb06b3`, spec `7c3ce18373b3`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `c5b719fb06b3`, spec `7c3ce18373b3`
+- Eerdere controlerondes: 1
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `3aa432c88ba1`, spec `7c3ce18373b3`, bevindingen: 3
+  - hoog: Rapportage berekent voor de afrondingsmelding opnieuw het getekende verschil uit de delen en leidt uit de staafwaarden af dat meer is uitgekeerd dan de winst, terwijl CLAUDE.md deze berekening en betekenis aan Analyse toewijst en de dubbele berekening bovendien een afwijking tussen het opgeslagen v…
+  - hoog: Bij een wisseling van verslagvaluta, nagebootst met de opgeslagen Ahold-cijfers door moederwinst en uitkering van 2021 beide in USD te zetten, sluit Analyse dat jaar terecht uit van het gemiddelde maar toont de grafiek vervolgens 396 miljoen USD als 396 miljoen EUR naast de groeikosten in EUR en ve…
+  - middel: Bij Ahold Delhaize op 31 december 2026 ligt de standaardgroei van 0,48% onder de beschikbare tienjaarsrente van 3,26%, maar doordat \_voorbehoud alleen een aanwezige waarschuwing doorgeeft ontbreekt onder de grafiek de gevraagde status tegenover de rente en kan de belegger daar een geslaagde toets n…
+  - Tegelijk met de controles (item #16925): controles green in 233 s, review in 99 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `c5b719fb06b3`, spec `7c3ce18373b3`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16942): controles green in 192 s, review in 31 s
+
+### Acceptatieproeven
+
+- Versie `05fff183d2d5`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

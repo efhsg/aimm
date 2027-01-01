@@ -1,8 +1,8 @@
 # Bleef er winst over voor de groei die de koers vraagt?
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md) · ontwerp op het
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md) · ontwerp op het
 [canvas](https://claude.ai/artifact/W2X98ue72KxySjqEuiSu7U) · opmaak volgens
-[design.md](../../../docs/ontwerp/design.md)
+[design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -112,7 +112,7 @@ verschillen, geldt de spec.
 |---|---|
 | Moederwinst, dividend, inkoop en kapitaal met hun grens, aanname en reden | Normalisatie en de bestaande analyses blijven hiervoor verantwoordelijk |
 | Wat overbleef, het gemiddelde, wat de groei vraagt, elk oordeel, het verschil, de telling, de voorbehouden en de zinnen | Analyse, in de vorm van `cijfer.py`, zonder database of netwerk |
-| De formule en haar aanname | [rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md); de bouwer vult het aan |
+| De formule en haar aanname | [rekenkader](../../../../docs/theorie/ondernemingen/rekenkader.md); de bouwer vult het aan |
 | Weergave, de twee keuzes en de aanvulling van design.md | Rapportage, zonder eigen berekening of conclusie |
 
 De opgeslagen analyse-uitkomsten worden opnieuw berekend volgens de bestaande werkwijze.
@@ -172,14 +172,14 @@ De kleinste automatische test bewaakt het oordeel van punt 3 en de grenzen van p
 ## Bronproef
 
 De proef van 1 januari 2027 op de opgeslagen uitkomsten na
-[dividend aan de eigen aandeelhouders](../.archive/dividend-aan-eigen-aandeelhouders/spec.md)
+[dividend aan de eigen aandeelhouders](../dividend-aan-eigen-aandeelhouders/spec.md)
 gebruikte groepswinst. Kapitaalallocatie heeft al `moederwinst` per boekjaar.
 Normalisatie bepaalt in `ondernemingen/aandeelhouders.py` wanneer de groepswinst daarvoor volstaat.
 Dividend, inkoop, kapitaal zonder kas en vereiste groei blijven gelijk.
 
-**Shell, 2021–2025.** De [winst voor aandeelhouders](../.archive/07i-gemiddelde-winst-per-aandeel/spec.md)
+**Shell, 2021–2025.** De [winst voor aandeelhouders](../07i-gemiddelde-winst-per-aandeel/spec.md)
 was 20.101, 42.309, 19.359, 16.094 en 17.837 mln USD. Na de
-[uitkeringen](../.archive/07e-uitkering-in-de-prijs/spec.md) van samen 102.911 mln USD bleef in vijf jaar
+[uitkeringen](../07e-uitkering-in-de-prijs/spec.md) van samen 102.911 mln USD bleef in vijf jaar
 12.789 over. Bij Ahold Delhaize is de winst voor aandeelhouders in dezelfde proef gelijk aan de
 groepswinst van 2.246, 2.546, 1.874, 1.764 en 2.264 mln EUR.
 
