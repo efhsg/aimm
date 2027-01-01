@@ -66,12 +66,13 @@ def test_gelijke_deeluitvoeringen_en_eigen_invoer_tellen_eenmaal():
 
 def test_een_portefeuilleoverzicht_geeft_een_beginstand_en_nooit_een_dubbele_of_onterechte():
     """Alleen wat de boekingen niet al bewijzen, wordt een beginpositie. Een onduidelijk aantal is geen nul en vervangt niets."""
-    def voorstel(aantal, boekingen, handel="", eerder=(), dag=date(2024, 12, 31)):
-        tekst = f'Product,Symbool/ISIN,Aantal,Slotkoers,Lokale waarde,,Waarde in EUR\nCASH & CASH FUND & FTX CASH (EUR),,,,EUR,"9,00","9,00"\nShell,{ISIN},{aantal},"30,00",EUR,"150,00","150,00"\n'
-        bestanden = [{"naam": "p.csv", **lees_overzicht("DEGIRO", tekst.encode()), "begindag": dag}]
+    def voorstel(aantal, boekingen, handel="", eerder=(), waarde=None):
+        waarde = waarde or f"{30 * int(aantal)},00" if aantal.isdigit() else "150,00"
+        tekst = f'Product,Symbool/ISIN,Aantal,Slotkoers,Lokale waarde,,Waarde in EUR\nCASH & CASH FUND & FTX CASH (EUR),,,,EUR,"9,00","9,00"\nShell,{ISIN},{aantal},"30,00",EUR,"{waarde}","{waarde}"\n'
+        bestanden = [{"naam": "p.csv", **lees_overzicht("DEGIRO", tekst.encode()), "opgegeven": date(2024, 12, 31)}]
         if handel:
             bestanden.append({"naam": "t.csv", **lees_overzicht("DEGIRO", (KOP + handel).encode())})
-        uit, plan = importvoorstel(bestanden, list(eerder), {ISIN: {"naam": "Shell", "code": "X"}}, {ISIN: {"boekingen": boekingen, "bronregels": []}}, REKENINGEN, 1, {"regels": {}, "begin": {}}, date(2026, 12, 31), date(2026, 12, 31))
+        uit, plan = importvoorstel(bestanden, list(eerder), {ISIN: {"naam": "Shell", "code": "X"}}, {ISIN: {"boekingen": boekingen, "bronregels": stukregels(eerder)}}, REKENINGEN, 1, {"regels": {}, "begin": {}}, date(2026, 12, 31), date(2026, 12, 31))
         return uit["aandelen"][0], plan["boekingen"].get(ISIN, boekingen), plan["regels"], uit
 
     verkoop, koop = regel(-2, "62,00"), regel(5, "-155,00").replace("06-01-2026", "01-03-2024")
@@ -87,6 +88,16 @@ def test_een_portefeuilleoverzicht_geeft_een_beginstand_en_nooit_een_dubbele_of_
     for handel in ("", regel(3, "-93,00")):
         rij, na, _, uit = voorstel("vijf", [], handel)
         assert rij["stand"] is None and na == [] and uit["status"]["soort"] == "open"
+    # Een al geboekte latere koop bewijst niet dat er eerder geen stukken waren. Een aantal dat de waarde van de positie tegenspreekt, telt evenmin.
+    later = [{**boeking(100, "koop", "2025-03-01", 4), "bedrag": Decimal(31), "valuta": "EUR", "code": "X"}]
+    for aantal, waarde in (("vijf", None), ("50", "150,00")):
+        rij, na, _, _ = voorstel(aantal, later, waarde=waarde)
+        assert rij["stand"] is None and rij["begin"] and na == later
+    # Met een onverklaarde afboeking vóór de peildag is een gelijk aantal geen bevestiging; de historie blijft staan.
+    eigen = [{**later[0], "datum": date(2024, 3, 1), "aantal": Decimal(5)}]
+    _, _, eerder = importeer(eigen, [KOP + regel(-2, "62,00", "").replace("06-01-2026", "01-06-2024")])
+    rij, na, _, uit = voorstel("5", eigen, eerder=eerder)
+    assert rij["stand"] is None and rij["beginstand"] is None and na == eigen and uit["status"]["soort"] == "open"
 
 
 def test_ing_portefeuille_telt_een_recht_niet_mee():

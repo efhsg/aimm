@@ -268,8 +268,7 @@ class _Regel:
 
 class _Voorstel:
     def __init__(self, bestanden, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vandaag, wacht):
-        """`wacht`: per ISIN een onduidelijke beginstand. Zonder die stand staat geen aantal erna vast."""
-        self.wacht = wacht
+        """`wacht`: per ISIN een regel uit het portefeuilleoverzicht die zelf geen stand bewijst."""
         self.aandelen, self.rekeningen, self.rekening, self.vandaag = aandelen, rekeningen, rekening, vandaag
         self.keuzes, self.zoekacties, self.herzien = keuzes["regels"], keuzes.get("kandidaten", {}), keuzes.get("herzien")
         self.boekingen = {isin: list(r["boekingen"]) for isin, r in registraties.items()}
@@ -279,6 +278,8 @@ class _Voorstel:
         self.geraakt = set()                # de aandelen die een bronregel verliezen
         self.beginfout, self.verplaatst = {}, {}     # `verplaatst`: per nummer het nieuwe ISIN van een boeking
         self._begin(keuzes["begin"])
+        # Bewijst ook geen boeking de stand op die dag, dan staat geen aantal erna vast en wachten de transacties van dat aandeel.
+        self.wacht = {isin: x for isin, x in wacht.items() if not _bewijst(self.boekingen.get(isin, []), rekening, _dag(x.r["datum"]))}
         self.regels = self._verenig(bestanden)
         self._herken()
         self.regels.sort(key=lambda x: x.orde)
@@ -839,10 +840,11 @@ class _Voorstel:
                 if x.status == "controleren":
                     x.onzeker, blok = True, blok or x
 
-    def open_tot(self, isin, dag):
-        """Of een open regel tot en met deze dag de stukken van dit aandeel kan wijzigen."""
-        return any(x.status == "controleren" and x.onzeker and x.bewaar and (not x.r["datum"] or _dag(x.r["datum"]) <= dag)
-                   and (x.r["isin"] == isin or x.mogelijk and any(k["isin"] == isin for k in self.kandidaten(x)["aandelen"])) for x in self.regels)
+    def open_regels(self, isin):
+        """De open regels die de stukken van dit aandeel kunnen wijzigen, zoals `stand_op_dag` ze beoordeelt. Een gekoppelde mutatie toetst die zelf."""
+        return [{"id": x.key, "rekening": self.rekening, "datum": _dag(x.r["datum"]), "regel": x.r, "tekst": None if (boeking := x.r["betekenis"] == "stukmutatie" and x.koppel.get(0, (None,))[0]) else x.reden, "boeking": boeking or None}
+                for x in self.regels if x.status == "controleren" and x.onzeker and x.bewaar
+                and (x.r["isin"] == isin or x.mogelijk and any(k["isin"] == isin for k in self.kandidaten(x)["aandelen"]))]
 
     def _doel(self, x):
         """De boeking die deze mutatie volgens de belegger verklaart."""
@@ -1040,14 +1042,22 @@ def elders(regels, opgeslagen, registraties, rekeningen, rekening):
     return uit
 
 
+def begindag(bestand):
+    """Voor welke dag een portefeuilleoverzicht de beginstand levert en of het bestand die zelf noemt, of None bij een ander overzicht. De dag uit het
+    bestand (`datum`) gaat voor; alleen zonder die dag telt wat de belegger opgaf (`opgegeven`)."""
+    if bestand["overzicht"] != "portefeuille":
+        return None
+    return {"datum": _dag(bestand["datum"]) or bestand["opgegeven"], "in_bestand": bool(bestand["datum"])}
+
+
 def beginvragen(bestanden, peildatum, vandaag):
-    """Wat de belegger eerst moet oplossen voordat een portefeuilleoverzicht een beginstand kan zijn. `begindag`: de dag uit het bestand of van de belegger."""
+    """Wat de belegger eerst moet oplossen voordat een portefeuilleoverzicht een beginstand kan zijn."""
     begin = [b for b in bestanden if b["overzicht"] == "portefeuille"]
     if len(begin) > 1:
         return [f"Kies één portefeuilleoverzicht als beginstand. Nu zijn het er {len(begin)}: {opsomming(b['naam'] for b in begin)}. Haal de andere weg."]
     uit = []
     for b in begin:
-        if not (dag := b["begindag"]):
+        if not (dag := begindag(b)["datum"]):
             uit.append(f"Vul bij {b['naam']} in aan het einde van welke dag deze stand geldt.")
         elif dag > vandaag:
             uit.append(f"De dag van de beginstand in {b['naam']} ligt in de toekomst.")
@@ -1061,10 +1071,16 @@ def _op_rekening(b, rekening):
     return b["soort"] not in (*GELDSOORTEN, "splitsing") and rekening in (b["rekening"], b["naar"])
 
 
+def _bewijst(boekingen, rekening, dag):
+    """Of de boekingen iets zeggen over de stand op deze rekening op deze dag: er is dan al in stukken geboekt, of een beginpositie legt de stand vast.
+    Alleen een latere koop bewijst niet dat er eerder geen stukken waren."""
+    return any(_op_rekening(b, rekening) and (b["soort"] == "beginpositie" or b["datum"] and b["datum"] <= dag) for b in boekingen)
+
+
 def _met_beginstand(maak, nr, bestand, aandelen, registraties, rekeningen, rekening, keuzes):
     """Het voorstel met de standen uit een portefeuilleoverzicht, en per ISIN wat het scherm over die stand meldt. `maak(begin, wacht)` beoordeelt de
     transacties. Eerst zonder het overzicht: alleen zo blijkt of de boekingen, met de transacties uit deze import, er zelf al op uitkomen."""
-    dag, zelf, meldingen = bestand["begindag"], keuzes["begin"], {}
+    dag, zelf, meldingen = begindag(bestand)["datum"], keuzes["begin"], {}
     moment = dagtekst(dag.isoformat())
     regels = [_Regel(f"{nr}:{r['van']}", bestand["naam"], {**r, "datum": dag.isoformat()}) for r in bestand["regels"]]
     keer, goed = Counter(x.r["isin"] for x in regels), {}
@@ -1083,20 +1099,26 @@ def _met_beginstand(maak, nr, bestand, aandelen, registraties, rekeningen, reken
     def eigen(isin):
         return registraties.get(isin, {"boekingen": []})["boekingen"]
 
-    def stand(boekingen):
-        gevonden = stand_op_dag(boekingen, rekeningen, (), rekening, dag)[0]
-        return gevonden and Fraction(gevonden["exact"])
+    def stand(boekingen, open_regels=()):
+        """De bewezen stand op de begindag, of None. Zonder `open_regels` wat de boekingen alleen zeggen."""
+        gevonden = _bewijst(boekingen, rekening, dag) and stand_op_dag(boekingen, rekeningen, open_regels, rekening, dag)[0]
+        return Fraction(gevonden["exact"]) if gevonden else None
 
-    wacht = {isin: x for x in regels if x.status == "controleren" and (isin := x.r["isin"]) and isin not in zelf and not any(_op_rekening(b, rekening) for b in eigen(isin))}
-    v = maak(zelf, wacht)
-    # Met een open regel ertussen bewijst een gelijk aantal alleen iets als de boekingen er vóór deze import al op uitkwamen.
-    sluit_aan = {isin for isin, x in goed.items() if stand(v.boekingen.get(isin, [])) == (q := Fraction(x.r["aantal"])) and (not v.open_tot(isin, dag) or stand(eigen(isin)) == q)}
-    begin = {isin: {"datum": dag, "aantal": Decimal(x.r["aantal"])} for isin, x in goed.items() if isin in aandelen and isin not in sluit_aan and isin not in zelf}
+    def met_open(v, isin):
+        elders = [p for p in registraties.get(isin, {"bronregels": []})["bronregels"] if p["rekening"] != rekening]
+        return stand(v.boekingen.get(isin, []), [*elders, *v.open_regels(isin)])
+
+    bij_aandeel = {x.r["isin"]: x for x in regels if x.r["isin"] in aandelen}
+    v = maak(zelf, {isin: x for isin, x in bij_aandeel.items() if isin not in goed or isin in zelf})
+    q_van = {isin: Fraction(x.r["aantal"]) for isin, x in goed.items()}
+    sluit_aan = {isin for isin, q in q_van.items() if met_open(v, isin) == q}
+    # Komen de eigen boekingen er al op uit, maar staat er nog een regel open, dan blijft de historie staan en de vraag of zij aansluit open.
+    onzeker = {isin for isin, q in q_van.items() if isin not in sluit_aan and stand(v.boekingen.get(isin, [])) == stand(eigen(isin)) == q}
+    begin = {isin: {"datum": dag, "aantal": Decimal(x.r["aantal"])} for isin, x in goed.items() if isin in aandelen and isin not in sluit_aan | onzeker and isin not in zelf}
     if begin:
-        v = maak({**zelf, **begin}, wacht)
+        v = maak({**zelf, **begin}, {isin: x for isin, x in bij_aandeel.items() if isin not in sluit_aan})
     for isin, x in goed.items():
-        q = Fraction(x.r["aantal"])
-        aantal = f"{getal(Decimal(x.r['aantal']), 6)} st."
+        q, aantal = q_van[isin], f"{getal(Decimal(x.r['aantal']), 6)} st."
         fout = v.beginfout.pop(isin, None) if isin in begin else None
         if isin in sluit_aan:
             tekst = f"De stand van {aantal} op {moment} sluit aan op je boekingen. Er komt geen beginpositie bij."
@@ -1111,9 +1133,15 @@ def _met_beginstand(maak, nr, bestand, aandelen, registraties, rekeningen, reken
                 tekst = "Dit aandeel staat nog niet in Mijn aandelen. Kies een notering om het toe te voegen."
                 x.zet("controleren", tekst, tekst).vraag = "notering"
         else:
-            daar = stand(v.boekingen.get(isin, []))
+            daar, zeker = stand(v.boekingen.get(isin, [])), met_open(v, isin)
             al = next((b["datum"] for b in v.boekingen.get(isin, []) if b["soort"] == "beginpositie" and b["rekening"] == rekening and b["datum"]), None)
-            reden = f"Volgens je boekingen waren het er toen {getal(Decimal(daar.numerator) / daar.denominator, 6)}." if daar is not None and daar != q else f"Je hebt hier al een beginpositie op {dagtekst(al.isoformat())}." if al else fout or "Je boekingen laten die stand niet vaststaan."
+            volgens = daar is not None and getal(Decimal(daar.numerator) / daar.denominator, 6)
+            if daar is not None and zeker is None:
+                reden = f"Je boekingen komen uit op {volgens}, maar een bronregel tot en met die dag staat nog open. Of de stand aansluit, staat daardoor niet vast."
+            elif daar is not None and daar != q:
+                reden = f"Volgens je boekingen waren het er toen {volgens}."
+            else:
+                reden = f"Je hebt hier al een beginpositie op {dagtekst(al.isoformat())}." if al else fout or "Je boekingen bewijzen geen stand op die dag."
             tekst = f"Het portefeuilleoverzicht noemt {aantal} op {moment}. {reden} Je boekingen blijven staan."
             x.zet("controleren", tekst, tekst)
     v.regels += regels
@@ -1250,7 +1278,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
     over_perioden, plan["perioden"], vast = dekking(exports, perioden, vandaag)
     onbekend = [b["naam"] for b in exports if b not in vast]
     # Een beginstand is geen exportperiode. Op haar eigen dag is er niets te dekken.
-    if onbekend or not exports and not perioden and not (portefeuille and portefeuille["begindag"] == peildatum):
+    if onbekend or not exports and not perioden and not (portefeuille and begindag(portefeuille)["datum"] == peildatum):
         onbekend = f"Dekking onbekend{f' van {opsomming(onbekend)}' if onbekend else ''}. De datums laten niet zien of je de hele periode hebt geëxporteerd."
     # Eén oordeel over de hele controle: eerst wat nog een antwoord of bewijs vraagt, dan wat alleen een waarschuwing is.
     if punten or v.beginfout or any(not a["stand"] or a["punten"] for a in overzicht):

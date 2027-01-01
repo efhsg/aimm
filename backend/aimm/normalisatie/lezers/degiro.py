@@ -174,10 +174,15 @@ def degiro(inhoud: bytes):
     return {"overzicht": soort, "kenmerk": None, "regels": [_regel(soort, **r) for r in regels]}
 
 
-def _stukken(aantal, koers, waarden):
-    """Het aantal in een positie. Kan het twee dingen betekenen, zoals 1.500, dan beslist de waarde van de positie."""
-    if len(mogelijk := _getallen(aantal)) > 1:
-        mogelijk = [q for q in mogelijk if any(abs(q * k - w) <= abs(q) * Decimal("0.005") + Decimal("0.02") for k in _getallen(koers) for cel in waarden for w in _getallen(cel))] or mogelijk
+def _stukken(aantal, koers, lokaal):
+    """Het aantal in een positie. Noemt de regel ook een koers en een lokale waarde, dan moeten de drie samen kloppen; zo blijkt ook wat 1.500 betekent.
+    De waarde in euro telt niet mee: bij een andere valuta hoort daar een wisselkoers bij die de bron niet noemt."""
+    mogelijk, koersen, waarden = _getallen(aantal), _getallen(koers), [w for cel in lokaal for w in _getallen(cel)]
+    if mogelijk and koersen and waarden:
+        # De slotkoers is afgerond op minstens twee decimalen en de waarde op twee.
+        mogelijk = [q for q in mogelijk if any(abs(q * k - w) <= abs(q) * Decimal("0.005") + Decimal("0.02") for k, w in product(koersen, waarden))]
+        if not mogelijk:
+            raise Onleesbaar(f"Het aantal “{aantal}” maal de slotkoers komt niet uit op de lokale waarde.")
     q = mogelijk[0] if len(mogelijk) == 1 else _getal(aantal, "Het aantal")
     if q <= 0:
         raise Onleesbaar(f"Het aantal “{aantal}” is geen positie in stukken.")
@@ -186,7 +191,7 @@ def _stukken(aantal, koers, waarden):
 
 def _positie(van, tot, rij):
     """Wat er van één product in portefeuille is. De koers en de waarde zijn geen aankoopprijs en gaan niet mee."""
-    naam, isin, aantal, koers, *waarden = [*rij, *[""] * (len(_PORTEFEUILLE) - len(rij))]
+    naam, isin, aantal, koers, *lokaal = [*rij, *[""] * (len(_PORTEFEUILLE) - len(rij))]
     regel = bronregel("portefeuille", van, tot, "positie", rij, product=naam or None)
     if naam.upper().startswith("CASH & CASH FUND") and not isin and not aantal:
         return {**regel, "betekenis": "geld", "omschrijving": "Kasregel"}
@@ -194,7 +199,7 @@ def _positie(van, tot, rij):
         regel["isin"] = _isin(isin)
         if len(rij) < len(_PORTEFEUILLE) or any(rij[len(_PORTEFEUILLE):]):
             raise Onleesbaar("Deze regel heeft een ander aantal kolommen dan de kop.")
-        regel["aantal"] = str(_stukken(aantal, koers, waarden))
+        regel["aantal"] = str(_stukken(aantal, koers, lokaal[:2]))
     except Onleesbaar as fout:
         regel["gebrek"] = str(fout)
     return regel

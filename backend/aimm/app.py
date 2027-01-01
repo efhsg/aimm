@@ -658,12 +658,9 @@ def _importvoorstel(db, vraag):
             wat["fout"] = str(fout)
             continue
         dagen = sorted(r["datum"] for r in overzicht["regels"] if r["datum"])
-        gelezen.append({"naam": b.naam, "van": b.van, "tot": b.tot, **overzicht})
-        if overzicht["overzicht"] == "portefeuille":
-            in_bestand = overzicht["datum"] and date.fromisoformat(overzicht["datum"])
-            gelezen[-1]["begindag"] = in_bestand or b.begindag
-            wat["begin"] = {"datum": gelezen[-1]["begindag"], "in_bestand": bool(in_bestand)}
+        gelezen.append({"naam": b.naam, "van": b.van, "tot": b.tot, "opgegeven": b.begindag, **overzicht})
         wat |= {"overzicht": analyse.OVERZICHT[overzicht["overzicht"]], "regels": len(overzicht["regels"]), "van": dagen[0] if dagen else None, "tot": dagen[-1] if dagen else None,
+                "begin": analyse.begindag(gelezen[-1]),
                 "elders": analyse.elders(overzicht["regels"], opgeslagen, registraties, rekeningen, rekening)}
     te_bevestigen, tegenspraak = analyse.rekeningcontrole(gelezen, rekening, opslag.rekeningkenmerken(vraag.broker), {r: wat["naam"] for r, wat in rekeningen.items()})
     leesbaar = [(b, wat) for b, wat in zip(vraag.bestanden, bestanden) if not wat["fout"]]
