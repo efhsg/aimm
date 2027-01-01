@@ -22,6 +22,17 @@ intact. Herimport in omgekeerde volgorde gaf nul nieuwe boekingen. Op een tweede
 was de overlap zichtbaar. Kosten inclusief AutoFX, dividend en de twee belastingmutaties
 sloten aan op de bronregels. Alleen de betekenis van ‘Kapitaalsuitkering’ bleef open.
 
+## Beginposities uit het portefeuilleoverzicht
+
+Sinds [AIMM #366](../../.ai/features/.archive/beginposities-uit-portefeuille/report.md)
+kan één portefeuilleoverzicht samen met de exports of afzonderlijk worden ingelezen.
+Vul bij **Stand aan het einde van** de datum van dat overzicht in. De controledatum
+kan later liggen. Op de importcode van `029390a9` zijn de drie overzichten afzonderlijk
+beproefd met proefnoteringen voor de echte ISIN’s in een eigen testdatabase. Alle
+aantallen klopten voor en na bevestiging. Herimport leverde geen nieuwe boekingen op.
+Ook de beginstand van eind 2024 samen met één transactieoverzicht en beide
+rekeningoverzichten gaf de juiste standen eind 2025 en 2026.
+
 ## Invoer
 
 De proef gebruikte twee Nederlandse transactieoverzichten en twee rekeningoverzichten van dezelfde

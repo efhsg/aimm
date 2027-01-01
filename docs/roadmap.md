@@ -65,8 +65,10 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [beginposities inlezen](../.ai/features/.archive/beginposities-uit-portefeuille/spec.md)
-uit een portefeuilleoverzicht van DEGIRO of ING.
+[Beginposities inlezen](../.ai/features/.archive/beginposities-uit-portefeuille/spec.md)
+kan met één portefeuilleoverzicht van DEGIRO of ING per rekening, los of samen met
+de transacties. [Gebouwd en beproefd](../.ai/features/.archive/beginposities-uit-portefeuille/report.md)
+in AIMM #366, live sinds 1 januari 2027.
 
 Bij [CSV-import per aandeel](../.ai/features/.archive/csv-import-per-aandeel/spec.md)
 ziet de belegger voor DEGIRO en ING eerst de aandelen, noteringen en eindstanden.
