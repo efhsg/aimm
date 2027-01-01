@@ -17,7 +17,7 @@ Een verkeerde keuze herziet hij via **⋮ → Transacties → Ander aandeel kiez
 
 ## Bewijs
 
-Versie: `cd backend; sha256sum aimm/{analyse/{__init__,bezit,bronimport},app,normalisatie/{__init__,lezers/{brokercsv,degiro,ing}},opslag}.py | sha256sum`. De versie na het herstel hieronder begint met `35474338d813092f`.
+Versie: `cd backend; sha256sum aimm/{analyse/{__init__,bezit,bronimport},app,normalisatie/{__init__,lezers/{brokercsv,degiro,ing}},opslag}.py | sha256sum`. De versie na beide herstelrondes hieronder begint met `9e29253f07b1ed9e`.
 
 ### Echte exports, door de monitor (acceptatie 1)
 
@@ -34,7 +34,7 @@ Route: `controleer_import` en `bevestig_import` in een teruggedraaide transactie
 
 **Begrenzing.** Dit bewijst de backend, niet de browser of de zoekfunctie. De proefnoteringen kregen de werkelijke ISIN's. Voor posities die niet te herleiden waren, is geen ISIN of tegenrekening ingevuld.
 
-**Na deze proef gewijzigd:** het herstel hieronder, in `bezit.py`, `bronimport.py` en `app.py`. De lezers en `opslag.py` bleven gelijk. De echte exports zijn op de herstelde versie niet herhaald.
+**Na deze proef gewijzigd:** beide herstelrondes hieronder, in Analyse, Opslag en de applicatie. De lezers bleven gelijk. De echte exports zijn op de herstelde versie niet herhaald.
 
 ### Fictieve invoer
 
@@ -100,7 +100,42 @@ Fictieve invoer, 1 januari 2027. A is via de functies van de applicatie met opsl
 Op 390 px schuift stap 2 niet zijwaarts. `test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen, net als de typecontrole en de webbouw. De architectuurcontrole meldt geen schendingen. De volledige testreeks is niet gedraaid.
 Eén test kwam erbij, voor F1, F2 en F3: die fouten geven stil een verkeerd aantal.
 
+## Herstel van R2-F1 tot en met R2-F3
+
+Vastgelegd vóór de codewijziging. De gedeelde aanname: **wat op één plek is uitgerekend, bewijst bezit of volledigheid.** Zij besliste op vier plaatsen.
+
+| Plek | Wat daar te smal keek |
+|---|---|
+| `kandidaten` in `bronimport.py` | Alleen de regel zelf. Het scherm toonde per omschrijving de kandidaten van de laatste regel; een andere regel met dezelfde naam kreeg er geen (F1). |
+| Bewaren van een gekozen regel | Met de keuze verdwenen haar kandidaten, zodat een latere regel met dezelfde naam ze niet meer kende. |
+| `_zet_open` in `bezit.py` | Een mogelijke verkoop verbruikte haar ruimte bij de eerste boeking van de dag, vóór een splitsing en in oude stukken (F2). |
+| `dekking` in `bronimport.py` | Alleen de bestanden van nu (F3). |
+
+### Wat er na R2 beslist
+
+- **R2-F1.** Analyse bepaalt de kandidaten per omschrijving op de rekening, uit alle bewaarde regels, zoekuitkomsten en keuzes samen. Voorstel, bewaarde onzekerheid en standen gebruiken die ene verzameling. Regels die al openstonden, krijgen nieuwe kandidaten erbij. Na een keuze blijven de kandidaten bewaard.
+- **R2-F2.** Een open verkoop gaat pas van het bewezen aantal af als haar dag voorbij is. Tot dan toont de stand het laagste aantal dat nog mogelijk is. Bij een splitsing geldt het hoogste van oude en nieuwe eenheid. Dit vervangt de regel onder F1 hierboven. Zonder datum blijft de verkoop altijd mogelijk, maar kost zij niet meer al het bewezen bezit. Vastgelegde standen worden opnieuw bepaald.
+- **R2-F3.** Opslag bewaart bij een bevestigde import de opgegeven periode per rekening en overzicht. Bronregels kunnen dat niet vervangen: hun datums bewijzen geen dekking en een lege maand heeft er geen. Analyse zoekt de gaten over alle perioden, in het voorstel en voor de melding boven de lijst. Dit lost ook R1-F6 op.
+
+### Bewijs na R2
+
+Zelfde omgeving en betekenis van A en B als hierboven, met fictieve invoer.
+
+| Proef | Uitkomst |
+|---|---|
+| R2-F1: eigen stuk C, open koop van 9 januari met A en C, daarna een open verkoop van 6 januari zonder nieuwe zoekactie (A) | Beide kandidaten in het voorstel, C nul zeker in voorstel en opslag. Ook als de koop al aan A was toegewezen |
+| R2-F1, omgekeerd: de bewaarde verkoop had nog geen kandidaten (A) | Zij krijgt ze zodra de koop ze oplevert |
+| R2-F2: splitsing en open verkoop van één stuk op dezelfde dag (A) | 10 stuks, tien naar één: nul. 1 stuk, één naar tien: nul. 100 stuks, tien naar één: negen |
+| R2-F3: januari tot maart en mei tot december apart (A, B) | April ontbreekt, in het voorstel en boven de lijst |
+| R2-F3: aanvullen | Een lege export van april heft het gat op (A, B). April van Geld vult Beleggingen niet, en april met een regel uit januari telt niet (A) |
+| Bewezen bezit elders (A) | Open verkoop van 50 Shell bij ING: de 100 bij DEGIRO blijven zeker |
+| Acceptatie 2 geheel, ook met losse nummers, acceptatie 3 en de proeven van R1 (A) | Geslaagd |
+
+Op 390 px schuift de lijst met de nieuwe melding niet zijwaarts. `test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (14), net als de typecontrole en de webbouw. De architectuurcontrole meldt geen schendingen. De volledige testreeks is niet gedraaid. Eén test kwam erbij, voor R2-F1 en R2-F2.
+
 ## Open
 
 - **Namen uit de export.** De zoekfunctie vond bij “ALPHABET INC CL C” niets. De regel blijft dan open en de belegger zoekt op ISIN of bedrijfsnaam. Hoe vaak dit bij echte ING-namen gebeurt, is niet gemeten.
-- **Perioden worden niet bewaard (R1-F6).** Een gat is alleen zichtbaar tussen bestanden die samen zijn aangeboden. De eenvoudigste oplossing is dat Opslag de bevestigde periode per rekening en overzicht bewaart en Analyse de dekking over alles bepaalt.
+- **Een verkeerd opgegeven periode** is na bevestiging niet in te trekken. Een te ruime periode kan zo een gat verbergen. AIMM weigert alleen wat aantoonbaar niet klopt: regels buiten de periode, een einde vóór het begin of een einde na vandaag.
+- **De dag van een splitsing** komt uit de eigen boeking. Wijkt die af van de dag waarop ING haar verwerkte, dan rekent AIMM een open verkoop daartussen in de verkeerde eenheid.
+- **Nog nooit gevonden kandidaten** blijven buiten beeld. Is er bij een naam niets gezocht of gevonden, dan blijft bezit met een andere naam zeker en meldt de rekening alleen de open regel.

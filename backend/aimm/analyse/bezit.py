@@ -21,7 +21,7 @@ _RANG = {"splitsing": 0, "beginpositie": 2}
 # Een splitsing of overboeking verwerkt een broker soms later; zoveel dagen kan zij van de bronregel afwijken.
 DAGEN_MUTATIE = 10
 # Hoger zodra dezelfde boekingen een andere uitkomst geven; een oudere vastgelegde uitkomst wordt dan opnieuw bepaald.
-VERSIE = 9
+VERSIE = 10
 
 
 def _dag(d):
@@ -117,13 +117,38 @@ def _na(b, rekening, stand):
 
 class _Stand:
     """Wat er op een rekening staat: volgens alle leesbare boekingen (`stand`) en het deel dat bewezen is (`zeker`). Met `open` de reden waarom
-    het geheel niet vaststaat."""
+    het geheel niet vaststaat.
+
+    `eraf`: open verkopen die bij dit aandeel kunnen horen, elk als (dag, aantal in de bron, hoogste aantal in de stukken van nu). Zij gaan pas van
+    `zeker` af als hun dag voorbij is, want tot dan kan de verkoop ook stukken betreffen die later die dag zijn gekocht of gesplitst."""
 
     def __init__(self, altijd_open=None):
-        self.stand = self.zeker = Fraction(0)
+        self.stand = self.bewezen = Fraction(0)
         self.open = altijd_open
         self.altijd_open = bool(altijd_open)
         self.tekort = None
+        self.eraf = []
+
+    @property
+    def zeker(self):
+        """Wat er minstens is, ook als elke open verkoop bij dit aandeel hoort."""
+        return max(self.bewezen - sum((hoogstens for _, _, hoogstens in self.eraf), Fraction(0)), Fraction(0))
+
+    @zeker.setter
+    def zeker(self, waarde):
+        self.bewezen = waarde
+
+    def sluit_af(self, dag):
+        """Trek de open verkopen van vóór deze dag af. Zonder datum kan een verkoop nog altijd volgen."""
+        voorbij = [e for e in self.eraf if e[0] and e[0] < dag]
+        if voorbij:
+            self.bewezen = max(self.bewezen - sum(hoogstens for _, _, hoogstens in voorbij), Fraction(0))
+            self.eraf = [e for e in self.eraf if e not in voorbij]
+
+    def splits(self, q):
+        """Of een open verkoop in stukken van vóór of van na de splitsing telt, is niet bekend: het hoogste aantal geldt."""
+        self.stand, self.bewezen = self.stand * q, self.bewezen * q
+        self.eraf = [(dag, bron, max(hoogstens * q, bron)) for dag, bron, hoogstens in self.eraf]
 
 
 def _mogelijk_ander(punt):
@@ -259,7 +284,7 @@ class _Reeks:
         """Verwerk één kant van een leesbare boeking."""
         s, q = (self.na if telt else self.voor)[r], Fraction(b["aantal"]) / Fraction(b["deler"])
         if b["soort"] == "splitsing":
-            s.stand, s.zeker = s.stand * q, s.zeker * q
+            s.splits(q)
         elif b["soort"] == "beginpositie":
             s.stand, s.zeker = q, Fraction(0) if s.altijd_open else q
         elif _erbij(b, r):
@@ -269,7 +294,7 @@ class _Reeks:
                 if telt:
                     self._fout(b, **reden)
             elif not s.altijd_open:
-                s.zeker += q
+                s.bewezen += q
         else:
             reden = None
             if s.stand < q and not s.open:
@@ -283,7 +308,7 @@ class _Reeks:
                     self._fout(b, **reden)
             if reden and b["soort"] == "overboeking":
                 self.onbewezen.setdefault(b["id"], reden)
-            s.stand, s.zeker = s.stand - q, max(s.zeker - q, Fraction(0))
+            s.stand, s.bewezen = s.stand - q, max(s.bewezen - q, Fraction(0))
 
     def _niet_bewezen(self, b, s):
         return {"tekst": f"Of {self.naam(b['rekening'])} op {_dag(b['datum'])} {_stuks(Fraction(b['aantal']) / Fraction(b['deler']))} had, staat niet vast. {s.open}", "twijfel": not s.tekort}
@@ -328,18 +353,24 @@ class _Reeks:
         self.rijen, self.perioden = [], []
         open_ = bool(self.alles_open or nog_niet or self.altijd_open)
         punten = sorted([*self.punten.values(), *(p for p in [*self.strijdig, *self.mogelijk] if p is not self.punten[p["rekening"]])], key=lambda p: p["vanaf"] or date.min)
-        deze_dag, rest = [], {}     # `rest`: per punt wat een mogelijke verkoop nog van de bevestigde stukken af kan halen
+        deze_dag = []
         for b in [*self.boekingen, None]:
             # Een open bronregel heeft geen plaats binnen haar dag, en zonder datum ook geen dag: vóór en na elke boeking daar staat niets vast.
             while punten and (b is None or (punten[0]["vanaf"] or date.min) <= (b["datum"] or date.min)):
                 punt, ervoor = punten.pop(0), open_
-                deze_dag.append(punt)
-                self._zet_open(punt, rest)
+                if _mogelijk_ander(punt):
+                    self._zet_mogelijk(punt)
+                else:
+                    deze_dag.append(punt)
+                    self._zet_open(punt)
                 open_ = True
                 if punt["vanaf"]:
                     self._volg_periode(self.perioden, punt["vanaf"].isoformat(), self._bekend(), True, ervoor)
             if b is None:
                 break
+            if b["datum"]:
+                for s in self.na.values():
+                    s.sluit_af(b["datum"])
             ervoor, buiten, wijzigt = open_, [], {}
             if b["id"] not in self.ongeldig:
                 for r in self.met_stukken if b["soort"] == "splitsing" else _raakt(b):
@@ -363,7 +394,7 @@ class _Reeks:
                     self.alles_open |= not telt
             for punt in deze_dag:
                 if punt["vanaf"] in (None, b["datum"]):
-                    self._zet_open(punt, rest)
+                    self._zet_open(punt)
             bekend = self._bekend()
             open_ = bool(self.alles_open or nog_niet or any(s.open for s in self.na.values()))
             if b["datum"] and b["soort"] in BOEKINGSOORTEN and b["soort"] not in GELDSOORTEN:
@@ -373,17 +404,20 @@ class _Reeks:
                                "wijzigt": [{"rekening": r, "mutatie": {"teken": "+" if v > 0 else "-" if v < 0 else "", **_uit(abs(v))},
                                             "stand": None if self.na[r].open else _uit(self.na[r].stand)} for r in self.met_stukken if (v := wijzigt.get(r)) is not None]})
 
-    def _zet_open(self, punt, rest):
-        """Vanaf een open bronregel staat van haar rekening niets meer vast. De stand volgens de boekingen blijft bekend als de laatst bevestigde.
-        Weet de belegger nog niet bij welk aandeel de regel hoort, dan kan zij de bevestigde stukken samen hoogstens met haar eigen aantal verlagen,
-        ook als die pas later op de dag zijn gekocht. Zonder datum is dat aantal door een splitsing niet te begrenzen."""
+    def _zet_open(self, punt):
+        """Vanaf een open bronregel staat van haar rekening niets meer vast. De stand volgens de boekingen blijft bekend als de laatst bevestigde."""
+        self._meld_open(punt)
+        self.na[punt["rekening"]].zeker = Fraction(0)
+
+    def _zet_mogelijk(self, punt):
+        """Weet de belegger nog niet bij welk aandeel de regel hoort, dan kan zij de bevestigde stukken hoogstens met haar eigen aantal verlagen."""
+        self._meld_open(punt)
+        if (q := -Fraction(punt["regel"]["aantal"])) > 0:
+            self.na[punt["rekening"]].eraf.append((punt["vanaf"], q, q))
+
+    def _meld_open(self, punt):
         s, tekst = self.na[punt["rekening"]], self.punttekst(punt)
-        eraf = s.zeker
-        if _mogelijk_ander(punt):
-            over = rest.setdefault(id(punt), max(-Fraction(punt["regel"]["aantal"]), Fraction(0)))
-            eraf = min(s.zeker, over) if punt["vanaf"] or not over else s.zeker
-            rest[id(punt)] = over - eraf if punt["vanaf"] else over
-        s.open, s.zeker = s.open or tekst, s.zeker - eraf
+        s.open = s.open or tekst
         if punt is self.punten[punt["rekening"]] or punt.get("strijdig"):
             self._fout({"id": None}, tekst, twijfel=True)
 

@@ -265,6 +265,8 @@ function Aandelen() {
         knop={<button type="button" onClick={() => importeer(r.id)}>Controle hervatten</button>}>
         {r.zonder_aandeel > 0 && `De rekening is onvolledig: ${r.zonder_aandeel === 1 ? "1 regel is" : `${r.zonder_aandeel} regels zijn`} nog niet aan een aandeel toe te wijzen.`}
         {r.kandidaten.map(k => <span key={k.tekst} className={styles.kandidaten}>{k.aandelen.length ? `“${k.tekst}” kan ${ofwel.format(k.aandelen.map(a => `${a.naam ?? a.isin}${a.code ? ` (${a.code})` : ""}`))} zijn.` : `Bij “${k.tekst}” is nog geen kandidaat gevonden.`}{!k.volledig && " De zoekactie is niet voltooid; er kan een kandidaat ontbreken."}</span>)}</Melding>)}
+      {posities?.gaten.map(r => <Melding key={r.id} soort="info" kop={`${r.broker} · ${r.naam}: niet elke periode is aangeleverd.`}
+        knop={<button type="button" onClick={() => importeer()}>Export toevoegen</button>}>{r.teksten.join(" ")} Transacties uit die dagen kunnen ontbreken.</Melding>)}
       {!lijst && !laadfout && <p role="status" className="muted">Aandelen laden…</p>}
       {laadfout && <Melding soort="fout" kop="Laden mislukt."
         knop={<button onClick={() => zetPoging(poging + 1)}>{laden ? "Laden…" : "Opnieuw proberen"}</button>}>Er is niets gewijzigd.</Melding>}

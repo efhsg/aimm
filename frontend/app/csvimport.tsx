@@ -212,7 +212,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   }, [voorstel]);
 
   const rekeningnaam = rekening === "nieuw" ? nieuweNaam : rekeningen?.find(r => String(r.id) === rekening)?.naam;
-  const verder = actueel && !!voorstel && voorstel.regels.length > 0;
+  const verder = actueel && !!voorstel && (voorstel.regels.length > 0 || voorstel.wijzigt);
   const gegeven = akkoord.bij === controle?.kenmerk ? akkoord.soorten : [];
   const besluit = (soort: string, aan: boolean) => zetAkkoord({ bij: controle?.kenmerk, soorten: aan ? [...gegeven, soort] : gegeven.filter(s => s !== soort) });
 
@@ -376,7 +376,7 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
       {actueel && controle?.tegenspraak.map(t => <div key={t} role="alert"><Let soort="fout">{t} Kies een andere rekening of haal het bestand weg.</Let></div>)}
       {!!bestanden.length && gelezen.some(w => w && !w.fout && w.bevestigen) && <Let soort="info">Deze bestanden noemen geen rekening. Bevestig daarom per bestand waar het bij hoort.</Let>}
       {!!bestanden.length && voorstel?.let_op.map(t => <Let key={t}>{t}</Let>)}
-      {!!bestanden.length && voorstel?.dekking.map(t => <Let key={t}>{t}</Let>)}
+      {voorstel?.dekking.map(t => <Let key={t}>{t}</Let>)}
       {gelezen.some((w, i) => w && !w.fout && !(bestanden[i]!.van && bestanden[i]!.tot)) && <Let soort="info">Dekking onbekend. De datums laten niet zien of je de hele periode hebt geëxporteerd.{BROKERS[BROKER].periode && " Vul per bestand de periode in die je bij ING koos."}</Let>}
       {!bestanden.length && !!voorstel?.aantallen.controleren && <Let soort="info">Op deze rekening {voorstel.aantallen.controleren === 1 ? "staat nog 1 regel" : `staan nog ${voorstel.aantallen.controleren} regels`} open. Je kunt verder zonder nieuwe bestanden.</Let>}
     </section>
@@ -619,7 +619,7 @@ function Bevestigen({ BROKER, controle, bestanden, voorstel, rekening, keuzes, k
         {voorstel.mogelijk.length > 0 && <p className={styles.voetnoot}>Ook onzeker op deze rekening, maar niet in Mijn aandelen: {voorstel.mogelijk.map(k => `${k.naam ?? k.isin}${k.code ? ` (${k.code})` : ""}`).join(", ")}.</p>}
         {later.length > 0 && <p className={styles.voetnoot}>Van {later.map(p => p.naam).join(", ")} tellen boekingen na {dag} alleen mee in de huidige stand.</p>}
       </section>
-      {BROKERS[BROKER].periode && bestanden.length > 0 && <section className={`card ${styles.vak}`}><h2>Periode van de exports</h2>
+      {BROKERS[BROKER].periode && (bestanden.length > 0 || voorstel.dekking.length > 0) && <section className={`card ${styles.vak}`}><h2>Periode van de exports</h2>
         <div className={styles.feiten}>{bestanden.map(({ naam, van, tot }, i) => <Paar key={naam} kop={`${naam} · ${controle.bestanden[i]?.overzicht ?? ""}`}>{van && tot ? `${korteDag(van)} – ${korteDag(tot)}` : "Dekking onbekend"}</Paar>)}</div>
         {voorstel.dekking.map(t => <Let key={t}>{t}</Let>)}</section>}
       {begin.length > 0 && <section className={`card ${styles.vak}`}><h2>Waar begint de historie?</h2>

@@ -140,6 +140,7 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
   Bestanden: per bestand het overzicht, de periode en een vinkje voor de rekening. Dat vervalt bij een andere rekening. Controleren: links de bronregels met een filter per uitkomst, rechts de gekozen regel met de reden, de vergelijking en de keuzes.
   De kosten bij een transactie krijgen een eigen vraag als de belegger rond die dag zelf kosten boekte, ook als hij de transactie apart opneemt. Bevestigen noemt per boeking of zij nieuw is, gekoppeld wordt of blijft staan.
   Bij ING vult de belegger per bestand de periode van de export in; zonder die grenzen staat er “Dekking onbekend”, en een gat ertussen staat in `--warn`.
+  Perioden van eerdere imports tellen mee. Een export zonder regels is ook te bevestigen: zij dekt haar periode.
   Tot 940 px opent die regel als venster. Bevestigen: per aandeel de stand vóór en na, op de peildatum bij deze rekening en nu bij alle brokers samen.
 - **Welk aandeel is dit?** staat bij een bronregel zonder ISIN. Elke kandidaat is een kaart met naam, ticker, beurs, valuta en ISIN; een gevolgd aandeel staat er met de eigen notering. Een eerdere keuze staat vooraan en is aangevinkt, maar telt pas na “Keuze toepassen”.
   De keuze geldt voor deze regel; andere regels met dezelfde omschrijving vinkt de belegger zelf aan. Vindt het zoeken niets of mislukt het, dan staat dat er, met een zoekveld voor ISIN of naam. Een nieuw aandeel krijgt daarna de gewone noteringkeuze.
@@ -149,6 +150,7 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
 - **Open bronregels** staan per rekening als melding boven de lijst, met “Controle hervatten”. De melding noemt de rekening onvolledig als een regel nog aan geen aandeel is toe te wijzen,
   met per omschrijving de aandelen die het kunnen zijn en of de zoekactie is voltooid.
   In Transacties staat dan “Onbekend”, met de laatst bevestigde stand bij de rekening. Is een gekoppelde splitsing of overboeking verwijderd of spreekt zij haar bronregels tegen, dan ontbreekt die stand en staat de reden er.
+- **Ontbrekende periode.** Zit er een gat tussen de bevestigde exports van een rekening, dan staat dat boven de lijst, per overzicht met de dagen en met “Export toevoegen”.
 - **Lijsten beheren** ([lijstvenster.tsx](../../frontend/app/lijstvenster.tsx)) maakt, hernoemt en verwijdert lijsten. Achter ⋮ → “Lijsten” staan de vinkjes per aandeel. Weigert de server een wijziging, dan blijft het venster open met de reden en de invoer.
   Komt er geen antwoord, dan staat er “Nog niet bevestigd.” en worden de lijsten opnieuw gelezen; bij een naam staan zij in de melding. Zijn de lijsten niet gelezen of gelden zij niet voor precies de getoonde aandelen, dan heet het filter “Lijsten niet geladen”, staan alle aandelen er en noemt een melding dat; zij heten nooit “Zonder lijst”.
 - **Zoeken** filtert bij elke toets op naam en ticker. De toetshint staat in het veld: “/” als het leeg is en er niets gemarkeerd is, “Enter” zodra er een markering is en niets zonder treffer. Op een aanraakscherm

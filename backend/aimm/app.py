@@ -461,7 +461,9 @@ def lees_bezit():
         kandidaten, gebruikt = analyse.open_kandidaten(opslag.regels_zonder_aandeel()), opslag.gebruikte_rekeningen()
         open_ = [{**r, "kandidaten": kandidaten.get(r["id"], [])} for r in opslag.open_rekeningen(heropend)]
         rekeningen = [{"id": r, **wat} for r, wat in opslag.rekeningen().items() if r in gebruikt]
-    return {"brokers": Bezit.BROKERS, "rekeningen": rekeningen, "open": open_, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
+        perioden = opslag.exportperioden()
+        gaten = [{**r, "teksten": teksten} for r in rekeningen if (teksten := analyse.gaten(perioden.get(r["id"], [])))]
+    return {"brokers": Bezit.BROKERS, "rekeningen": rekeningen, "open": open_, "gaten": gaten, "aandelen": {id: {"volgen": r["volgen"], "geboekt": len(r["boekingen"]), **(analyse.bezitskern(r["uitkomst"]) if r["uitkomst"] else onbekend)}
                                                    for id, r in registraties.items()}}
 
 
@@ -661,7 +663,8 @@ def _importvoorstel(db, vraag):
     if klaar and (bestanden or rekening):
         keuzes = {"regels": {k: r.model_dump() for k, r in vraag.keuzes.regels.items()}, "begin": {isin: b.model_dump() for isin, b in vraag.keuzes.begin.items()}, "herzien": vraag.herzien,
                   "kandidaten": {tekst: [z.controleer() for z in acties] for tekst, acties in vraag.keuzes.zoekacties.items()}}
-        uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, datetime.now(TIJDZONE).date())
+        uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, datetime.now(TIJDZONE).date(),
+                                                         opslag.exportperioden().get(rekening, []))
         plan |= {"rekening": rekening, "aandelen": aandelen, "noteringen": noteringen, "kenmerken": {b["kenmerk"] for b in gelezen if b["kenmerk"]}}
     # Wat de belegger bevestigt, is precies dit antwoord. Is er intussen iets gewijzigd, dan is ook het kenmerk anders.
     return {**uit, "kenmerk": sha256(json.dumps(uit, sort_keys=True, default=str).encode()).hexdigest()}, plan
@@ -705,6 +708,8 @@ def bevestig_import(vraag: Importbevestiging):
             for k in r["koppelingen"]:
                 k["boeking"] = nummers.get(k["boeking"], k["boeking"])
         opslag.bewaar_bronregels(rekening, plan["regels"], plan["weg"])
+        for periode in plan["perioden"]:
+            opslag.bewaar_periode(rekening, **periode)
         for kenmerk in plan["kenmerken"]:
             opslag.koppel_kenmerk(vraag.broker, kenmerk, rekening)
         return {"rekening": {"id": rekening, "broker": vraag.broker, "naam": antwoord["rekening"]}, "aantallen": voorstel["aantallen"]}

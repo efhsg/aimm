@@ -115,9 +115,10 @@ def _met_aandeel(r, isin, betekenis=None):
     return {**r, "isin": isin, "betekenis": betekenis or r["betekenis"]} if r.get("zonder_isin") else r
 
 
-def dekking(bestanden):
-    """Wat de opgegeven perioden over de exports zeggen. `van` en `tot`: de grenzen die de belegger per bestand noemde, of None."""
-    uit, per = [], defaultdict(list)
+def dekking(bestanden, bekend, vandaag):
+    """Wat de opgegeven perioden over de exports van een rekening zeggen, met de perioden die Opslag erbij bewaart. `van` en `tot`: de grenzen die
+    de belegger per bestand noemde, of None. `bekend`: de eerder bevestigde perioden. Een periode die zichzelf of het bestand tegenspreekt, telt niet."""
+    uit, nieuw = [], []
     for b in bestanden:
         van, tot = b.get("van"), b.get("tot")
         if not (van and tot):
@@ -125,10 +126,24 @@ def dekking(bestanden):
         if van > tot:
             uit.append(f"De periode van {b['naam']} eindigt vóór zij begint.")
             continue
-        per[b["overzicht"]].append((van, tot))
+        if tot > vandaag:
+            uit.append(f"De periode van {b['naam']} eindigt na vandaag.")
+            continue
         if buiten := next((r for r in b["regels"] if r["datum"] and not van <= _dag(r["datum"]) <= tot), None):
             uit.append(f"{b['naam']} noemt {dagtekst(buiten['datum'])}. Dat valt buiten de periode die je opgaf.")
-    for overzicht, perioden in per.items():
+            continue
+        periode = {"overzicht": b["overzicht"], "van": van, "tot": tot}
+        if not any(p["overzicht"] == b["overzicht"] and p["van"] <= van and tot <= p["tot"] for p in [*bekend, *nieuw]):
+            nieuw.append(periode)
+    return uit + gaten([*bekend, *nieuw]), nieuw
+
+
+def gaten(perioden):
+    """De dagen tussen de bekende perioden van één rekening waarover een export ontbreekt, per overzicht."""
+    uit, per = [], defaultdict(list)
+    for p in perioden:
+        per[p["overzicht"]].append((p["van"], p["tot"]))
+    for overzicht, perioden in sorted(per.items()):
         perioden.sort()
         gedekt = perioden[0][1]
         for van, tot in perioden[1:]:
@@ -378,21 +393,27 @@ class _Voorstel:
         return x.te_kiezen and x.bewaar and (not x.bekend or bool(x.vast) or x.r["betekenis"] == "stukmutatie")
 
     def kandidaten(self, x):
-        """De aandelen waar een regel zonder keuze bij kan horen: wat het zoeken vond en wat de belegger bij dezelfde omschrijving koos."""
-        zoek, eerder = self.zoekacties.get(x.r["product"], []), x.opgeslagen and x.opgeslagen["kandidaten"]
-        bij = {k["isin"]: k for bron in ([eerder] if eerder else []) + zoek for k in bron["aandelen"]}
-        for isin in self.gekozen[_naamdelen(x.r["product"])]:
+        """De aandelen waar een regel zonder keuze bij kan horen: wat het zoeken nu of bij een eerdere import vond en wat de belegger koos. Dat geldt
+        per omschrijving op deze rekening: elke regel met dezelfde naam heeft dezelfde kandidaten."""
+        naam = _naamdelen(x.r["product"])
+        zoek = self._gezocht(naam)
+        eerder = [o["kandidaten"] for o in self.eigen if o["kandidaten"] and _naamdelen(o["regel"]["product"]) == naam]
+        bij = {k["isin"]: k for bron in eerder + zoek for k in bron["aandelen"]}
+        for isin in self.gekozen[naam]:
             a = self.aandelen.get(isin, {})
             bij.setdefault(isin, {"isin": isin, **{k: a.get(k) for k in ("naam", "code", "beurs", "valuta")}})
         # Een aandeel dat de belegger al volgt, heet naar zijn eigen notering.
         eigen = {isin: {k: a[k] for k in ("naam", "code", "beurs", "valuta") if k in a} for isin, a in self.aandelen.items()}
         # Alleen zoeken op de omschrijving zelf zegt of er een kandidaat kan ontbreken; een eigen zoekterm voegt alleen kandidaten toe.
-        volledig = bool(eerder and eerder["volledig"]) or any(z["volledig"] for z in zoek if _naamdelen(z["tekst"]) == _naamdelen(x.r["product"]))
+        volledig = any(e["volledig"] for e in eerder) or any(z["volledig"] for z in zoek if _naamdelen(z["tekst"]) == naam)
         return {"aandelen": [{**bij[isin], **eigen.get(isin, {})} for isin in sorted(bij)], "volledig": volledig}
+
+    def _gezocht(self, naam):
+        return [z for product, acties in self.zoekacties.items() if _naamdelen(product) == naam for z in acties]
 
     def te_tonen(self, x):
         """Dezelfde kandidaten voor het scherm, in de volgorde waarin het zoeken ze vond."""
-        gevonden = [k["isin"] for z in self.zoekacties.get(x.r["product"], []) for k in z["aandelen"]]
+        gevonden = [k["isin"] for z in self._gezocht(_naamdelen(x.r["product"])) for k in z["aandelen"]]
         alle = self.kandidaten(x)
         return {**alle, "aandelen": sorted(alle["aandelen"], key=lambda k: gevonden.index(k["isin"]) if k["isin"] in gevonden else len(gevonden))}
 
@@ -974,11 +995,11 @@ def elders(regels, opgeslagen, registraties, rekeningen, rekening):
     return uit
 
 
-def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, peildatum, vandaag):
+def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, peildatum, vandaag, perioden=()):
     """Wat de regels uit deze bestanden op deze rekening zouden veranderen, en wat Opslag daarvoor bewaart.
 
     `opgeslagen`: de bronregels van eerdere imports bij deze broker. `aandelen`: per ISIN de naam en noteringscode, met de zojuist gekozen noteringen.
-    `registraties`: per ISIN de boekingen en de bronregels die op stukken wijzen. Geeft het voorstel voor de belegger en het plan voor Opslag."""
+    `registraties`: per ISIN de boekingen en de bronregels die op stukken wijzen. `perioden`: waarover eerder een export op deze rekening is bevestigd. Geeft het voorstel voor de belegger en het plan voor Opslag."""
     # Een koppeling die de boekingen van nu niet meer dragen, staat weer open.
     stukken = defaultdict(list)
     for o in opgeslagen:
@@ -999,7 +1020,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
             continue
         if x.verhuisd:
             plan["regels"].append({"id": o["id"], "bestand": o["bestand"], "regel": _met_aandeel(o["regel"], x.r["isin"]), "naast": o["naast"], "open": None, "onzeker": o["onzeker"],
-                                   "koppelingen": o["koppelingen"], "kandidaten": None})
+                                   "koppelingen": o["koppelingen"], "kandidaten": o["kandidaten"]})
             continue
         if stil:
             x.koppel = dict(x.vast)
@@ -1010,8 +1031,9 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         if x.r["isin"] and x.stuk and (open_ and x.onzeker or links and x.r["betekenis"] in _VERKLAARD):
             stukregels[x.r["isin"]].append({"id": o and o["id"], "rekening": rekening, "datum": _dag(x.r["datum"]), "regel": x.r,
                                             "tekst": reden, "boeking": links.get(0, (None,))[0]})
-        kandidaten = v.kandidaten(x) if x.mogelijk else None
-        for k in kandidaten["aandelen"] if kandidaten else ():
+        # Ook na de keuze blijft bekend wat het zoeken bij deze omschrijving vond, voor een latere regel met dezelfde naam.
+        kandidaten = v.kandidaten(x) if x.te_kiezen and not x.bekend else o and o["kandidaten"]
+        for k in kandidaten["aandelen"] if x.mogelijk else ():
             stukregels[k["isin"]].append({"id": o and o["id"], "rekening": rekening, "datum": _dag(x.r["datum"]), "regel": x.r, "tekst": reden, "boeking": None})
             mogelijk.setdefault(k["isin"], k)
         # Een regel die eerder is verwerkt en waarvan een boeking weg is, houdt die lege koppeling.
@@ -1029,7 +1051,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
     posities, historie = [], []
     geraakt = {x.r["isin"] for x in v.regels if x.r["isin"] in aandelen and (x.koppel or x.onzeker or x.stuk and x.opgeslagen and x.opgeslagen["open"])} | v.toegevoegd
     # Ook een kandidaat die nu zeker wordt, wijzigt.
-    geraakt |= {isin for isin in (*mogelijk, *v.geraakt, *(k["isin"] for x in v.regels if x.opgeslagen and x.opgeslagen["kandidaten"] for k in x.opgeslagen["kandidaten"]["aandelen"])) if isin in aandelen}
+    geraakt |= {isin for isin in (*mogelijk, *v.geraakt, *(k["isin"] for x in v.regels if x.opgeslagen and x.opgeslagen["kandidaten"] and not x.opgeslagen["regel"]["isin"] for k in x.opgeslagen["kandidaten"]["aandelen"])) if isin in aandelen}
     for isin in sorted(geraakt, key=lambda i: aandelen[i]["naam"]):
         eerst, daarna = registraties.get(isin, {"boekingen": [], "bronregels": []}), v.boekingen.get(isin, [])
         regels_na = [*(p for p in eerst["bronregels"] if p["rekening"] != rekening), *stukregels[isin]]
@@ -1078,11 +1100,12 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         let_op.append("Dividend en inhoudingen kunnen ontbreken. Voeg daarvoor ook het rekeningoverzicht toe.")
     if soorten == {"rekening"}:
         let_op.append("Alleen geldmutaties. Zij wijzigen geen aantallen; voeg daarvoor het transactieoverzicht toe.")
+    over_perioden, plan["perioden"] = dekking(bestanden, perioden, vandaag)
     voorstel = {"peildatum": peildatum.isoformat(), "regels": regels, "posities": posities, "historie": historie,
-                "zoeken": {x.r["product"]: v.te_tonen(x) for x in v.regels if v.aanwijsbaar(x) and x.r["product"]}, "mogelijk": [k for isin, k in sorted(mogelijk.items()) if isin not in aandelen], "beginfouten": v.beginfout, "akkoord": akkoord, "let_op": let_op, "dekking": dekking(bestanden),
+                "zoeken": {x.r["product"]: v.te_tonen(x) for x in v.regels if v.aanwijsbaar(x) and x.r["product"]}, "mogelijk": [k for isin, k in sorted(mogelijk.items()) if isin not in aandelen], "beginfouten": v.beginfout, "akkoord": akkoord, "let_op": let_op, "dekking": over_perioden,
                 "aantallen": {"regels": len(regels), **{s: tellen[s] for s in ("nieuw", "verwerkt", "controleren", "geld")},
                               **{naam: sum(p["gevolg"] == wat for r in regels for p in r["gevolgen"]) for naam, wat in (("boekingen", "nieuw"), ("gekoppeld", "gekoppeld"), ("verhuisd", "verhuist"))}},
-                "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"])}
+                "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"] or plan["perioden"])}
     return voorstel, plan
 
 

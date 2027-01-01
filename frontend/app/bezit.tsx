@@ -15,6 +15,8 @@ export type Posities = {
   /** Per rekening de bronregels van een import die nog te controleren zijn. `zonder_aandeel`: het deel dat aan geen aandeel is toe te wijzen. */
   open: { id: number; broker: string; naam: string; open: number; zonder_aandeel: number;
     /** Per omschrijving zonder ISIN de aandelen die het kunnen zijn. */ kandidaten: { tekst: string; aandelen: { isin: string; naam: string | null; code: string | null }[]; volledig: boolean }[] }[];
+  /** Per rekening de dagen waarover tussen de bevestigde exports een export ontbreekt. */
+  gaten: { id: number; broker: string; naam: string; teksten: string[] }[];
   aandelen: Record<number, Positie>;
 };
 

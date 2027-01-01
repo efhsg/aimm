@@ -1163,8 +1163,9 @@ class Bezit:
         # `onzeker`: zij wijzigt stukken; zolang geen boeking haar verklaart, staat de stand van haar rekening niet vast.
         # `naast`: de kenmerken van gelijkende regels die met haar in één export stonden en dus aparte uitvoeringen zijn.
         # `isin`: uit de bron, of het aandeel dat de belegger bij een regel zonder ISIN aanwees. Zolang dat ontbreekt noemt `kandidaten` de mogelijke
-        # aandelen en of de zoekactie volledig was, met hun ISIN's in `mogelijk`; ook hun stand staat dan niet vast.
+        # aandelen en of de zoekactie volledig was, met hun ISIN's in `mogelijk`; ook hun stand staat dan niet vast. Na de keuze blijven zij bewaard voor een latere regel met dezelfde omschrijving.
         # Verdwijnt een boeking, dan blijft de koppeling zonder nummer staan: zo komt een verwijderde importboeking niet vanzelf terug.
+        # `exportperioden`: waarover de belegger bij een bevestigde import een export aanbood. Ook een export zonder regels dekt haar periode.
         # `kenmerk` in rekeningkenmerken: waaraan een export zijn rekening herkent, na een bevestigde import.
         self.db.execute("""
             CREATE TABLE IF NOT EXISTS bronregels (
@@ -1178,6 +1179,7 @@ class Bezit:
             );
             CREATE INDEX IF NOT EXISTS koppelingen_boeking ON koppelingen (boeking);
             CREATE TABLE IF NOT EXISTS rekeningkenmerken (broker text, kenmerk text, rekening bigint NOT NULL REFERENCES rekeningen, PRIMARY KEY (broker, kenmerk));
+            CREATE TABLE IF NOT EXISTS exportperioden (rekening bigint NOT NULL REFERENCES rekeningen, overzicht text, van date, tot date, PRIMARY KEY (rekening, overzicht, van, tot));
         """)
 
     def alle(self, aandeel=None):
@@ -1221,9 +1223,9 @@ class Bezit:
         return {r["id"]: {"broker": r["broker"], "naam": r["naam"]} for r in self.db.execute("SELECT * FROM rekeningen ORDER BY broker, naam, id")}
 
     def gebruikte_rekeningen(self):
-        """De nummers van de rekeningen waarop bij enig aandeel iets is geboekt of een bronregel openstaat."""
+        """De nummers van de rekeningen waarop bij enig aandeel iets is geboekt, een bronregel openstaat of een export is bevestigd."""
         return {r["id"] for r in self.db.execute("SELECT rekening AS id FROM boekingen WHERE rekening IS NOT NULL UNION SELECT naar FROM boekingen WHERE naar IS NOT NULL "
-                                                    "UNION SELECT rekening FROM bronregels")}
+                                                    "UNION SELECT rekening FROM bronregels UNION SELECT rekening FROM exportperioden")}
 
     def vergrendel(self, aandeel):
         """Houd elke andere wijziging van deze registratie tegen tot deze is vastgelegd. De versie, of None als het aandeel er niet meer is.
@@ -1324,6 +1326,16 @@ class Bezit:
     def regels_zonder_aandeel(self):
         """De open bronregels waarvan het aandeel niet vaststaat, met hun kandidaten."""
         return self.db.execute("SELECT rekening, regel, kandidaten FROM bronregels WHERE isin IS NULL AND open IS NOT NULL AND kandidaten IS NOT NULL ORDER BY id").fetchall()
+
+    def exportperioden(self):
+        """Per rekening de perioden waarover een export is bevestigd, per overzicht."""
+        uit = {}
+        for r in self.db.execute("SELECT rekening, overzicht, van, tot FROM exportperioden ORDER BY rekening, overzicht, van, tot"):
+            uit.setdefault(r.pop("rekening"), []).append(r)
+        return uit
+
+    def bewaar_periode(self, rekening, overzicht, van, tot):
+        self.db.execute("INSERT INTO exportperioden VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING", (rekening, overzicht, van, tot))
 
     def rekeningkenmerken(self, broker):
         """Per rekeningkenmerk uit een bevestigde import het nummer van de rekening."""
