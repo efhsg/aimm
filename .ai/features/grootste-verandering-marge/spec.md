@@ -1,12 +1,12 @@
-# Waar komt het verschil met de gemiddelde marge vandaan?
+# Tussen welke twee opeenvolgende boekjaren veranderde de operationele marge het meest?
 
-**Status:** draft · [roadmap](../../../docs/roadmap.md) · opmaak volgens
+**Status:** accepted · [roadmap](../../../docs/roadmap.md) · opmaak volgens
 [design.md](../../../docs/ontwerp/design.md#opbouw-van-een-tegel)
 
 ## Resultaat
 
-**Ik zie bij de operationele marge tussen welke twee boekjaren zij het meest veranderde, en of toen de omzet
-of het bedrijfsresultaat bewoog.** Zo weet ik of "boven het gemiddelde" op een beter resultaat rust.
+**Ik zie tussen welke twee opeenvolgende boekjaren de operationele marge het meest veranderde
+en hoe de omzet en het bedrijfsresultaat zich toen ontwikkelden.**
 
 Bij Adyen meldt de tegel **Operationele marge** nu alleen "15,0 procentpunt boven het gemiddelde over
 2021–2025". Dat leest als een sterk verbeterd bedrijf. Het grootste deel van de stijging ontstond in één jaar,
@@ -44,7 +44,7 @@ klein of gewoon is. Het getal, het gemiddelde, de vergelijking en elk bestaand v
 | Omzet, bedrijfsresultaat en hun periode | Normalisatie, ongewijzigd |
 | Welke overgang telt, de bedragen en de zin | Analyse, bij de tegel van de marge |
 | De plaats van de regel en de aanvulling van design.md | Rapportage, zonder eigen berekening |
-| Wat de regel wel en niet laat zien | [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md), onder Vergelijking bij herzieningen; de bouwer vult het aan |
+| Wat de regel wel en niet laat zien | De bouwer vult het [kwaliteitskader](../../../docs/theorie/kwaliteitskader.md) onder Vergelijking bij herzieningen aan. De grootste jaarverandering hoeft niet te verklaren waarom de nieuwste marge boven of onder het gemiddelde ligt. |
 
 Opgeslagen analyses worden opnieuw berekend volgens de bestaande werkwijze, zonder bronopvraag.
 
