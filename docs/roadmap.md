@@ -58,8 +58,8 @@ dividend en de balansstanden; AIMM neemt daarbij aan dat het te betalen dividend
 van de eigen aandeelhouders is, en toont die aanname. Bij 13 van de 20 ondernemingsjaren met een bovengrens is
 het dividend nu een vast bedrag; bij Samsung en Alphabet blijft het een bovengrens.
 
-In voorbereiding is [AIMM zonder EODHD Fundamentals](../.ai/features/los-van-fundamentals/spec.md), geschreven op
-1 januari 2027 en nog niet gereviewd of gebouwd. Sector, aantallen en controlecijfers komen dan uit openbare bronnen,
+In voorbereiding is [AIMM zonder EODHD Fundamentals](../.ai/features/los-van-fundamentals/spec.md), geschreven en
+gereviewd op 1 januari 2027 (AIMM #368) en nog niet gebouwd. Sector, aantallen en controlecijfers komen dan uit openbare bronnen,
 zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van-fundamentals/bronproef.md) toont dat bij de
 15 gevolgde aandelen alle jaarcijfers gelijk blijven en ASR een beurswaarde krijgt. Streefdatum is 31 januari 2027.
 
