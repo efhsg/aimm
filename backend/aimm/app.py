@@ -532,6 +532,8 @@ class Importbestand(BaseModel):
     # De periode van de export, als de belegger die opgeeft. Het bestand zelf noemt haar niet.
     van: date | None = None
     tot: date | None = None
+    # De dag van de stand in een portefeuilleoverzicht, als het bestand die zelf niet noemt.
+    begindag: date | None = None
 
 
 class Regelkeuze(BaseModel):
@@ -648,7 +650,7 @@ def _importvoorstel(db, vraag):
 
     bestanden, gelezen = [], []
     for b in vraag.bestanden:
-        wat = {"naam": b.naam, "overzicht": None, "fout": None, "regels": 0, "van": None, "tot": None, "bevestigen": True, "elders": []}
+        wat = {"naam": b.naam, "overzicht": None, "fout": None, "regels": 0, "van": None, "tot": None, "bevestigen": True, "elders": [], "begin": None}
         bestanden.append(wat)
         try:
             overzicht = normalisatie.lees_overzicht(vraag.broker, b.inhoud)
@@ -656,20 +658,21 @@ def _importvoorstel(db, vraag):
             wat["fout"] = str(fout)
             continue
         dagen = sorted(r["datum"] for r in overzicht["regels"] if r["datum"])
-        gelezen.append({"naam": b.naam, "van": b.van, "tot": b.tot, **overzicht})
+        gelezen.append({"naam": b.naam, "van": b.van, "tot": b.tot, "opgegeven": b.begindag, **overzicht})
         wat |= {"overzicht": analyse.OVERZICHT[overzicht["overzicht"]], "regels": len(overzicht["regels"]), "van": dagen[0] if dagen else None, "tot": dagen[-1] if dagen else None,
+                "begin": analyse.begindag(gelezen[-1]),
                 "elders": analyse.elders(overzicht["regels"], opgeslagen, registraties, rekeningen, rekening)}
     te_bevestigen, tegenspraak = analyse.rekeningcontrole(gelezen, rekening, opslag.rekeningkenmerken(vraag.broker), {r: wat["naam"] for r, wat in rekeningen.items()})
     leesbaar = [(b, wat) for b, wat in zip(vraag.bestanden, bestanden) if not wat["fout"]]
     for (_, wat), zelf in zip(leesbaar, te_bevestigen):
         wat["bevestigen"] = zelf
-    uit = {"broker": vraag.broker, "rekening": rekeningen[rekening]["naam"], "bestanden": bestanden, "tegenspraak": tegenspraak, "voorstel": None}
-    klaar = not tegenspraak and len(leesbaar) == len(bestanden) and all(b.bevestigd or not wat["bevestigen"] for b, wat in leesbaar)
+    uit = {"broker": vraag.broker, "rekening": rekeningen[rekening]["naam"], "bestanden": bestanden, "tegenspraak": tegenspraak, "beginvragen": analyse.beginvragen(gelezen, vraag.peildatum, vandaag := datetime.now(TIJDZONE).date()), "voorstel": None}
+    klaar = not tegenspraak and not uit["beginvragen"] and len(leesbaar) == len(bestanden) and all(b.bevestigd or not wat["bevestigen"] for b, wat in leesbaar)
     plan = None
     if klaar and (bestanden or rekening):
         keuzes = {"regels": {k: r.model_dump() for k, r in vraag.keuzes.regels.items()}, "begin": {isin: b.model_dump() for isin, b in vraag.keuzes.begin.items()}, "herzien": vraag.herzien,
                   "kandidaten": {tekst: [z.controleer() for z in acties] for tekst, acties in vraag.keuzes.zoekacties.items()}}
-        uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, datetime.now(TIJDZONE).date(),
+        uit["voorstel"], plan = analyse.importvoorstel(gelezen, opgeslagen, aandelen, registraties, rekeningen, rekening, keuzes, vraag.peildatum, vandaag,
                                                          opslag.exportperioden().get(rekening, []))
         plan |= {"rekening": rekening, "aandelen": aandelen, "noteringen": noteringen, "kenmerken": {b["kenmerk"] for b in gelezen if b["kenmerk"]}}
     # Wat de belegger bevestigt, is precies dit antwoord. Is er intussen iets gewijzigd, dan is ook het kenmerk anders.

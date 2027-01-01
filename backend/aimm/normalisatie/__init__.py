@@ -22,7 +22,8 @@ _OVERZICHTEN = {"DEGIRO": degiro, "ING": ing}
 
 
 def lees_overzicht(broker, inhoud: bytes):
-    """Het soort overzicht, het rekeningkenmerk als de broker dat levert, en de bronregels. ValueError met uitleg als dit geen ondersteund overzicht is."""
+    """Het soort overzicht, het rekeningkenmerk als de broker dat levert, en de bronregels. Een portefeuilleoverzicht noemt ook
+    zijn `datum`, als die in het bestand staat. ValueError met uitleg als dit geen ondersteund overzicht is."""
     if broker not in _OVERZICHTEN:
         raise ValueError(f"Import van {broker} is nog niet mogelijk.")
     return _OVERZICHTEN[broker](inhoud)

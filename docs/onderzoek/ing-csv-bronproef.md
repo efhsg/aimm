@@ -61,7 +61,14 @@ Datum;Omschrijving;Rekeningtype;Valuta;Bedrag;Tegenrekening;Transactienummer;Waa
 
 De drie historische CSV’s vermelden dezelfde rekening als de oorspronkelijke bestandsnamen
 van de transacties. De kolom Aantal noemt telkens 31 december van het betreffende jaar.
-Deze bestanden zijn uitsluitend vergelijkingsmateriaal voor de proef.
+Bij de transactieproef dienden deze bestanden als vergelijkingsmateriaal.
+Sinds [AIMM #366](../../.ai/features/.archive/beginposities-uit-portefeuille/report.md)
+kan elk overzicht zelf de beginposities leveren. De datum komt uit de tabelkop.
+Op de importcode van `029390a9` zijn de drie overzichten met gemaskeerde kopgegevens
+afzonderlijk ingelezen in een eigen testdatabase met proefnoteringen voor de echte ISIN’s.
+Alle aantallen klopten voor en na bevestiging. Herimport gaf geen nieuwe boekingen.
+Ook met de beginstand van eind 2024 en alle zes exports samen klopten de bewezen standen
+eind 2025 en 2026 bij expliciet gekozen aandelenklassen. Onbewezen overboekingen bleven open.
 
 1. Neem de beginstand op 31 december 2024. Lees voor Type **Aandelen** het ISIN en Aantal.
    In deze overzichten groepeert de punt duizendtallen. Alle ISIN’s van de aandelenregels

@@ -1,4 +1,4 @@
-"""De twee Nederlandse CSV-overzichten van DEGIRO: transacties en rekening. De waargenomen indeling staat in docs/onderzoek/degiro-csv-bronproef.md.
+"""De drie Nederlandse CSV-overzichten van DEGIRO: transacties, rekening en portefeuille. De waargenomen indeling staat in docs/onderzoek/degiro-csv-bronproef.md.
 
 Elke bronregel houdt haar vindplaats, haar bronvelden en één betekenis. Getallen blijven tekst. Wat niet eenduidig te lezen is, krijgt een `gebrek`
 in plaats van een waarde."""
@@ -17,7 +17,7 @@ _KOPPEN = {
     "rekening": ("datum", "tijd", "valutadatum", "product", "isin", "omschrijving", "fx", "mutatie", "", "saldo", "", "order id"),
 }
 _PORTEFEUILLE = ("product", "symbool/isin", "aantal", "slotkoers", "lokale waarde", "", "waarde in eur")
-_GEVRAAGD = "Kies het transactieoverzicht of het rekeningoverzicht uit je DEGIRO-inbox, als Nederlandstalige CSV."
+_GEVRAAGD = "Kies het transactieoverzicht, het rekeningoverzicht of het portefeuilleoverzicht van DEGIRO, als Nederlandstalige CSV."
 # Alleen deze omschrijvingen zijn een dividend, een inhouding of kosten bij een uitvoering.
 _VAST = {"dividend": "dividend", "dividendbelasting": "dividendbelasting",
          "degiro transactiekosten en/of kosten van derden": "transactiekosten", "degiro transactiekosten": "transactiekosten"}
@@ -144,8 +144,11 @@ def degiro(inhoud: bytes):
     except (UnicodeDecodeError, csv.Error):
         raise ValueError(f"Dit bestand is niet als CSV te lezen. {_GEVRAAGD}") from None
     kop = koppen(gelezen[0][2]) if gelezen else []
-    if tuple(kop[:len(_PORTEFEUILLE)]) == _PORTEFEUILLE:
-        raise ValueError(f"Dit is een portefeuilleoverzicht. Dat bewijst geen koop of verkoop. {_GEVRAAGD}")
+    if tuple(kop[:len(_PORTEFEUILLE)]) == _PORTEFEUILLE and not any(kop[len(_PORTEFEUILLE):]):
+        if not (regels := [_positie(*rij) for rij in gelezen[1:] if any(rij[2])]):
+            raise ValueError("Dit portefeuilleoverzicht bevat geen regels.")
+        # Het bestand noemt zijn peildatum niet.
+        return {"overzicht": "portefeuille", "kenmerk": None, "datum": None, "regels": regels}
     soort = next((naam for naam, vast in _KOPPEN.items() if tuple(kop[:len(vast)]) == vast and not any(kop[len(vast):])), None)
     if not soort:
         raise ValueError(f"AIMM herkent de kolommen van dit bestand niet als een overzicht van DEGIRO. {_GEVRAAGD}")
@@ -169,6 +172,37 @@ def degiro(inhoud: bytes):
     if not regels:
         raise ValueError(f"Dit overzicht bevat geen regels. {_GEVRAAGD}")
     return {"overzicht": soort, "kenmerk": None, "regels": [_regel(soort, **r) for r in regels]}
+
+
+def _stukken(aantal, koers, lokaal):
+    """Het aantal in een positie. Noemt de regel ook een koers en een lokale waarde, dan moeten de drie samen kloppen; zo blijkt ook wat 1.500 betekent.
+    De waarde in euro telt niet mee: bij een andere valuta hoort daar een wisselkoers bij die de bron niet noemt."""
+    mogelijk, koersen, waarden = _getallen(aantal), _getallen(koers), [w for cel in lokaal for w in _getallen(cel)]
+    if mogelijk and koersen and waarden:
+        # De slotkoers is afgerond op minstens twee decimalen en de waarde op twee.
+        mogelijk = [q for q in mogelijk if any(abs(q * k - w) <= abs(q) * Decimal("0.005") + Decimal("0.02") for k, w in product(koersen, waarden))]
+        if not mogelijk:
+            raise Onleesbaar(f"Het aantal “{aantal}” maal de slotkoers komt niet uit op de lokale waarde.")
+    q = mogelijk[0] if len(mogelijk) == 1 else _getal(aantal, "Het aantal")
+    if q <= 0:
+        raise Onleesbaar(f"Het aantal “{aantal}” is geen positie in stukken.")
+    return q
+
+
+def _positie(van, tot, rij):
+    """Wat er van één product in portefeuille is. De koers en de waarde zijn geen aankoopprijs en gaan niet mee."""
+    naam, isin, aantal, koers, *lokaal = [*rij, *[""] * (len(_PORTEFEUILLE) - len(rij))]
+    regel = bronregel("portefeuille", van, tot, "positie", rij, product=naam or None)
+    if naam.upper().startswith("CASH & CASH FUND") and not isin and not aantal:
+        return {**regel, "betekenis": "geld", "omschrijving": "Kasregel"}
+    try:
+        regel["isin"] = _isin(isin)
+        if len(rij) < len(_PORTEFEUILLE) or any(rij[len(_PORTEFEUILLE):]):
+            raise Onleesbaar("Deze regel heeft een ander aantal kolommen dan de kop.")
+        regel["aantal"] = str(_stukken(aantal, koers, lokaal[:2]))
+    except Onleesbaar as fout:
+        regel["gebrek"] = str(fout)
+    return regel
 
 
 def _regel(soort, van, tot, cel, heel):
