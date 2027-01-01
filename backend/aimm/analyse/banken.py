@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from .herkomst import formule, met
-from .jaargrenzen import maatgrenzen, met_jaargrenzen
+from .jaargrenzen import herzieningsgrenzen, maatgrenzen, met_jaargrenzen
 from .rendement import met_rendement, vermogen
 from .toetscijfer import per_jaar, punt
 from .vergelijking import jaarcontext, markeer_breuken, procent
@@ -51,11 +51,12 @@ def analyseer(reeks):
         analyse, vermogen, RENDEMENT[0], basis="eigen vermogen", resultaat="voor_belasting", teller="Resultaat vóór belasting",
         baten="inkomsten", inkomsten="Totale inkomsten", marge="Resultaat vóór belasting per 100 inkomsten",
         marge_eenheid="", toelichting="Weinig eigen vermogen kan het rendement én het risico verhogen.",
-    ), ("rente", "overig", "inkomsten", "kosten", "voor_belasting"), _kostenratiogrenzen)
+    ), ("rente", "overig", "inkomsten", "kosten", "voor_belasting"), _eigen_grenzen)
 
 
-def _kostenratiogrenzen(uit, analyse, _kalender):
+def _eigen_grenzen(uit, analyse, _kalender):
     uit["ratio"] += maatgrenzen(analyse["jaren"], lambda rij: rij)
+    uit["voor_belasting"] += herzieningsgrenzen(analyse["jaren"], "voor_belasting", "resultaat vóór belasting")
 
 
 def jaarrendement(rij):

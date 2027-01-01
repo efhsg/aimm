@@ -3,6 +3,8 @@
 from datetime import date
 from decimal import Decimal
 
+from .notatie import miljoenen, opsomming
+
 
 def weken(periode):
     if not periode.get("start") or not periode.get("datum"):
@@ -155,6 +157,33 @@ def breuken(jaren, bereken, maten, posten):
         if "jaar" in vorige and huidige["jaar"] == vorige["jaar"] + 1:
             for veld, uitleg in _uitleg(vorige, huidige, bereken, maten, posten):
                 yield huidige, veld, {"van": vorige["jaar"], "tot": huidige["jaar"], "uitleg": uitleg}
+
+
+def herzien_verloop(jaren, veld, naam):
+    """De breuken in het verloop van een jaarbedrag zelf, met dezelfde drempels als bij de maten die erop rusten."""
+    return [breuk for _, _, breuk in breuken(jaren, lambda opgave: opgave, [(veld, naam, miljoenen)], {veld: (veld,)})]
+
+
+def eerdere_opgaven(rij, veld, publicaties):
+    """Wat oudere verslagen over dezelfde periode in dezelfde valuta voor dit bedrag meldden, als zin met het geldende bedrag, of None.
+    Normalisatie geeft alleen een bedrag als alle laatste opgaven het eens zijn; een afwijkende opgave is dan vervangen.
+    `publicaties`: het grondslagbewijs, dat bij een ESEF-verslag het boekjaar noemt."""
+    if rij.get(veld) is None or veld not in rij.get("perioden", {}):
+        return None
+    periode, per_bedrag = rij["perioden"][veld], {}
+    boekjaren = {p["referentie"]: p["boekjaar"] for p in publicaties if p["verslag"] == "ESEF"}
+    for opgave in rij.get("opgaven", ()):
+        if opgave.get(veld) is not None and all(opgave[k] == periode[k] for k in ("start", "datum", "valuta")):
+            jaar = boekjaren.get(opgave["referentie"])
+            per_bedrag.setdefault(Decimal(opgave[veld]), set()).add(
+                f"het jaarverslag over {jaar}" if jaar else f"het SEC-verslag van {opgave['publicatie']}")
+    geldend = per_bedrag.pop(Decimal(rij[veld]), None)
+    if not geldend or not per_bedrag:
+        return None
+    valuta = periode["valuta"]
+    eerder = "; ".join(f"{miljoenen(bedrag, valuta)} in {opsomming(sorted(verslagen))}"
+                       for bedrag, verslagen in sorted(per_bedrag.items(), key=lambda deel: min(deel[1])))
+    return f"Eerder gemeld over {rij['jaar']}: {eerder}. Nu geldt {miljoenen(rij[veld], valuta)} uit {opsomming(sorted(geldend))}."
 
 
 def markeer_breuken(jaren, bereken, maten, posten):

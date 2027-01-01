@@ -5,18 +5,14 @@ from decimal import Decimal
 
 from .cijfer import cijfer
 from .herkomst import formule
-from .notatie import getal, jarenreeks, klein, opsomming, per_tekst
+from .notatie import getal, jarenreeks, klein, miljoenen, opsomming, per_tekst
 from .ontbrekend import ontbrekend_boekjaar, pakketredenen
 from .vaststelling import BEREKEND
+from .vergelijking import eerdere_opgaven
 
 _OMZET, _KOSTPRIJS, _RESULTAAT, _KORTLOPEND = "Netto-omzet", "Kostprijs", "Bedrijfsresultaat", "Kortlopende verplichtingen"
 _BANKPOSTEN = {"rente": "Netto rentebaten", "overig": "Overige baten", "kosten": "Bedrijfskosten"}
 _KANTEN = {"begin": "Beginstand", "eind": "Eindstand"}
-
-
-def _miljoenen(waarde, valuta):
-    """Zoals het verslag het meldt, dus zonder af te ronden wat een bronpost zelf noemt."""
-    return f"{getal(waarde / 10**6, 6)} miljoen {valuta}"
 
 
 def _bedragen(posten):
@@ -30,12 +26,12 @@ def _uitleg_resultaat(rij):
         return None
     zinnen, valuta = [keuze["reden"]] if keuze.get("reden") else [], rij.get("valuta")
     if keuze.get("van"):
-        zinnen += [f"{keuze['van']} → {post}: {_miljoenen(bedrag, valuta)}." for post, bedrag in _bedragen(keuze.get("herindeling") or {}).items()]
+        zinnen += [f"{keuze['van']} → {post}: {miljoenen(bedrag, valuta)}." for post, bedrag in _bedragen(keuze.get("herindeling") or {}).items()]
     if buiten := keuze.get("buiten"):
         herkomst, posten = rij["herkomst"]["resultaat"], _bedragen(keuze["posten"])
         namen = {f["begrip"]: f.get("naam") for f in (*herkomst.get("feiten", ()), *(herkomst.get("tegenproef") or {}).get("feiten", ()))}
         zinnen.append(f"Geen afzonderlijk bedrijfsresultaat gerapporteerd. AIMM laat in {rij['jaar']} "
-                      f"{opsomming(f'{namen.get(tag) or tag} van {_miljoenen(posten[tag], valuta)}' for tag in buiten)} buiten de berekening.")
+                      f"{opsomming(f'{namen.get(tag) or tag} van {miljoenen(posten[tag], valuta)}' for tag in buiten)} buiten de berekening.")
     return " ".join(zinnen) or None
 
 
@@ -91,7 +87,7 @@ def _uitleg_stand(stand, toelichting):
     if segment := stand.get("segmentactiva"):
         delen = _bedragen({k: segment[k] for k in ("groep", "afgestoten", "voortgezet")})
         groep, afgestoten = (getal(delen[k] / 10**6, 6) for k in ("groep", "afgestoten"))
-        zinnen.append(f"Activa voortgezette activiteiten: groep {groep} − afgestoten {afgestoten} = {_miljoenen(delen['voortgezet'], segment['valuta'])} "
+        zinnen.append(f"Activa voortgezette activiteiten: groep {groep} − afgestoten {afgestoten} = {miljoenen(delen['voortgezet'], segment['valuta'])} "
                       f"({uitsplitsing}). {_KORTLOPEND} van de voortgezette activiteiten zijn onbekend.")
     elif deel := stand.get("voortgezet"):
         zinnen.append(f"De groep min de afgestoten activiteiten. {uitsplitsing} uit {deel['referentie']}.")
@@ -205,6 +201,9 @@ def met_jaarcijfers(analyse):
                         "brutowinst": _post(rij, "brutowinst", "Brutowinst"), "marge": _jaarmaat(rij, "marge", analyse), **_verdeling(rij, per)}
         elif analyse.get("model") == "bank":
             cijfers |= {**{veld: _post(rij, veld, naam) for veld, naam in _BANKPOSTEN.items()}, "ratio": _jaarmaat(rij, "ratio", analyse)}
+        # Alleen een bank of verzekeraar toont dit bedrag.
+        if "voor_belasting" in cijfers and (eerder := eerdere_opgaven(rij, "voor_belasting", analyse.get("grondslagbewijs") or ())):
+            cijfers["voor_belasting"]["eerder"] = eerder
         if cijfers:
             rij["cijfers"] = cijfers
     for n, periode in ((analyse.get("kerncijfers") or {}).get("perioden") or {}).items():

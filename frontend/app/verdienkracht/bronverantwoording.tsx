@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import type { Jaar, Post, Uitkomst } from "./model";
+import type { Jaar, Jaarveld, Post, Uitkomst } from "./model";
 import { bedragNotatie, miljoen, opsomming, perTekst } from "./notatie";
 import { postnamen } from "./namen";
 import { Herkomst, Status } from "./herkomst";
@@ -28,19 +28,19 @@ export function postkolom(veld: Bedragveld, naam: string, bedrag: (w?: string | 
 export function posttekst(veld: Bedragveld): NonNullable<Kolom[2]> {
   return (r, valuta) => {
     const h = r.herkomst?.[veld];
-    const { reden, voorbehoud } = h ?? {};
+    const { reden, voorbehoud } = h ?? {}, eerder = r.cijfers?.[veld]?.eerder;
     // De reden bij het jaar staat al bij de maatstaf.
     if (r[veld] == null) return openTekst(r.reden ? undefined : reden);
     const munt = r.perioden?.[veld]?.valuta ?? r.valuta;
     return `${miljoen(r[veld])}${munt && munt !== valuta ? ` ${munt}` : ""}${h?.merk ? ` (${h.merk})` : ""}${
-      voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}`;
+      voorbehoud ? ` (voorbehoud: ${voorbehoud.tekst}: ${opsomming.format(voorbehoud.posten)})` : ""}${eerder ? ` (${eerder.replace(/\.$/, "")})` : ""}`;
   };
 }
 export type Bedragveld = Post | "kostprijs" | "brutowinst" | "rente" | "overig" | "kosten";
 
 export function Bronpost({ rij, veld, naam }: { rij: Jaar; veld: string; naam: string }) {
-  const periode = rij.perioden?.[veld];
-  const herkomst = <><Status tekst={rij.herkomst?.[veld]?.voorbehoud && "met voorbehoud"}/>
+  const periode = rij.perioden?.[veld], eerder = rij.cijfers?.[veld as Jaarveld]?.eerder;
+  const herkomst = <>{eerder && <small className={styles.herkomst}>{eerder}</small>}<Status tekst={rij.herkomst?.[veld]?.voorbehoud && "met voorbehoud"}/>
     <Herkomst rij={rij} pad={[veld]} naam={naam} eenheid={`miljoenen ${periode?.valuta ?? rij.valuta ?? ""}`}/></>;
   const afwijkend = periode && (periode.valuta !== rij.valuta || periode.start !== rij.start || periode.datum !== rij.datum);
   const keuze = veld === "resultaat" && rij.onderbouwing?.resultaat;

@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from .herkomst import formule
-from .jaargrenzen import met_jaargrenzen
+from .jaargrenzen import herzieningsgrenzen, met_jaargrenzen
 from .rendement import met_maten, rendement, vermogen
 from .toetscijfer import per_jaar, punt
 from .vergelijking import jaarcontext
@@ -93,7 +93,11 @@ def analyseer(reeks):
                          rendement={"voor_belasting", "belasting", "groepswinst"}) for r in reeks["jaren"]]
     return met_jaargrenzen(met_maten({**reeks, "berekend": False, "jaren": jaren}, kaart, bereken,
                     {"rendement": ("begin", "eind", "voor_belasting") + (("belasting", "groepswinst") if amerikaans else ()),
-                     "marge": ("verzekeringsresultaat", "verzekeringsopbrengsten")}), [veld for veld, _ in posten])
+                     "marge": ("verzekeringsresultaat", "verzekeringsopbrengsten")}), [veld for veld, _ in posten], _eigen_grenzen)
+
+
+def _eigen_grenzen(uit, analyse, _kalender):
+    uit["voor_belasting"] += herzieningsgrenzen(analyse["jaren"], "voor_belasting", "winst vóór belasting")
 
 
 def jaarrendement(rij):
