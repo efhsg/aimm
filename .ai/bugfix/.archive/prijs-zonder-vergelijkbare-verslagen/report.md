@@ -80,3 +80,51 @@ uitleggen. `test_prijs.py` (174 proeven) en de architectuurcontrole slagen.
 Voor Shell Amsterdam is in de testdatabase de notering van de klaargezette Londense regel
 omgezet naar `SHELL.AS`. Wie de proef herhaalt, heeft de levering uit het register nodig:
 `klaarzetten.sh` kent alleen `SHEL.LSE` uit `loop-65`, en die mist het bewijs voor de overgang.
+
+<!-- promptmanager-loop-run-trace run=955 -->
+### Runspoor AIMM #360
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #360 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #360
+- Keten: `Bugfix`
+- Branch: `delivery/run-955-prijs-zonder-vergelijkbare-verslagen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `bc4816e0df6b`, spec `2516a84b7546`
+
+#### Release
+
+- Automatisch geaccepteerd op 2027-01-01 16:03:51 na een positieve acceptatieproef (item #16668).
+- Releasecommit: `5bf9f437ecd0`
+- Mergecommit: `9da737ca7aae`
+- Gedeployde commit: `9da737ca7aae`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bc4816e0df6b`, spec `2516a84b7546`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bc4816e0df6b`, spec `2516a84b7546`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bc4816e0df6b`, spec `2516a84b7546`
+- Eerdere controlerondes: 0
+
+#### Hoofdbranch
+
+- Hoofdbranch `4efef60f87aa` samengevoegd vóór de review: merge `5bf9f437ecd0`
+- Controles op het samengevoegde resultaat (item #16663): uitkomst green
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `bc4816e0df6b`, spec `2516a84b7546`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #16663): controles green in 160 s, review in 23 s
+
+#### Acceptatieproeven
+
+- Versie `5bf9f437ecd0`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

@@ -517,7 +517,7 @@ De [liveproef van 27 december 2026](../.ai/bugfix/.archive/shell-lange-lijn-wach
 De lijn loopt door als de winst per aandeel over hetzelfde jaar
 in de verslagen vóór en na de wissel gelijk is en elk oud aandeel één nieuw aandeel werd. Bij een andere of onbekende verhouding,
 zoals bij ASML in 2012, blijft zij afgekapt.
-Bij Sampo valt [Prijs bij de uitleg van de grens](../.ai/bugfix/prijs-zonder-vergelijkbare-verslagen/report.md) nog uit.
+Bij Sampo valt [Prijs bij de uitleg van de grens](../.ai/bugfix/.archive/prijs-zonder-vergelijkbare-verslagen/report.md) nog uit.
 
 [07l · Winst vóór ESEF](../.ai/features/.archive/07l-winst-voor-esef/spec.md) staat live. De [liveproef](../.ai/features/.archive/07l-winst-voor-esef/liveproef.md) bevestigt voor Shell over vijf jaar de overgang van −2,78 naar 3,00 USD. Bij verlies is koers/winst niet zinvol.
 
