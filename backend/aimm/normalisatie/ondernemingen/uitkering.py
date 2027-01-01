@@ -212,8 +212,9 @@ def _dividend(opgave):
         return _uitkomst(opgave, {totaal: alles}, uitleg=(
             "Het verloop van het eigen vermogen wijst hetzelfde bedrag volledig aan de aandeelhouders van de moedermaatschappij toe."),
             bevestiging=[{**opgave.feit(lid.begrip, alles, lid.id), "lid": _VERMOGEN["aandeelhouderslid"]}])
-    # Een afzonderlijk gemeld minderheidsdividend dat hierboven niet te plaatsen was, spreekt tegen dat het totaal van de moeder is.
-    if not ander and (bewijs := _verdeling(opgave, alles) or _aansluiting(opgave, alles)):
+    # Een afzonderlijk gemeld minderheidsdividend dat hierboven niet te plaatsen was, spreekt tegen dat het totaal van de moeder is, ook als het
+    # vorig jaar is toegekend: de betaling kan die schuld bevatten. Dat geldt voor elk bewijs hieronder.
+    if not ander and not _aan_minderheid(opgave.verloop(), *opgave.periode[:2]) and (bewijs := _verdeling(opgave, alles) or _aansluiting(opgave, alles)):
         return _uitkomst(opgave, {totaal: alles}, **bewijs)
     return _uitkomst(opgave, {totaal: alles}, grens="hoogstens", grens_reden=(
         "Het verslag meldt alleen het totale dividend. Daarin kan dividend aan minderheidsaandeelhouders zitten."))
@@ -224,8 +225,8 @@ def _verdeling(opgave, alles):
     die regel. Kent het verslag een minderheid, dan moet haar kolom in het verloop van dit jaar staan, zonder dividend en zonder eigen post:
     daarin kan een afzonderlijk dividend zitten."""
     verloop, tabel, (start, eind, _) = opgave.verloop(), opgave.tabel["dividend_verloop"], opgave.periode
-    if verloop.minderheid and not _in_verloop(verloop, tabel, tabel["minderheid"], start, eind) or _aan_minderheid(
-            verloop, start, eind) or _eigen_post(verloop, tabel, start, eind):
+    if verloop.minderheid and not _in_verloop(verloop, tabel, tabel["minderheid"], start, eind) or _eigen_post(
+            verloop, tabel, start, eind):
         return None
     for begrip in tabel["dividend"]:
         rij = {lid: w for (b, *periode, lid), w in verloop.bedragen.items() if b == begrip and periode == [start, eind]}
@@ -251,7 +252,7 @@ def _aansluiting(opgave, alles):
         return None
     (begrip, bedrag), (vorig,) = *toegekend.items(), vorige
     perioden, kolommen = ((vorig, begin), (start, eind)), (moeder, *((tabel["minderheid"],) if verloop.minderheid else ()))
-    if voor + bedrag - na != alles or _aan_minderheid(verloop, vorig, eind) or not all(
+    if voor + bedrag - na != alles or not all(
             _in_verloop(verloop, tabel, lid, *jaar) for lid in kolommen for jaar in perioden) or any(
             _ander_dividend(bedragen, tabel, b, *jaar) for b in tabel["dividend"] for jaar in perioden):
         return None
@@ -279,9 +280,13 @@ def _in_verloop(verloop, tabel, kolom, start, eind):
     return all(any(verloop.bedragen.get((b, "", dag, kolom)) is not None for b in tabel["standen"]) for dag in (_dag_ervoor(start), eind))
 
 
-def _aan_minderheid(verloop, van, tot):
-    """Of een gemeld minderheidsdividend deze dagen raakt, ook als zijn periode er deels buiten valt."""
-    return any((start or eind) <= tot and eind >= van for start, eind in verloop.tegenbewijs)
+def _aan_minderheid(verloop, start, eind):
+    """Of een gemeld minderheidsdividend dit of het voorgaande boekjaar raakt, ook als zijn periode er deels buiten valt. Toont het verslag het
+    voorgaande boekjaar niet, dan tellen de 52 weken vóór dit jaar."""
+    begin = _dag_ervoor(start)
+    vorig = min((van for _, van, tot, _ in verloop.bedragen if van and tot == begin and _jaarlang(van, tot)),
+                default=(date.fromisoformat(start) - timedelta(weeks=52)).isoformat())
+    return any((van or tot) <= eind and tot >= vorig for van, tot in verloop.tegenbewijs)
 
 
 def _eigen_post(verloop, tabel, van, tot):

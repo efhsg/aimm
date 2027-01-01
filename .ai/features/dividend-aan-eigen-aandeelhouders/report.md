@@ -55,8 +55,8 @@ gekozen valuta) en in `_aan_minderheid` (alleen perioden die geheel binnen de ja
 
 **Eén regel voor de hele soort:** bewijs vóór de toerekening komt alleen uit het vermogensverloop van de vereiste jaren; tegenbewijs telt
 overal. `_tegenbewijs` leest bij SEC en ESEF alle feiten van het verslag vóór elke keuze op as, kolom of valuta. Dividend aan de minderheid onder een
-standaardbegrip, betaald, toegekend of nog te betalen, laat A falen als het dit boekjaar raakt en B als het dit of het vorige boekjaar
-raakt. Nul telt niet, een tegenstrijdige opgave wel. De aparte sleutel voor feiten op een andere as is vervallen. De uitleg bij B zegt alleen dat
+standaardbegrip, betaald, toegekend of nog te betalen, laat A en B falen als het dit of het voorgaande boekjaar raakt (voor A hersteld
+bij R3-F1). Nul telt niet, een tegenstrijdige opgave wel. De aparte sleutel voor feiten op een andere as is vervallen. De uitleg bij B zegt alleen dat
 AIMM onder de onderzochte standaardbegrippen geen afzonderlijk minderheidsdividend vindt.
 
 | Proef op de echte leveringen | Uitkomst |
@@ -67,6 +67,30 @@ AIMM onder de onderzochte standaardbegrippen geen afzonderlijk minderheidsdivide
 | Ongewijzigd: Walmart 2012–2019, Samsung, Alphabet | bovengrens |
 
 De blijvende test leest een kleine SEC-instantie met een uitkering per dochter. De volledige lijst is bij dit herstel niet opnieuw vergeleken.
+
+## Herstel R3-F1: één controle vóór A en B
+
+**Aanname die niet klopte:** elk bewijs kiest zelf over welke jaren tegenbewijs telt. Zij besliste in `_verdeling` (A, alleen dit boekjaar)
+en in `_aansluiting` (B, beide boekjaren). Een sluitende verdeling van dit jaar zegt echter niet of de betaling ook een schuld van vorig
+jaar aan de minderheid bevat.
+
+**Nu geldt:** `_dividend` toetst het tegenbewijs één keer, na de bestaande voorrangsregels en vóór A en B, over dit en het voorgaande boekjaar.
+A en B bevatten alleen nog hun eigen eisen aan positief bewijs. Het begin van het voorgaande boekjaar komt uit het verslag; toont het
+dat jaar niet, dan tellen de 52 weken ervoor.
+
+| Proef, zelfde versie | Uitkomst |
+|---|---|
+| 13 mln betaald en in het verloop verdeeld, 12 mln vrije kas, 2 mln vorig jaar aan de minderheid toegekend | hoogstens 13; verschil minstens −1, geen vast tekort |
+| Hetzelfde zonder die 2 mln, of met 2 mln van twee jaar terug | 13 vast; tekort van 1 |
+| ASML 2025 plus 2 mln minderheidsdividend over alleen 2024, per dochter en in USD | 2025 bovengrens, 2019–2024 vast |
+| Punt 5: ASML 2025 plus 2 mln in de minderheidskolom over 2025 | 2025 bovengrens, 2019–2024 vast |
+| Punt 5: Genuine Parts, te betalen dividend eind 2024 plus 1 duizend USD | 2024 en 2025 bovengrens, 2012–2023 vast |
+| Punt 5: 10 + 50 − 8 = 52, waarvan 2 vorig jaar aan de minderheid | hoogstens 52 (blijvende test) |
+| Genuine Parts 2025 plus 2 mln per dochter over 2024 op een andere as | 2025 bovengrens, 2012–2024 vast |
+| Ongewijzigd: Genuine Parts 2012–2025, ASML 2019–2025, Sligro 2022–2024 | vast, zelfde bedragen |
+| Ongewijzigd: Walmart 2008–2019, Samsung 2020–2025, Alphabet 2015, 2024 en 2025 | bovengrens |
+
+De blijvende test voor A heeft er één geval bij: dividend in de minderheidskolom van het vorige jaar.
 
 ## Waar de keuzes vallen
 
@@ -98,7 +122,7 @@ kaart `analyse.analyseer` en `uitkeringskaart`, vóór en na de wijziging.
   een bovengrens, 2021–2023 blijven vast. ASML met een bedrag bij het minderheidsbelang in 2025: alleen 2025 is weer een bovengrens.
 - **Blijvende test** in `backend/tests/test_uitkering.py`: deze gevallen, 10 + 50 − 8 = 52 met 2 voor de minderheid in het vorige
   jaar, een vorig jaar met alleen de moederwinst of zonder minderheidskolom, een minderheid alleen in een toelichting, en een eigen post in de kolom.
-- `architectuur.sh` en de typecontrole van de frontend vonden niets; de eerste is na het herstel herhaald, met de 44 tests in `test_uitkering.py`. Vóór het herstel slaagden van de tests voor uitkering, prijs en kapitaalallocatie er
+- `architectuur.sh` en de typecontrole van de frontend vonden niets; de eerste is na het herstel herhaald, met de 45 tests in `test_uitkering.py`. Vóór het herstel slaagden van de tests voor uitkering, prijs en kapitaalallocatie er
   226; één test in `test_prijs.py` vraagt een database die deze losse proef niet had.
 
 ## Grenzen

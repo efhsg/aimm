@@ -84,6 +84,7 @@ def test_een_minderheidsdividend_per_dochter_blijft_tegenbewijs():
     ("geen minderheid", None),                    # ASML in 2025
     ("lege kolom", None),
     ("dividend in kolom", "hoogstens"),
+    ("vorig dividend in kolom", "hoogstens"),     # de betaling kan die schuld bevatten
     ("eigen post in kolom", "hoogstens"),         # Walmart in 2019
     ("alleen een toelichting", "hoogstens"),      # bijvoorbeeld over een overname
 ])
@@ -93,7 +94,8 @@ def test_een_verdeling_telt_alleen_als_het_verloop_geen_deel_voor_de_minderheid_
     feiten = {(begrip, *NU, None): 25503, (begrip, *NU, tabel["onderdelen"][-2]): 25503}
     if "kolom" in geval:
         feiten |= _standen(tabel, "minderheid", VORIG[1], NU[1])
-    feiten |= {"dividend in kolom": {(begrip, *NU, minderheid): 1}, "eigen post in kolom": {("wmt:Eigen", *NU, minderheid): 488},
+    feiten |= {"dividend in kolom": {(begrip, *NU, minderheid): 1}, "vorig dividend in kolom": {(begrip, *VORIG, minderheid): 2},
+               "eigen post in kolom": {("wmt:Eigen", *NU, minderheid): 488},
                "alleen een toelichting": {(tabel["standen"][0], "", NU[1], minderheid): 5, ("ifrs-full:Winst", *NU, minderheid): 1}}.get(geval, {})
     assert _alleen_totaal(_IFRS, 25503, feiten, geval != "geen minderheid").get("grens") == grens
 
