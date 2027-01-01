@@ -84,6 +84,7 @@ bedragen met hun peildatum of periode. Elk met begrip en vindplaats, in de besta
   minderheidsdividend is gemeld en wat AIMM aanneemt over de beginschuld.
   Bij de conclusie over een tekort lees ik zonder openklappen wat die aanname betekent voor de hoogte
   van het tekort en of het tekort ook zonder die aanname vaststaat.
+  Ook bij het uitkeringsrendement is kort leesbaar dat het dividend op die aanname rust.
 - Waar A en B beide falen, blijft alles zoals nu.
 - Cijferpakket, dialoog en vergelijking volgen dezelfde uitkomst.
 
