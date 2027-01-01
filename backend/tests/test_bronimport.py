@@ -201,14 +201,26 @@ def test_een_antwoord_geldt_alleen_voor_wat_de_belegger_toen_zag():
 
 
 def test_wat_zeker_heet_houdt_rekening_met_alles_wat_bekend_is():
-    """Een latere regel met dezelfde omschrijving krijgt de kandidaten die al bekend zijn, en een open verkoop telt rond een splitsing in de hoogste eenheid."""
+    """Een latere regel met dezelfde omschrijving krijgt de kandidaten die al bekend zijn, een open verkoop telt rond een splitsing in de hoogste eenheid, en
+    elke open regel telt, niet alleen de eerste."""
     eigen = {**boeking(100, "koop", "2026-01-02", 1), "bedrag": Decimal(100), "valuta": "USD", "code": "X"}
     _, na, bewaard = ing([("09", 1)], boekingen={C: [eigen]})
     voorstel, _, bewaard = ing([("06", -1)], boekingen=na, opgeslagen=bewaard, gezocht=False)
     assert [p["samen"]["wordt"]["bekend"]["exact"] for p in voorstel["posities"] if p["isin"] == C] == ["0"]
     assert [o["kandidaten"] for o in bewaard] == [bewaard[0]["kandidaten"]] * 2
 
-    def zeker(stuks, op, deler, verkocht):
-        punt = {"id": 1, "rekening": 1, "datum": date(2026, 1, 6), "regel": {"isin": None, "aantal": str(-verkocht)}, "tekst": "Open.", "boeking": None}
-        return bezit([boeking(1, "beginpositie", "2026-01-02", stuks), boeking(2, "splitsing", "2026-01-06", op, deler)], REKENINGEN, [punt])["bekend"]["exact"]
-    assert [zeker(10, 1, 10, 1), zeker(1, 10, 1, 1), zeker(100, 1, 10, 1)] == ["0", "0", "9"]
+    def zeker(boekingen, *punten):
+        """`punten`: per open regel zonder ISIN de dag, het aantal en het bedrag van haar afrekening."""
+        regels = [{"id": n, "rekening": 1, "datum": date(2026, 1, dag), "regel": {"isin": None, "aantal": aantal, "betekenis": "afrekening" if bedrag else "uitvoering", "bedrag": bedrag},
+                   "tekst": "Open.", "boeking": None} for n, (dag, aantal, bedrag) in enumerate(punten, 1)]
+        return bezit(boekingen, {1: REKENINGEN[1], 2: {"broker": "ING", "naam": "Beleggen"}}, regels)["bekend"]["exact"]
+
+    def gesplitst(stuks, op, deler):
+        return [boeking(1, "beginpositie", "2026-01-02", stuks), boeking(2, "splitsing", "2026-01-06", op, deler)]
+    assert [zeker(gesplitst(*geval), (6, "-1", None)) for geval in ((10, 1, 10), (1, 10, 1), (100, 1, 10))] == ["0", "0", "9"]
+
+    # Een verkoop zonder aantal kan alles betreffen, ook na een eerdere open regel. Een koop haalt niets weg, en wat later is gekocht of elders staat, blijft.
+    koop, verkoop = (5, "1", None), (8, None, "90")
+    eerst, later, elders = eigen, {**eigen, "id": 101, "datum": date(2026, 1, 9)}, {**eigen, "id": 102, "rekening": 2}
+    assert [zeker([eerst], *punten) for punten in ((koop,), (koop, verkoop), (verkoop, koop), (koop, (8, None, "-90")))] == ["1", "0", "0", "1"]
+    assert [zeker([eerst, b], koop, verkoop) for b in (later, elders)] == ["1", "1"]
