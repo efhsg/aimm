@@ -65,6 +65,9 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
+In voorbereiding is [een administratieve ISIN-wissel herkennen](../.ai/features/administratieve-isin-wissel/spec.md)
+op basis van een beursbericht en de standen en mutaties bij de broker.
+
 [Eindstanden controleren](../.ai/features/.archive/portefeuille-eindstanden-controleren/spec.md)
 kan per rekening met meerdere portefeuilleoverzichten van DEGIRO of ING, bij import
 of achteraf zonder boekingen te wijzigen. Per dag staan alleen verschillen en
