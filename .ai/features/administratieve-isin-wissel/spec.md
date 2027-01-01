@@ -1,5 +1,7 @@
 # Een administratieve ISIN-wissel herkennen
 
+**Status:** accepted
+
 ## Resultaat
 
 Als mijn aandeel alleen een nieuwe naam en ISIN krijgt, herken ik in **Mijn aandelen**
@@ -22,8 +24,13 @@ Bij de [eindcontrole](../.archive/portefeuille-eindstanden-controleren/spec.md)
 vergelijk ik vóór de wissel met het oude en vanaf de ingangsdag met het nieuwe
 ISIN. Dat werkt ook na opslag wanneer ik alleen de controles opnieuw aanbied.
 Een controlebestand levert bewijs voor de herkenning en boekt zelf niets.
-De uitkomst geldt voor de betrokken rekening. Een stand bij een andere broker
-bewijst geen overboeking. Kies voor een nieuwe registratie de geldige notering
+De uitkomst geldt voor de betrokken rekening. Stukken op een andere rekening
+blijven zonder eigen wisselbewijs bij het oude ISIN. Een stand bij een andere
+broker bewijst geen overboeking.
+
+Vanaf de wissel zie ik het doorlopende bezit bij de opvolger, ook als ik het
+oude aandeel al volg. Van daaruit vind ik de eerdere analyses, beslissingen en
+lijsten terug. Kies voor een nieuwe registratie de geldige notering
 van de opvolger via de gewone keuze. Een vervallen notering mag de import van
 de bewezen voorgeschiedenis niet verhinderen. Laat bestaande analyses,
 beslissingen en lijsten intact. Geen automatische samenvoeging van twee bestaande
@@ -39,8 +46,9 @@ verzameling geverifieerde beursberichten volstaat. Geen bedrijfsnamen, tickers
 of specifieke ISIN’s als uitzonderingen in de verwerking.
 
 Op dezelfde rekening sluiten de tegengestelde aantallen zonder handelsorder op
-de ingangsdag eenduidig op elkaar aan. Controleer het bezit ervoor en erna aan de
-hand van de portefeuilleoverzichten en tussenliggende boekingen. Bij ING kunnen
+de ingangsdag eenduidig op elkaar aan. Bij ING en DEGIRO zijn altijd een
+portefeuilleoverzicht van vóór en een van na de wissel nodig. De standen moeten
+aansluiten op de tussenliggende boekingen. Bij ING kunnen
 de twee transactienamen verschillen en ontbreekt het ISIN in de mutaties. De
 overzichten koppelen de namen aan de oude en nieuwe aandelenregel. Gebruik dit
 bewijs voor de bijbehorende regels van deze wissel. Herken de wissel ook als de
@@ -84,11 +92,27 @@ Gebruik het echte beursbericht en fictieve aantallen in de bewezen CSV-indelinge
 
 1. ING, begin eind 2024 met tien oude aandelen. Op 9 mei 2025 tien eraf en tien
    erbij onder de nieuwe naam. Controle eind mei met tien nieuwe aandelen en een
-   gelijknamig recht. Verkoop tien in augustus. Controle eind 2025 zonder deze
+   gelijknamig recht. Verkoop tien in augustus en bevestig bij de gewone
+   aandelenkeuze voor die verkoop de opvolger. Controle eind 2025 zonder deze
    positie. Ik herken de wissel zonder handmatig de twee kanten te boeken.
    Beide controles sluiten voor dit aandeel aan. Na bevestiging loopt het bezit
    van de beginstand tot de verkoop. Herhaal de controles en de import. Dezelfde
    uitkomst, geen nieuwe boekingen.
-2. Controleer met een bekende eerdere koop dat datum, prijs en valuta behouden
-   blijven. Beproef ook het weglaten van de deponering of een afwijkend aantal.
+2. Ik volg het oude aandeel al op een lijst, met een analyse en een beslissing.
+   Herhaal de ING-wissel met een bekende eerdere koop en zonder de verkoop.
+   Bij de opvolger zie ik de tien stukken met de oorspronkelijke aankoopdatum,
+   prijs en valuta en vind ik de analyse, beslissing en lijst terug. Drie oude
+   stukken op een tweede rekening zonder wisselbewijs blijven bij het oude ISIN.
+   Beproef ook het weglaten van de deponering of een afwijkend aantal.
    De wissel blijft dan open en de controle meldt geen onterechte aansluiting.
+3. [DEGIRO](../../../docs/onderzoek/degiro-csv-bronproef.md), op 9 mei 2025
+   tien stukken eraf op CA0679011084 en tien erbij op CA06849F1080. Laat
+   **Order ID** en **Uitvoeringsplaats** leeg. Met aansluitende portefeuilleoverzichten
+   vóór en na de wissel zie ik één doorlopende positie van tien zonder handel.
+   Laat bij volledige boekingshistorie eerst alleen het eerdere overzicht weg
+   en daarna alleen het latere. In beide gevallen blijft de wissel open.
+   Gebruik weer beide overzichten. Vervang in de bijboeking én het laatste
+   overzicht alleen het nieuwe ISIN door
+   DE000A3CQWS0. Het bericht noemt dit derivaat niet als opvolgend aandeel.
+   Beide regels blijven ter beoordeling, de afhankelijke standen blijven onzeker
+   en er wordt niets samengevoegd.
