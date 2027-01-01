@@ -1,19 +1,20 @@
 # AIMM werkt zonder EODHD Fundamentals
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md) · [bronproef](bronproef.md) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md) · [bronproef](bronproef.md) ·
 weergave volgens [design.md](../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
-**Ik kan elk aandeel toevoegen, verversen en beoordelen zonder het Fundamentals-bestand van EODHD, en ik zie van wie
-het aantal aandelen komt en hoe oud het is.**
+**Ik kan een aandeel met een passend rekenmodel toevoegen, verversen en beoordelen zonder Fundamentals van EODHD
+op te vragen. Ik zie van wie het aantal aandelen komt en hoe oud het is.**
 
 Nu haalt AIMM dat bestand bij elk nieuw aandeel en elke verversing als eerste op. Zonder dat bestand is er geen
 rekenmodel, geen jaarcijfer en meestal geen beurswaarde. Straks komen de gegevens uit openbare bronnen en uit Zoeken
 en ID Mapping van EODHD, die in elk pakket zitten. Koersen, dividenden en splitsingen blijven van EODHD.
 
 Bij de 15 gevolgde aandelen blijven rekenmodel, boekjaren, jaarcijfers en koers / winst gelijk. Met de koersen van
-30 en 31 december 2026 verandert alleen dit:
+30 en 31 december 2026 verandert bij vier aandelen de beurswaarde. Alle maten die ervan afhangen volgen dezelfde
+berekening als nu, waaronder kasrendement, uitkeringsrendement en vereiste groei.
 
 | | Beurswaarde nu | Straks | Kasrendement nu | Straks |
 |---|---:|---:|---:|---:|
@@ -22,11 +23,27 @@ Bij de 15 gevolgde aandelen blijven rekenmodel, boekjaren, jaarcijfers en koers 
 | Shell Amsterdam | 263,5 mld EUR | 269,6 mld EUR | 5,9% | 5,8% |
 | ASR | open | 16,75 mld EUR | niet van toepassing | niet van toepassing |
 
+Bij ASR wordt koers / boekwaarde minstens 1,95 (afgerond, 16.750.127.297 EUR gedeeld door hoogstens 8.604 mln EUR
+voor gewone aandeelhouders volgens de ESEF-balans van eind 2025). De AFM-melding bewijst de soort alleen voor
+de beurswaarde. De toerekening van het eigen vermogen op balansdatum blijft op het jaarverslag berusten.
+
 De beurswaarde van Samsung blijft open, net als nu. De andere tien houden exact dezelfde beurswaarde.
 
-**Wat vervalt.** Een Europees aandeel waarvan XBRL het aantal niet meldt en dat niet in het AFM-register staat, krijgt
-geen beurswaarde meer. In de proef zijn dat Air Liquide en LVMH; geen van beide staat op de lijst van gevolgde aandelen.
-De jaarcijfers en koers / winst blijven daar staan.
+**Wat vervalt.** Voor Avantium en MFE vond de [bronproef](bronproef.md#sector-en-rekenmodel) geen bedrijfsgroep.
+Zonder eerder bevestigde indeling kan ik zo'n aandeel niet toevoegen of verversen. Ik zie dat AIMM zonder
+bedrijfsgroep geen rekenmodel kan kiezen. Ontbreekt de groep bij verversen en is er een eerdere indeling, dan zie ik een waarschuwing
+dat AIMM de laatst bevestigde indeling gebruikt, met de oorspronkelijke bron en ophaaldatum.
+Bij een onbekende groep of tegenstrijdige rekenmodellen stopt het toevoegen of verversen met de reden, ook als
+er een eerdere indeling is. De bronproef vond tegenstrijdige rekenmodellen bij 47 ISIN's.
+
+Zonder bruikbaar aantal blijft de beurswaarde open met de reden. Jaarcijfers en koers / winst
+blijven bij een ontbrekend aantal staan. Dat geldt ook als een vereiste controle van een XBRL-aantal zonder bewezen
+aandelensoort het gewogen verwaterde aantal mist. Ontbreekt het aantal in XBRL, dan kan ook een AFM-melding
+onbruikbaar zijn door een ontbrekend ISIN, meerdere soorten met een positief aantal of een oudere melding die
+de 5%-toets niet doorstaat of niet te toetsen is.
+
+In de [bronproef](bronproef.md) verliest geen van de 15 gevolgde aandelen zijn beurswaarde. Buiten die lijst
+staat de beurswaarde van Air Liquide en LVMH straks open. Hoeveel ondernemingen buiten de lijst hun beurswaarde verliezen, is onbekend.
 
 ## Waar elk gegeven vandaan komt
 
@@ -48,7 +65,9 @@ nergens meer mee.
 ISIN, of noemt zij de notering niet, dan stopt het ophalen met die reden, zoals nu bij een afwijkend ISIN.
 
 **Rekenmodel.** Zoek de onderneming in FinanceDatabase op ISIN, anders op LEI, anders op CIK. De eerste sleutel met een
-ingevulde bedrijfsgroep telt.
+ingevulde bedrijfsgroep telt. Alleen als geen van de sleutels een groep oplevert of FinanceDatabase niet antwoordt,
+gebruikt Normalisatie bij verversen de laatst bevestigde indeling van dezelfde onderneming. Zonder zo'n indeling
+stopt het toevoegen of verversen met de reden.
 
 | Bedrijfsgroep | Rekenmodel |
 |---|---|
@@ -61,10 +80,11 @@ ingevulde bedrijfsgroep telt.
 Wijzen de regels van één onderneming naar verschillende rekenmodellen, dan blijft de keuze open met die reden.
 Sector en industrie zijn die van de meest genoemde indeling. Staan er twee gelijk, dan blijven ze open.
 
-**Aantal aandelen.** XBRL gaat voor. Meldt het jaarverslag geen aantal, dan telt de nieuwste AFM-melding tot en met de
-koersdatum waarin dit ISIN staat.
+**Aantal aandelen.** XBRL gaat voor. Meldt het jaarverslag geen aantal, dan beoordeelt AIMM alleen de nieuwste
+AFM-melding van de instelling tot en met de koersdatum. Ontbreekt het ISIN van het aandeel in die melding, dan
+blijft het aantal open met die reden. Staat het ISIN erin, dan gelden de volgende regels.
 
-- Heeft die melding precies één soort met een positief aantal, dan is dat het aantal. Zij bewijst dan ook dat er één
+- Heeft die melding precies één soort met een positief aantal, dan is dat het aantal. Voor de beurswaarde bewijst zij dan dat er één
   soort aandelen is, tenzij het jaarverslag in XBRL meer soorten meldt.
 - Noemt zij meer soorten met een positief aantal, dan blijft de beurswaarde open met die reden.
 - Geeft elk aandeel één stem, gebruik dan het aantal stemmen. Bij Airbus en KPN zijn eigen aandelen daar al af. Anders
@@ -73,9 +93,10 @@ koersdatum waarin dit ISIN staat.
   gemiddelde aantal over dat boekjaar, of van het aantal uit winst en winst per aandeel als het gemiddelde ontbreekt.
   De 5% is de bestaande marge.
 
-**Controle van een aantal uit XBRL.** Het kwartaalcijfer van EODHD wordt het gewogen verwaterde aantal over de nieuwste
-periode in een 10-Q of 10-K. Het jaarcijfer wordt dat over het boekjaar, bij ESEF het gewogen verwaterde aantal in het
-jaarverslag. De toetsen en hun marge blijven zoals ze zijn.
+**Controle van een aantal uit XBRL.** Het jaarcijfer is het gewogen verwaterde aantal over het boekjaar uit het
+jaarverslag. Bij SEC vervangt het gewogen verwaterde aantal over de nieuwste periode in een 10-Q of 10-K het
+kwartaalcijfer van EODHD. Bij ESEF vervalt in **Herkomst** de informatieve vergelijking met dat kwartaalcijfer.
+De toetsen en hun marge blijven zoals ze zijn.
 
 **Verslaggevingsvaluta.** Een jaarrekening heeft één verslaggevingsvaluta. Bewijst een jaarverslag voor een van zijn
 boekjaren welke valuta dat is, dan geldt zij ook voor de andere boekjaren in datzelfde verslag die geen eigen bewijs
@@ -83,9 +104,8 @@ hebben. Noemt het verslag zelf een presentatievaluta voor een boekjaar, dan gaat
 verschillende valuta's, dan blijft een boekjaar zonder eigen bewijs open. Dit vervangt in
 [de eerdere spec](../.archive/verslaggevingsvaluta/spec.md) de eis dat elk boekjaar zijn eigen bewijs levert.
 
-**Een bron die niet antwoordt.** Levert de AFM of FinanceDatabase niet, dan gelden de regels die een eerdere levering van
-deze onderneming al had, met hun eigen ophaaldatum. Zijn die er niet, dan blijft alleen open wat ervan afhangt, met de
-reden. Zonder bedrijfsgroep is dat het rekenmodel; dan stopt het toevoegen, zoals nu.
+**Als de AFM niet antwoordt.** Dan gelden de AFM-regels uit een eerdere levering van deze onderneming met hun eigen
+ophaaldatum. Zijn die er niet, dan blijft alleen open wat ervan afhangt, met de reden.
 
 ## Wat ik zie
 
@@ -94,10 +114,12 @@ reden. Zonder bedrijfsgroep is dat het rekenmodel; dan stopt het toevoegen, zoal
   het aantal stemmen lager dan het geplaatste aantal, dan staan beide er.
 - De datum van de melding staat ook bij de beurswaarde zelf, op de plek waar nu de datum van het aantal staat.
 - Bij een aantal uit XBRL noemt **Herkomst** als controle het verslag, de periode en het gewogen aantal.
-- **Mijn aandelen** noemt FinanceDatabase als bron van de indeling. De sectornamen blijven die van GICS. Veel industrienamen
-  wijzigen licht en Samsung gaat van Consumer Discretionary naar Information Technology; zie de
+  Rusten de jaarcontrole en de controle van de nieuwste periode op hetzelfde verslagfeit, dan telt dat in **Herkomst** één keer.
+- **Mijn aandelen** noemt per aandeel de bron en ophaaldatum van de gebruikte indeling, ook na een mislukte verversing.
+  Bij de oude GICS-indeling is dat EODHD. Met FinanceDatabase blijven de sectornamen die van GICS, wijzigen veel
+  industrienamen licht en gaat Samsung van Consumer Discretionary naar Information Technology volgens de
   [bronproef](bronproef.md#sector-en-rekenmodel).
-- Geen tekst noemt EODHD nog als bron van een sector, aantal of controlecijfer.
+- Geen tekst noemt EODHD nog als bron van een aantal of controlecijfer.
 - Cijferpakket, dialoog en vergelijking volgen dezelfde uitkomst.
 
 ## Wie beslist
@@ -113,10 +135,12 @@ reden. Zonder bedrijfsgroep is dat het rekenmodel; dan stopt het toevoegen, zoal
 FinanceDatabase is 20 MB en het AFM-register 10 MB. Een levering bewaart daarvan alleen de regels van haar onderneming,
 ongewijzigd, met de vindplaats en ophaaldatum van het hele bestand.
 
-**Leveringen van vóór deze stap.** Die hebben nog geen nieuwe bestanden. Tot de eerstvolgende verversing mag Normalisatie
-daaruit alleen naam, valuta, ISIN, CIK en GICS-indeling lezen, zodat jaarcijfers en koers / winst blijven staan. Een
-aantal dat alleen uit Fundamentals kwam, staat dan open met de reden dat verversen het AFM-aantal ophaalt. Na de livegang
-wordt elk gevolgd aandeel één keer ververst.
+**Leveringen van vóór deze stap.** Normalisatie mag hun Fundamentals-bestand ook na verversing blijven gebruiken
+voor naam, noteringsvaluta, herkenning van notering en onderneming (ook hoofdticker en code bij ontbrekend ISIN)
+en de indeling van die levering. Zo blijft eerder bewijs voor Prijs en de koppeling van CIK aan LEI bruikbaar.
+Voor de actuele indeling gaat een nieuwere bevestigde indeling voor. Jaarcijfers en koers / winst blijven staan.
+Kwam het aantal alleen uit Fundamentals, dan staat het open met de uitleg dat verversen het AFM-register raadpleegt.
+Na de livegang wordt elk gevolgd aandeel één keer ververst.
 
 ## Als eisen botsen
 
@@ -127,7 +151,7 @@ wordt elk gevolgd aandeel één keer ververst.
 
 ## Acceptatietest eigenaar
 
-Ahold en Genuine Parts worden in de testomgeving live opgehaald. Samsung komt uit de gedeelde broncache.
+Ahold en Genuine Parts worden in de testomgeving live opgehaald. Samsung en Netflix komen uit de gedeelde broncache.
 
 1. Ververs Ahold Delhaize. Het log noemt geen opvraag van Fundamentals. Met de melding van 29 december 2026 en de koers van
    36,41 EUR is de beurswaarde 31,45 mld EUR. **Herkomst** noemt de AFM, 29 december 2026, 863.869.558 aandelen en dat eigen
@@ -139,6 +163,11 @@ Ahold en Genuine Parts worden in de testomgeving live opgehaald. Samsung komt ui
 4. Reken Ahold na met een nagebootste AFM-melding met twee soorten met een positief aantal, zoals Prosus die heeft. De
    beurswaarde is open met die reden; jaarcijfers en koers / winst blijven staan.
 5. Laat bij het verversen van Ahold de AFM niet antwoorden. De uitkomst van proef 1 blijft staan met haar eigen ophaaldatum.
+6. Open de oude levering van Netflix zonder ISIN in Fundamentals vóór verversing. Bij dezelfde koers zijn de
+   jaarcijfers en koers / winst gelijk aan die van vóór deze stap. **Mijn aandelen** noemt EODHD bij de oude indeling.
+7. Laat FinanceDatabase voor Ahold antwoorden zonder bedrijfsgroep op ISIN, LEI of CIK. Na proef 1 lukt verversen
+   met een waarschuwing en dezelfde indeling, bron en ophaaldatum als in proef 1. Voeg Ahold met hetzelfde antwoord
+   toe zonder eerdere indeling. AIMM stopt en meldt dat het zonder bedrijfsgroep geen rekenmodel kan kiezen.
 
 ## Buiten deze stap
 
