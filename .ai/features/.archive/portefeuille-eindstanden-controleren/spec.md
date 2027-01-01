@@ -30,12 +30,12 @@ verkoop hoeft geen verschil op te leveren als de positie op het overzicht ontbre
 Als alles aansluit volstaat een korte bevestiging per dag. Ik kan de aansluitende
 posities bekijken. Zij vragen geen afzonderlijk akkoord.
 
-Het [compacte aandelenoverzicht](../.archive/csv-import-per-aandeel/spec.md)
+Het [compacte aandelenoverzicht](../csv-import-per-aandeel/spec.md)
 houdt noodzakelijke keuzes, open punten en waarschuwingen bereikbaar en zichtbaar.
 Bij eindcontrole mogen aandelen zonder verschil of actie standaard ingeklapt.
 Transacties verschijnen alleen op verzoek. Een gewijzigde keuze ververst de
 controle vóór bevestiging. Zonder controlebestanden blijft de gewone import werken.
-Werk [het ontwerp](../../../docs/ontwerp/design.md) bij.
+Werk [het ontwerp](../../../../docs/ontwerp/design.md) bij.
 
 Vergelijk per rekening en ISIN de exacte aantallen aan het einde van elke
 controledag, inclusief wat ik op het punt sta te importeren. Neem ook bestaande
@@ -55,15 +55,15 @@ Geen vergelijking van koers, waarde of geld, en geen permanent controleregister.
 ## Bronproef
 
 Op `f53b4d46` lezen de bestaande lezers beide indelingen voor
-[beginposities](../.archive/beginposities-uit-portefeuille/spec.md).
-[Analyse](../../../backend/aimm/analyse/bronimport.py) weigert een tweede overzicht
+[beginposities](../beginposities-uit-portefeuille/spec.md).
+[Analyse](../../../../backend/aimm/analyse/bronimport.py) weigert een tweede overzicht
 en bepaalt de stand van een selectie op één peildag. Die selectie alleen mist
 ongewijzigde posities. Gebruik voor alle dagen dezelfde standberekening met de
 bijbehorende open bronregels. Normalisatie leest de bestanden. Analyse bepaalt
 welke standen vergelijkbaar zijn en geeft de uitkomst. Rapportage toont die.
 
-De [DEGIRO](../../../docs/onderzoek/degiro-csv-bronproef.md)- en
-[ING-proef](../../../docs/onderzoek/ing-csv-bronproef.md) bevestigen de standen
+De [DEGIRO](../../../../docs/onderzoek/degiro-csv-bronproef.md)- en
+[ING-proef](../../../../docs/onderzoek/ing-csv-bronproef.md) bevestigen de standen
 op 31 december 2025 en 2026 vanaf eind 2024 voor de bewezen posities.
 ING heeft eind 2026 naast een aandelenregel een gelijknamig recht met streepjes.
 Een onbewezen overboeking blijft open, ook wanneer een onafhankelijke optelling

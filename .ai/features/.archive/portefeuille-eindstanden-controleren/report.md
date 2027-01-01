@@ -7,7 +7,7 @@ Wat aansluit is uit te klappen. Dit werkt met en zonder andere bestanden. Een ei
 
 ## Keuzes
 
-- **Eén standberekening.** `stand_op` in `importvoorstel` ([bronimport.py](../../../backend/aimm/analyse/bronimport.py)) geeft de stand op de peildatum en op elke controledag, na het voorstel en met dezelfde open bronregels. Zij gebruikt de bestaande `stand_op_dag`.
+- **Eén standberekening.** `stand_op` in `importvoorstel` ([bronimport.py](../../../../backend/aimm/analyse/bronimport.py)) geeft de stand op de peildatum en op elke controledag, na het voorstel en met dezelfde open bronregels. Zij gebruikt de bestaande `stand_op_dag`.
 - **Welke aandelen.** `_eindcontrole` vergelijkt elk ISIN uit het overzicht en elk aandeel met een boeking of bronregel op deze rekening. Ongewijzigde posities doen dus mee.
 - **Onzekerheid.** Een onleesbare of dubbele positie, een open stukmutatie, een latere beginpositie en een beginstand die op een notering wacht, heten “Nog niet te controleren”. Een bronregel zonder aandeel staat er apart bij; zo'n dag geldt nooit als kloppend.
   Noemt een regel in het overzicht geen leesbaar ISIN, dan kan zij elk aandeel zijn dat verder ontbreekt. Ook dat blijft open.
@@ -67,7 +67,7 @@ De browserproef met de keuze van een aandeel bij een aankoop zonder ISIN is op d
 | **F1.** Een bestand met dezelfde boekingen voegt niets toe | Het advies bij Bestanden om het tweede bestand weg te halen. De boekingen zeggen niets over de periode, die Analyse apart beoordeelt | Het advies is vervallen. De melding zegt alleen dat dezelfde boekingen ook in het andere bestand staan en eenmaal tellen. Elk bestand houdt zijn periode |
 | **F2.** Bij ING heeft elk bestand een periode | De instructie achter “Dekking onbekend” | De instructie staat er alleen als er een export met periodevelden is. De melding zelf blijft |
 
-Alleen [csvimport.tsx](../../../frontend/app/csvimport.tsx) is gewijzigd; de backend is nog `12205646d976216d`. In de browser, met één fictieve aankoop:
+Alleen [csvimport.tsx](../../../../frontend/app/csvimport.tsx) is gewijzigd; de backend is nog `12205646d976216d`. In de browser, met één fictieve aankoop:
 
 | Proef | Uitkomst |
 |---|---|
