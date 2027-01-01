@@ -251,14 +251,17 @@ def _woorden(*teksten):
 def geld_bij_wissel(regels, kanten, isins, namen=frozenset()):
     """De geldbewegingen die het aandeel van deze wissel noemen op een dag van haar afboeking of bijboeking. Zonder leesbare dag kan zij erbij horen.
     `kanten`: de bronregels van de wissel. `namen`: hoe het aandeel nog meer heet. Alleen de volledige naam of een ISIN bewijst dat verband."""
-    dagen = {k.get(veld) for k in kanten for veld in ("datum", "valutadatum", "boekdatum")} - {None}
+    def dagen(*bron):
+        return {r.get(veld) for r in bron for veld in ("datum", "valutadatum", "boekdatum")} - {None}
+
+    wisseldag = dagen(*kanten)
     namen = {" ".join(woorden) for naam in (*namen, *(k["product"] for k in kanten)) if (woorden := _woorden(naam))}
 
     def noemt(r):
         woorden = _woorden(r["product"], r["omschrijving"], r["isin"], r.get("verwijzing"))
         # Een ISIN kan in groepen of tegen een ander woord aan staan; twaalf tekens met een controlecijfer zijn dan nog eenduidig.
         return any(isin.casefold() in "".join(woorden) for isin in isins) or any(f" {naam} " in f" {' '.join(woorden)} " for naam in namen)
-    return [r for r in regels if noemt_geld(r) and noemt(r) and (not (eigen := {r["datum"], r["valutadatum"]} - {None}) or eigen & dagen)]
+    return [r for r in regels if noemt_geld(r) and noemt(r) and (not (eigen := dagen(r)) or eigen & wisseldag)]
 
 
 def _geldverschil(af, bij):

@@ -233,6 +233,22 @@ def test_geld_bij_de_wissel_blijft_tegenbewijs_in_een_latere_import(app, volgord
     assert volgorde == "geld laatst" or "Ruil met bijbetaling" in open_[0]["reden"] and not any(a["wissels"] for a in uit["aandelen"])
 
 
+@pytest.mark.parametrize("stappen", [False, True])
+def test_geld_bij_degiro_telt_ook_op_de_valutadatum(app, stappen):
+    """De bijbetaling is op maandag geboekt, met de vrijdag van de wissel als valutadatum."""
+    volg(app, NIEUW, "B")
+    handel = degiro_handel(("03-03-2023", OUD, 10, "o1"), ("09-05-2025", OUD, -10, ""), ("09-05-2025", NIEUW, 10, ""))
+    geld = ("Datum,Tijd,Valutadatum,Product,ISIN,Omschrijving,FX,Mutatie,,Saldo,,Order Id\n"
+            f'12-05-2025,09:45,09-05-2025,,,Bijbetaling {NIEUW},,EUR,"-50,00",EUR,"1,00",\n').encode()
+    over = [(degiro_stand(OUD), "controle", date(2024, 12, 31)), (degiro_stand(NIEUW), "controle", date(2025, 5, 31))]
+    if stappen:
+        importeer(app, "DEGIRO", [handel, geld])
+    uit = importeer(app, "DEGIRO", over if stappen else [handel, geld, *over])
+    open_ = [r for r in uit["regels"] if r["soort"] == "Mutatie in stukken" and r["status"] == "controleren"]
+    assert len(open_) == 2 and all("Bijbetaling" in r["reden"] for r in open_) and uit["status"]["soort"] == "open"
+    assert not any(a["wissels"] or a["stand"] for a in uit["aandelen"]) and not any(c["klopt"] for c in uit["controles"] if c["dag"] == "2025-05-31")
+
+
 def test_een_aangewezen_aankoop_houdt_het_isin_van_haar_eigen_dag(app):
     volg(app, OUD, "GOLD")
     volg(app, NIEUW, "B")

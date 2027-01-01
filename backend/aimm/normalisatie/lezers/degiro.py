@@ -107,7 +107,7 @@ def _mutatie(cel, regel):
     if _GELD.search((afrekening["label"] or "") if afrekening else tekst) or not cel["isin"] and not afrekening and tekst.lower() not in _VAST and not _KOSTEN.search(tekst):
         regel.update(betekenis="geld", verwijzing=cel["isin"] or None)
         # Buiten de selectie telt het bedrag niet mee; het staat er alleen ter herkenning.
-        for veld, lees in (("datum", lambda: datum(cel["datum"])), ("valuta", lambda: valuta(cel["mutatie"])), ("bedrag", lambda: str(_getal(cel["bedrag"], "Het bedrag")))):
+        for veld, lees in (("datum", lambda: datum(cel["datum"])), ("valutadatum", lambda: datum(cel["valutadatum"], "De valutadatum")), ("valuta", lambda: valuta(cel["mutatie"])), ("bedrag", lambda: str(_getal(cel["bedrag"], "Het bedrag")))):
             try:
                 regel[veld] = lees()
             except Onleesbaar:
