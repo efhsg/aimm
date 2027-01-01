@@ -170,7 +170,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
     def dividendverloop(pub, valuta):
         if pub in pakketten:
             return uitkering.verloop_esef([f for per_pub in uitsplitsingen.values() for f in per_pub.get(pub, ())], gebruikt[pub], valuta)
-        return uitkering.verloop_sec(bestanden, pub.referentie, kenmerken.cik, bewijs(pub.referentie)[0], valuta)
+        return uitkering.verloop_sec(bestanden, pub.referentie, kenmerken.cik, valuta)
 
     weerbaar = weerbaarheid.weerbaarheid(jaren, kas, verslagen, bron)
     return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None, "weerbaarheid": weerbaar,

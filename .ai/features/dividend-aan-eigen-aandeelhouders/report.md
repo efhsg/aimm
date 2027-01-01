@@ -23,6 +23,30 @@ Onder de conclusie op de kaart, zonder openklappen:
 De tegel en de tabelregel Uitkeringsrendement noemen de aanname in één korte regel. Herkomst toont bij Genuine Parts 2025
 134.355, 572.778 en 143.291 duizend USD en bij ASML 2025 de 2.550,3 mln EUR bij de ingehouden winst.
 
+## Herstel R1-F1 en R1-F2: de gedeelde aanname
+
+**Aanname die niet klopte:** wat AIMM niet onder een bekend begrip vindt, staat niet in het verslag, en één los feit bij een kolom
+bewijst dat het hele verloop er is. Zij besliste op vier plaatsen in `ondernemingen/uitkering.py`:
+
+1. De lezer liet eigen begrippen weg, dus ook de 488 mln USD in de minderheidskolom van Walmart 2019.
+2. De uitleg bij A en B ontkende daardoor elk minderheidsdividend.
+3. A nam elk minderheidslid in het verslag als kolom, ook uit een toelichting.
+4. B nam elk jaarfeit bij de moeder als bewijs van het verloop van het vorige jaar.
+
+**Nu geldt:**
+
+- Een kolom telt pas als het verloop haar eigen vermogen aan het begin en aan het einde van dat jaar toont (`_in_verloop`). Een feit over de
+  minderheid op een andere of tweede as is geen kolom, maar telt wel als tegenbewijs als het dividend is.
+- A vraagt de minderheidskolom van het jaar zelf, zonder dividend en zonder eigen post van het verslag. Wat zo'n post betekent, staat
+  niet vast; AIMM leest de naam niet. Dan blijft het dividend een bovengrens.
+- B vraagt in beide jaren de kolom en het dividend van de moeder en, als het verslag een minderheid kent, ook haar kolom.
+- De uitleg zegt alleen wat de regel bewijst. Bij Genuine Parts staat er dat er onder een standaardbegrip geen afzonderlijk
+  minderheidsdividend is gemeld, en dat de minderheidskolom wel een eigen post bevat waarvan niet vaststaat of er dividend in zit.
+  De spec aanvaardt B daar uitdrukkelijk, met de aanname over de beginschuld.
+
+**Walmart 2019** (SEC 0000104169-19-000016): 6.102 mln USD is weer "hoogstens", met de reden dat er dividend aan
+minderheidsaandeelhouders in kan zitten. Herkomst ontkent het afzonderlijke minderheidsdividend dus niet. Dat geldt voor 2012–2019.
+
 ## Waar de keuzes vallen
 
 - **Normalisatie**, `ondernemingen/uitkering.py`: `_verdeling` (A) en `_aansluiting` (B), na de bestaande regels. B legt de twee
@@ -37,24 +61,28 @@ Strenger uitgelegd dan de spec letterlijk zegt, telkens ten gunste van de boveng
 - Meldt de kasstroom apart een minderheidsdividend dat de bestaande regels niet konden plaatsen, dan gelden A en B niet.
 - Ook een uitkering aan de minderheid onder een eigen standaardbegrip telt als minderheidsdividend.
 - Bij B mag het totaal in het verloop in geen van beide jaren afwijken van het bedrag van de moeder.
-- Zonder minderheidskolom faalt A zodra het verslag ergens een standaardbegrip voor een minderheidsbelang uit de koppeltabel gebruikt.
+- Zonder minderheidskolom in het verloop van dat jaar faalt A zodra het verslag ergens een standaardbegrip voor een minderheidsbelang uit de koppeltabel gebruikt.
 
 ## Bewijs
 
 Invoer: alle 41 leveringen van de standaardlijst en het register in de gedeelde broncache. Route: `normalisatie.normaliseer`, en voor de
 kaart `analyse.analyseer` en `uitkeringskaart`, vóór en na de wijziging.
 
-- **Alleen de grens vervalt.** Geen dividendbedrag en geen inkoop verschilt. Gewijzigd: Genuine Parts 2012–2025 (B), ASML 2019–2025,
-  Sligro 2022–2024 en Walmart 2012–2019 (A). Samsung, Alphabet, Shell, Ahold Delhaize en Nike zijn gelijk, met hun reden en herkomst.
+- **Uitkomst na het herstel.** Vast: Genuine Parts 2012–2025 (B), ASML 2019–2025 en Sligro 2022–2024 (A). Bovengrens, zoals vóór deze
+  stap: Walmart, Samsung, Alphabet, Nike 2008–2011, Heineken, LVMH, Philip Morris, NextEra, Apple en UnitedHealth. Shell en Ahold Delhaize houden hun
+  dividend zonder grens via de bestaande regels.
+- **Omvang van de herhaling.** De vergelijking van alle 41 leveringen, met gelijke bedragen en inkoop, is van vóór het herstel. Daarna zijn
+  twee van de drie delen herhaald, plus Walmart, Genuine Parts, ASML, Sligro en Shell apart. Het derde deel brak af op de geheugengrens van het proefscript.
 - **Eerste misser, op de echte leveringen.** Te betalen dividend van Genuine Parts eind 2024 plus 1 duizend USD: 2024 en 2025 zijn weer
   een bovengrens, 2021–2023 blijven vast. ASML met een bedrag bij het minderheidsbelang in 2025: alleen 2025 is weer een bovengrens.
-- **Blijvende test** in `backend/tests/test_uitkering.py`: deze gevallen en 10 + 50 − 8 = 52 met 2 voor de minderheid in het vorige jaar.
-- `architectuur.sh` en de typecontrole van de frontend vonden niets. Van de tests voor uitkering, prijs en kapitaalallocatie slaagden er
+- **Blijvende test** in `backend/tests/test_uitkering.py`: deze gevallen, 10 + 50 − 8 = 52 met 2 voor de minderheid in het vorige
+  jaar, een vorig jaar met alleen de moederwinst of zonder minderheidskolom, een minderheid alleen in een toelichting, en een eigen post in de kolom.
+- `architectuur.sh` en de typecontrole van de frontend vonden niets; de eerste is na het herstel herhaald, met de 43 tests in `test_uitkering.py`. Vóór het herstel slaagden van de tests voor uitkering, prijs en kapitaalallocatie er
   226; één test in `test_prijs.py` vraagt een database die deze losse proef niet had.
 
 ## Grenzen
 
-- Walmart staat niet in de spec. De regel geldt voor elke onderneming en het verslag voldoet aan A. De gewijzigde jaren zijn 2012–2019.
+- Walmart blijft een bovengrens, ook al is 6.102 mln USD waarschijnlijk geheel van de moeder. Alleen de naam van een eigen begrip wijst daarop.
 - Het uitkeringsrendement is niet met de koersen van 30 december 2026 nagerekend, en de kaart is niet in de browser bekeken.
   De tekst van tegel en tabelregel is met een aangenomen beurswaarde gecontroleerd.
 - Een minderheid die het verslag alleen onder een eigen begrip meldt, herkent AIMM niet altijd. Bij B noemt de aanname dat risico voor de beginschuld.

@@ -421,6 +421,10 @@
           "ifrs-full:ProportionOfVotingRightsHeldByNoncontrollingInterests",
           "ifrs-full:SubsidiariesWithMaterialNoncontrollingInterestsMember"
         ],
+        "standen": [
+          "ifrs-full:Equity",
+          "ifrs-full:EquityAttributableToOwnersOfParent"
+        ],
         "te_betalen": "ifrs-full:DividendPayables"
       },
       "inkoop": "ifrs-full:PaymentsToAcquireOrRedeemEntitysShares",

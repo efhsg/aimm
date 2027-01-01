@@ -39,34 +39,52 @@ def _alleen_totaal(tabel, totaal, feiten, minderheid):
 VORIG, NU = ("2024-01-01", "2024-12-31"), ("2025-01-01", "2025-12-31")
 
 
-# Genuine Parts, en een verslag waarin 2 van de beginschuld van 10 vorig jaar aan de minderheid is toegekend.
-@pytest.mark.parametrize("totaal, begin, toegekend, eind, aan_minderheid, grens", [
-    (563842, 134355, 572778, 143291, None, None),
-    (563842, 134356, 572778, 143291, None, "hoogstens"),
-    (52, 10, 50, 8, None, None),
-    (52, 10, 50, 8, 2, "hoogstens"),
+def _standen(tabel, kolom, *dagen):
+    return {(tabel["standen"][0], "", dag, tabel[kolom]): 1000 for dag in dagen}
+
+
+# Genuine Parts met zijn eigen post in de minderheidskolom, en een verslag waarin 2 van de beginschuld van 10 vorig jaar aan de minderheid is toegekend.
+@pytest.mark.parametrize("totaal, begin, toegekend, eind, geval, grens", [
+    (563842, 134355, 572778, 143291, "eigen post", None),
+    (563842, 134356, 572778, 143291, "eigen post", "hoogstens"),
+    (52, 10, 50, 8, "", None),
+    (52, 10, 50, 8, "minderheidsdividend", "hoogstens"),
+    # Van vorig jaar is alleen de winst van de moeder gemeld, of de minderheidskolom ontbreekt dan.
+    (52, 10, 50, 8, "alleen moederwinst", "hoogstens"),
+    (52, 10, 50, 8, "geen minderheidskolom", "hoogstens"),
 ])
-def test_een_sluitende_som_telt_alleen_zonder_minderheidsdividend_in_beide_jaren(totaal, begin, toegekend, eind, aan_minderheid, grens):
+def test_een_sluitende_som_telt_alleen_als_beide_jaarverlopen_geen_minderheidsdividend_tonen(totaal, begin, toegekend, eind, geval, grens):
     tabel = _US["dividend_verloop"]
-    begrip, schuld = tabel["dividend"][-1], tabel["te_betalen"]
-    feiten = {(schuld, "", VORIG[1], None): begin, (schuld, "", NU[1], None): eind,
-              (begrip, *VORIG, tabel["moeder"]): toegekend, (begrip, *NU, tabel["moeder"]): toegekend}
-    if aan_minderheid:
-        feiten[begrip, *VORIG, tabel["minderheid"]] = aan_minderheid
+    begrip, schuld, dagen = tabel["dividend"][-1], tabel["te_betalen"], ("2023-12-31", VORIG[1], NU[1])
+    vorig = dagen[1:] if geval == "alleen moederwinst" else dagen
+    feiten = {(schuld, "", VORIG[1], None): begin, (schuld, "", NU[1], None): eind, (begrip, *NU, tabel["moeder"]): toegekend,
+              ("#winst" if geval == "alleen moederwinst" else begrip, *VORIG, tabel["moeder"]): toegekend,
+              **_standen(tabel, "moeder", *vorig), **_standen(tabel, "minderheid", *(dagen[1:] if geval == "geen minderheidskolom" else vorig))}
+    if geval in ("eigen post", "minderheidsdividend"):
+        feiten["#eigen" if geval == "eigen post" else begrip, *VORIG, tabel["minderheid"]] = 2
     uit = _alleen_totaal(_US, totaal, feiten, True)
     assert (uit["waarde"], uit.get("grens")) == (str(totaal), grens)
     assert uit.get("aanname") == (None if grens else {"jaren": [2024, 2025], "beginschuld": str(begin)})
+    assert ("eigen post" in uit.get("uitleg", "")) == (geval == "eigen post" and not grens)
 
 
-# ASML in 2025, daarna met een bedrag bij het minderheidsbelang of alleen elders in het verslag een minderheidsbelang.
-@pytest.mark.parametrize("aan_minderheid, elders, grens", [(None, False, None), (1, True, "hoogstens"), (None, True, "hoogstens")])
-def test_een_verdeling_zonder_minderheid_bewijst_het_hele_dividend(aan_minderheid, elders, grens):
+@pytest.mark.parametrize("geval, grens", [
+    ("geen minderheid", None),                    # ASML in 2025
+    ("lege kolom", None),
+    ("dividend in kolom", "hoogstens"),
+    ("eigen post in kolom", "hoogstens"),         # Walmart in 2019
+    ("alleen een toelichting", "hoogstens"),      # bijvoorbeeld over een overname
+])
+def test_een_verdeling_telt_alleen_als_het_verloop_geen_deel_voor_de_minderheid_toont(geval, grens):
     tabel = _IFRS["dividend_verloop"]
-    begrip = tabel["dividend"][0]
+    begrip, minderheid = tabel["dividend"][0], tabel["minderheid"]
     feiten = {(begrip, *NU, None): 25503, (begrip, *NU, tabel["onderdelen"][-2]): 25503}
-    if aan_minderheid:
-        feiten[begrip, *NU, tabel["minderheid"]] = aan_minderheid
-    assert _alleen_totaal(_IFRS, 25503, feiten, elders).get("grens") == grens
+    if "kolom" in geval:
+        feiten |= _standen(tabel, "minderheid", VORIG[1], NU[1])
+    feiten |= {"dividend in kolom": {(begrip, *NU, minderheid): 1}, "eigen post in kolom": {("wmt:Eigen", *NU, minderheid): 488},
+               "alleen een toelichting": {(tabel["standen"][0], "", NU[1], minderheid): 5, ("ifrs-full:Winst", *NU, minderheid): 1}}.get(geval, {})
+    assert _alleen_totaal(_IFRS, 25503, feiten, geval != "geen minderheid").get("grens") == grens
+
 
 @pytest.mark.parametrize("kas, dividend, verschil, bewijst, aandeel", [
     ("bedrag", {"reden": "Open."}, ("40", "hoogstens"), None, ("60", "minstens")),

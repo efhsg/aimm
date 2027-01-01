@@ -445,9 +445,10 @@ class Verslagfeit(NamedTuple):
     uitsplitsing: tuple[tuple[str, str], ...]
 
 
-def verslagfeiten(inhoud, cik, leeg=True):
+def verslagfeiten(inhoud, cik, volledig=False):
     """Per feit in een standaardbegrip het bedrag, of None als de opgaven elkaar tegenspreken. ValueError als de
-    instantie onleesbaar is of een andere onderneming betreft. Zonder `leeg` valt een feit dat uitdrukkelijk geen bedrag heeft (nil) weg."""
+    instantie onleesbaar is of een andere onderneming betreft. Met `volledig`
+    staan ook de standen erin, met een lege start, en eigen begrippen als `#naam`; een feit dat uitdrukkelijk geen bedrag heeft (nil) valt dan weg."""
     namen = {}
     try:
         parser = ET.iterparse(BytesIO(inhoud), events=("start-ns", "end"))
@@ -476,7 +477,9 @@ def verslagfeiten(inhoud, cik, leeg=True):
             continue
         eigen = True
         start, eind = (periode.findtext(_I + soort, "").strip()[:10] for soort in ("startDate", "endDate"))
-        if start and eind:
+        if volledig and not (start or eind):
+            eind = periode.findtext(_I + "instant", "").strip()[:10]
+        if eind and (start or volledig):
             contexten[context.get("id")] = start, eind, tuple(sorted(
                 (begrip(lid.get("dimension")), begrip(lid.text)) for deel in (_I + "segment", _I + "scenario")
                 for vak in context.iter(deel) for lid in vak))
@@ -493,10 +496,10 @@ def verslagfeiten(inhoud, cik, leeg=True):
     for feit in wortel:
         context, eenheid = contexten.get(feit.get("contextRef")), eenheden.get(feit.get("unitRef"))
         uri, _, naam = feit.tag.removeprefix("{").partition("}")
-        if not (context and eenheid and (tag := standaard(uri, naam))):
+        if not (context and eenheid and (tag := standaard(uri, naam) or (f"#{naam}" if volledig else None))):
             continue
         start, eind, leden = context
-        if not leeg and feit.get(_NIL) in ("true", "1"):
+        if volledig and feit.get(_NIL) in ("true", "1"):
             continue
         opgaven[Verslagfeit(tag, start, eind, *eenheid, leden)].append(_opgave(feit))
     return {feit: beste_feit(waarden)[0] for feit, waarden in opgaven.items()}

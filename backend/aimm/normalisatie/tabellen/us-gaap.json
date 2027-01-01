@@ -704,6 +704,11 @@
           "us-gaap:ProceedsFromPaymentsToMinorityShareholders",
           "us-gaap:PaymentsForRepurchaseOfRedeemableNoncontrollingInterest"
         ],
+        "standen": [
+          "us-gaap:StockholdersEquity",
+          "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+          "us-gaap:MinorityInterest"
+        ],
         "te_betalen": "us-gaap:DividendsPayableCurrent"
       },
       "inkoop": "us-gaap:PaymentsForRepurchaseOfCommonStock",
