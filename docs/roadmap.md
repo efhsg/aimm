@@ -70,7 +70,7 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [een administratieve ISIN-wissel herkennen](../.ai/features/administratieve-isin-wissel/spec.md)
+In voorbereiding is [een administratieve ISIN-wissel herkennen](../.ai/features/.archive/administratieve-isin-wissel/spec.md)
 op basis van een beursbericht en de standen en mutaties bij de broker.
 
 [Eindstanden controleren](../.ai/features/.archive/portefeuille-eindstanden-controleren/spec.md)

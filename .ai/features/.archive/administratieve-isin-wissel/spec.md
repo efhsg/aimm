@@ -11,7 +11,7 @@ dezelfde één-op-één-wissel bewijzen. Ik hoef geen tegenrekening, verkoop of
 heraankoop te verzinnen. Dit vervangt voor deze bewezen wissels de eerdere afspraak
 dat elke mogelijke ISIN-wissel open blijft.
 
-In het [compacte importoverzicht](../.archive/csv-import-per-aandeel/spec.md)
+In het [compacte importoverzicht](../csv-import-per-aandeel/spec.md)
 zie ik de wissel met datum, oude en nieuwe ISIN en een link naar het beursbericht.
 Beide bronregels kan ik op verzoek terugvinden. Het voorstel verwerkt ze samen
 zonder handelsbedrag. Pas bij de gewone importbevestiging wordt iets bewaard.
@@ -20,7 +20,7 @@ aankoopprijs en de werkelijke aankoopdatum vóór een beginpositie blijven onbek
 De wissel onderbreekt de bezitsperiode niet. Een echte latere verkoop doet dat
 wel als de stand nul wordt. Dezelfde gegevens nogmaals aanbieden telt niets dubbel.
 
-Bij de [eindcontrole](../.archive/portefeuille-eindstanden-controleren/spec.md)
+Bij de [eindcontrole](../portefeuille-eindstanden-controleren/spec.md)
 vergelijk ik vóór de wissel met het oude en vanaf de ingangsdag met het nieuwe
 ISIN. Dat werkt ook na opslag wanneer ik alleen de controles opnieuw aanbied.
 Een controlebestand levert bewijs voor de herkenning en boekt zelf niets.
@@ -61,11 +61,11 @@ naam alleen volstaan niet. Geen fusies, splitsingen, ruil met bijbetaling of
 echte verplaatsingen tussen rekeningen als administratieve wissel verwerken.
 Behoud de modulegrenzen van CLAUDE.md. Analyse beslist op de genormaliseerde
 gegevens, Opslag bewaart de bevestigde herkomst en Rapportage toont de uitkomst.
-Werk [het ontwerp](../../../docs/ontwerp/design.md) bij.
+Werk [het ontwerp](../../../../docs/ontwerp/design.md) bij.
 
 ## Bronproef
 
-Op `0949335d` meldt [Analyse](../../../backend/aimm/analyse/bronimport.py)
+Op `0949335d` meldt [Analyse](../../../../backend/aimm/analyse/bronimport.py)
 een mogelijke wissel en zoekt naar een eigen splitsing of overboeking. Dat
 verklaart de volgende administratieve wijziging niet.
 
@@ -74,7 +74,7 @@ verklaart de volgende administratieve wijziging niet.
   veranderen van CA0679011084 naar CA06849F1080. DE000A3CQWS0 is het derivaat.
   [Barrick](https://www.barrick.com/English/news/news-details/2025/barrick-announces-name-change-to-barrick-mining-corporation-and-election-of-directors/default.aspx)
   bevestigt de nieuwe naam en de overgang van GOLD naar B op de NYSE.
-- De [ING-indeling](../../../docs/onderzoek/ing-csv-bronproef.md) is gecontroleerd
+- De [ING-indeling](../../../../docs/onderzoek/ing-csv-bronproef.md) is gecontroleerd
   met een aanvullend historisch overzicht van 31 mei 2025 op dezelfde rekening.
   Eind 2024 staat de oude ISIN bij de naam met toevoeging “Corporation -USD-”.
   Op de ingangsdag staan een afboeking onder die naam en een even grote deponering
@@ -105,7 +105,7 @@ Gebruik het echte beursbericht en fictieve aantallen in de bewezen CSV-indelinge
    stukken op een tweede rekening zonder wisselbewijs blijven bij het oude ISIN.
    Beproef ook het weglaten van de deponering of een afwijkend aantal.
    De wissel blijft dan open en de controle meldt geen onterechte aansluiting.
-3. [DEGIRO](../../../docs/onderzoek/degiro-csv-bronproef.md), op 9 mei 2025
+3. [DEGIRO](../../../../docs/onderzoek/degiro-csv-bronproef.md), op 9 mei 2025
    tien stukken eraf op CA0679011084 en tien erbij op CA06849F1080. Laat
    **Order ID** en **Uitvoeringsplaats** leeg. Met aansluitende portefeuilleoverzichten
    vóór en na de wissel zie ik één doorlopende positie van tien zonder handel.
