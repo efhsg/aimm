@@ -33,12 +33,15 @@ from .uitkering import uitkering
 from .uitkeringskaart import uitkeringskaart
 from .vaststelling import beurs_geschat, bij_prijs
 from .vereistegroei import vereiste_groei
+from .winstover import winst_over
+from .winstoverkaart import winstoverkaart
+from .zonderkas import eindkapitaal
 
 # Zoveel mag het aantal bij EODHD van zijn kwartaalcijfer afwijken, en een aantal uit het jaarverslag van het jaarcijfer. De tien
 # reguliere Europese ondernemingen uit de bronproef blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. Dezelfde marge geldt
 # als het aantal zonder bewijs over de soorten wordt nagerekend (`_nagerekend`), en voor het aantal van meer soorten samen (`_alle_soorten`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 43
+PRIJSVERSIE = 44
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -159,9 +162,20 @@ def _uitkomst(reeks, gegevens, verdienkracht, op_boekwaarde, aandeelhouders, win
             j["winst"] = {**j["winst"], **bij_bedrag(grenzen, "teller", j["jaar"])}
     gegevens["wisselkoers"] = wissel
     vereist = vereiste_groei(kas, gegevens.pop("rente", None), koers_winst, winst.get("boekjaar"), winstgroei or zonder)
+    uitkering_, groei = uitkeringskaart(uitgekeerd), groeikaart(vereist, kas, koers_winst, winst, koers, gegevens["notering"])
     return {"model": model, **gegevens, "verloop": getoond, "winst": winst, "koers_winst": koers_winst, "twaalf_maanden": twaalf, "gemiddelde_winst": gemiddeld,
             "aantal": aantal, "beurswaarde": beurswaarde, "historie": historiekaart(historie, koers, gegevens["notering"], gegevens["begin"]["soort"] == "onbevestigd"),
-            "kasrendement": kas, "uitkering": uitkeringskaart(uitgekeerd), "vereiste_groei": groeikaart(vereist, kas, koers_winst, winst, koers, gegevens["notering"])}
+            "kasrendement": kas, "uitkering": uitkering_, "vereiste_groei": groei, "winst_over": _winst_over(verdienkracht, uitgekeerd, uitkering_, groei, kas.get("beurs_geschat"))}
+
+
+def _winst_over(verdienkracht, uitgekeerd, uitkering_, groei, geschat):
+    """Wat overbleef tegenover wat de vereiste groei vraagt, op de bedragen, grenzen en voorbehouden van de andere kaarten."""
+    if "reden" in uitgekeerd:
+        return {"reden": uitgekeerd["reden"]}
+    rijen = verdienkracht["jaren"][-PRIJSJAREN:]
+    boekjaren, kapitaal = (verdienkracht["kapitaalallocatie"] or {}).get("boekjaren", {}), eindkapitaal(rijen[-1])
+    uit = winst_over(boekjaren, uitgekeerd["jaren"], kapitaal, groei.get("regels") or [{"open": {"reden": groei["reeks"]["reden"]}}])
+    return winstoverkaart(uit, boekjaren, rijen, kapitaal, uitkering_, groei, geschat)
 
 
 def _verloop(reeks, dividend, valuta):
