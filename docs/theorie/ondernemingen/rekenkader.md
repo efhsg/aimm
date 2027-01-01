@@ -483,6 +483,25 @@ De toets veronderstelt eeuwige groei en een uitkering die de kas volgt. Zij vraa
 positieve kas. Ligt g boven de tienjaars risicovrije rente in de valuta van de kas, dan
 volstaat deze vorm niet. Zij toetst niet of de groei te financieren is.
 
+#### Winst over voor de vereiste groei
+
+Deze toets legt de groei van hierboven naast wat de onderneming van haar winst overhield:
+
+```text
+overbleef = moederwinst − dividend − inkoop, per boekjaar
+extra kapitaal per jaar = max(0, g) × kapitaal zonder kas aan het einde van het laatste boekjaar
+```
+
+De aanname is dat het kapitaal even hard groeit als de koers vraagt. De jaarcijfers meten dat
+niet, dus het oordeel geldt alleen voor de gekozen r en het gekozen kasbedrag. Gebruik de winst
+en niet de kas na investeringen: daarvan zijn de huidige investeringen al af.
+
+Reken met grenzen. Een open betaling maakt wat overbleef hoogstens de winst min wat bekend is.
+Rust het dividend op de aanname over de beginschuld, dan is de bovengrens die schuld hoger. Het
+gemiddelde heeft alleen een ondergrens als elk jaar er een heeft. Het is genoeg als de ondergrens
+van wat overbleef minstens de bovengrens van het bedrag is, en te weinig als de bovengrens eronder
+ligt. Anders blijft het oordeel open. Een tekort kan uit kas of met leningen zijn betaald.
+
 #### Omgekeerde toets met kapitaalkosten
 
 Gebruik één onderbouwd pad zonder scenariogewichten. Los in het model van A.8

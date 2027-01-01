@@ -82,6 +82,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   [Vereiste groei](backend/aimm/analyse/vereistegroei.py) rekent uit hoeveel de kas blijvend moet groeien om de koers te verklaren, met de rente op
   tienjaars staatsleningen in de valuta van de kas als grens. Opslag bewaart die rente per valuta in `rentebronnen`. De applicatie haalt haar hoogstens
   eenmaal per dag op, bij de Treasury zo nodig uit de vorige maand; bij een storing blijft de laatste rente met haar datum gelden.
+  [Winst over voor de groei](backend/aimm/analyse/winstover.py) zet de moederwinst na dividend en inkoop tegenover het extra kapitaal dat die groei vraagt.
   Bij een bank of verzekeraar rekent [Prijs](backend/aimm/analyse/boekwaarde.py) met koers / boekwaarde en het rendement op boekwaarde.
   [Normalisatie](backend/aimm/normalisatie/boekwaarde/__init__.py) bepaalt daarvoor uit het laatste jaarverslag welk eigen vermogen en welke winst
   aantoonbaar aan gewone aandeelhouders toekomen; anders geldt het bedrag als `hoogstens`, met de reden. Bij SEC hoort daarom ook
@@ -435,7 +436,7 @@ andere gegevensversie of periode. Wat de specialist doorhaalde en wat AIMM toevo
 alleen tussen gekozen cellen van dezelfde rij.
 De keuzelijst voor cijfers komt uit de kaarten zelf: een kaart wijst een cijfer aan met `cijfer(…)` uit
 [cijferkenmerk.ts](frontend/app/cijferkenmerk.ts) en [cijfers.tsx](frontend/app/dialoog/cijfers.tsx) leest er waarde, eenheid, status en herkomst uit.
-Herinvestering, Koers en jaarwinst, Uitkering en kas, Vereiste groei en Prijs door de jaren leveren hun cijfers rechtstreeks uit de uitkomst, in de vorm
+Herinvestering, Koers en jaarwinst, Uitkering en kas, Vereiste groei, Winst over voor de groei en Prijs door de jaren leveren hun cijfers rechtstreeks uit de uitkomst, in de vorm
 van [cijfer.py](backend/aimm/analyse/cijfer.py). Daar wijst `plaats(…)` alleen aan waar elk cijfer op de kaart staat.
 Staat de uitleg bij een ander cijfer, dan noemt de kaart dat cijfer met `uit`; zijn uitleg en voorbehoud gaan dan mee.
 

@@ -259,7 +259,7 @@ Zie [aandeel.tsx](../../frontend/app/aandeel.tsx) en [aandeel.module.css](../../
 De keuze geldt alleen voor deze kaart. Daaronder staan vijf tegels in twee rijen: koers / winst (de
 [brede tegel](#de-brede-tegel-koers--winst)) en verwaterde winst per aandeel, dan beurswaarde, kasrendement en
 [uitkeringsrendement](#uitkeringsrendement-en-de-kaart-draagt-de-kas-de-uitkering). Dan volgen de kaarten “Draagt de kas de uitkering?”,
-[“Welke groei vraagt de koers?”](#de-kaart-welke-groei-vraagt-de-koers),
+[“Welke groei vraagt de koers?”](#de-kaart-welke-groei-vraagt-de-koers), [“Bleef er winst over voor die groei?”](#de-kaart-bleef-er-winst-over-voor-die-groei),
 [“Is de koers verdedigbaar?”](#de-kaart-is-de-koers-verdedigbaar), [“Welk rendement geeft deze koers mij?”](#de-kaart-welk-rendement-geeft-deze-koers-mij) en “Is deze prijs hoog voor dit bedrijf?”
 ([prijshistorie.tsx](../../frontend/app/prijshistorie.tsx)) met per boekjaar koers / winst op twee winsten: open op die van het jaar ervoor, dicht op die van
 het jaar zelf, met een pijl ertussen. Rechts staat de laatste koers / winst op de jaarwinst als open punt en op de laatste twaalf maanden als gestreept punt met `≈`,
@@ -275,7 +275,7 @@ Bij een bank of verzekeraar staan onder dezelfde koerskaart drie gewone tegels n
 koers / winst ([boekwaarde.tsx](../../frontend/app/boekwaarde.tsx)). Een grens staat klein vóór het getal: “minstens 1,5”. Een bedrag uit een
 toelichting heet in Bekijk bedragen “tabelbedrag”; Herkomst noemt dan regel, kolom, verklaring en aansluiting. De statusregel noemt
 het bedrag met de grens en de reden één keer. Alleen als de levering de XBRL-bijlagen van het laatste 10-K mist, hebben de eerste twee een
-link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?”, “Welke groei vraagt de koers?”, “Is de koers verdedigbaar?”, “Welk rendement geeft deze koers mij?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
+link naar Verdienkracht. De kaarten “Draagt de kas de uitkering?”, “Welke groei vraagt de koers?”, “Bleef er winst over voor die groei?”, “Is de koers verdedigbaar?”, “Welk rendement geeft deze koers mij?” en “Is deze prijs hoog voor dit bedrijf?” ontbreken.
 
 #### De kaart Volgde de koers de winst
 
@@ -325,6 +325,22 @@ De kaart staat in [vereistegroei.tsx](../../frontend/app/vereistegroei.tsx).
 - **Ernaast** staat de eigen groei met haar jaren. **Eronder** staan de grens met rente, valuta en datum, het rekenvoorbeeld,
   de aanname en de bronnen met hun datum. Niets daarvan is ingeklapt. **Bekijk bedragen** geeft de invoer en de percentages met twee decimalen.
 - **Telefoon.** De naam van een regel staat boven zijn vier percentages, zodat alle kolommen zonder schuiven passen. De eigen groei staat onder de tabel.
+
+#### De kaart Bleef er winst over voor die groei
+
+De kaart staat in [winstover.tsx](../../frontend/app/winstover.tsx).
+
+- **Keuzes.** Rendement en kasbedrag, als knoppen van 44 px. Het scherm wisselt tussen uitkomsten die de analyse al gaf.
+- **Drie tegels.** Wat gemiddeld overbleef, wat de groei vraagt en het verschil met de telling en het scenario waarvoor het geldt.
+  Is een van de bedragen kleiner dan 100 miljoen, dan krijgen alle drie een decimaal. Een schatting heeft `≈` bij bedrag, verschil en oordeel.
+- **Grafiek.** Een staaf per boekjaar en een zesde op een grijs vlak voor het gemiddelde. Jaar, bedrag en oordeel staan onder de staaf.
+  De streeplijn is wat de groei vraagt; haar bedrag staat boven de staven, met een streepje naar de lijn. Een tekort ligt gearceerd onder de nullijn.
+- **Grens.** Een licht vak met gestreepte rand loopt van de onder- naar de bovengrens. Zonder ondergrens is de hele staaf zo'n vak, onder de nullijn gearceerd.
+- **Andere valuta.** Een boekjaar in een andere valuta heeft geen staaf maar een grijs vlak. Eronder staat het bedrag met zijn eigen valuta.
+- **Open.** Is de vereiste groei of het kapitaal open, dan vervallen de lijn, de oordelen en de derde tegel, en noemt de tweede de reden.
+- **Eronder** staan de aanname, het kapitaal per 100 omzet en elk voorbehoud, niet ingeklapt.
+- **Telefoon.** Elke tegel is een regel, een grens staat als `≥` of `≤` en het oordeel als “ja”, “nee” of “open”. Past een bedrag niet onder zijn
+  staaf, dan staat de grafiek in miljarden of biljoenen en zegt de legenda dat.
 
 #### De kaart Is de koers verdedigbaar
 
@@ -488,6 +504,7 @@ zijn even hoog. Staan de regels onder elkaar, dan staan de links onderaan op é�
 | Waar komt de groei per aandeel vandaan? | Keten van drie liggende staven op een verhoudingsschaal, met de percentages als label: de tweede stap begint waar de eerste eindigt en eindigt waar de uitkomst eindigt. Daaronder per jaar mijn deel per aandeel als staaf vanaf nul, op minstens vijftien procentpunt, en de inkoop met de winst als streeplijn op 100%. De afrondingsmarge is een streep over een gestippelde staaf. Zijn de kolommen te smal, dan één regel per boekjaar | [kapitaalallocatie.tsx](../../frontend/app/verdienkracht/kapitaalallocatie.tsx) |
 | Hoe verloopt een kerncijfer, in één oogopslag? | Minigrafiek vanaf nul: een lijn met het gemiddelde als streeplijn, per jaar een punt voor de kas en een streep voor de winst, twee staven vanuit één nullijn, of een staaf per jaar. Een verlies of daling ligt gearceerd onder de nullijn, een grens heeft een gestreepte rand | De tegels in [kerncijfers.tsx](../../frontend/app/verdienkracht/kerncijfers.tsx) |
 | Volgde de koers de winst? | Drie delen op één tijdas: een dunne lijn per handelsdag voor de koers, een strook met één vak per jaarwinst, en een lijn per dag voor koers / winst met een grijze strook voor eerdere jaareinden. De assen hoeven niet op nul te beginnen. Aanwijzen, aanraken of de pijltjes tonen datum, koers en koers / winst; wat het beeld betekent, staat in de leeszin en bij de getallen | [koerswinst.tsx](../../frontend/app/koerswinst.tsx) |
+| Was er genoeg voor wat de groei vraagt? | Per jaar en voor het gemiddelde één staaf vanaf de nullijn, met één streeplijn voor het gevraagde bedrag; tussen twee grenzen een licht vak met gestreepte rand | [winstover.tsx](../../frontend/app/winstover.tsx) |
 | Droeg de kas de uitkering? | Per jaar één staaf met het verschil vanaf de nullijn; op een telefoon liggend, één regel per jaar | [uitkering.tsx](../../frontend/app/uitkering.tsx) |
 | Hoe verhoudt een aanname zich tot wat er was? | Liggende balken vanaf nul op één schaal: dicht is gerapporteerd, licht met gestreepte rand is aangenomen of berekend, met één streeplijn als vergelijkingspunt | [uitkomst.tsx](../../frontend/app/waardering/uitkomst.tsx) |
 | Hoeveel keer is het gedekt? | Per jaar één staaf vanaf nul, in twee rijen op dezelfde jaarkolommen, elk met een eigen schaal. Grijs is nodig en gedekt, de merkkleur blijft over, gearceerd is een bewezen tekort of verlies. Een licht vak met gestreepte rand loopt van de onder- naar de bovengrens; ligt de kas daarin, dan staat er een streep. Is de kas alleen een maximum, dan staat er “hoogstens” en is ook het deel tot de kas een licht vak. De verhouding staat erboven, de bedragen eronder. Rechts, achter een streeplijn, één berekende kolom “stel” in lichtere tint. Deze kaart volgt de keuze voor 5 of 10 jaar niet. In smalle kolommen één regel per jaar | [weerbaarheid.tsx](../../frontend/app/verdienkracht/weerbaarheid.tsx) |

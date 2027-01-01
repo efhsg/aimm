@@ -7,6 +7,7 @@ import { historiecijfers } from "../prijshistorie";
 import { Slotkoersbron } from "../prijstabel";
 import { uitkeringscijfers } from "../uitkering";
 import { vereistegroeicijfers } from "../vereistegroei";
+import { winstovercijfers } from "../winstover";
 import { overPeriode, verdienkrachtkaarten } from "../verdienkracht";
 import { groeicijfers } from "../verdienkracht/groei";
 import { herinvesteringscijfers } from "../verdienkracht/herinvestering";
@@ -83,6 +84,7 @@ const UIT_UITKOMST: Partial<Record<Kaart, (bron: { analyse?: Uitkomst["analyse"]
   prijsmaatstaven: ({ a }) => a ? prijscijfers(a) : [],
   uitkering: ({ a }) => a && "uitkering" in a ? uitkeringscijfers(a.uitkering) : [],
   vereistegroei: ({ a }) => a && "vereiste_groei" in a && a.vereiste_groei ? vereistegroeicijfers(a.vereiste_groei) : [],
+  winstover: ({ a }) => a && "winst_over" in a && a.winst_over ? winstovercijfers(a.winst_over) : [],
   prijshistorie: ({ a }) => a && "historie" in a ? historiecijfers(a.historie) : [],
 };
 
