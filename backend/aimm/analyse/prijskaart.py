@@ -565,7 +565,7 @@ def _uitkeringsrij(uitkering):
     bekend = r.get("waarde")
     return _rij("uitkeringsrendement", naam, _berekend_op(r), periode={"jaar": jaar}, waarde=bekend, eenheid="%", grens=r.get("grens"), geschat=r.get("geschat"),
                 status=r.get("status"), reden=None if bekend else r.get("reden"), uit=[["uitkering", "som", jaar], *_eigen(_BEURSWAARDE)],
-                stappen=[*delen, f"≈: {r['beurs_geschat']}" if bekend and r.get("beurs_geschat") else None],
+                stappen=[*delen, *(uitkering["jaren"][-1]["dividend"].get("kort") or ()), f"≈: {r['beurs_geschat']}" if bekend and r.get("beurs_geschat") else None],
                 bronnen=[_blok(f"Uitgekeerd{' ÷ wisselkoers' if r.get('wisselkoers') else ''} ÷ beurswaarde × 100%, {_ONAFGEROND}")] if bekend else ())
 
 
@@ -767,7 +767,7 @@ def _uitkeringstegel(uitkering, koersdag):
         delen = uitgekeerd(j) if any(j[s].get("waarde") is not None for s in ("dividend", "inkoop")) else None
     return _tegel(naam, _verhouding(naam, r, "%"), periode=f"uitkering {j['jaar']}", vergelijking=" · ".join(filter(None, (delen, van_de_kas))),
                   regels=[_terugvalzin(r["datum"], koersdag) if bekend and r.get("terugval") else None,
-                          f"≈: {r['beurs_geschat']}" if bekend and r.get("beurs_geschat") else None, *deelredenen(j), *kasregels])
+                          f"≈: {r['beurs_geschat']}" if bekend and r.get("beurs_geschat") else None, *deelredenen(j), *(j["dividend"].get("kort") or ()), *kasregels])
 
 
 # ---------------------------------------------------------------- een bank of verzekeraar

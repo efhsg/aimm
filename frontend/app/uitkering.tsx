@@ -240,7 +240,7 @@ function jaarregels({ reeksen }: Bekend, j: Jaar): Jaarregel[] {
     // Bij de kas zeggen de woorden onder de naam al dat zij een schatting is.
     regel("kas", { bij: [kas.opbouw, kas.geschat].filter(Boolean).join(" · ") || undefined, bedrag: bedrag(kas, ""), uit: [["kas", "vrij", j.jaar]],
       regels: [...kas.voorbehoud ?? [], ...kas.reden ? [kas.reden] : []] }),
-    regel("verschil", { uit: uitInvoer(verschil, j.jaar), uitleg: buiten.map(r => `Telt niet mee: ${r.naam}: ${[r.bedrag ?? "open", ...r.regels].join(" · ")}`) }),
+    regel("verschil", { uit: uitInvoer(verschil, j.jaar), regels: [...verschil.voorbehoud ?? [], ...[verschil.reden, ...verschil.herkomst?.stappen ?? []].filter(r => !!r) as string[]], uitleg: buiten.map(r => `Telt niet mee: ${r.naam}: ${[r.bedrag ?? "open", ...r.regels].join(" · ")}`) }),
     regel("van_de_kas", { uit: uitInvoer(deel, j.jaar),
       bedrag: open(deel) ? deel.woorden : `${grenswoord(deel)}${ongeveer(deel)}${punt(deel.waarde!, 2)}%`, regels: deel.reden ? [deel.reden] : [] }),
   ];

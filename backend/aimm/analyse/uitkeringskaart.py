@@ -4,6 +4,8 @@ berekening en voorbehoud. Prijsmaatstaven leest dezelfde cijfers van het laatste
 Rekent niets uit: de bedragen, en welke daarvan meetellen, komen uit `uitkering.py`.
 """
 
+from decimal import Decimal
+
 from .cijfer import cijfer, reeks
 from .herkomst import bron, formule, saldo
 from .kasvoorbehoud import kasbedrag, vastgesteld, voorbehouden
@@ -18,6 +20,7 @@ _FORMULES = {"som": "dividend + inkoop", "verschil": "Kas na leases en rente min
 # De naam van het deel over de periode waar de kaart er niet omheen staat.
 _OVER_PERIODE = "Dividend en inkoop als deel van de kas na leases en rente"
 _GROEP = "Kas van de hele groep; dividend aan minderheidsaandeelhouders is er niet van afgetrokken"
+_AANNAME = "dividend: AIMM neemt aan dat de dividendschuld aan het begin van het jaar geheel van de eigen aandeelhouders was"
 _ZIE_BOVEN = "Open: zie de bedragen hierboven."
 
 
@@ -105,7 +108,7 @@ def _zinnen(jaren, periode, bekend):
         return [reden("kas", k, "open") if _open(k) and k.get("reden") else None, *deelredenen(j),
                 # De kas en de uitkering zijn er wel, maar hun grenzen werken elkaar tegen.
                 reden("verschil", verschil, "open") if _open(verschil) and not _open(k) and not _open(j["som"]) and verschil.get("reden") else None,
-                *dict.fromkeys(z for s in _DELEN for z in j[s].get("voorbehoud") or ())]
+                *dict.fromkeys(z for s in (*_DELEN, "verschil") for z in j[s].get("voorbehoud") or ())]
 
     def bij_bedragen(j):
         k, verschil, deel = j["kas"], j["verschil"], j["van_de_kas"]
@@ -137,7 +140,7 @@ def _betaald(soort, deel, **deelt):
                 **({"bronnen": [bron("jaarverslag", f"Volgens {deel['verslag']}.")]} if deel.get("verslag") else {})}
     return cijfer(**deelt, basis=_DELEN[soort], waarde=deel.get("waarde"), grens=deel.get("grens"), reden=deel.get("grens_reden") or deel.get("reden"),
                   status=status if "waarde" in deel else None, opbouw=status if status == UIT_POSTEN else None, herkomst=herkomst or None,
-                  voorbehoud=deel.get("voorbehoud"))
+                  voorbehoud=deel.get("voorbehoud"), kort=[_AANNAME] if "aanname" in deel else None)
 
 
 def _kas(kas, periode, aantal=1):
@@ -150,6 +153,17 @@ def _van_de_kas(deel, kas, **bij):
     """Het deel van de kas; `kas` is het cijfer waardoor het gedeeld is en zegt of het een schatting is."""
     return _uitkomst(deel, "%", geschat=kas.get("geschat"), woorden=woorden(deel),
                      herkomst=formule("uitgekeerd ÷ kas na leases en rente × 100%", ("uitgekeerd", ["som"]), ("kas na leases en rente", ["kas"])), **bij)
+
+
+def _tekort(verschil, dividend, valuta, geschat):
+    """Wat de aanname over de beginschuld betekent voor de hoogte van het tekort en of het ook zonder haar vaststaat."""
+    if "zonder_aanname" not in verschil:
+        return None
+    circa, rest = _circa({"geschat": geschat}), Decimal(verschil["zonder_aanname"])
+    minstens = "minstens " if verschil.get("grens") else ""
+    return [f"Het tekort van {minstens}{circa}{miljoen(-Decimal(verschil['waarde']))} miljoen {valuta} gaat ervan uit dat de dividendschuld aan het begin van "
+            f"het jaar, {miljoen(dividend['aanname']['beginschuld'])} miljoen {valuta}, volledig aan de eigen aandeelhouders toekwam. Klopt dat niet, dan kan het tekort "
+            + (f"alleen kleiner worden: ook dan blijft minstens {circa}{miljoen(-rest)} miljoen {valuta} over." if rest < 0 else "wegvallen.")]
 
 
 def _jaar(j):
@@ -166,6 +180,7 @@ def _jaar(j):
                              herkomst=formule(_FORMULES["som"], *((soort, [soort]) for soort in _DELEN))),
             "kas": kas,
             "verschil": _uitkomst(verschil, valuta, geschat=kas.get("geschat"), periode=periode, reden=reden.get("reden"), betekenis=verschil.get("bewijst"),
+                                  voorbehoud=_tekort(verschil, j["dividend"], valuta, kas.get("geschat")),
                                   herkomst={**saldo(_FORMULES["verschil"], ("kas", ["kas"], 1), *invoer), **({"stappen": [reden["stap"]]} if "stap" in reden else {})}),
             "van_de_kas": _van_de_kas(j["van_de_kas"], kas, periode=periode)}
 

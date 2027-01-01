@@ -11,7 +11,7 @@ from aimm.analyse.prijs import _met_dividend
 from aimm.analyse.uitkering import _jaar
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import prijs as normalisatieprijs
-from aimm.normalisatie.ondernemingen.uitkering import _Opgave, _dividend, _US
+from aimm.normalisatie.ondernemingen.uitkering import _Opgave, _dividend, _tegenbewijs, _IFRS, _US, Verloop, verloop_sec
 
 INKOOP, OVERIG, SCHULD = _US["inkoop"], "us-gaap:ProceedsFromPaymentsForOtherFinancingActivities", "us-gaap:RepaymentsOfDebt"
 
@@ -27,6 +27,77 @@ def test_ontbrekend_dividend_is_alleen_nul_als_geen_andere_post_het_kan_bevatten
     opgave = _Opgave({t: {Decimal(w)} for t, w in posten.items()}, dict.fromkeys(posten, -1) if sluit else None, {}, (), [],
                      lambda begrip, bedrag, id=None: {"begrip": begrip, "naam": None}, _US, "financiering")
     assert _dividend(opgave).get("waarde") == verwacht
+
+
+def _alleen_totaal(tabel, totaal, feiten, minderheid):
+    """Een verslag over 2025 met alleen het totale dividend in de kasstroom, en het verloop en de balans in `feiten`."""
+    return _dividend(_Opgave({tabel["dividend_totaal"]: {Decimal(totaal)}}, None, {}, (), [], lambda begrip, bedrag, id=None, dag=None: {"waarde": str(bedrag)},
+                             tabel, "financiering", None, ("2025-01-01", "2025-12-31", "USD"),
+                             lambda: Verloop({k: Decimal(w) for k, w in feiten.items()}, {}, minderheid,
+                                             _tegenbewijs(tabel, ((b, [lid], van, tot, w) for (b, van, tot, lid), w in feiten.items())))))
+
+
+VORIG, NU = ("2024-01-01", "2024-12-31"), ("2025-01-01", "2025-12-31")
+
+
+def _standen(tabel, kolom, *dagen):
+    return {(tabel["standen"][0], "", dag, tabel[kolom]): 1000 for dag in dagen}
+
+
+# Genuine Parts met zijn eigen post in de minderheidskolom, en een verslag waarin 2 van de beginschuld van 10 vorig jaar aan de minderheid is toegekend.
+@pytest.mark.parametrize("totaal, begin, toegekend, eind, geval, grens", [
+    (563842, 134355, 572778, 143291, "eigen post", None),
+    (563842, 134356, 572778, 143291, "eigen post", "hoogstens"),
+    (52, 10, 50, 8, "", None),
+    (52, 10, 50, 8, "minderheidsdividend", "hoogstens"),
+    # Van vorig jaar is alleen de winst van de moeder gemeld, of de minderheidskolom ontbreekt dan.
+    (52, 10, 50, 8, "alleen moederwinst", "hoogstens"),
+    (52, 10, 50, 8, "geen minderheidskolom", "hoogstens"),
+])
+def test_een_sluitende_som_telt_alleen_als_beide_jaarverlopen_geen_minderheidsdividend_tonen(totaal, begin, toegekend, eind, geval, grens):
+    tabel = _US["dividend_verloop"]
+    begrip, schuld, dagen = tabel["dividend"][-1], tabel["te_betalen"], ("2023-12-31", VORIG[1], NU[1])
+    vorig = dagen[1:] if geval == "alleen moederwinst" else dagen
+    feiten = {(schuld, "", VORIG[1], None): begin, (schuld, "", NU[1], None): eind, (begrip, *NU, tabel["moeder"]): toegekend,
+              ("#winst" if geval == "alleen moederwinst" else begrip, *VORIG, tabel["moeder"]): toegekend,
+              **_standen(tabel, "moeder", *vorig), **_standen(tabel, "minderheid", *(dagen[1:] if geval == "geen minderheidskolom" else vorig))}
+    if geval in ("eigen post", "minderheidsdividend"):
+        feiten["#eigen" if geval == "eigen post" else begrip, *VORIG, tabel["minderheid"]] = 2
+    uit = _alleen_totaal(_US, totaal, feiten, True)
+    assert (uit["waarde"], uit.get("grens")) == (str(totaal), grens)
+    assert uit.get("aanname") == (None if grens else {"jaren": [2024, 2025], "beginschuld": str(begin)})
+    assert ("eigen post" in uit.get("uitleg", "")) == (geval == "eigen post" and not grens)
+
+
+def test_een_minderheidsdividend_per_dochter_blijft_tegenbewijs():
+    begrip = _US["dividend_verloop"]["dividend_minderheid"][-1]
+    instantie = f'''<x xmlns="http://www.xbrl.org/2003/instance" xmlns:us-gaap="http://fasb.org/us-gaap/2025" xmlns:srt="http://fasb.org/srt/2025"
+        xmlns:eigen="urn:eigen" xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:d="http://xbrl.org/2006/xbrldi">
+      <context id="c"><entity><identifier>1</identifier><segment><d:explicitMember dimension="srt:OwnershipAxis">eigen:Dochter</d:explicitMember></segment>
+        </entity><period><startDate>{VORIG[0]}</startDate><endDate>{VORIG[1]}</endDate></period></context>
+      <unit id="u"><measure>iso4217:USD</measure></unit><{begrip} contextRef="c" unitRef="u" decimals="0">2</{begrip}></x>'''
+    verloop = verloop_sec({"n_htm.xml": Bronbestand(datetime(2026, 7, 1, tzinfo=UTC), instantie.encode())}, "n", 1, "USD")
+    assert (verloop.bedragen, verloop.tegenbewijs) == ({}, {VORIG})
+
+
+@pytest.mark.parametrize("geval, grens", [
+    ("geen minderheid", None),                    # ASML in 2025
+    ("lege kolom", None),
+    ("dividend in kolom", "hoogstens"),
+    ("vorig dividend in kolom", "hoogstens"),     # de betaling kan die schuld bevatten
+    ("eigen post in kolom", "hoogstens"),         # Walmart in 2019
+    ("alleen een toelichting", "hoogstens"),      # bijvoorbeeld over een overname
+])
+def test_een_verdeling_telt_alleen_als_het_verloop_geen_deel_voor_de_minderheid_toont(geval, grens):
+    tabel = _IFRS["dividend_verloop"]
+    begrip, minderheid = tabel["dividend"][0], tabel["minderheid"]
+    feiten = {(begrip, *NU, None): 25503, (begrip, *NU, tabel["onderdelen"][-2]): 25503}
+    if "kolom" in geval:
+        feiten |= _standen(tabel, "minderheid", VORIG[1], NU[1])
+    feiten |= {"dividend in kolom": {(begrip, *NU, minderheid): 1}, "vorig dividend in kolom": {(begrip, *VORIG, minderheid): 2},
+               "eigen post in kolom": {("wmt:Eigen", *NU, minderheid): 488},
+               "alleen een toelichting": {(tabel["standen"][0], "", NU[1], minderheid): 5, ("ifrs-full:Winst", *NU, minderheid): 1}}.get(geval, {})
+    assert _alleen_totaal(_IFRS, 25503, feiten, geval != "geen minderheid").get("grens") == grens
 
 
 @pytest.mark.parametrize("kas, dividend, verschil, bewijst, aandeel", [

@@ -90,7 +90,7 @@ def onbereikbaar(bestanden, *, pakketten, onleesbaar=()):
 
 
 def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindplaatsen=None, toelichtingen=None,
-         per_aandeel=None, uitsplitsingen=None):
+         per_aandeel=None, uitsplitsingen=None, per_verslag=None):
     """De feiten per verslag. `publicaties` krijgt van elk gelezen verslag het bewijs voor de grondslag;
     een verslag waarvan de taxonomie niet uitsluitend IFRS bewijst, levert geen feiten. `toelichtingen` krijgt
     per begrip dat er al in staat de tekstblokken over het verslagjaar: per publicatie (feit-id, taal, tekst).
@@ -99,6 +99,7 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
     een vervangen verslag: het toont wat al eerder bekend was.
     `uitsplitsingen` krijgt per as die er al in staat en per publicatie de feiten die alleen naar die as zijn uitgesplitst,
     en onder None die zonder uitsplitsing. Ook herhalingen van hetzelfde feit staan erin.
+    `per_verslag` krijgt van elke publicatie alle feiten, vóór elke keuze op uitsplitsing, periode of valuta.
     Geeft het verslag een jaarrekening in parallelle valuta's, dan komen alleen de feiten in de verslaggevingsvaluta verder
     (`verslagvaluta`). Staat die niet vast, dan komt er voor dat boekjaar één `Onbeslist` in de plaats."""
     bestand = bestanden["ESEF-register"]
@@ -116,6 +117,8 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
             # Een vervangen verslag levert geen bedrag. Dat zijn valuta openblijft, verbergt dus niet dat een bedrag er al in stond.
             grens = [k for k in keuze if geldt or k.valuta]
             per_aandeel[verslag.publicatie] = [f for f in verslag.feiten if (f.valuta_per_aandeel or f.in_aandelen) and verslagvaluta.telt(grens, f)]
+        if per_verslag is not None:
+            per_verslag(verslag.publicatie, verslag.feiten)
         if geldt:
             yield einde, _feiten(verslag, einde, keuze, publicaties, onderbouwing, per_rol, vindplaatsen, toelichtingen or {}, uitsplitsingen or {})
 

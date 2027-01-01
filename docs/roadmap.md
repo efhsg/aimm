@@ -50,13 +50,13 @@ De vaste opslagcontrole blijft actief.
 staat live sinds 1 januari 2027 (AIMM #357). Samsung meldt dezelfde jaarcijfers in KRW en USD en staat nu voor
 2020–2025 in KRW; zie het [bouwverslag](../.ai/features/.archive/verslaggevingsvaluta/report.md).
 
-In voorbereiding is [dividend aan de eigen aandeelhouders](../.ai/features/dividend-aan-eigen-aandeelhouders/spec.md),
-geschreven en gereviewd op 1 januari 2027 (AIMM #367) en nog niet gebouwd. Meldt de kasstroom alleen het totale dividend, dan is
-het nu een bovengrens. De bronproef in de spec toont dat het jaarverslag bij ASML en Sligro zelf bewijst dat er
+[Dividend aan de eigen aandeelhouders](../.ai/features/dividend-aan-eigen-aandeelhouders/spec.md) is gebouwd op 1 januari 2027; zie het
+[bouwverslag](../.ai/features/dividend-aan-eigen-aandeelhouders/report.md). Meldt de kasstroom alleen het totale dividend, dan was
+het een bovengrens. Bij ASML en Sligro bewijst de verdeling in het jaarverslag zelf dat er
 geen dividend aan minderheidsaandeelhouders in zit. Bij Genuine Parts sluit de betaling exact aan op het toegekende
 dividend en de balansstanden; AIMM neemt daarbij aan dat het te betalen dividend aan het begin van het jaar geheel
-van de eigen aandeelhouders is, en toont die aanname. Bij 13 van de 20 ondernemingsjaren met een bovengrens wordt
-het dividend dan een vast bedrag; bij Samsung en Alphabet blijft het een bovengrens.
+van de eigen aandeelhouders is, en toont die aanname. Bij 13 van de 20 ondernemingsjaren met een bovengrens is
+het dividend nu een vast bedrag; bij Samsung en Alphabet blijft het een bovengrens.
 
 In voorbereiding is [AIMM zonder EODHD Fundamentals](../.ai/features/los-van-fundamentals/spec.md), geschreven en
 gereviewd op 1 januari 2027 (AIMM #368) en nog niet gebouwd. Sector, aantallen en controlecijfers komen dan uit openbare bronnen,

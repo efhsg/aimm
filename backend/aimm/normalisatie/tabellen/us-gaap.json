@@ -668,6 +668,49 @@
       ],
       "dividend_totaal": "us-gaap:PaymentsOfDividends",
       "dividend_minderheid": "us-gaap:PaymentsOfDividendsMinorityInterest",
+      "dividend_verloop": {
+        "dividend": [
+          "us-gaap:Dividends",
+          "us-gaap:DividendsCash",
+          "us-gaap:DividendsCommonStock",
+          "us-gaap:DividendsCommonStockCash"
+        ],
+        "moeder": "us-gaap:ParentMember",
+        "onderdelen": [
+          "us-gaap:CommonStockMember",
+          "us-gaap:CommonStockIncludingAdditionalPaidInCapitalMember",
+          "us-gaap:AdditionalPaidInCapitalMember",
+          "us-gaap:RetainedEarningsMember"
+        ],
+        "minderheid": "us-gaap:NoncontrollingInterestMember",
+        "dividend_minderheid": [
+          "us-gaap:PaymentsOfDividendsMinorityInterest",
+          "us-gaap:MinorityInterestDecreaseFromDistributionsToNoncontrollingInterestHolders"
+        ],
+        "minderheidsbelang": [
+          "us-gaap:MinorityInterest",
+          "us-gaap:OtherMinorityInterests",
+          "us-gaap:NoncontrollingInterestInVariableInterestEntity",
+          "us-gaap:RedeemableNoncontrollingInterestEquityCarryingAmount",
+          "us-gaap:RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+          "us-gaap:RedeemableNoncontrollingInterestEquityPreferredCarryingAmount",
+          "us-gaap:NetIncomeLossAttributableToNoncontrollingInterest",
+          "us-gaap:NetIncomeLossAttributableToRedeemableNoncontrollingInterest",
+          "us-gaap:ComprehensiveIncomeNetOfTaxAttributableToNoncontrollingInterest",
+          "us-gaap:NoncontrollingInterestIncreaseFromBusinessCombination",
+          "us-gaap:NoncontrollingInterestIncreaseFromSaleOfParentEquityInterest",
+          "us-gaap:MinorityInterestDecreaseFromRedemptions",
+          "us-gaap:ProceedsFromMinorityShareholders",
+          "us-gaap:ProceedsFromPaymentsToMinorityShareholders",
+          "us-gaap:PaymentsForRepurchaseOfRedeemableNoncontrollingInterest"
+        ],
+        "standen": [
+          "us-gaap:StockholdersEquity",
+          "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+          "us-gaap:MinorityInterest"
+        ],
+        "te_betalen": "us-gaap:DividendsPayableCurrent"
+      },
       "inkoop": "us-gaap:PaymentsForRepurchaseOfCommonStock",
       "geen_uitkering": [
         "us-gaap:ProceedsFromIssuanceOfDebt",

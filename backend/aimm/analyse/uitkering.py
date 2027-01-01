@@ -2,7 +2,8 @@
 
 Dividend en inkoop komen per boekjaar uit Normalisatie. Elk is een bedrag, een bovengrens of open; een betaling is nooit negatief.
 Een grens op de uitkering geldt in dezelfde richting voor het rendement en het aandeel van de kas, en omgekeerd voor kas min
-uitkering. Een uitkomst waarvan de grenzen elkaar tegenwerken blijft open. Rekent met onafgeronde bedragen.
+uitkering. Een uitkomst waarvan de grenzen elkaar tegenwerken blijft open. Rust het dividend op een aanname over de beginschuld, dan staat
+bij een tekort wat er zonder die aanname van overblijft. Rekent met onafgeronde bedragen.
 """
 
 from decimal import Decimal
@@ -37,7 +38,7 @@ def _jaar(rij, uitkering_, grenzen):
     telt = _telt(delen, som, kas)
     # Zonder valuta van de uitkering is er ook geen bedrag.
     return {"jaar": rij["jaar"], **{k: uitkering_[k] for k in ("eind", "valuta") if k in uitkering_}, **delen, "som": som, "kas": kas,
-            "telt": telt, "verschil": _verschil(kas, som, [{**delen, "som": som}[veld] for veld in telt]), "van_de_kas": _aandeel(som, kas, [rij["jaar"]])}
+            "telt": telt, "verschil": _bij_aanname(_verschil(kas, som, [{**delen, "som": som}[veld] for veld in telt]), delen["dividend"]), "van_de_kas": _aandeel(som, kas, [rij["jaar"]])}
 
 
 def _kas(rij):
@@ -86,6 +87,15 @@ def _verschil(kas, som, telt):
     # Is de kas hoogstens dit bedrag en de uitkering minstens wat vaststaat, dan begrenst dat het verschil naar boven.
     return _met_bewijs(Decimal(kas["waarde"]) - sum(Decimal(d["waarde"]) for d in telt),
                        _HOOGSTENS if "grens" in kas else {_MINSTENS: _HOOGSTENS, _HOOGSTENS: _MINSTENS}.get(som.get("grens")))
+
+
+def _bij_aanname(verschil, dividend):
+    """Bij een tekort in `zonder_aanname` het verschil als de hele beginschuld aan dividend naar de minderheid ging, hooguit het betaalde
+    bedrag. Een overschot wordt dan alleen groter."""
+    schuld = dividend.get("aanname", {}).get("beginschuld")
+    if not schuld or verschil.get("bewijst") != "tekort":
+        return verschil
+    return {**verschil, "zonder_aanname": str(Decimal(verschil["waarde"]) + min(Decimal(schuld), Decimal(dividend["waarde"])))}
 
 
 def _met_bewijs(waarde, grens):
