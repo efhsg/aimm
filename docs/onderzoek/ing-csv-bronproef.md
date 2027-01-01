@@ -2,7 +2,7 @@
 
 ## Wat is vastgesteld
 
-Voor [stap 4](../../.ai/features/mijn-aandelen-ing-csv/spec.md) zijn zes exports van één
+Voor [stap 4](../../.ai/features/.archive/mijn-aandelen-ing-csv/spec.md) zijn zes exports van één
 opgegeven rekening lokaal vergeleken. Beleggingstransacties en Geldtransacties bestrijken
 telkens hetzelfde tijdvak, de kalenderjaren 2025 en 2026 en de overlap van 1 juli 2025 tot
 en met 30 juni 2026. Zowel de geldmutaties als de aantallen op de aandelenregels van

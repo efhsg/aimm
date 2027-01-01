@@ -66,7 +66,7 @@ Van de vier stappen voor **Mijn aandelen** staan de eerste drie live.
    van 2025 en 2026, ook met handmatige invoer.
    [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-degiro-csv/report.md)
    in AIMM #352, live sinds 31 december 2026.
-4. [CSV-import van ING Nederland](../.ai/features/mijn-aandelen-ing-csv/spec.md) laat de
+4. [CSV-import van ING Nederland](../.ai/features/.archive/mijn-aandelen-ing-csv/spec.md) laat de
    belegger bij een ontbrekend ISIN het juiste aandeel bevestigen. De
    [ING-bronproef](onderzoek/ing-csv-bronproef.md) bevestigt de geldmutaties, overlap
    en de aandelenstanden per ISIN eind 2025 en 2026. De import in AIMM moet nog worden beproefd.

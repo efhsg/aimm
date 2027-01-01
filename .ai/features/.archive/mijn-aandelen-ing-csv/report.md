@@ -8,12 +8,12 @@ Een verkeerde keuze herziet hij via **⋮ → Transacties → Ander aandeel kiez
 
 ## Keuzes
 
-- **Normalisatie leest** ([ing.py](../../../backend/aimm/normalisatie/lezers/ing.py)): Beleggingen met 31 of 29 kolommen en Geld met 12. Wat zij met DEGIRO deelt, staat in [brokercsv.py](../../../backend/aimm/normalisatie/lezers/brokercsv.py).
-- **Analyse beslist** ([bronimport.py](../../../backend/aimm/analyse/bronimport.py)): welke regels bij elkaar horen, wat een keuze raakt en of een verhuizing kan. Verhuizen is alles of niets. Een boeking houdt haar nummer en dus haar bronverwijzingen.
+- **Normalisatie leest** ([ing.py](../../../../backend/aimm/normalisatie/lezers/ing.py)): Beleggingen met 31 of 29 kolommen en Geld met 12. Wat zij met DEGIRO deelt, staat in [brokercsv.py](../../../../backend/aimm/normalisatie/lezers/brokercsv.py).
+- **Analyse beslist** ([bronimport.py](../../../../backend/aimm/analyse/bronimport.py)): welke regels bij elkaar horen, wat een keuze raakt en of een verhuizing kan. Verhuizen is alles of niets. Een boeking houdt haar nummer en dus haar bronverwijzingen.
 - **De keuze staat bij de bronregel**, niet in een aparte lijst. Een eerdere keuze bij dezelfde omschrijving is alleen een voorstel.
 - **Geen stille notering.** Een gevolgd aandeel houdt zijn eigen notering. Bij een nieuw aandeel volgt de bestaande noteringkeuze.
 - **Uitkering zonder inhouding** boekt AIMM pas als dividend na bevestiging door de belegger. Sluiten orderbedrag, inhouding en nota niet op elkaar aan, dan blijft het bruto bedrag open.
-- [design.md](../../../docs/ontwerp/design.md#mijn-aandelen) en de README zijn bijgewerkt.
+- [design.md](../../../../docs/ontwerp/design.md#mijn-aandelen) en de README zijn bijgewerkt.
 
 ## Bewijs
 

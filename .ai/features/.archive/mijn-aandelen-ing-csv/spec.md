@@ -1,9 +1,9 @@
 # Mijn aandelen bijwerken met CSV van ING Nederland
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md#wat-komt-hierna) ·
-[Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) ·
-[portefeuille en transacties](../.archive/mijn-aandelen-portefeuille-en-transacties/spec.md) ·
-[CSV-import van DEGIRO](../.archive/mijn-aandelen-degiro-csv/spec.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md#wat-komt-hierna) ·
+[Mijn aandelen](../../../../docs/ontwerp/design.md#mijn-aandelen) ·
+[portefeuille en transacties](../mijn-aandelen-portefeuille-en-transacties/spec.md) ·
+[CSV-import van DEGIRO](../mijn-aandelen-degiro-csv/spec.md)
 
 ## Resultaat
 
@@ -13,7 +13,7 @@ hoort. Ontbreekt het ISIN, dan kan ik de voorgestelde koppeling controleren voor
 de boeking mijn positie verandert. Zo kan ik bij een volgende aankoop de prijs van
 de juiste aandelenklasse beoordelen.
 
-In het [voorbeeld van stap 2](../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/transacties.png)
+In het [voorbeeld van stap 2](../../../../docs/ontwerp/mijn-aandelen-portefeuille-en-transacties/transacties.png)
 heb ik 100 Shell bij DEGIRO. De koop van 50 bij ING brengt het totaal op 150.
 In **Kooplijst** met **ING** zie ik 50 van 150. Heb ik die koop al handmatig ingevoerd,
 dan kan ik de ING-regel eraan koppelen en blijft het totaal 150.
@@ -27,13 +27,13 @@ Bij een tekort of mislukte correctie blijft alles intact.
 
 ## Schermontwerp
 
-[Open de klikproef met ING](../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html?broker=ING).
-Ik doorloop [dezelfde drie stappen als bij DEGIRO](../.archive/mijn-aandelen-degiro-csv/spec.md#schermontwerp)
+[Open de klikproef met ING](../../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html?broker=ING).
+Ik doorloop [dezelfde drie stappen als bij DEGIRO](../mijn-aandelen-degiro-csv/spec.md#schermontwerp)
 met fictieve bestanden. Ik vink bij beide bestanden **Hoort bij ING · Beleggen** aan
 en kies **Regels controleren**.
 
-Bij [twee aankopen van Alphabet](../../../docs/ontwerp/mijn-aandelen-csv-import/ing.png) ontbreekt het ISIN.
-Op de [telefoon](../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-isin.png) tik ik op de eerste regel
+Bij [twee aankopen van Alphabet](../../../../docs/ontwerp/mijn-aandelen-csv-import/ing.png) ontbreekt het ISIN.
+Op de [telefoon](../../../../docs/ontwerp/mijn-aandelen-csv-import/mobiel-isin.png) tik ik op de eerste regel
 om de aandelenklassen te vergelijken. Stel dat mijn aankoopnota klasse A vermeldt.
 Ik kies die klasse, klik op **Keuze toepassen** en laat de tweede regel open.
 
@@ -47,7 +47,7 @@ kan ik deze gedeeltelijke import bevestigen. In **Mijn aandelen** kan ik daarna 
 
 Ik kies of maak één ING-beleggingsrekening en bied de Nederlandstalige CSV-bestanden
 uit het transactieoverzicht aan. Per bestand zie ik welk overzicht AIMM herkent.
-Vóór het samenvoegen geldt de [rekeningcontrole van stap 3](../.archive/mijn-aandelen-degiro-csv/spec.md#rekening-controleren).
+Vóór het samenvoegen geldt de [rekeningcontrole van stap 3](../mijn-aandelen-degiro-csv/spec.md#rekening-controleren).
 
 Ik kan meerdere perioden aanleveren, ook met overlap. Het voorstel toont per overzicht
 de periode uit de export of de grenzen die ik zelf opgeef. Zonder die grenzen zie ik
@@ -55,7 +55,7 @@ de periode uit de export of de grenzen die ik zelf opgeef. Zonder die grenzen zi
 dekking en evenmin een gat. Voor de controle van de eindstand kies ik een peildatum.
 
 Ik kan **Beleggingen** en **Geld** samen of afzonderlijk aanbieden.
-De [Nederlandse bronproef](../../../docs/onderzoek/ing-csv-bronproef.md) legt de ondersteunde
+De [Nederlandse bronproef](../../../../docs/onderzoek/ing-csv-bronproef.md) legt de ondersteunde
 kolommen en relaties vast. Er is geen vaste eigen rekeningkolom. Ik bevestig ieder
 bestand, ook als de naam op een bekende rekening wijst.
 Een bestand mag op zichzelf alleen de boekingen opleveren die het eenduidig onderbouwt.
@@ -82,7 +82,7 @@ of een onbekende indeling levert geen transacties op. Ik zie welk bestand ik kan
   beurs, valuta en ISIN. Ik kan het juiste aandeel kiezen of op een volledig ISIN zoeken.
   Een al gevolgd aandeel krijgt geen voorrang als bewijs. Een strijdig ISIN moet eerst
   worden opgehelderd. Een mogelijke omzetting tussen twee ISIN's blijft volgens
-  [stap 3](../.archive/mijn-aandelen-degiro-csv/spec.md#controleren) open. Ik kan die niet
+  [stap 3](../mijn-aandelen-degiro-csv/spec.md#controleren) open. Ik kan die niet
   oplossen door beide regels aan dezelfde aandelenklasse toe te wijzen.
 - Ik zie welke regels mijn keuze raakt en kan alleen de bij elkaar horende regels
   samen bevestigen. Twee regels met dezelfde naam kunnen bij verschillende klassen
@@ -101,8 +101,8 @@ of een onbekende indeling levert geen transacties op. Ik zie welk bestand ik kan
 
 ## Controleren en bevestigen
 
-De [controle](../.archive/mijn-aandelen-degiro-csv/spec.md#controleren) en
-[bevestiging](../.archive/mijn-aandelen-degiro-csv/spec.md#bevestigen) van stap 3 gelden ook
+De [controle](../mijn-aandelen-degiro-csv/spec.md#controleren) en
+[bevestiging](../mijn-aandelen-degiro-csv/spec.md#bevestigen) van stap 3 gelden ook
 hier. Ik zie **Nieuw**, **Al verwerkt**, **Te controleren** en **Buiten de selectie**,
 de stand van deze rekening op de gekozen einddatum en de huidige gezamenlijke stand
 vóór en na import. Latere boekingen tellen alleen mee in de huidige stand.
@@ -155,18 +155,18 @@ Als één export alle benodigde boekingen dekt, vervalt het tweede bestand als v
 
 ## Bronproef
 
-In AIMM controleert [Noteringen](../../../backend/aimm/noteringen.py) de
-geldigheid van het ISIN en de [applicatie](../../../backend/aimm/app.py) de koppeling
-met de notering. [Opslag](../../../backend/aimm/opslag.py) bewaart één aandeel per ISIN.
-De [portefeuille](../.archive/mijn-aandelen-portefeuille-en-transacties/report.md) en
-[CSV-import](../.archive/mijn-aandelen-degiro-csv/report.md) zijn in gebruik.
-De [proef met DEGIRO](../../../docs/onderzoek/degiro-csv-bronproef.md) bevestigt de gedeelde
+In AIMM controleert [Noteringen](../../../../backend/aimm/noteringen.py) de
+geldigheid van het ISIN en de [applicatie](../../../../backend/aimm/app.py) de koppeling
+met de notering. [Opslag](../../../../backend/aimm/opslag.py) bewaart één aandeel per ISIN.
+De [portefeuille](../mijn-aandelen-portefeuille-en-transacties/report.md) en
+[CSV-import](../mijn-aandelen-degiro-csv/report.md) zijn in gebruik.
+De [proef met DEGIRO](../../../../docs/onderzoek/degiro-csv-bronproef.md) bevestigt de gedeelde
 positieregels.
 
 **De naam en beurs kunnen gelijk zijn.** De gedeelde broncache voor `GOOGL.US`
 bevat Alphabets SEC-jaarverslag over 2025. In `0001652044-26-000018_htm.xml`
 (begin SHA-256 `03df38b77f4e`) horen de titel, ticker en beurs bij dezelfde XBRL-context.
-Het [AIMM-onderzoek naar ISIN's](../../../docs/onderzoek/isin-bij-zoeken.md) bevestigt
+Het [AIMM-onderzoek naar ISIN's](../../../../docs/onderzoek/isin-bij-zoeken.md) bevestigt
 de nummers per notering.
 
 | Context | Aandelenklasse | Beurs | Ticker | ISIN |
@@ -178,7 +178,7 @@ Een omschrijving *Alphabet* met alleen Nasdaq laat twee mogelijkheden open. De c
 bewijst dit onderscheid. De Shell-aantallen komen uit de fictieve invoer van stap 2.
 Geen van beide voorbeelden bewijst hoe ING de velden in CSV levert.
 
-De [ING-bronproef](../../../docs/onderzoek/ing-csv-bronproef.md) vergelijkt zes exports
+De [ING-bronproef](../../../../docs/onderzoek/ing-csv-bronproef.md) vergelijkt zes exports
 zonder ISIN met drie historische portefeuilleoverzichten. Bij alle aankopen, verkopen,
 deponeringen en uitgaande overboekingen in de zes kopieën zijn **Datum**,
 **Transactiedatum** en **Boekdatum** gelijk. Ook bij herhaling op **Transactiedatum**
@@ -210,7 +210,7 @@ Analyse hergebruikt de rekeningcontrole en de regels voor ISIN-wissels, overlap 
 posities van stappen 3 en 2. Opslag bewaart bronverwijzingen, bevestigde koppelingen
 met rekeningen, aandeelkeuzes per rekening, kandidaten per open regel en boekingen. Rapportage
 toont het voorstel en de uitkomsten. Werk bij de bouw
-[Mijn aandelen](../../../docs/ontwerp/design.md#mijn-aandelen) bij.
+[Mijn aandelen](../../../../docs/ontwerp/design.md#mijn-aandelen) bij.
 
 Persoonlijke exports blijven buiten de gedeelde broncache, Git, logboeken en Duiding.
 Geen ING-login, synchronisatie, betaalrekeningbeheer, rendementsberekening of wijziging
@@ -232,7 +232,7 @@ gedragsproeven, niet als vervanging voor de bronproef.
    Andere aandelen blijven bruikbaar. Annuleer eerst en controleer dat eerdere
    keuzes intact zijn en nieuwe keuzes niet bewaard. Herleid handel, kosten, uitkering
    en inhouding tot hun bronregels en valuta. Controleer dat uitkeringsrechten geen
-   aandelen toevoegen. Doe de [rekeningproef](../.archive/mijn-aandelen-degiro-csv/spec.md#rekeningproef).
+   aandelen toevoegen. Doe de [rekeningproef](../mijn-aandelen-degiro-csv/spec.md#rekeningproef).
    Bied de bestanden in omgekeerde volgorde en met overlap aan. Elke bevestigde
    uitvoering en elk bevestigd bedrag telt precies eenmaal. Open regels boeken niets bij.
 2. Gebruik de bevestigde CSV-indeling met twee fictieve gelijke koopregels van elk

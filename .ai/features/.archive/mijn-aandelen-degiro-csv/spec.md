@@ -21,7 +21,7 @@ aan die boeking koppelen. Mijn eerdere correcties blijven herkenbaar.
 ## Schermontwerp
 
 [Open de gezamenlijke klikproef](../../../../docs/ontwerp/mijn-aandelen-csv-import/voorbeeld.html)
-in een browser. DEGIRO en [ING](../../mijn-aandelen-ing-csv/spec.md#schermontwerp) delen drie stappen.
+in een browser. DEGIRO en [ING](../mijn-aandelen-ing-csv/spec.md#schermontwerp) delen drie stappen.
 De proef gebruikt fictieve bestanden en één voorbeeldrekening per broker. Bij DEGIRO
 veronderstelt ze een al bevestigde koppeling met de rekening. Bij ING ontbreekt het
 rekeningkenmerk. De proef leest geen eigen CSV’s. Bij herladen vervallen mijn wijzigingen.
