@@ -1,5 +1,7 @@
 # Eindstanden automatisch controleren
 
+**Status:** accepted
+
 ## Resultaat
 
 Bij **Mijn aandelen → CSV importeren** kan ik per rekening van DEGIRO of ING
