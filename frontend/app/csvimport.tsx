@@ -12,15 +12,15 @@ import { naarVeld, uitVeld } from "./waardering/model";
 type Broker = "DEGIRO" | "ING";
 /** Wat per broker te kiezen is. `periode`: het bestand noemt zijn periode niet, de belegger kan haar opgeven. */
 const BROKERS: Record<Broker, { bestanden: string; periode: boolean }> = {
-  DEGIRO: { bestanden: "Kies het transactieoverzicht en het rekeningoverzicht uit je DEGIRO-inbox, als Nederlandstalige CSV. Met één portefeuilleoverzicht erbij, of alleen dat, vult AIMM je beginposities in.", periode: false },
-  ING: { bestanden: "Kies de exports Beleggingen en Geld uit het transactieoverzicht van je ING-beleggingsrekening, als Nederlandstalige CSV. Je kunt ze ook los aanbieden. Met één portefeuilleoverzicht erbij, of alleen dat, vult AIMM je beginposities in.", periode: true },
+  DEGIRO: { bestanden: "Kies het transactieoverzicht en het rekeningoverzicht uit je DEGIRO-inbox, als Nederlandstalige CSV. Met een portefeuilleoverzicht geef je je beginposities op. Met één of meer andere controleer je je eindstanden, ook zonder andere bestanden.", periode: false },
+  ING: { bestanden: "Kies de exports Beleggingen en Geld uit het transactieoverzicht van je ING-beleggingsrekening, als Nederlandstalige CSV. Je kunt ze ook los aanbieden. Met een portefeuilleoverzicht geef je je beginposities op. Met één of meer andere controleer je je eindstanden, ook zonder andere bestanden.", periode: true },
 };
 /** De server neemt per verzoek ongeveer 10 MB aan; in base64 is een bestand een derde groter. */
 const GROOTSTE = 6_000_000;
 const PER_KEER = 200;
 
 type Vraag = { broker: string; rekening: { id: number } | { broker: string; naam: string }; peildatum: string | null; bestanden: Bestand[]; keuzes: Keuzes; herzien?: string };
-type Bestand = { naam: string; inhoud: string; bevestigd: boolean; /** De periode van de export volgens de belegger. */ van?: string; tot?: string; /** De dag van een portefeuilleoverzicht, als het bestand die niet noemt. */ begindag?: string };
+type Bestand = { naam: string; inhoud: string; bevestigd: boolean; /** De periode van de export volgens de belegger. */ van?: string; tot?: string; /** De dag van een portefeuilleoverzicht, als het bestand die niet noemt. */ standdag?: string; /** Wat de belegger met een portefeuilleoverzicht wil. */ doel?: "begin" | "controle" };
 /** Genoeg om dezelfde controle later te herhalen. */
 export type Vorige = { rekening: number; bestanden: Bestand[]; peildatum: string };
 export type Resultaat = { tekst: string; vorige: Vorige };
@@ -61,25 +61,32 @@ type Eindstand = {
   /** Van het gevolgde aandeel of de keuze van de belegger. */ notering: { code: string | null; beurs: string | null; valuta: string | null } | null;
   stand: Aantal | null; /** Waarom de stand ontbreekt, als dat niet al bij `punten` staat. */ reden: string | null; punten: Punt[]; waarschuwingen: Punt[];
   /** De dag van de eerste boeking in stukken, als de stand op de aanname rust dat er vooraf geen stukken waren. */ aanname: string | null; /** Wat het portefeuilleoverzicht hier voorstelt of bevestigt. */ beginstand: { soort: "nieuw" | "sluit_aan"; tekst: string } | null; /** Of een beginpositie op te geven is. */ begin: boolean; /** Of er boekingen na de peildatum zijn. */ later: boolean;
+  /** Of er een verschil, vraag, aanname of waarschuwing bij staat. */ aandacht: boolean;
 };
+/** Een positie op een controledag. Zonder `broker` of `aimm` is dat aantal niet bekend. */
+type Vergelijking = {
+  soort: "verschil" | "alleen_broker" | "alleen_aimm" | "onbekend" | "sluit_aan"; isin: string | null; naam: string; /** Of het overzicht dit aandeel noemt; leeg als het aandeel niet vaststaat. */ in_overzicht: boolean | null;
+  broker: Aantal | null; aimm: Aantal | null; /** AIMM min broker. */ verschil: Aantal & { teken: "" | "+" | "-" } | null; tekst: string | null; /** De open regel die dit onzeker maakt. */ key: string | null;
+};
+type Eindcontrole = { dag: string; bestand: string; klopt: boolean; tekst: string; afwijkingen: Vergelijking[]; gelijk: Vergelijking[] };
 type Voorstel = {
   /** Wat de controle als geheel opleverde. */ status: { soort: "open" | "let_op" | "klaar"; tekst: string };
-  peildatum: string; aandelen: Eindstand[]; /** Open punten die bij geen aandeel horen. */ punten: Punt[]; waarschuwingen: Punt[]; regels: Regel[]; posities: Positie[]; beginfouten: Record<string, string>;
+  peildatum: string; /** Per controledag de vergelijking met het portefeuilleoverzicht. */ controles: Eindcontrole[]; aandelen: Eindstand[]; /** Open punten die bij geen aandeel horen. */ punten: Punt[]; waarschuwingen: Punt[]; regels: Regel[]; posities: Positie[]; beginfouten: Record<string, string>;
   akkoord: { soort: string; tekst: string }[]; let_op: string[]; /** Gaten en tegenspraak in de opgegeven perioden. */ dekking: string[]; /** Van welke bestanden de periode niet vaststaat. */ dekking_onbekend: string | null;
   /** De bestanden waarvan de periode vaststaat. */ perioden: { naam: string; overzicht: string; van: string; tot: string }[];
   /** Per omschrijving zonder ISIN alle kandidaten, en of het zoeken is voltooid. */ zoeken: Record<string, { aandelen: Kandidaataandeel[]; volledig: boolean }>;
   /** Kandidaten van open regels die zelf niet bij `aandelen` staan. */ mogelijk: Kandidaataandeel[]; aantallen: Record<"regels" | Status | "boekingen" | "gekoppeld" | "verhuisd", number>; wijzigt: boolean;
 };
 type Controle = {
-  rekening: string; kenmerk: string; tegenspraak: string[]; /** Wat eerst op te lossen is voordat een portefeuilleoverzicht de beginstand kan leveren. */ beginvragen: string[]; voorstel: Voorstel | null;
-  bestanden: { naam: string; overzicht: string | null; fout: string | null; regels: number; van: string | null; tot: string | null; bevestigen: boolean; elders: { rekening: string; aantal: number }[];
-    /** Alleen bij een portefeuilleoverzicht: de dag van de stand en of het bestand die zelf noemt. */ begin: { datum: string | null; in_bestand: boolean } | null }[];
+  rekening: string; kenmerk: string; tegenspraak: string[]; /** Wat eerst op te lossen is voordat een portefeuilleoverzicht een beginstand of controle kan zijn. */ standvragen: string[]; voorstel: Voorstel | null;
+  bestanden: { naam: string; overzicht: string | null; fout: string | null; regels: number; van: string | null; tot: string | null; bevestigen: boolean; elders: { rekening: string; aantal: number }[]; /** Een eerder bestand met precies dezelfde boekingen. */ herhaalt: string | null;
+    /** Alleen bij een portefeuilleoverzicht: de dag van de stand en of het bestand die zelf noemt. */ stand: { datum: string | null; in_bestand: boolean } | null }[];
 };
 
 const STATUS: Record<Status, string> = { controleren: "Te controleren", nieuw: "Nieuw", verwerkt: "Al verwerkt", geld: "Buiten de selectie" };
 const TEKEN: Record<Status, string> = { controleren: "!", nieuw: "+", verwerkt: "✓", geld: "–" };
 const aantalVan = (n: number, een: string, meer: string) => `${naarVeld(String(n))} ${n === 1 ? een : meer}`;
-const aandelenTekst = (v: Voorstel) => aantalVan(v.aandelen.length, "aandeel", "aandelen");
+const aandelenTekst = (v: Voorstel) => [(v.aandelen.length || !v.controles.length) && aantalVan(v.aandelen.length, "aandeel", "aandelen"), v.controles.length && aantalVan(v.controles.length, "controledag", "controledagen")].filter(Boolean).join(" · ");
 /** Een aantal uit de bron, zonder nullen achteraan. */
 const getal = (w: string) => naarVeld(w.includes(".") ? w.replace(/\.?0+$/, "") : w).replace("-", MIN);
 const naamVan = (r: Regel) => r.aandeel ?? r.product ?? r.omschrijving ?? "Regel zonder naam";
@@ -230,7 +237,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   }, [voorstel]);
 
   const rekeningnaam = rekening === "nieuw" ? nieuweNaam : rekeningen?.find(r => String(r.id) === rekening)?.naam;
-  const verder = actueel && !!voorstel && (voorstel.regels.length > 0 || voorstel.wijzigt);
+  const verder = actueel && !!voorstel && (voorstel.regels.length > 0 || voorstel.controles.length > 0 || voorstel.wijzigt);
   const gegeven = akkoord.bij === controle?.kenmerk ? akkoord.soorten : [];
   const besluit = (soort: string, aan: boolean) => zetAkkoord({ bij: controle?.kenmerk, soorten: aan ? [...gegeven, soort] : gegeven.filter(s => s !== soort) });
 
@@ -244,7 +251,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   async function voegToe(lijst: File[]) {
     if (!lijst.length) return;
     meld(undefined);
-    const rij = [...bestanden], dubbel: string[] = [];
+    const rij = [...bestanden];
     let omvang = rij.reduce((n, b) => n + b.inhoud.length * 0.75, 0);
     try {
       for (const bestand of lijst) {
@@ -254,7 +261,6 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
           break;
         }
         const inhoud = await lees(bestand);
-        if (rij.some(b => b.inhoud === inhoud)) { dubbel.push(bestand.name); continue; }
         // DEGIRO geeft elke export dezelfde naam. De vindplaats moet toch één bestand aanwijzen.
         let eigen = bestand.name.slice(0, 180);
         for (let n = 2; rij.some(b => b.naam === eigen); n++) eigen = bestand.name.slice(0, 180).replace(/(\.[^.]*)?$/, einde => ` (${n})${einde}`);
@@ -263,7 +269,6 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
     } catch {
       meld({ soort: "fout", kop: "Een bestand was niet te lezen.", tekst: "Kies het opnieuw." });
     }
-    if (dubbel.length) meld({ soort: "info", kop: "Dit bestand staat er al.", tekst: dubbel.join(", ") });
     zetBestanden(rij);
   }
   /** Het aandeel bij een of meer regels zonder ISIN. De notering van een nieuw aandeel blijft een eigen vraag. */
@@ -350,6 +355,8 @@ function Let({ soort = "let", children }: { soort?: "let" | "info" | "goed" | "f
 const Paar = ({ kop, children }: { kop: ReactNode; children: ReactNode }) => <div className={styles.paar}><span>{kop}</span><b>{children}</b></div>;
 const Statusmerk = ({ status }: { status: Status }) => <span className={`${styles.merk} ${styles[status]}`}><i aria-hidden="true">{TEKEN[status]}</i>{STATUS[status]}</span>;
 
+const DOELEN = [["begin", "Beginstand"], ["controle", "Eindstand controleren"]] as const;
+
 function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaam, bestanden, gelezen, controle, actueel, peildatum, zetPeildatum, wisselRekening, voegToe, haalWeg, wijzig }: {
   BROKER: Broker; kiesBroker: (b: Broker) => void;  rekeningen: Posities["rekeningen"]; rekening: string; naam: string; rekeningnaam?: string; bestanden: Bestand[]; gelezen: (Controle["bestanden"][number] | undefined)[]; controle?: Controle; actueel: boolean;
   peildatum: string; zetPeildatum: (d: string) => void; wisselRekening: (naar: string, naam?: string) => void; voegToe: (l: File[]) => void; haalWeg: (nr: number) => void; wijzig: (nr: number, deel: Partial<Bestand>) => void;
@@ -368,8 +375,8 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
         <option value="nieuw">Nieuwe rekening…</option>
       </select></label>
       {rekening === "nieuw" && <label>Eigen naam<input value={naam} maxLength={40} placeholder="Bijvoorbeeld Privé" autoComplete="off" onChange={e => wisselRekening("nieuw", e.target.value)}/></label>}
-      <label>Peildatum voor de controle<input type="date" value={peildatum || voorstel?.peildatum || ""} onChange={e => zetPeildatum(e.target.value)}/></label>
-      <p className="muted">Kies de einddatum van je export. Je vergelijkt de aantallen op die dag met het overzicht van {BROKER}. Je ziet ook wat er nu in je hele portefeuille verandert.</p>
+      <label>Peildatum van het voorstel<input type="date" value={peildatum || voorstel?.peildatum || ""} onChange={e => zetPeildatum(e.target.value)}/></label>
+      <p className="muted">Kies de einddatum van je export. Een portefeuilleoverzicht dat je als controle kiest, houdt zijn eigen dag. Je ziet ook wat er nu in je hele portefeuille verandert.</p>
     </section>
     <section className={`card ${styles.vak}`}>
       <div className={styles.tussen}><h2>CSV-bestanden</h2><button type="button" onClick={() => kiezer.current?.click()}>Bestanden kiezen</button>
@@ -383,13 +390,16 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
             <b>{b.naam}</b>
             {!wat ? rekeningnaam && <small>Bestand lezen…</small> : wat.fout ? <div role="alert"><Let soort="fout">{wat.fout}</Let></div> : <>
               <small>{wat.overzicht} · {aantalVan(wat.regels, "regel", "regels")}</small>
-              {wat.begin ? <small>{wat.begin.datum ? `Levert de beginstand aan het einde van ${korteDag(wat.begin.datum)}` : "Levert de beginstand. De dag ontbreekt nog."}</small> : <small>{wat.van && wat.tot ? wat.van === wat.tot ? `Boekingen van ${korteDag(wat.van)}` : `Boekingen van ${korteDag(wat.van)} tot en met ${korteDag(wat.tot)}` : "Geen datums gevonden"}</small>}
+              {wat.stand ? <small>{wat.stand.datum ? `Stand aan het einde van ${korteDag(wat.stand.datum)}` : "De dag van deze stand ontbreekt nog."}</small> : <small>{wat.van && wat.tot ? wat.van === wat.tot ? `Boekingen van ${korteDag(wat.van)}` : `Boekingen van ${korteDag(wat.van)} tot en met ${korteDag(wat.tot)}` : "Geen datums gevonden"}</small>}
+              {wat.herhaalt && <Let soort="info">Dezelfde boekingen staan ook in {wat.herhaalt}. Ze tellen eenmaal.</Let>}
               {wat.elders.map(e => <Let key={e.rekening}>Op {BROKER} · {e.rekening} {e.aantal === 1 ? "staat al 1" : `staan al ${e.aantal}`} van de {aantalVan(wat.regels, "regel", "regels")} uit dit bestand. Kies zelf welke rekening klopt.</Let>)}
               {wat.bevestigen ? <label className={styles.vink}><input type="checkbox" checked={b.bevestigd} onChange={e => wijzig(nr, { bevestigd: e.target.checked })}/>Hoort bij {BROKER} · {rekeningnaam}</label>
                 : <small>Rekening {BROKER} · {rekeningnaam} is eerder bevestigd.</small>}
-              {wat.begin && !wat.begin.in_bestand && <div className={styles.periode}>
-                <label>Stand aan het einde van<input type="date" value={b.begindag ?? ""} onChange={e => wijzig(nr, { begindag: e.target.value || undefined })}/></label></div>}
-              {BROKERS[BROKER].periode && !wat.begin && <div className={styles.periode}>
+              {wat.stand && <div className={styles.knoppen} role="group" aria-label={`Doel van ${b.naam}`}>{DOELEN.map(([doel, tekst]) => <label key={doel} className={styles.vink}>
+                <input type="radio" name={`doel ${nr}`} checked={b.doel === doel} onChange={() => wijzig(nr, { doel })}/>{tekst}</label>)}</div>}
+              {wat.stand && !wat.stand.in_bestand && <div className={styles.periode}>
+                <label>Stand aan het einde van<input type="date" value={b.standdag ?? ""} onChange={e => wijzig(nr, { standdag: e.target.value || undefined })}/></label></div>}
+              {BROKERS[BROKER].periode && !wat.stand && <div className={styles.periode}>
                 <label>Export van<input type="date" value={b.van ?? ""} onChange={e => wijzig(nr, { van: e.target.value || undefined })}/></label>
                 <label>tot en met<input type="date" value={b.tot ?? ""} onChange={e => wijzig(nr, { tot: e.target.value || undefined })}/></label></div>}
             </>}
@@ -398,11 +408,11 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
         </div>;
       })}
       {actueel && controle?.tegenspraak.map(t => <div key={t} role="alert"><Let soort="fout">{t} Kies een andere rekening of haal het bestand weg.</Let></div>)}
-      {actueel && controle?.beginvragen.map(t => <div key={t} role="alert"><Let>{t}</Let></div>)}
+      {actueel && controle?.standvragen.map(t => <div key={t} role="alert"><Let>{t}</Let></div>)}
       {!!bestanden.length && gelezen.some(w => w && !w.fout && w.bevestigen) && <Let soort="info">Bevestig per bestand bij welke rekening het hoort.</Let>}
       {!!bestanden.length && voorstel?.let_op.map(t => <Let key={t}>{t}</Let>)}
       {voorstel?.dekking.map(t => <Let key={t}>{t}</Let>)}
-      {!!bestanden.length && voorstel?.dekking_onbekend && <Let soort="info">{voorstel.dekking_onbekend}{BROKERS[BROKER].periode && " Vul per bestand de periode in die je bij ING koos."}</Let>}
+      {!!bestanden.length && voorstel?.dekking_onbekend && <Let soort="info">{voorstel.dekking_onbekend}{BROKERS[BROKER].periode && gelezen.some(w => w && !w.fout && !w.stand) && " Vul per export de periode in die je bij ING koos."}</Let>}
       {!bestanden.length && !!voorstel?.aantallen.controleren && <Let soort="info">Op deze rekening {voorstel.aantallen.controleren === 1 ? "staat nog 1 regel" : `staan nog ${voorstel.aantallen.controleren} regels`} open. Je kunt verder zonder nieuwe bestanden.</Let>}
     </section>
   </div>;
@@ -664,16 +674,20 @@ function Beginkeuze({ isin, hier, dag, voorstel, keuzes, kiesBegin }: { isin: st
 
 /** De rekening en de peildatum met per aandeel de eindstand, wat nog te controleren is en wat de exports niet dekken. Gelijk in Controleren en Bevestigen. */
 function Aandelen({ BROKER, voorstel, rekening, open, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean; open: (key?: string) => void }) {
-  const dag = korteDag(voorstel.peildatum), later = voorstel.aandelen.filter(a => a.later);
+  const dag = korteDag(voorstel.peildatum), later = voorstel.aandelen.filter(a => a.later), controles = voorstel.controles;
+  const rustig = controles.length ? voorstel.aandelen.filter(a => !a.aandacht) : [];
+  const rij = (a: Eindstand) => <Aandeelrij key={a.isin ?? `naam ${a.naam}`} {...{ BROKER, voorstel, rekening, open, a }} {...kies}/>;
   return <div>
-    <section className={`card ${styles.regels}`}>
+    {controles.map(c => <Dagcontrole key={c.dag} {...{ BROKER, c, open }}/>)}
+    {(!controles.length || voorstel.aandelen.length > 0 || voorstel.mogelijk.length > 0) && <section className={`card ${styles.regels}`}>
       <div className={styles.vak}><div className={styles.tussen}><h2>Aandelen op {BROKER} · {rekening}</h2><button type="button" onClick={() => open()}>Transacties tonen</button></div>
-        <p className="muted">Eindstand op {dag}, volgens dit voorstel. Vergelijk haar met het portefeuilleoverzicht van {BROKER}.</p></div>
-      {voorstel.aandelen.length ? <ul>{voorstel.aandelen.map(a => <Aandeelrij key={a.isin ?? `naam ${a.naam}`} {...{ BROKER, voorstel, rekening, open, a }} {...kies}/>)}</ul>
+        <p className="muted">Eindstand op {dag}, volgens dit voorstel. {!controles.length && `Vergelijk haar met het portefeuilleoverzicht van ${BROKER}.`}</p></div>
+      {voorstel.aandelen.length ? <>{rustig.length < voorstel.aandelen.length && <ul>{voorstel.aandelen.filter(a => !rustig.includes(a)).map(rij)}</ul>}
+        {rustig.length > 0 && <details className={styles.meerstanden}><summary>{aantalVan(rustig.length, "aandeel", "aandelen")} zonder verschil of open vraag</summary><ul>{rustig.map(rij)}</ul></details>}</>
         : <p className={styles.leeg}>In deze selectie staat geen aandeel.</p>}
       {voorstel.mogelijk.length > 0 && <p className={styles.voetnoot}>Ook onzeker op deze rekening, tot je bij elke regel een aandeel kiest: {voorstel.mogelijk.map(k => `${k.naam ?? k.isin}${k.code ? ` (${k.code})` : ""}`).join(", ")}.</p>}
       {later.length > 0 && <p className={styles.voetnoot}>Van {later.map(a => a.naam).join(", ")} zijn er ook boekingen na {dag}. Die tellen niet mee in deze eindstand.</p>}
-    </section>
+    </section>}
     {voorstel.punten.length > 0 && <section className={`card ${styles.vak}`}><h2>Nog te controleren, zonder aandeel</h2><Punten punten={voorstel.punten} open={open}/></section>}
     {voorstel.waarschuwingen.length > 0 && <section className={`card ${styles.vak}`}><h2>Waarschuwingen zonder aandeel</h2><Punten punten={voorstel.waarschuwingen} open={open}/></section>}
     {(voorstel.dekking.length > 0 || voorstel.let_op.length > 0 || voorstel.perioden.length > 0 || voorstel.dekking_onbekend) && <section className={`card ${styles.vak}`}><h2>Dekking van de exports</h2>
@@ -681,6 +695,30 @@ function Aandelen({ BROKER, voorstel, rekening, open, ...kies }: Kies & { BROKER
       {voorstel.dekking_onbekend && <Let>{voorstel.dekking_onbekend}</Let>}
       {[...voorstel.dekking, ...voorstel.let_op].map(t => <Let key={t}>{t}</Let>)}</section>}
   </div>;
+}
+
+const VERGELIJKING: Record<Vergelijking["soort"], (broker: Broker) => string> = {
+  verschil: () => "Ander aantal", alleen_broker: b => `Alleen bij ${b}`, alleen_aimm: () => "Alleen in AIMM", onbekend: () => "Nog niet te controleren", sluit_aan: () => "Sluit aan",
+};
+
+/** De uitkomst van één controledag. Wat afwijkt staat open, wat aansluit alleen op verzoek. */
+function Dagcontrole({ BROKER, c, open }: { BROKER: Broker; c: Eindcontrole; open: (key: string) => void }) {
+  const id = useId();
+  const rij = (p: Vergelijking, n: number) => <li key={n} className={styles.aandeel}>
+    <div className={styles.aandeelkop}><div><b>{p.naam}</b><small>{p.isin ?? "ISIN niet bekend"}</small></div>
+      {p.soort !== "sluit_aan" && <b className={`${styles.eindstand} ${styles.onbekend}`}>{VERGELIJKING[p.soort](BROKER)}</b>}</div>
+    <dl className={styles.standen}>
+      <div><dt>{BROKER}</dt><dd>{p.broker ? stuks(p.broker) : p.in_overzicht === false ? "Niet in overzicht" : "Onbekend"}</dd></div>
+      <div><dt>AIMM</dt><dd>{p.aimm ? stuks(p.aimm) : p.soort === "alleen_broker" ? "Niet geboekt" : "Onbekend"}</dd></div>
+      {p.verschil && <div><dt>Verschil</dt><dd>{p.verschil.teken.replace("-", MIN)}{aantalTekst(p.verschil)}</dd></div>}</dl>
+    {p.tekst && <Let>{p.tekst}{p.key !== null && <> <button type="button" className={styles.link} onClick={() => open(p.key!)}>Details openen</button></>}</Let>}
+  </li>;
+  return <section className={`card ${styles.regels}`} aria-labelledby={id}>
+    <div className={styles.vak}><h2 id={id}>Eindstand {korteDag(c.dag)}</h2><Let soort={c.klopt ? "goed" : "let"}>{c.tekst}</Let>
+      {c.afwijkingen.some(p => p.verschil) && <small>Verschil is AIMM min {BROKER}.</small>}</div>
+    {c.afwijkingen.length > 0 && <ul>{c.afwijkingen.map(rij)}</ul>}
+    {c.gelijk.length > 0 && <details className={styles.meerstanden}><summary>Aansluitende posities bekijken ({c.gelijk.length})</summary><ul>{c.gelijk.map(rij)}</ul></details>}
+  </section>;
 }
 
 /** Wat nog te controleren is, elke reden één keer, met de weg naar de eerste regel waar zij geldt. */
