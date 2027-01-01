@@ -70,8 +70,11 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [een administratieve ISIN-wissel herkennen](../.ai/features/.archive/administratieve-isin-wissel/spec.md)
-op basis van een beursbericht en de standen en mutaties bij de broker.
+[Een administratieve ISIN-wissel herkennen](../.ai/features/.archive/administratieve-isin-wissel/spec.md)
+kan bij ING en DEGIRO als een Eurex-bericht, de mutaties en de portefeuilleoverzichten
+vóór en na de wissel dezelfde één-op-één-omzetting bewijzen. De bezitsperiode loopt door.
+[Gebouwd en beproefd](../.ai/features/.archive/administratieve-isin-wissel/report.md)
+in AIMM #373, live sinds 2 januari 2027.
 
 [Eindstanden controleren](../.ai/features/.archive/portefeuille-eindstanden-controleren/spec.md)
 kan per rekening met meerdere portefeuilleoverzichten van DEGIRO of ING, bij import
