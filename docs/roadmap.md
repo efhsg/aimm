@@ -56,6 +56,11 @@ het nu een bovengrens. De bronproef in de spec toont dat het jaarverslag bij ASM
 bewijst dat er geen dividend aan minderheidsaandeelhouders in zit. Bij 13 van de 20 ondernemingsjaren met een
 bovengrens wordt het dividend dan een vast bedrag; bij Samsung en Alphabet blijft het een bovengrens.
 
+In voorbereiding is [AIMM zonder EODHD Fundamentals](../.ai/features/los-van-fundamentals/spec.md), geschreven op
+1 januari 2027 en nog niet gereviewd of gebouwd. Sector, aantallen en controlecijfers komen dan uit openbare bronnen,
+zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van-fundamentals/bronproef.md) toont dat bij de
+15 gevolgde aandelen alle jaarcijfers gelijk blijven en ASR een beurswaarde krijgt. Streefdatum is 31 januari 2027.
+
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
 In voorbereiding is [beginposities inlezen](../.ai/features/beginposities-uit-portefeuille/spec.md)
