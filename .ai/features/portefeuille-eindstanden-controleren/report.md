@@ -57,7 +57,25 @@ Bewijs op backendversie `12205646d976216d`, zelfde opdracht als hierboven, in de
 | Acceptatie 2, ING op 390 px, alleen een controle | Shell alleen bij ING, Heineken alleen in AIMM, Apple telt eenmaal. Niets schuift zijwaarts |
 
 F1 staat in de bestaande test voor de eindcontrole, met en zonder bewezen verkoop. `test_bronimport.py` en `test_bezit.py` slagen (15), net als de webbouw met typecontrole en de architectuurcontrole.
-De proef met de aankoop zonder ISIN en de bronproef met de echte overzichten zijn op deze versie niet herhaald. De standberekening zelf is niet gewijzigd.
+De monitor herhaalde op deze versie de volledige bronproef met alle zes echte overzichten, met dezelfde uitkomst als bij de eerste bouw: DEGIRO sluit beide dagen aan, ING houdt alleen onzekerheden, en een losse controle boekt niets.
+De browserproef met de keuze van een aandeel bij een aankoop zonder ISIN is op deze versie niet herhaald.
+
+## Herstel van R2-F1 en R2-F2
+
+| Aanname | Waar zij besliste | Wat er nu geldt |
+|---|---|---|
+| **F1.** Een bestand met dezelfde boekingen voegt niets toe | Het advies bij Bestanden om het tweede bestand weg te halen. De boekingen zeggen niets over de periode, die Analyse apart beoordeelt | Het advies is vervallen. De melding zegt alleen dat dezelfde boekingen ook in het andere bestand staan en eenmaal tellen. Elk bestand houdt zijn periode |
+| **F2.** Bij ING heeft elk bestand een periode | De instructie achter “Dekking onbekend” | De instructie staat er alleen als er een export met periodevelden is. De melding zelf blijft |
+
+Alleen [csvimport.tsx](../../../frontend/app/csvimport.tsx) is gewijzigd; de backend is nog `12205646d976216d`. In de browser, met één fictieve aankoop:
+
+| Proef | Uitkomst |
+|---|---|
+| ING, alleen een eindcontrole | “Dekking onbekend”, zonder instructie over perioden |
+| Daarbij twee exports met dezelfde aankoop, zonder periode | De instructie verschijnt. Het tweede bestand krijgt geen advies om het weg te halen |
+| Perioden januari en januari tot en met maart ingevuld | Beide perioden staan bij de dekking en de melding “Dekking onbekend” verdwijnt |
+
+De webbouw met typecontrole slaagt.
 
 ## Open
 

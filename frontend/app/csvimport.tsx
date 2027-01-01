@@ -391,7 +391,7 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
             {!wat ? rekeningnaam && <small>Bestand lezen…</small> : wat.fout ? <div role="alert"><Let soort="fout">{wat.fout}</Let></div> : <>
               <small>{wat.overzicht} · {aantalVan(wat.regels, "regel", "regels")}</small>
               {wat.stand ? <small>{wat.stand.datum ? `Stand aan het einde van ${korteDag(wat.stand.datum)}` : "De dag van deze stand ontbreekt nog."}</small> : <small>{wat.van && wat.tot ? wat.van === wat.tot ? `Boekingen van ${korteDag(wat.van)}` : `Boekingen van ${korteDag(wat.van)} tot en met ${korteDag(wat.tot)}` : "Geen datums gevonden"}</small>}
-              {wat.herhaalt && <Let soort="info">Dezelfde boekingen staan al in {wat.herhaalt}. Ze tellen eenmaal; je kunt dit bestand weghalen.</Let>}
+              {wat.herhaalt && <Let soort="info">Dezelfde boekingen staan ook in {wat.herhaalt}. Ze tellen eenmaal.</Let>}
               {wat.elders.map(e => <Let key={e.rekening}>Op {BROKER} · {e.rekening} {e.aantal === 1 ? "staat al 1" : `staan al ${e.aantal}`} van de {aantalVan(wat.regels, "regel", "regels")} uit dit bestand. Kies zelf welke rekening klopt.</Let>)}
               {wat.bevestigen ? <label className={styles.vink}><input type="checkbox" checked={b.bevestigd} onChange={e => wijzig(nr, { bevestigd: e.target.checked })}/>Hoort bij {BROKER} · {rekeningnaam}</label>
                 : <small>Rekening {BROKER} · {rekeningnaam} is eerder bevestigd.</small>}
@@ -412,7 +412,7 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
       {!!bestanden.length && gelezen.some(w => w && !w.fout && w.bevestigen) && <Let soort="info">Bevestig per bestand bij welke rekening het hoort.</Let>}
       {!!bestanden.length && voorstel?.let_op.map(t => <Let key={t}>{t}</Let>)}
       {voorstel?.dekking.map(t => <Let key={t}>{t}</Let>)}
-      {!!bestanden.length && voorstel?.dekking_onbekend && <Let soort="info">{voorstel.dekking_onbekend}{BROKERS[BROKER].periode && " Vul per bestand de periode in die je bij ING koos."}</Let>}
+      {!!bestanden.length && voorstel?.dekking_onbekend && <Let soort="info">{voorstel.dekking_onbekend}{BROKERS[BROKER].periode && gelezen.some(w => w && !w.fout && !w.stand) && " Vul per export de periode in die je bij ING koos."}</Let>}
       {!bestanden.length && !!voorstel?.aantallen.controleren && <Let soort="info">Op deze rekening {voorstel.aantallen.controleren === 1 ? "staat nog 1 regel" : `staan nog ${voorstel.aantallen.controleren} regels`} open. Je kunt verder zonder nieuwe bestanden.</Let>}
     </section>
   </div>;
