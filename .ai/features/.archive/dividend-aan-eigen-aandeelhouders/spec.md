@@ -1,7 +1,7 @@
 # Wanneer telt het hele dividend mee voor de eigen aandeelhouders?
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md) · bestaande kaartopmaak volgens
-[design.md](../../../docs/ontwerp/design.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md) · bestaande kaartopmaak volgens
+[design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 

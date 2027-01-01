@@ -50,8 +50,8 @@ De vaste opslagcontrole blijft actief.
 staat live sinds 1 januari 2027 (AIMM #357). Samsung meldt dezelfde jaarcijfers in KRW en USD en staat nu voor
 2020–2025 in KRW; zie het [bouwverslag](../.ai/features/.archive/verslaggevingsvaluta/report.md).
 
-[Dividend aan de eigen aandeelhouders](../.ai/features/dividend-aan-eigen-aandeelhouders/spec.md) is gebouwd op 1 januari 2027; zie het
-[bouwverslag](../.ai/features/dividend-aan-eigen-aandeelhouders/report.md). Meldt de kasstroom alleen het totale dividend, dan was
+[Dividend aan de eigen aandeelhouders](../.ai/features/.archive/dividend-aan-eigen-aandeelhouders/spec.md) is gebouwd op 1 januari 2027; zie het
+[bouwverslag](../.ai/features/.archive/dividend-aan-eigen-aandeelhouders/report.md). Meldt de kasstroom alleen het totale dividend, dan was
 het een bovengrens. Bij ASML en Sligro bewijst de verdeling in het jaarverslag zelf dat er
 geen dividend aan minderheidsaandeelhouders in zit. Bij Genuine Parts sluit de betaling exact aan op het toegekende
 dividend en de balansstanden; AIMM neemt daarbij aan dat het te betalen dividend aan het begin van het jaar geheel
@@ -109,7 +109,7 @@ Mijn aandelen komt er niet (besluit Erwin, 30 december 2026).
 
 | Volgorde | Vraag | Controleerbaar resultaat |
 |---|---|---|
-| 1 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. Het [ontwerp](https://claude.ai/artifact/W2X98ue72KxySjqEuiSu7U) van 1 januari 2027 staat op het canvas: de kaart **Bleef er winst over voor die groei?** op Prijs zet per boekjaar de winst na dividend en inkoop tegenover wat de groei bij het gekozen rendement vraagt. Nog geen spec. De stap [dividend aan de eigen aandeelhouders](../.ai/features/dividend-aan-eigen-aandeelhouders/spec.md) gaat eraan vooraf. |
+| 1 · Vervolg | Kan de onderneming de vereiste groei financieren? | Vergelijk wat groei aan kas en financiering vraagt met wat de onderneming kan opbrengen en met de groei die de koers veronderstelt. Het [ontwerp](https://claude.ai/artifact/W2X98ue72KxySjqEuiSu7U) van 1 januari 2027 staat op het canvas: de kaart **Bleef er winst over voor die groei?** op Prijs zet per boekjaar de winst na dividend en inkoop tegenover wat de groei bij het gekozen rendement vraagt. Nog geen spec. De stap [dividend aan de eigen aandeelhouders](../.ai/features/.archive/dividend-aan-eigen-aandeelhouders/spec.md) gaat eraan vooraf. |
 | 2 · Later | Hoe verhouden verwachtingen zich tot de koers? | Zet verwachtingen van het bedrijf en analisten met bron en peildatum naast de vereiste groei. Houd ze herkenbaar gescheiden van gerapporteerde feiten en eigen aannames. |
 | 3 · Later | Wat is het oordeel over kwaliteit en prijs samen? | Een tabblad **Overzicht** per aandeel zet het kwaliteitsoordeel van stap 12 naast het prijsoordeel van stap 14, met wat elk oordeel draagt en wat open is. Kwaliteit en prijs blijven afzonderlijk herkenbaar. |
 
