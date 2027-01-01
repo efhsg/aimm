@@ -31,7 +31,7 @@ def _dag(d):
     return dagtekst(d.isoformat())
 
 
-def _uit(q):
+def hoeveelheid(q):
     """Een aantal als decimaal getal en als breuk. Een breuk zonder einde krijgt genoeg cijfers om nooit nul te lijken."""
     with localcontext() as context:
         context.prec = 80
@@ -44,8 +44,13 @@ def _uit(q):
     return {"waarde": tekst, "exact": str(q) if breuk else tekst}
 
 
+def getekend(q):
+    """Een mutatie of verschil: het teken apart van het aantal."""
+    return {"teken": "+" if q > 0 else "-" if q < 0 else "", **hoeveelheid(abs(q))}
+
+
 def _stuks(q):
-    waarde, exact = _uit(q).values()
+    waarde, exact = hoeveelheid(q).values()
     heel, _, deel = waarde.partition(".")
     tekst = f"{int(heel):,}".replace(",", ".") + (f",{deel}" if deel else "")
     return f"{'≈ ' if '/' in exact else ''}{tekst} {'stuk' if q == 1 else 'stuks'}"
@@ -349,7 +354,7 @@ class _Reeks:
         if all(b["soort"] == "splitsing" for b in eerdere):
             return None
         s, doel = self.voor[r], _na(begin, r, None)
-        return {"rekening": r, "beginpositie": begin["id"], "datum": begin["datum"].isoformat(), "begin": _uit(doel), "uitkomst": _uit(s.stand) if s.stand >= 0 else None,
+        return {"rekening": r, "beginpositie": begin["id"], "datum": begin["datum"].isoformat(), "begin": hoeveelheid(doel), "uitkomst": hoeveelheid(s.stand) if s.stand >= 0 else None,
                 "tekort": s.tekort, "sluit_aan": s.stand == doel and not s.open}
 
     def _loop(self):
@@ -398,10 +403,10 @@ class _Reeks:
             open_ = bool(self.alles_open or nog_niet or any(s.open for s in self.na.values()))
             if b["datum"] and b["soort"] in BOEKINGSOORTEN and b["soort"] not in GELDSOORTEN:
                 self._volg_periode(self.perioden, b["datum"].isoformat(), bekend, open_, ervoor)
-            self.rijen.append({**self._toon(b), "gebrek": self.gebreken.get(b["id"]), "bekend": _uit(bekend), "totaal": None if open_ else _uit(bekend),
+            self.rijen.append({**self._toon(b), "gebrek": self.gebreken.get(b["id"]), "bekend": hoeveelheid(bekend), "totaal": None if open_ else hoeveelheid(bekend),
                                "in_beginpositie": buiten,
-                               "wijzigt": [{"rekening": r, "mutatie": {"teken": "+" if v > 0 else "-" if v < 0 else "", **_uit(abs(v))},
-                                            "stand": None if self.na[r].open else _uit(self.na[r].stand)} for r in self.met_stukken if (v := wijzigt.get(r)) is not None]})
+                               "wijzigt": [{"rekening": r, "mutatie": getekend(v),
+                                            "stand": None if self.na[r].open else hoeveelheid(self.na[r].stand)} for r in self.met_stukken if (v := wijzigt.get(r)) is not None]})
 
     def _zet_open(self, punt):
         """Vanaf een open bronregel staat het aantal op haar rekening niet vast, en is alleen zeker wat zij er niet af kan halen. De stand volgens de
@@ -420,7 +425,7 @@ class _Reeks:
     def laatst_bevestigd(self, r):
         """De stand volgens de boekingen, als alleen een open bronregel haar onzeker maakt. Spreekt een boeking ergens haar bron tegen, dan is ook die stand niet bevestigd."""
         s = self.na[r]
-        return _uit(s.stand) if r in self.punten and not any(p["rekening"] == r and p.get("strijdig") for p in self.alle_punten) and s.open == self.punttekst(self.punten[r]) and s.stand >= 0 else None
+        return hoeveelheid(s.stand) if r in self.punten and not any(p["rekening"] == r and p.get("strijdig") for p in self.alle_punten) and s.open == self.punttekst(self.punten[r]) and s.stand >= 0 else None
 
     def _bekend(self):
         return sum((s.zeker for s in self.na.values()), Fraction(0))
@@ -444,7 +449,7 @@ class _Reeks:
         def tekst(waarde):
             return f"{waarde:f}" if waarde is not None and waarde.is_finite() else None
         heel = b["soort"] not in ("splitsing", *GELDSOORTEN) and _positief(b["aantal"]) and _positief(b["deler"])
-        return {"stuks": _uit(Fraction(b["aantal"]) / Fraction(b["deler"])) if heel else None, "soort": b["soort"] if b["soort"] in BOEKINGSOORTEN else None, **{k: b[k] for k in ("id", "volgorde", "rekening", "naar", "valuta", "code")},
+        return {"stuks": hoeveelheid(Fraction(b["aantal"]) / Fraction(b["deler"])) if heel else None, "soort": b["soort"] if b["soort"] in BOEKINGSOORTEN else None, **{k: b[k] for k in ("id", "volgorde", "rekening", "naar", "valuta", "code")},
                 "datum": b["datum"] and b["datum"].isoformat(), **{k: tekst(b[k]) for k in ("aantal", "deler", "bedrag")}}
 
     def uitkomst(self):
@@ -454,12 +459,12 @@ class _Reeks:
         brokers = {}
         for r, s in self.na.items():
             brokers.setdefault(self.rekeningen[r]["broker"], []).append(s)
-        return {"versie_regels": VERSIE, "status": status, "bekend": _uit(bekend), "totaal": None if status == "onbekend" else _uit(bekend),
-                "brokers": [{"broker": naam, "bekend": _uit(zeker := sum((s.zeker for s in delen), Fraction(0))), "aantal": None if any(s.open for s in delen) else _uit(zeker)}
+        return {"versie_regels": VERSIE, "status": status, "bekend": hoeveelheid(bekend), "totaal": None if status == "onbekend" else hoeveelheid(bekend),
+                "brokers": [{"broker": naam, "bekend": hoeveelheid(zeker := sum((s.zeker for s in delen), Fraction(0))), "aantal": None if any(s.open for s in delen) else hoeveelheid(zeker)}
                             for naam, delen in brokers.items()],
                 "verkocht_op": perioden[-1]["tot"] if status == "gesloten" else None,
                 "redenen": list(dict.fromkeys(f["tekst"] for f in self.fouten)),
-                "rekeningen": [{"id": r, **self.rekeningen[r], "aantal": None if s.open else _uit(s.stand), "laatst_bevestigd": self.laatst_bevestigd(r),
+                "rekeningen": [{"id": r, **self.rekeningen[r], "aantal": None if s.open else hoeveelheid(s.stand), "laatst_bevestigd": self.laatst_bevestigd(r),
                                 "bekend_vanaf": self.begin[r]["datum"].isoformat() if r in self.begin else None, "reden": s.open} for r, s in self.na.items()],
                 "perioden": perioden, "boekingen": self.rijen, "heropend": self.heropend,
                 "voorgeschiedenis": [v for r in self.begin if (v := self.voorgeschiedenis(r))]}
@@ -528,14 +533,14 @@ def stand_op_dag(boekingen, rekeningen, bronregels, rekening, dag, geld=False):
     if rekening not in reeks.na:
         if geld or any(b["soort"] in GELDSOORTEN and b["rekening"] == rekening for b in reeks.boekingen):
             return None, f"De beginstand ontbreekt. Tot en met {_dag(dag)} zijn hier wel geldbedragen bekend, maar geen stukken."
-        return _uit(Fraction(0)), None
+        return hoeveelheid(Fraction(0)), None
     begin = reeks.begin.get(rekening)
     s = reeks.na[rekening]
     if begin and begin["datum"] > dag:
         return None, f"De beginpositie is van {_dag(begin['datum'])}. De stand van vóór die dag is niet bekend."
     if s.open:
         return None, OPEN_REGEL if rekening in reeks.punten else "Je eigen boekingen sluiten niet op elkaar aan. Bekijk ze in Mijn aandelen bij de transacties van dit aandeel."
-    return _uit(s.stand), None
+    return hoeveelheid(s.stand), None
 
 
 def boek_bij(boekingen, rekeningen, nieuwe):

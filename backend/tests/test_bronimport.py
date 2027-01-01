@@ -69,7 +69,7 @@ def test_een_portefeuilleoverzicht_geeft_een_beginstand_en_nooit_een_dubbele_of_
     def voorstel(aantal, boekingen, handel="", eerder=(), waarde=None):
         waarde = waarde or f"{30 * int(aantal)},00" if aantal.isdigit() else "150,00"
         tekst = f'Product,Symbool/ISIN,Aantal,Slotkoers,Lokale waarde,,Waarde in EUR\nCASH & CASH FUND & FTX CASH (EUR),,,,EUR,"9,00","9,00"\nShell,{ISIN},{aantal},"30,00",EUR,"{waarde}","{waarde}"\n'
-        bestanden = [{"naam": "p.csv", **lees_overzicht("DEGIRO", tekst.encode()), "opgegeven": date(2024, 12, 31)}]
+        bestanden = [{"naam": "p.csv", **lees_overzicht("DEGIRO", tekst.encode()), "opgegeven": date(2024, 12, 31), "doel": "begin"}]
         if handel:
             bestanden.append({"naam": "t.csv", **lees_overzicht("DEGIRO", (KOP + handel).encode())})
         uit, plan = importvoorstel(bestanden, list(eerder), {ISIN: {"naam": "Shell", "code": "X"}}, {ISIN: {"boekingen": boekingen, "bronregels": stukregels(eerder)}}, REKENINGEN, 1, {"regels": {}, "begin": {}}, date(2026, 12, 31), date(2026, 12, 31))
@@ -114,6 +114,36 @@ def test_ing_portefeuille_telt_een_recht_niet_mee():
     uit = lees_overzicht("ING", tekst.encode("utf-8-sig"))
     assert uit["datum"] == "2024-12-31" and [(r["isin"], r["aantal"], r["betekenis"], r["van"]) for r in uit["regels"]] == [(A, "1250", "positie", 18), (None, None, "recht", 19)]
     assert "GEHEIM" not in str(uit)
+
+
+def test_een_eindcontrole_boekt_niets_en_noemt_onzekerheid_nooit_akkoord():
+    """Elke dag telt tot en met haar einde, ook met ongewijzigde posities. Een verschil, een onleesbare regel en een open regel zonder ISIN sluiten nooit aan."""
+    def overzicht(doel, dag, *regels):
+        tekst = "Product,Symbool/ISIN,Aantal,Slotkoers,Lokale waarde,,Waarde in EUR\n" + "".join(f"{i or 'Fonds'},{i},{q},,,,\n" for i, q in regels)
+        return {"naam": f"{doel} {dag}", **lees_overzicht("DEGIRO", tekst.encode()), "opgegeven": date.fromisoformat(dag), "doel": doel}
+
+    def controle(bestanden, registraties, opgeslagen=(), broker="DEGIRO"):
+        return importvoorstel(bestanden, list(opgeslagen), {i: {"naam": i, "code": i} for i in (ISIN, NIEUW, A, C)}, {i: {"boekingen": b, "bronregels": []} for i, b in registraties.items()},
+                              {1: {"broker": broker, "naam": "Privé"}}, 1, {"regels": {}, "begin": {}}, None, date(2026, 12, 31))
+
+    def uitkomst(c):
+        return c["klopt"], [(p["isin"], p["soort"], p["verschil"] and p["verschil"]["teken"] + p["verschil"]["exact"]) for p in c["afwijkingen"]], [p["isin"] for p in c["gelijk"]]
+
+    eind = overzicht("controle", "2026-12-31", (ISIN, 4), (NIEUW, 3)), overzicht("controle", "2025-12-31", (NIEUW, 3), (ISIN, 6))
+    handel = {"naam": "t", **lees_overzicht("DEGIRO", (KOP + regel(2, "-62,00").replace("06-01-2026", "31-12-2025") + regel(-3, "93,00", "o2")).encode())}
+    voorstel, plan = controle([eind[0], handel, overzicht("begin", "2024-12-31", (ISIN, 5), (NIEUW, 3)), eind[1]], {})
+    verwacht = [(False, [(ISIN, "verschil", "+1")], [NIEUW]), (True, [], [ISIN, NIEUW])]
+    assert [uitkomst(c) for c in voorstel["controles"]] == verwacht and {len(plan["boekingen"][i]) for i in (ISIN, NIEUW)} == {3, 1}
+    na = {i: [{**b, "id": -b["id"]} for b in rij] for i, rij in plan["boekingen"].items()}
+    voorstel, plan = controle(eind, na)
+    assert [uitkomst(c) for c in voorstel["controles"]] == verwacht and not voorstel["wijzigt"] and not plan["boekingen"]
+    for regels, soort in ((((ISIN, 4), (ISIN, 4)), "onbekend"), (((ISIN, "vier"),), "onbekend"), ((("", 4),), "onbekend"), ((), "alleen_aimm")):
+        c = controle([overzicht("controle", "2026-12-31", (A, 2), *regels)], {ISIN: na[ISIN]})[0]["controles"][0]
+        assert {p["isin"]: p["soort"] for p in c["afwijkingen"]}.items() >= {(ISIN, soort), (A, "alleen_broker")}
+    # Zonder ISIN is de aankoop nergens te tellen, ook niet als de stand in de boekingen al op het overzicht uitkomt.
+    _, boekingen, bewaard = ing([("06", 1)])
+    c = controle([overzicht("controle", "2026-12-31", (ISIN, 4))], {**boekingen, ISIN: na[ISIN]}, bewaard, "ING")[0]["controles"][0]
+    assert uitkomst(c) == (False, [(None, "onbekend", None)], [ISIN])
 
 
 def test_stukken_zonder_order_zijn_geen_handel():
