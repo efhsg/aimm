@@ -390,6 +390,39 @@
       "dividend_totaal": "ifrs-full:DividendsPaidClassifiedAsFinancingActivities",
       "dividend_minderheid": "ifrs-full:DividendsPaidToNoncontrollingInterestsClassifiedAsFinancingActivities",
       "dividend_vermogen": "ifrs-full:DividendsPaid",
+      "dividend_verloop": {
+        "dividend": [
+          "ifrs-full:DividendsPaid"
+        ],
+        "moeder": "ifrs-full:EquityAttributableToOwnersOfParentMember",
+        "onderdelen": [
+          "ifrs-full:IssuedCapitalMember",
+          "ifrs-full:SharePremiumMember",
+          "ifrs-full:TreasurySharesMember",
+          "ifrs-full:OtherReservesMember",
+          "ifrs-full:RetainedEarningsMember",
+          "ifrs-full:RetainedEarningsExcludingProfitLossForReportingPeriodMember",
+          "ifrs-full:RetainedEarningsProfitLossForReportingPeriodMember"
+        ],
+        "minderheid": "ifrs-full:NoncontrollingInterestsMember",
+        "dividend_minderheid": [
+          "ifrs-full:DividendsPaidToNoncontrollingInterests",
+          "ifrs-full:DividendsPaidToNoncontrollingInterestsClassifiedAsFinancingActivities",
+          "ifrs-full:DividendsRecognisedAsDistributionsToNoncontrollingInterests"
+        ],
+        "minderheidsbelang": [
+          "ifrs-full:NoncontrollingInterests",
+          "ifrs-full:ProfitLossAttributableToNoncontrollingInterests",
+          "ifrs-full:ComprehensiveIncomeAttributableToNoncontrollingInterests",
+          "ifrs-full:OtherComprehensiveIncomeAttributableToNoncontrollingInterests",
+          "ifrs-full:NoncontrollingInterestInAcquireeRecognisedAtAcquisitionDate",
+          "ifrs-full:ProceedsFromContributionsOfNoncontrollingInterests",
+          "ifrs-full:ProportionOfOwnershipInterestsHeldByNoncontrollingInterests",
+          "ifrs-full:ProportionOfVotingRightsHeldByNoncontrollingInterests",
+          "ifrs-full:SubsidiariesWithMaterialNoncontrollingInterestsMember"
+        ],
+        "te_betalen": "ifrs-full:DividendPayables"
+      },
       "inkoop": "ifrs-full:PaymentsToAcquireOrRedeemEntitysShares",
       "geen_uitkering": [
         "ifrs-full:ProceedsFromBorrowingsClassifiedAsFinancingActivities",

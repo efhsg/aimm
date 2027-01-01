@@ -29,13 +29,13 @@ def dossiers(feiten):
 def normaliseer(kenmerken, bestanden, publicaties):
     reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
                  opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
-    aandeelfeiten, uitsplitsingen = {}, {uitkering.AS: {}, None: {}}
+    aandeelfeiten, uitsplitsingen, gebruikt = {}, {uitkering.AS: {}, None: {}}, {}
     pakketten, vindplaatsen, toelichtingen = {}, {}, {
         begrip: {} for begrip in (*afschrijvingen.TOELICHTINGEN, *leasebetalingen.TOELICHTINGEN,
                              per_aandeel.TOELICHTING)}
     if grondslag.esef(kenmerken, bestanden):
         leveringen = esef(bestanden, kenmerken.lei, publicaties, pakketten, per_rol=True, vindplaatsen=vindplaatsen,
-                           toelichtingen=toelichtingen, per_aandeel=aandeelfeiten, uitsplitsingen=uitsplitsingen)
+                           toelichtingen=toelichtingen, per_aandeel=aandeelfeiten, uitsplitsingen=uitsplitsingen, gebruikt=gebruikt)
         reeks.update(bron="ESEF", verslag="ESEF")
     elif "SEC" in bestanden:
         feiten = grondslag.us_gaap(bestanden, kenmerken.cik, publicaties)
@@ -165,6 +165,14 @@ def normaliseer(kenmerken, bestanden, publicaties):
     # Ook een verslag dat voor de resultaatreeks niet telt, kan een balans of betaalde rente bewijzen.
     verslagen = {pub.referentie: verslag(pub) for pub in {*pakketten, *(pub for opgaven in kas.values() for pub, _ in opgaven)}}
     winstposten.vul_aan(jaren, verslagen)
+
+    @cache
+    def dividendverloop(pub, valuta):
+        if pub in pakketten:
+            return uitkering.verloop_esef([f for per_pub in uitsplitsingen.values() for f in per_pub.get(pub, ())], gebruikt[pub], valuta)
+        return uitkering.verloop_sec(bestanden, pub.referentie, kenmerken.cik, bewijs(pub.referentie)[0], valuta)
+
     weerbaar = weerbaarheid.weerbaarheid(jaren, kas, verslagen, bron)
     return {**reeks, "jaren": herkomst.vul_aan(jaren, bron), "per_aandeel": aandeel, "reden": None, "weerbaarheid": weerbaar,
-            "aandeelhouders": per_boekjaar, "uitkering": uitkering.uitkeringen(jaren, kas, ankers, uitsplitsingen[uitkering.AS], bron)}
+            "aandeelhouders": per_boekjaar, "uitkering": uitkering.uitkeringen(
+                jaren, kas, ankers, uitsplitsingen[uitkering.AS], dividendverloop, bron)}

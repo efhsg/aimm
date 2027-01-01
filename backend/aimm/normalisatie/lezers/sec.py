@@ -15,6 +15,7 @@ from .xbrl import DEI, IFRS, ISO4217, SRT, US_GAAP, beste_feit, dei_namespace, f
 _X = "{http://www.w3.org/1999/xlink}"
 _I = "{http://www.xbrl.org/2003/instance}"
 _L = "{http://www.xbrl.org/2003/linkbase}"
+_NIL = "{http://www.w3.org/2001/XMLSchema-instance}nil"
 
 
 def companyfacts(inhoud):
@@ -444,9 +445,9 @@ class Verslagfeit(NamedTuple):
     uitsplitsing: tuple[tuple[str, str], ...]
 
 
-def verslagfeiten(inhoud, cik):
+def verslagfeiten(inhoud, cik, leeg=True):
     """Per feit in een standaardbegrip het bedrag, of None als de opgaven elkaar tegenspreken. ValueError als de
-    instantie onleesbaar is of een andere onderneming betreft."""
+    instantie onleesbaar is of een andere onderneming betreft. Zonder `leeg` valt een feit dat uitdrukkelijk geen bedrag heeft (nil) weg."""
     namen = {}
     try:
         parser = ET.iterparse(BytesIO(inhoud), events=("start-ns", "end"))
@@ -495,6 +496,8 @@ def verslagfeiten(inhoud, cik):
         if not (context and eenheid and (tag := standaard(uri, naam))):
             continue
         start, eind, leden = context
+        if not leeg and feit.get(_NIL) in ("true", "1"):
+            continue
         opgaven[Verslagfeit(tag, start, eind, *eenheid, leden)].append(_opgave(feit))
     return {feit: beste_feit(waarden)[0] for feit, waarden in opgaven.items()}
 

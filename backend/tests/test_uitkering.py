@@ -11,7 +11,7 @@ from aimm.analyse.prijs import _met_dividend
 from aimm.analyse.uitkering import _jaar
 from aimm.brondata import Bronbestand
 from aimm.normalisatie import prijs as normalisatieprijs
-from aimm.normalisatie.ondernemingen.uitkering import _Opgave, _dividend, _US
+from aimm.normalisatie.ondernemingen.uitkering import _Opgave, _dividend, _IFRS, _US, Verloop
 
 INKOOP, OVERIG, SCHULD = _US["inkoop"], "us-gaap:ProceedsFromPaymentsForOtherFinancingActivities", "us-gaap:RepaymentsOfDebt"
 
@@ -28,6 +28,45 @@ def test_ontbrekend_dividend_is_alleen_nul_als_geen_andere_post_het_kan_bevatten
                      lambda begrip, bedrag, id=None: {"begrip": begrip, "naam": None}, _US, "financiering")
     assert _dividend(opgave).get("waarde") == verwacht
 
+
+def _alleen_totaal(tabel, totaal, feiten, minderheid):
+    """Een verslag over 2025 met alleen het totale dividend in de kasstroom, en het verloop en de balans in `feiten`."""
+    return _dividend(_Opgave({tabel["dividend_totaal"]: {Decimal(totaal)}}, None, {}, (), [], lambda begrip, bedrag, id=None, dag=None: {"waarde": str(bedrag)},
+                             tabel, "financiering", None, ("2025-01-01", "2025-12-31", "USD"),
+                             lambda: Verloop({k: Decimal(w) for k, w in feiten.items()}, {}, minderheid)))
+
+
+VORIG, NU = ("2024-01-01", "2024-12-31"), ("2025-01-01", "2025-12-31")
+
+
+# Genuine Parts, en een verslag waarin 2 van de beginschuld van 10 vorig jaar aan de minderheid is toegekend.
+@pytest.mark.parametrize("totaal, begin, toegekend, eind, aan_minderheid, grens", [
+    (563842, 134355, 572778, 143291, None, None),
+    (563842, 134356, 572778, 143291, None, "hoogstens"),
+    (52, 10, 50, 8, None, None),
+    (52, 10, 50, 8, 2, "hoogstens"),
+])
+def test_een_sluitende_som_telt_alleen_zonder_minderheidsdividend_in_beide_jaren(totaal, begin, toegekend, eind, aan_minderheid, grens):
+    tabel = _US["dividend_verloop"]
+    begrip, schuld = tabel["dividend"][-1], tabel["te_betalen"]
+    feiten = {(schuld, "", VORIG[1], None): begin, (schuld, "", NU[1], None): eind,
+              (begrip, *VORIG, tabel["moeder"]): toegekend, (begrip, *NU, tabel["moeder"]): toegekend}
+    if aan_minderheid:
+        feiten[begrip, *VORIG, tabel["minderheid"]] = aan_minderheid
+    uit = _alleen_totaal(_US, totaal, feiten, True)
+    assert (uit["waarde"], uit.get("grens")) == (str(totaal), grens)
+    assert uit.get("aanname") == (None if grens else {"jaren": [2024, 2025], "beginschuld": str(begin)})
+
+
+# ASML in 2025, daarna met een bedrag bij het minderheidsbelang of alleen elders in het verslag een minderheidsbelang.
+@pytest.mark.parametrize("aan_minderheid, elders, grens", [(None, False, None), (1, True, "hoogstens"), (None, True, "hoogstens")])
+def test_een_verdeling_zonder_minderheid_bewijst_het_hele_dividend(aan_minderheid, elders, grens):
+    tabel = _IFRS["dividend_verloop"]
+    begrip = tabel["dividend"][0]
+    feiten = {(begrip, *NU, None): 25503, (begrip, *NU, tabel["onderdelen"][-2]): 25503}
+    if aan_minderheid:
+        feiten[begrip, *NU, tabel["minderheid"]] = aan_minderheid
+    assert _alleen_totaal(_IFRS, 25503, feiten, elders).get("grens") == grens
 
 @pytest.mark.parametrize("kas, dividend, verschil, bewijst, aandeel", [
     ("bedrag", {"reden": "Open."}, ("40", "hoogstens"), None, ("60", "minstens")),
