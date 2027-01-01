@@ -210,17 +210,22 @@ def test_wat_zeker_heet_houdt_rekening_met_alles_wat_bekend_is():
     assert [o["kandidaten"] for o in bewaard] == [bewaard[0]["kandidaten"]] * 2
 
     def zeker(boekingen, *punten):
-        """`punten`: per open regel zonder ISIN de dag, het aantal en het bedrag van haar afrekening."""
-        regels = [{"id": n, "rekening": 1, "datum": date(2026, 1, dag), "regel": {"isin": None, "aantal": aantal, "betekenis": "afrekening" if bedrag else "uitvoering", "bedrag": bedrag},
-                   "tekst": "Open.", "boeking": None} for n, (dag, aantal, bedrag) in enumerate(punten, 1)]
+        """`punten`: per open regel zonder ISIN de dag en haar aantal of geldregel."""
+        regels = [{"id": n, "rekening": 1, "datum": date(2026, 1, dag), "regel": wat if isinstance(wat, dict) else {"isin": None, "aantal": wat},
+                   "tekst": "Open.", "boeking": None} for n, (dag, wat) in enumerate(punten, 1)]
         return bezit(boekingen, {1: REKENINGEN[1], 2: {"broker": "ING", "naam": "Beleggen"}}, regels)["bekend"]["exact"]
 
     def gesplitst(stuks, op, deler):
         return [boeking(1, "beginpositie", "2026-01-02", stuks), boeking(2, "splitsing", "2026-01-06", op, deler)]
-    assert [zeker(gesplitst(*geval), (6, "-1", None)) for geval in ((10, 1, 10), (1, 10, 1), (100, 1, 10))] == ["0", "0", "9"]
+    assert [zeker(gesplitst(*geval), (6, "-1")) for geval in ((10, 1, 10), (1, 10, 1), (100, 1, 10))] == ["0", "0", "9"]
 
-    # Een verkoop zonder aantal kan alles betreffen, ook na een eerdere open regel. Een koop haalt niets weg, en wat later is gekocht of elders staat, blijft.
-    koop, verkoop = (5, "1", None), (8, None, "90")
+    def geld(soort, bedrag):
+        tekst = KOP_GELD + f"08-01-2026;Effecten {soort} Alphabet;Beleggen;EUR;{bedrag};;;08-01-2026;EUR;2;;\n"
+        return 8, lees_overzicht("ING", tekst.encode("utf-16"))["regels"][0]
+
+    # Een verkoop zonder aantal kan alles betreffen, ook na een eerdere open regel en als de kosten hoger zijn dan de opbrengst. Een koop haalt niets
+    # weg, tenzij er geld voor binnenkomt. Wat later is gekocht of elders staat, blijft.
+    koop, verkoop = (5, "1"), geld("verkoop", "90")
     eerst, later, elders = eigen, {**eigen, "id": 101, "datum": date(2026, 1, 9)}, {**eigen, "id": 102, "rekening": 2}
-    assert [zeker([eerst], *punten) for punten in ((koop,), (koop, verkoop), (verkoop, koop), (koop, (8, None, "-90")))] == ["1", "0", "0", "1"]
+    assert [zeker([eerst], *punten) for punten in ((koop,), (koop, verkoop), (verkoop, koop), (koop, geld("verkoop", "-1")), (koop, geld("koop", "-90")), (koop, geld("koop", "90")))] == ["1", "0", "0", "0", "1", "0"]
     assert [zeker([eerst, b], koop, verkoop) for b in (later, elders)] == ["1", "1"]

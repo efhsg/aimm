@@ -17,11 +17,11 @@ Een verkeerde keuze herziet hij via **⋮ → Transacties → Ander aandeel kiez
 
 ## Bewijs
 
-Versie: `cd backend; sha256sum aimm/{analyse/{__init__,bezit,bronimport},app,normalisatie/{__init__,lezers/{brokercsv,degiro,ing}},opslag}.py | sha256sum`. De versie na de drie herstelrondes hieronder begint met `ded0127a9e053661`.
+Versie: `cd backend; sha256sum aimm/{analyse/{__init__,bezit,bronimport},app,normalisatie/{__init__,lezers/{brokercsv,degiro,ing}},opslag}.py | sha256sum`. De versie na de vier herstelrondes hieronder begint met `e41e1a3770d408d9`.
 
 ### Echte exports, door de monitor (acceptatie 1)
 
-De monitor beproefde twee eerdere versies en herhaalde alles op `9e29253f07b1ed9e`, de versie na het herstel van R2, in een eigen worktree met eigen PostgreSQL. Invoer: de zes gepseudonimiseerde exports en de standen uit drie historische overzichten, begin eind 2024.
+De monitor beproefde drie eerdere versies en herhaalde alles op `ded0127a9e053661`, de versie na het herstel van R3, in een eigen worktree met eigen PostgreSQL. Invoer: de zes gepseudonimiseerde exports en de standen uit drie historische overzichten, begin eind 2024.
 Route: `controleer_import` en `bevestig_import` in een teruggedraaide transactie, met expliciet gekozen koppelingen.
 
 | Proef | Uitkomst volgens de monitor |
@@ -34,7 +34,7 @@ Route: `controleer_import` en `bevestig_import` in een teruggedraaide transactie
 
 **Begrenzing.** Dit bewijst de backend, niet de browser of de zoekfunctie. De proefnoteringen kregen de werkelijke ISIN's. Voor posities die niet te herleiden waren, is geen ISIN of tegenrekening ingevuld.
 
-**Na deze proef gewijzigd:** alleen `bezit.py`, voor R3-F1 hieronder. Dat bepaalt hoeveel stukken zeker blijven zolang een regel openstaat. De echte exports zijn in deze stap niet herhaald; de monitor doet dat op de nieuwe versie.
+**Na deze proef gewijzigd:** `ing.py` en `bezit.py`, voor R4-F1 hieronder. De lezer geeft bij een geldregel ook de handelsrichting door; wat zij verder leest, is gelijk. Analyse gebruikt die richting alleen voor wat zeker blijft zolang een regel openstaat. De echte exports zijn in deze stap niet herhaald.
 
 ### Fictieve invoer
 
@@ -145,7 +145,7 @@ Vastgelegd vóór de codewijziging. De gedeelde aanname: **na het eerste open pu
 ### Wat er na R3 beslist
 
 - Elk open punt telt mee voor wat zeker is. Het eerste bepaalt alleen nog de melding.
-- Er is één manier om een afname te verwerken, zonder onderscheid per broker. Een regel zonder aandeel haalt er hoogstens haar eigen aantal af. Noemt zij geen aantal, dan kan zij alles betreffen wat er tot en met haar dag was. Een koop of betaalde afrekening haalt niets weg.
+- Er is één manier om een afname te verwerken, zonder onderscheid per broker. Een regel zonder aandeel haalt er hoogstens haar eigen aantal af. Noemt zij geen aantal, dan kan zij alles betreffen wat er tot en met haar dag was. Een koop haalt niets weg.
 - Een open regel bij een bekend aandeel kan ook de eigen boekingen tegenspreken. Daarom blijft er tot en met haar dag niets zeker, ook als zij niet de eerste is. Dat kan het zekere aantal verlagen waar een rekening meer van zulke regels heeft.
 - Wat na die dag is gekocht of op een andere rekening staat, blijft zeker. Vastgelegde standen worden opnieuw bepaald.
 
@@ -163,6 +163,36 @@ Zelfde omgeving en fictieve invoer. Steeds één eigen stuk Alphabet C van 2 jan
 | De proeven van R1 en R2, acceptatie 2 en 3 opnieuw (A) | Geslaagd |
 
 `test_bronimport.py`, `test_bezit.py` en `test_aandelen.py` slagen (14) en de architectuurcontrole meldt geen schendingen. De bestaande test voor R2-F1 en R2-F2 dekt nu ook R3-F1. Een open regel met een ISIN als tweede punt is niet apart beproefd. De volledige testreeks is niet gedraaid.
+
+## Herstel van R4-F1
+
+Vastgelegd vóór de codewijziging. De gedeelde aanname: **het teken van een bedrag zegt of stukken erbij kwamen of eraf gingen.** Een bedrag is netto. Bij de verkoop van een kleine restpositie kunnen de kosten hoger zijn dan de opbrengst, en dan wordt er geld afgeschreven.
+
+| Plek | Wat daar misging |
+|---|---|
+| `_hoogstens_eraf` in `bezit.py` | Een negatieve afrekening gold als koop en haalde dus niets weg. Dit is de enige plek waar Analyse uit een bedrag een handelsrichting afleidde. |
+| `_geld` in `ing.py` | De lezer herkende koop en verkoop in de omschrijving, maar gaf die richting niet als eigen gegeven door. |
+
+### Wat er na R4 beslist
+
+- Normalisatie geeft bij een geldregel de richting door zoals de bron die noemt: koop of verkoop (`richting`). Een koop waarvoor geld binnenkomt, kan een tegenboeking zijn en krijgt geen richting.
+- Analyse leidt geen richting meer af uit een bedrag. Zonder aandeel en zonder aantal haalt alleen een regel met richting koop niets weg. Een verkoop of een onbekende richting kan alles betreffen, bij elke broker. Dit vervangt de regel over betaalde afrekeningen uit het herstel van R3. Vastgelegde standen worden opnieuw bepaald.
+
+### Bewijs na R4
+
+Zelfde omgeving, route (A) en beginsituatie als bij R3: één eigen stuk C van 2 januari bij ING. Eerst op de oude code gedraaid: daar bleef in de reviewproef één stuk zeker.
+
+| Proef | C zeker, in voorstel en opslag |
+|---|---|
+| Reviewproef: open koop van 5 januari, daarna een Geld-verkoop van 8 januari met € 1 afschrijving en € 2 kosten | 0 |
+| Dezelfde twee omgekeerd aangeleverd, of alleen die verkoop | 0 |
+| Geld-verkoop met € 90 opbrengst, in beide volgordes (R3-F1) | 0 |
+| Geld-koop waarvoor € 90 binnenkomt | 0 |
+| Open koop, Geld-koop met € 90 afschrijving, of beide | 1 |
+| Reviewproef met drie stuks C bij DEGIRO | 3 |
+| De proeven van R1 en R2, acceptatie 2 en 3 opnieuw | Geslaagd |
+
+`test_bronimport.py` en `test_bezit.py` slagen (11) en de architectuurcontrole meldt geen schendingen. De bestaande test voor R2 en R3 leest nu fictieve geldregels via de ING-lezer en dekt ook R4-F1. Het scherm is niet gewijzigd en niet opnieuw bekeken; bij R3 stond C met nul zekere stukken niet onder **In portefeuille**. De volledige testreeks is niet gedraaid.
 
 ## Open
 

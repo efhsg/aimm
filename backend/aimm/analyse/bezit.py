@@ -22,7 +22,7 @@ _RANG = {"splitsing": 0, "beginpositie": 2}
 # Een splitsing of overboeking verwerkt een broker soms later; zoveel dagen kan zij van de bronregel afwijken.
 DAGEN_MUTATIE = 10
 # Hoger zodra dezelfde boekingen een andere uitkomst geven; een oudere vastgelegde uitkomst wordt dan opnieuw bepaald.
-VERSIE = 11
+VERSIE = 12
 
 
 def _dag(d):
@@ -154,11 +154,12 @@ class _Stand:
 
 def _hoogstens_eraf(punt):
     """Hoeveel stukken een open bronregel hoogstens van haar rekening haalt; oneindig als zij geen grens noemt. Een regel bij een bekend aandeel kan
-    ook de boekingen zelf tegenspreken en begrenst dus niets. Zonder aandeel geldt haar eigen aantal, en een betaalde afrekening haalt niets weg."""
+    ook de boekingen zelf tegenspreken en begrenst dus niets. Zonder aandeel geldt haar eigen aantal. Ontbreekt dat, dan haalt alleen een regel die de bron
+    zelf een koop noemt niets weg; een bedrag bewijst geen richting, want de kosten kunnen hoger zijn dan de opbrengst."""
     r = punt["regel"]
     if not r["isin"] and r["aantal"]:
         return max(-Fraction(r["aantal"]), Fraction(0))
-    if not r["isin"] and r["betekenis"] == "afrekening" and r["bedrag"] and Fraction(r["bedrag"]) < 0:
+    if not r["isin"] and r.get("richting") == "koop":
         return Fraction(0)
     return inf
 

@@ -2,7 +2,8 @@
 docs/onderzoek/ing-csv-bronproef.md.
 
 Geen van beide noemt een ISIN of de eigen rekening. Een regel houdt daarom de naam zoals ING die schrijft (`product`) en `zonder_isin`; welk aandeel
-het is, beslist de belegger. `afrekening` zijn de velden die een boeking in beide exports gemeen heeft."""
+het is, beslist de belegger. `afrekening` zijn de velden die een boeking in beide exports gemeen heeft. `richting` is koop of verkoop zoals een
+geldregel die noemt; een regel met een aantal heeft haar richting in het teken daarvan."""
 
 import csv
 import re
@@ -152,6 +153,8 @@ def _geld(cel, regel):
     if bedrag:
         regel.update(bedrag=str(bedrag[0]), valuta=bedrag[1])
     if soort:
+        # Een koop waarvoor geld binnenkomt, kan een tegenboeking zijn. Een verkoop kan door de kosten geld kosten en blijft een verkoop.
+        regel["richting"] = "verkoop" if soort == "effecten verkoop" else "koop" if soort == "effecten koop" and bedrag and bedrag[0] < 0 else None
         regel["product"] = re.sub(rf"\b{soort}\b", " ", tekst, count=1, flags=re.I).strip(" :;,.-–") or None
         regel["afrekening"] = _afrekening(soort, cel["datum"], cel["waarderingsdatum"], bedrag, cel)
         if not regel["afrekening"]:
@@ -188,7 +191,7 @@ def _regel(overzicht, velden, van, tot, rij):
     # Een kortere export mist het tweede belastingpaar. Het hoort alleen bij de identiteit als het iets anders zegt dan het eerste.
     extra = [cel.get(k, "") for k in _TWEEDE]
     identiteit = [waarde for k, waarde in cel.items() if k not in _TWEEDE] + (extra if extra[1] and extra != [cel["belasting valuta"], cel["belasting"]] else [])
-    regel = bronregel(overzicht, van, tot, "stukmutatie" if overzicht == "beleggingen" else "onbekend", identiteit, zonder_isin=True, afrekening=None, let_op=None,
+    regel = bronregel(overzicht, van, tot, "stukmutatie" if overzicht == "beleggingen" else "onbekend", identiteit, zonder_isin=True, afrekening=None, richting=None, let_op=None,
                       product=cel.get("naam") or None, omschrijving=cel["type" if overzicht == "beleggingen" else "omschrijving"] or None,
                       nummer=cel["nummer" if overzicht == "beleggingen" else "transactienummer"] or None)
     regel["omschrijving"] = " ".join((regel["omschrijving"] or "").split())
