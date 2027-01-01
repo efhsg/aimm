@@ -126,6 +126,11 @@ class _Stand:
         self.tekort = None
 
 
+def _mogelijk_ander(punt):
+    """Of een open bronregel met een bekend aantal ook bij een ander aandeel kan horen."""
+    return not punt["regel"]["isin"] and bool(punt["regel"]["aantal"])
+
+
 class _Reeks:
     """De boekingen van één ISIN op volgorde. Elke rekening heeft een stand vanaf haar beginpositie (`na`) en daarnaast een voorgeschiedenis
     (`voor`) van wat al in die beginpositie zit. Voor beide geldt dezelfde voorwaarde: wat eraf gaat, moet er op die dag zijn. Of een boeking
@@ -160,14 +165,16 @@ class _Reeks:
                 self._sluit_uit(b, f"{self.naam(b['rekening'])} heeft al een beginpositie op {_dag(self.begin[b['rekening']]['datum'])}. Wijzig die.", [b["rekening"]])
             else:
                 self.begin[b["rekening"]] = b
-        # Per rekening het eerste open punt, en elk punt waarin haar boekingen de bron tegenspreken.
-        self.punten, self.strijdig = {}, []
+        # Per rekening het eerste open punt, elk punt waarin haar boekingen de bron tegenspreken, en elk punt dat ook bij een ander aandeel kan horen.
+        self.punten, self.strijdig, self.mogelijk = {}, [], []
         for punt in sorted(open_punten, key=lambda p: p["vanaf"] or date.min):
             begin = self.begin.get(punt["rekening"])
             if not (begin and punt["vanaf"] and punt["vanaf"] <= begin["datum"]):
                 self.punten.setdefault(punt["rekening"], punt)
                 if punt.get("strijdig"):
                     self.strijdig.append(punt)
+                elif _mogelijk_ander(punt):
+                    self.mogelijk.append(punt)
         self.met_stukken = [r for r in rekeningen if r in self.met_stukken or r in self.punten]
         for b in ongeldig:
             if self._op_moment(b):
@@ -320,7 +327,7 @@ class _Reeks:
         nog_niet = {r for r in self.na if r in self.begin}
         self.rijen, self.perioden = [], []
         open_ = bool(self.alles_open or nog_niet or self.altijd_open)
-        punten = sorted([*self.punten.values(), *(p for p in self.strijdig if p is not self.punten[p["rekening"]])], key=lambda p: p["vanaf"] or date.min)
+        punten = sorted([*self.punten.values(), *(p for p in [*self.strijdig, *self.mogelijk] if p is not self.punten[p["rekening"]])], key=lambda p: p["vanaf"] or date.min)
         deze_dag = []
         for b in [*self.boekingen, None]:
             # Een open bronregel heeft geen plaats binnen haar dag: vóór en na elke boeking van die dag staat niets vast.
@@ -355,7 +362,7 @@ class _Reeks:
                         s.zeker = Fraction(0)
                     self.alles_open |= not telt
             for punt in deze_dag:
-                if punt["vanaf"] == b["datum"]:
+                if punt["vanaf"] == b["datum"] and not _mogelijk_ander(punt):
                     self._zet_open(punt)
             bekend = self._bekend()
             open_ = bool(self.alles_open or nog_niet or any(s.open for s in self.na.values()))
@@ -367,10 +374,13 @@ class _Reeks:
                                             "stand": None if self.na[r].open else _uit(self.na[r].stand)} for r in self.met_stukken if (v := wijzigt.get(r)) is not None]})
 
     def _zet_open(self, punt):
-        """Vanaf een open bronregel staat van haar rekening niets meer vast. De stand volgens de boekingen blijft bekend als de laatst bevestigde."""
+        """Vanaf een open bronregel staat van haar rekening niets meer vast. De stand volgens de boekingen blijft bekend als de laatst bevestigde.
+        Weet de belegger nog niet bij welk aandeel de regel hoort, dan kan zij de bevestigde stukken hoogstens met haar eigen aantal verlagen."""
         s, tekst = self.na[punt["rekening"]], self.punttekst(punt)
-        s.open, s.zeker = s.open or tekst, Fraction(0)
-        self._fout({"id": None}, tekst, twijfel=True)
+        eraf = max(-Fraction(punt["regel"]["aantal"]), Fraction(0)) if _mogelijk_ander(punt) else s.zeker
+        s.open, s.zeker = s.open or tekst, max(s.zeker - eraf, Fraction(0))
+        if punt is self.punten[punt["rekening"]] or punt.get("strijdig"):
+            self._fout({"id": None}, tekst, twijfel=True)
 
     def punttekst(self, punt):
         moment = f" van {_dag(punt['datum'])}" if punt["datum"] else ""
@@ -500,6 +510,23 @@ def boek_bij(boekingen, rekeningen, nieuwe):
     eigen = {b["id"] for b in nieuwe}
     fouten = [f["tekst"] for f in nieuw.fouten if (f["boeking"], f["tekst"]) not in eerder]
     return na, list(dict.fromkeys([*(tekst for id, tekst in nieuw.gebreken.items() if id in eigen), *fouten]))
+
+
+def verplaats(reeksen, rekeningen, naar):
+    """Breng boekingen naar een ander aandeel. `reeksen`: per ISIN de boekingen, `naar`: per nummer het nieuwe ISIN. Elke boeking houdt haar nummer.
+
+    Geeft de gewijzigde reeksen en waarom het niet kan, getoetst op beide reeksen zoals zij na alle verplaatsingen samen zijn."""
+    na = {isin: [b for b in boekingen if naar.get(b["id"], isin) == isin] for isin, boekingen in reeksen.items()}
+    for b in sorted((b for isin, boekingen in reeksen.items() for b in boekingen if naar.get(b["id"], isin) != isin), key=_orde):
+        na[naar[b["id"]]] = _op_plaats(na.get(naar[b["id"]], []), b, None, None)
+    na = {isin: boekingen for isin, boekingen in na.items() if boekingen != reeksen.get(isin, [])}
+    fouten = []
+    for isin, boekingen in na.items():
+        eerder = {(f["boeking"], f["tekst"]) for f in _Reeks(reeksen.get(isin, []), rekeningen).fouten}
+        nieuw = [f for f in _Reeks(boekingen, rekeningen).fouten if (f["boeking"], f["tekst"]) not in eerder]
+        # Wat alleen door een tekort onzeker wordt, zegt niets extra's.
+        fouten += [(isin, f["tekst"]) for f in [f for f in nieuw if not f["twijfel"]] or nieuw]
+    return na, list(dict.fromkeys(fouten))
 
 
 def bezit_verouderd(uitkomst):

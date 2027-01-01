@@ -1,0 +1,201 @@
+"""De twee Nederlandse CSV-exports van een ING-beleggingsrekening: Beleggingstransacties en Geldtransacties. De waargenomen indeling staat in
+docs/onderzoek/ing-csv-bronproef.md.
+
+Geen van beide noemt een ISIN of de eigen rekening. Een regel houdt daarom de naam zoals ING die schrijft (`product`) en `zonder_isin`; welk aandeel
+het is, beslist de belegger. `afrekening` zijn de velden die een boeking in beide exports gemeen heeft."""
+
+import csv
+import re
+from decimal import Decimal
+
+from .brokercsv import Onleesbaar, bronregel, datum, koppen, rijen, valuta
+
+_BEGIN = ("datum", "naam", "aantal", "type", "waarde valuta", "waarde", "gerealiseerd rendement valuta", "gerealiseerd rendement", "koers valuta", "koers", "wisselkoers", "nummer", "via",
+          "transactiedatum", "valutadatum", "boekdatum", "afwikkelingsdatum", "orderbedrag valuta", "orderbedrag", "ing kosten valuta", "ing kosten", "belasting valuta", "belasting")
+_EIND = ("notabedrag valuta", "notabedrag", "rente methode", "rentedagen", "opgelopen rente valuta", "opgelopen rente")
+_GELDKOPPEN = ("datum", "omschrijving", "rekeningtype", "valuta", "bedrag", "tegenrekening", "transactienummer", "waarderingsdatum", "ing kosten valuta", "ing kosten", "belasting valuta", "belasting")
+# Per kop het overzicht en de namen van de velden. Het tweede belastingpaar heeft in de bron dezelfde valutakop als het eerste.
+_TWEEDE = ("bronbelasting valuta", "bronbelasting")
+_INDELINGEN = {(*_BEGIN, *_EIND): ("beleggingen", (*_BEGIN, *_EIND)), _GELDKOPPEN: ("geld", _GELDKOPPEN),
+               **{(*_BEGIN, "belasting valuta", kop, *_EIND): ("beleggingen", (*_BEGIN, *_TWEEDE, *_EIND)) for kop in ("bronbelasting", "bronbelasting american")}}
+_GEVRAAGD = "Kies de export Beleggingen of Geld uit het transactieoverzicht van je ING-beleggingsrekening, als Nederlandstalige CSV."
+
+# Alleen deze soorten zijn bewezen. Een andere soort met een aantal kan stukken wijzigen en blijft open.
+_SOORTEN = {"effecten koop": "uitvoering", "effecten verkoop": "uitvoering", "deponering effecten": "stukmutatie", "overboeking effecten buiten ing": "stukmutatie",
+            "uitkeren": "uitkering", "toekennen uitkering": "recht"}
+_MET_GELD = {"effecten koop": "afrekening", "effecten verkoop": "afrekening", "uitkeren": "nettobijschrijving"}
+_ALGEMEEN = re.compile(r"\b(kosten|rente|storting|opname|overboeking|overschrijving|tarief|fee)\b", re.I)
+_OVER_EFFECTEN = re.compile(r"\b(effecten|dividend\w*|uitkering\w*|belasting|claim\w*|coupon\w*)\b", re.I)
+
+
+def _datum(cel, wat):
+    if dag := re.fullmatch(r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})", cel):
+        cel = f"{int(dag[1]):02}-{int(dag[2]):02}-{dag[3]}"
+    return datum(cel, wat)
+
+
+def _getal(cel, wat):
+    """ING schrijft een decimale komma; een punt groepeert duizendtallen."""
+    if not re.fullmatch(r"[-+]?(\d+|\d{1,3}(\.\d{3})+)(,\d+)?", cel):
+        raise Onleesbaar(f"{wat} “{cel}” is geen leesbaar getal." if cel else f"{wat} ontbreekt.")
+    return Decimal(cel.replace(".", "").replace(",", "."))
+
+
+def _bedrag(cel, kop):
+    """Het bedrag en zijn valuta, of None als de bron er geen noemt."""
+    if not cel[kop] or not (bedrag := _getal(cel[kop], f"Het bedrag bij {kop.capitalize()}")):
+        return None
+    return bedrag, valuta(cel[f"{kop} valuta"])
+
+
+def _inhoudingen(cel):
+    """De belasting en de kosten, elk eenmaal. De bron kan dezelfde belasting in twee paren noemen."""
+    belasting, tweede = _bedrag(cel, "belasting"), _bedrag(cel, "bronbelasting") if "bronbelasting" in cel else None
+    if belasting and tweede and (abs(belasting[0]), belasting[1]) != (abs(tweede[0]), tweede[1]):
+        raise Onleesbaar("De twee belastingbedragen zijn niet gelijk.")
+    return belasting or tweede, _bedrag(cel, "ing kosten")
+
+
+def _post(naam, bedrag, soort="kosten", teken=1):
+    return {"naam": naam, "soort": soort, "bedrag": str(teken * abs(bedrag[0])), "valuta": bedrag[1]}
+
+
+def _afrekening(soort, boekdatum, valutadatum, bedrag, cel):
+    """Waaraan de twee kanten van één boeking elkaar herkennen, of None als dat niet te lezen is."""
+    try:
+        if not bedrag:
+            return None
+        inhoudingen = [b and [str(abs(b[0]).normalize()), b[1]] for b in _inhoudingen(cel)]
+        return {"soort": soort, "boekdatum": _datum(boekdatum, "De boekdatum"), "valutadatum": _datum(valutadatum, "De valutadatum"), "bedrag": str(bedrag[0]), "valuta": bedrag[1], "inhoudingen": inhoudingen}
+    except Onleesbaar:
+        return None
+
+
+def _lees(lees):
+    try:
+        return lees()
+    except Onleesbaar:
+        return None
+
+
+def _uitkering(cel, regel):
+    """Het bruto bedrag staat alleen vast als twee gegevens in de regel erop uitkomen. Alleen een inhouding bewijst dat het een dividend is."""
+    belasting, kosten = _inhoudingen(cel)
+    nota, order, waarde = _bedrag(cel, "notabedrag"), _bedrag(cel, "orderbedrag"), _bedrag(cel, "waarde")
+    mogelijk = [(abs(order[0]), order[1], Decimal("0.01"))] if order else []
+    if cel["aantal"] and cel["koers"]:
+        aantal, koers = abs(_getal(cel["aantal"], "Het aantal")), _getal(cel["koers"], "De koers")
+        # De uitkering per stuk is hoogstens afgerond op vier decimalen.
+        mogelijk.append((aantal * koers, valuta(cel["koers valuta"]), aantal * Decimal("0.00005") + Decimal("0.01")))
+    if nota and waarde and all(b[1] == nota[1] for b in (belasting, kosten) if b):
+        bruto = abs(nota[0]) + sum(abs(b[0]) for b in (belasting, kosten) if b), nota[1]
+        bewezen = any(munt == bruto[1] and abs(bedrag - bruto[0]) <= marge for bedrag, munt, marge in mogelijk)
+    else:
+        bruto, bewezen = None, False
+    if not bewezen and len(mogelijk) == 2 and not (bruto and any(munt == bruto[1] for _, munt, _ in mogelijk)):
+        # Een uitkering in een andere valuta dan de nota: het orderbedrag is het aantal maal de uitkering per stuk.
+        (bedrag, munt, _), (product, andere, marge) = mogelijk
+        bruto, bewezen = (bedrag, munt), munt == andere and abs(bedrag - product) <= marge
+    if not bewezen or not waarde:
+        raise Onleesbaar("Het bruto bedrag staat niet afzonderlijk vast: orderbedrag, inhouding en nota sluiten niet op elkaar aan.")
+    teken = -1 if waarde[0] < 0 else 1
+    regel.update(betekenis="dividend" if belasting else "uitkering", bedrag=str(teken * bruto[0]), valuta=bruto[1],
+                 kosten=[*([_post("Dividendbelasting", belasting, "dividendbelasting", teken)] if belasting else []), *([_post("ING kosten", kosten)] if kosten else [])])
+
+
+def _belegging(cel, regel):
+    soort = " ".join(cel["type"].lower().split())
+    aantal = _lees(lambda: _getal(cel["aantal"], "Het aantal"))
+    regel["betekenis"] = betekenis = _SOORTEN.get(soort) or ("onbekend" if aantal == 0 or not cel["aantal"] else "stukmutatie")
+    if betekenis == "recht":
+        # Een recht op een uitkering is geen aandeel. Het aantal staat er alleen ter herkenning.
+        regel["datum"] = _lees(lambda: _datum(cel["boekdatum"], "De boekdatum"))
+        regel["omschrijving"] = f"{cel['type']} · {cel['aantal'] or 'aantal onbekend'}"
+        return
+    if soort in _MET_GELD:
+        regel["afrekening"] = _afrekening(soort, cel["boekdatum"], cel["valutadatum"], _lees(lambda: _bedrag(cel, "waarde")), cel)
+    if not regel["product"]:
+        raise Onleesbaar("De naam ontbreekt.")
+    regel["datum"] = _datum(cel["boekdatum"], "De boekdatum") if betekenis == "uitkering" else _datum(cel["transactiedatum"], "De transactiedatum")
+    regel["valutadatum"] = _lees(lambda: _datum(cel["valutadatum"], "De valutadatum"))
+    if betekenis == "uitkering":
+        return _uitkering(cel, regel)
+    if betekenis == "onbekend":
+        return
+    aantal = _getal(cel["aantal"], "Het aantal")
+    if not aantal:
+        raise Onleesbaar("Het aantal is nul.")
+    regel["aantal"] = str(aantal)
+    if betekenis == "stukmutatie":
+        return
+    if (aantal > 0) != (soort == "effecten koop"):
+        regel["aantal"] = None
+        raise Onleesbaar(f"Het aantal “{cel['aantal']}” past niet bij {cel['type']}.")
+    koers = _getal(cel["koers"], "De koers")
+    if koers < 0:
+        raise Onleesbaar("De koers is negatief.")
+    regel.update(koers=str(koers), valuta=valuta(cel["koers valuta"]))
+    # Onduidelijke kosten maken het aantal stukken niet onzeker.
+    try:
+        belasting, kosten = _inhoudingen(cel)
+        regel["kosten"] = [_post(naam, bedrag) for naam, bedrag in (("ING kosten", kosten), ("Belasting", belasting)) if bedrag]
+    except Onleesbaar as fout:
+        regel["let_op"] = f"Zonder kosten overgenomen. {fout}"
+
+
+def _geld(cel, regel):
+    tekst = regel["omschrijving"]
+    soort = next((s for s in _MET_GELD if re.search(rf"\b{s}\b", tekst, re.I)), None)
+    regel["betekenis"] = _MET_GELD[soort] if soort else "onbekend" if _OVER_EFFECTEN.search(tekst) and not _ALGEMEEN.search(tekst) else "geld"
+    regel["datum"] = _lees(lambda: _datum(cel["datum"], "De datum"))
+    bedrag = _lees(lambda: (_getal(cel["bedrag"], "Het bedrag"), valuta(cel["valuta"])))
+    if bedrag:
+        regel.update(bedrag=str(bedrag[0]), valuta=bedrag[1])
+    if soort:
+        regel["product"] = re.sub(rf"\b{soort}\b", " ", tekst, count=1, flags=re.I).strip(" :;,.-–") or None
+        regel["afrekening"] = _afrekening(soort, cel["datum"], cel["waarderingsdatum"], bedrag, cel)
+        if not regel["afrekening"]:
+            raise Onleesbaar("De datum, het bedrag, de kosten of de belasting van deze afrekening zijn niet te lezen.")
+
+
+def _tekst(inhoud):
+    if inhoud.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return inhoud.decode("utf-16")
+    return inhoud.decode("utf-16-le" if inhoud[1:2] == b"\0" else "utf-8-sig")
+
+
+def ing(inhoud: bytes):
+    """Het soort overzicht en zijn bronregels. ValueError met de uitleg voor de belegger als het bestand geen ondersteunde export is."""
+    try:
+        tekst = _tekst(inhoud)
+        kopregel = tekst.partition("\n")[0]
+        gelezen = rijen(tekst, ";" if ";" in kopregel else ",")
+    except (UnicodeDecodeError, csv.Error):
+        raise ValueError(f"Dit bestand is niet als CSV te lezen. {_GEVRAAGD}") from None
+    kop = koppen(gelezen[0][2]) if gelezen else []
+    while kop and not kop[-1]:
+        kop.pop()
+    if tuple(kop) not in _INDELINGEN:
+        wat = ("Dit is een overzicht van een betaalrekening. Dat noemt geen aantallen of aandelen." if "af bij" in kop else
+               "Dit is een positieoverzicht. Dat bewijst geen koop of verkoop." if "isin" in kop and "aantal" in kop else "AIMM herkent de kolommen van dit bestand niet als een export van ING.")
+        raise ValueError(f"{wat} {_GEVRAAGD}")
+    overzicht, velden = _INDELINGEN[tuple(kop)]
+    return {"overzicht": overzicht, "kenmerk": None, "regels": [_regel(overzicht, velden, *rij) for rij in gelezen[1:] if any(rij[2])]}
+
+
+def _regel(overzicht, velden, van, tot, rij):
+    cel = dict(zip(velden, [*rij[:len(velden)], *[""] * (len(velden) - len(rij))]))
+    # Een kortere export mist het tweede belastingpaar. Het hoort alleen bij de identiteit als het iets anders zegt dan het eerste.
+    extra = [cel.get(k, "") for k in _TWEEDE]
+    identiteit = [waarde for k, waarde in cel.items() if k not in _TWEEDE] + (extra if extra[1] and extra != [cel["belasting valuta"], cel["belasting"]] else [])
+    regel = bronregel(overzicht, van, tot, "stukmutatie" if overzicht == "beleggingen" else "onbekend", identiteit, zonder_isin=True, afrekening=None, let_op=None,
+                      product=cel.get("naam") or None, omschrijving=cel["type" if overzicht == "beleggingen" else "omschrijving"] or None,
+                      nummer=cel["nummer" if overzicht == "beleggingen" else "transactienummer"] or None)
+    regel["omschrijving"] = " ".join((regel["omschrijving"] or "").split())
+    try:
+        if len(rij) < len(velden) or any(rij[len(velden):]):
+            raise Onleesbaar("Deze regel heeft een ander aantal kolommen dan de kop.")
+        (_belegging if overzicht == "beleggingen" else _geld)(cel, regel)
+    except Onleesbaar as fout:
+        regel["gebrek"] = str(fout)
+    return regel

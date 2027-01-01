@@ -31,6 +31,12 @@
   grid-area: volgorde;
 }
 
+/* Wat een open bronregel zonder ISIN kan zijn. */
+.kandidaten {
+  display: block;
+  margin-top: var(--s1);
+}
+
 .toevoegen {
   display: grid;
 }

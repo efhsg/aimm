@@ -16,8 +16,8 @@ type Stap = { soort: "transacties" | "stoppen" } | { soort: "boeken"; /** De boe
 export type Bezitconcept = { bezitVan: Aandeel; stap: Stap; /** Het aandeel is net toegevoegd om een positie vast te leggen. */ direct?: boolean; invoer?: Invoer };
 
 /** De transacties van één aandeel. De server bewaart en Analyse beslist wat geldig is; dit venster toont dat. */
-export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
-  begin: Bezitconcept; /** De namen van de lijsten waarop het aandeel staat. */ lijsten: string; /** Verwerkt de nieuwe stand in het overzicht. */ klaar: (nieuw?: Positie) => void; sluit: () => void;
+export function Bezitvenster({ begin, lijsten, klaar, sluit, herzie }: {
+  begin: Bezitconcept; /** De namen van de lijsten waarop het aandeel staat. */ lijsten: string; /** Verwerkt de nieuwe stand in het overzicht. */ klaar: (nieuw?: Positie) => void; sluit: () => void; /** Open de import waarin het aandeel bij bronregels van deze rekening te herzien is. */ herzie: (rekening: number) => void;
 }) {
   const { bezitVan: aandeel, direct } = begin;
   const id = useId(), dialoog = useRef<HTMLDialogElement>(null);
@@ -156,7 +156,7 @@ export function Bezitvenster({ begin, lijsten, klaar, sluit }: {
     </div>)}
     {bezit.boekingen.length ? <ul className={styles.boekingen}>
       <li className={styles.koppen} aria-hidden="true"><span>Datum</span><span>Boeking</span><span>Mutatie</span><span>Stand na</span><span/></li>
-      {bezit.boekingen.map(b => <Regel key={b.id} b={b} naam={naam} wijzig={() => ga({ soort: "boeken", id: b.id })}
+      {bezit.boekingen.map(b => <Regel key={b.id} b={b} naam={naam} herzie={rekening => { dicht(); herzie(rekening); }} wijzig={() => ga({ soort: "boeken", id: b.id })}
         aanvullen={() => ga({ soort: "boeken", deel: { soort: "koop", datum: b.datum!, rekening: String(b.rekening) } })}/>)}
     </ul> : <p className="muted">Begin met je eerste aankoop, of voer het aantal op een peildag in. Bij een beginpositie mag de aankoopprijs onbekend zijn.</p>}
     {bezit.geboekt > 0 && <label className={styles.vink}><input type="checkbox" checked={bezit.volgen} disabled={bezig}
@@ -234,9 +234,9 @@ function Samenvatting({ bezit: { status, totaal, bekend, brokers, rekeningen, te
   </section>;
 }
 
-function Regel({ b, naam, wijzig, aanvullen }: { b: Boeking; naam: (r: number | null) => string; wijzig: () => void; aanvullen: () => void }) {
+function Regel({ b, naam, wijzig, aanvullen, herzie }: { b: Boeking; naam: (r: number | null) => string; herzie: (rekening: number) => void; wijzig: () => void; aanvullen: () => void }) {
   const geld = isGeld(b.soort), soort = soortnaam(b), datum = b.datum ? korteDag(b.datum) : "Zonder datum";
-  const mutatie = b.wijzigt[0]?.mutatie;
+  const mutatie = b.wijzigt[0]?.mutatie, te_herzien = b.bronnen.find(bron => bron.te_herzien)?.te_herzien;
   return <li>
     <span className={styles.datum}>{datum}</span>
     <div className={styles.boeking}><strong>{soort}</strong>
@@ -247,6 +247,7 @@ function Regel({ b, naam, wijzig, aanvullen }: { b: Boeking; naam: (r: number | 
         : b.soort === "beginpositie" ? <small>Aantal aan het einde van de dag</small>
         : (b.soort === "koop" || b.soort === "verkoop") && <small>{aantalTekst(b.stuks!)} × {bedrag(b)} · {b.code}</small>}
       <Herkomst b={b}/>
+      {te_herzien && <button type="button" className={styles.link} onClick={() => herzie(te_herzien)}>Ander aandeel kiezen</button>}
       {b.in_beginpositie.map(r => <small key={r} className={styles.onzeker}>Zit al in de beginpositie van {naam(r)}</small>)}
       {b.soort === "beginpositie" && b.datum && <button type="button" className={styles.link} onClick={aanvullen}>Voorgeschiedenis aanvullen</button>}
     </div>

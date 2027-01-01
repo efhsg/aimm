@@ -21,6 +21,7 @@ from .bronimport import OVERZICHT as OVERZICHT
 from .bronimport import bronvermelding as bronvermelding
 from .bronimport import elders as elders
 from .bronimport import importvoorstel as importvoorstel
+from .bronimport import open_kandidaten as open_kandidaten
 from .bronimport import rekeningcontrole as rekeningcontrole
 from .groeicijfers import met_groeicijfers
 from .jaarcijfers import met_jaarcijfers

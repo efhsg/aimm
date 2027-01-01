@@ -519,6 +519,81 @@
   min-width: 0;
 }
 
+/* Welk aandeel een regel zonder ISIN bedoelt. */
+.aandeelkeuze, .verwant > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+}
+
+.vak .aandeelkeuze .kandidaat, .kandidaat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.kandidaat:has(:checked) {
+  border-color: var(--brand);
+  background: var(--info-bg);
+}
+
+.kandidaat input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.kandidaat small, .verwant small {
+  display: block;
+}
+
+.zoek, .periode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s2);
+}
+
+.zoek label, .periode label {
+  flex: 1 1 130px;
+  min-width: 0;
+  font-size: var(--fs-2);
+}
+
+.zoek input, .periode input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+}
+
+.verwant {
+  min-width: 0;
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.verwant > div {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
 /* Het voorstel. */
 .posities table {
   width: 100%;

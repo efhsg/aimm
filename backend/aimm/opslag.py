@@ -1162,6 +1162,8 @@ class Bezit:
         # Een bronregel uit een export van de broker, met de boekingen die eruit volgen of haar verklaren. `open`: waarom zij nog te controleren is.
         # `onzeker`: zij wijzigt stukken; zolang geen boeking haar verklaart, staat de stand van haar rekening niet vast.
         # `naast`: de kenmerken van gelijkende regels die met haar in één export stonden en dus aparte uitvoeringen zijn.
+        # `isin`: uit de bron, of het aandeel dat de belegger bij een regel zonder ISIN aanwees. Zolang dat ontbreekt noemt `kandidaten` de mogelijke
+        # aandelen en of de zoekactie volledig was, met hun ISIN's in `mogelijk`; ook hun stand staat dan niet vast.
         # Verdwijnt een boeking, dan blijft de koppeling zonder nummer staan: zo komt een verwijderde importboeking niet vanzelf terug.
         # `kenmerk` in rekeningkenmerken: waaraan een export zijn rekening herkent, na een bevestigde import.
         self.db.execute("""
@@ -1169,7 +1171,7 @@ class Bezit:
                 id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, rekening bigint NOT NULL REFERENCES rekeningen, isin text, datum date,
                 bestand text NOT NULL, regel jsonb NOT NULL, open text, onzeker boolean NOT NULL
             );
-            ALTER TABLE bronregels ADD COLUMN IF NOT EXISTS naast jsonb NOT NULL DEFAULT '[]';
+            ALTER TABLE bronregels ADD COLUMN IF NOT EXISTS naast jsonb NOT NULL DEFAULT '[]', ADD COLUMN IF NOT EXISTS kandidaten jsonb, ADD COLUMN IF NOT EXISTS mogelijk text[];
             CREATE TABLE IF NOT EXISTS koppelingen (
                 bronregel bigint REFERENCES bronregels ON DELETE CASCADE, post int, boeking bigint REFERENCES boekingen ON DELETE SET NULL, aangemaakt boolean NOT NULL,
                 PRIMARY KEY (bronregel, post)
@@ -1195,7 +1197,8 @@ class Bezit:
                 deze["boekingen"].append({veld: r[veld] for veld in ("id", *self._VELDEN)})
         for r in self.db.execute("""
             SELECT a.id AS van, r.id, r.rekening, r.datum, r.regel, r.open AS tekst, k.boeking
-            FROM bronregels r JOIN aandelen a USING (isin) LEFT JOIN koppelingen k ON k.bronregel = r.id AND k.post = 0
+            FROM bronregels r JOIN aandelen a ON a.isin = r.isin OR r.isin IS NULL AND a.isin = ANY(r.mogelijk)
+            LEFT JOIN koppelingen k ON k.bronregel = r.id AND k.post = 0
             WHERE r.onzeker AND a.id = coalesce(%s, a.id) ORDER BY r.datum, r.id
         """, (aandeel,)):
             if deze := uit.get(r.pop("van")):
@@ -1266,6 +1269,10 @@ class Bezit:
         self.db.execute("UPDATE bezit SET versie = versie + 1, volgen = coalesce(%s, volgen) WHERE aandeel = %s", (volgen, aandeel))
         return nummers
 
+    def verplaats(self, boeking, aandeel):
+        """Hang een boeking aan een ander aandeel, onder `vergrendel` van beide. Haar nummer blijft, en daarmee de koppeling met de bronregels."""
+        self.db.execute("UPDATE boekingen SET aandeel = %s WHERE id = %s", (aandeel, boeking))
+
     def losse_bronregels(self):
         """De gekoppelde bronregels die op stukken wijzen en waarvan het aandeel niet meer in Mijn aandelen staat."""
         return self.db.execute("""
@@ -1276,7 +1283,7 @@ class Bezit:
     def bronregels(self, broker):
         """De bronregels van eerdere imports bij een broker, met hun koppelingen."""
         return self.db.execute("""
-            SELECT b.id, b.rekening, b.bestand, b.regel, b.onzeker, b.naast, b.open,
+            SELECT b.id, b.rekening, b.bestand, b.regel, b.onzeker, b.naast, b.open, b.kandidaten,
                    coalesce((SELECT jsonb_agg(jsonb_build_object('post', k.post, 'boeking', k.boeking, 'aangemaakt', k.aangemaakt) ORDER BY k.post)
                              FROM koppelingen k WHERE k.bronregel = b.id), '[]') AS koppelingen
             FROM bronregels b JOIN rekeningen r ON r.id = b.rekening WHERE r.broker = %s ORDER BY b.id
@@ -1286,7 +1293,7 @@ class Bezit:
         """Per boeking de bronregels waaruit zij komt of die zij verklaart."""
         uit = {}
         for r in self.db.execute("""
-            SELECT k.boeking, k.post, k.aangemaakt, b.bestand, b.regel, r.broker, r.naam FROM koppelingen k JOIN boekingen g ON g.id = k.boeking
+            SELECT k.boeking, k.post, k.aangemaakt, b.bestand, b.regel, r.id AS rekening, r.broker, r.naam FROM koppelingen k JOIN boekingen g ON g.id = k.boeking
             JOIN bronregels b ON b.id = k.bronregel JOIN rekeningen r ON r.id = b.rekening WHERE g.aandeel = %s ORDER BY b.id, k.post
         """, (aandeel,)):
             uit.setdefault(r.pop("boeking"), []).append(r)
@@ -1296,12 +1303,13 @@ class Bezit:
         """Leg de bronregels van een import vast, met `id` als vervanging van een eerdere, en haal weg wat door een andere regel is verklaard."""
         self.db.execute("DELETE FROM bronregels WHERE id = ANY(%s)", (weg,))
         for r in regels:
-            waarden = (rekening, r["regel"]["isin"], r["regel"]["datum"], r["bestand"], Jsonb(r["regel"]), r["open"], r["onzeker"], Jsonb(r["naast"]))
+            waarden = (rekening, r["regel"]["isin"], r["regel"]["datum"], r["bestand"], Jsonb(r["regel"]), r["open"], r["onzeker"], Jsonb(r["naast"]), r["kandidaten"] and Jsonb(r["kandidaten"]),
+                       r["kandidaten"] and [k["isin"] for k in r["kandidaten"]["aandelen"]])
             if id := r["id"]:
-                self.db.execute("UPDATE bronregels SET (rekening, isin, datum, bestand, regel, open, onzeker, naast) = (%s, %s, %s, %s, %s, %s, %s, %s) WHERE id = %s", (*waarden, id))
+                self.db.execute("UPDATE bronregels SET (rekening, isin, datum, bestand, regel, open, onzeker, naast, kandidaten, mogelijk) = (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) WHERE id = %s", (*waarden, id))
                 self.db.execute("DELETE FROM koppelingen WHERE bronregel = %s", (id,))
             else:
-                id = self.db.execute("INSERT INTO bronregels (rekening, isin, datum, bestand, regel, open, onzeker, naast) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id", waarden).fetchone()["id"]
+                id = self.db.execute("INSERT INTO bronregels (rekening, isin, datum, bestand, regel, open, onzeker, naast, kandidaten, mogelijk) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id", waarden).fetchone()["id"]
             for k in r["koppelingen"]:
                 self.db.execute("INSERT INTO koppelingen (bronregel, post, boeking, aangemaakt) VALUES (%s, %s, %s, %s)", (id, k["post"], k["boeking"], k["aangemaakt"]))
 
@@ -1312,6 +1320,10 @@ class Bezit:
             FROM bronregels s JOIN rekeningen r ON r.id = s.rekening LEFT JOIN aandelen a ON a.isin = s.isin
             WHERE s.open IS NOT NULL OR s.id = ANY(%s) GROUP BY r.id ORDER BY r.broker, r.naam
         """, (heropend,)).fetchall()
+
+    def regels_zonder_aandeel(self):
+        """De open bronregels waarvan het aandeel niet vaststaat, met hun kandidaten."""
+        return self.db.execute("SELECT rekening, regel, kandidaten FROM bronregels WHERE isin IS NULL AND open IS NOT NULL AND kandidaten IS NOT NULL ORDER BY id").fetchall()
 
     def rekeningkenmerken(self, broker):
         """Per rekeningkenmerk uit een bevestigde import het nummer van de rekening."""
