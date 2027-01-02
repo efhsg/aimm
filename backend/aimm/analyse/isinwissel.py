@@ -242,7 +242,7 @@ def noemt_geld(r):
     return delen is None or any(Decimal(d["bedrag"]) for d in delen) or r["overzicht"] in ("geld", "rekening") and (r["bedrag"] is None or bool(Decimal(r["bedrag"])))
 
 
-def _woorden(*teksten):
+def kale_woorden(*teksten):
     """De woorden van deze teksten, los van leestekens, hoofdletters en accenten."""
     tekens = (c for c in normalize("NFKD", " ".join(t or "" for t in teksten)).casefold() if not combining(c))
     return "".join(c if c.isalnum() else " " for c in tekens).split()
@@ -255,10 +255,10 @@ def geld_bij_wissel(regels, kanten, isins, namen=frozenset()):
         return {r.get(veld) for r in bron for veld in ("datum", "valutadatum", "boekdatum")} - {None}
 
     wisseldag = dagen(*kanten)
-    namen = {" ".join(woorden) for naam in (*namen, *(k["product"] for k in kanten)) if (woorden := _woorden(naam))}
+    namen = {" ".join(woorden) for naam in (*namen, *(k["product"] for k in kanten)) if (woorden := kale_woorden(naam))}
 
     def noemt(r):
-        woorden = _woorden(r["product"], r["omschrijving"], r["isin"], r.get("verwijzing"))
+        woorden = kale_woorden(r["product"], r["omschrijving"], r["isin"], r.get("verwijzing"))
         # Een ISIN kan in groepen of tegen een ander woord aan staan; twaalf tekens met een controlecijfer zijn dan nog eenduidig.
         return any(isin.casefold() in "".join(woorden) for isin in isins) or any(f" {naam} " in f" {' '.join(woorden)} " for naam in namen)
     return [r for r in regels if noemt_geld(r) and noemt(r) and (not (eigen := dagen(r)) or eigen & wisseldag)]

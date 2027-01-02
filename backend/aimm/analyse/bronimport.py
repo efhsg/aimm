@@ -3,8 +3,8 @@
 - **Overlap.** Een bronregel is dezelfde als haar bronvelden gelijk zijn. Komt zij in één bestand twee keer voor, dan zijn het er twee; in twee
   bestanden telt zij even vaak als in het bestand waarin zij het vaakst staat. Naam van het bestand, volgorde en orderreferentie bewijzen niets.
 - **Eén paar per bewijs.** Een uitvoering of kostenpost verklaart hoogstens één regel uit het andere overzicht. Wat over is, blijft open.
-- **Tegenboeking.** Twee onbekende geldregels bij een aandeel die elkaar precies opheffen, verklaren elkaar en boeken niets. Is er meer dan één
-  mogelijke partner, dan blijven ze open.
+- **Tegenboeking.** Twee onbekende geldmutaties bij een aandeel die elkaar precies opheffen, verklaren elkaar en boeken niets. `tegenboeking` weegt het
+  bewijs. Is er meer dan één mogelijke partner, dan blijven ze open.
 - **Eigen invoer.** Een boeking van de belegger verklaart zoveel als zij groot is. Alleen zijn keuze koppelt haar, ook bij de kosten van een transactie.
 - **Elke post apart.** Een transactie en haar kosten zijn eigen boekingen: elk kan nieuw, gekoppeld of verwijderd zijn.
 - **Opnieuw beoordeeld.** Een open regel, een verklaring en een koppeling met een splitsing gelden zolang de gegevens van nu ze dragen.
@@ -27,6 +27,7 @@ from .bezit import DAGEN_MUTATIE, GELDSOORTEN, OPEN_REGEL, bezit, boek_bij, gete
 from .kerncijfers import dagtekst
 from .isinwissel import Gegevens, bron_isin, geld_bij_wissel, herken, isin_op, naamdelen as _naamdelen, noemt_geld, uit_bron, wisselstatus
 from .notatie import gemeld, getal, opsomming
+from .tegenboeking import is_belegging, mutaties, paren, partners
 
 OVERZICHT = {"transacties": "Transactieoverzicht", "rekening": "Rekeningoverzicht", "beleggingen": "Beleggingstransacties", "geld": "Geldtransacties",
              "portefeuille": "Portefeuilleoverzicht"}
@@ -258,9 +259,14 @@ class _Regel:
         return uit if self.vervangt or any(p["gevolg"] != "blijft" for p in uit) else []
 
     @property
+    def onbekend(self):
+        """Of de export hier een geldmutatie noemt die AIMM niet kent. Zij heeft nooit een boeking."""
+        return self.r["betekenis"] == "onbekend"
+
+    @property
     def te_kiezen(self):
         """Of de belegger het aandeel bij deze regel aanwijst."""
-        return bool(self.r.get("zonder_isin")) and not self.weg and self.r["betekenis"] in _BIJ_AANDEEL
+        return bool(self.r.get("zonder_isin")) and not self.weg and (self.r["betekenis"] in _BIJ_AANDEEL or self.onbekend and is_belegging(self.r))
 
     @property
     def mogelijk(self):
@@ -418,13 +424,13 @@ class _Voorstel:
             if keuze.get("aard") and x.r["betekenis"] == "uitkering":
                 x.r = {**x.r, "betekenis": "dividend"}
             if (kies := keuze.get("isin")) and kies != isin:
-                if x.bekend and x.r["betekenis"] not in _VERKLAARD:
+                if x.bekend and x.r["betekenis"] not in _VERKLAARD and not x.onbekend:
                     self.verhuizingen.append((x, kies))
                     continue
-                # Een mutatie in stukken of een afrekening heeft zelf geen boeking. Haar koppeling hoort bij het vorige aandeel.
+                # Een mutatie in stukken, een afrekening of een onbekende regel heeft zelf geen boeking. Haar koppeling hoort bij het vorige aandeel.
                 x.r, x.vast = _met_aandeel(x.r, kies, self.reeks), {}
                 nu.append((_naamdelen(x.r["product"]), kies))
-                if isin:
+                if isin and x.stuk:
                     self.geraakt.add(isin)
             elif not isin:
                 eerder = self.gekozen[_naamdelen(x.r["product"])]
@@ -439,7 +445,7 @@ class _Voorstel:
         """Of een ander aandeel bij deze regel iets verandert. Een verklaarde afrekening volgt haar transactie."""
         if x.te_kiezen and x.r["betekenis"] == "afrekening":
             return x.status == "controleren" and x.onzeker
-        return x.te_kiezen and x.bewaar and (not x.bekend or bool(x.vast) or x.r["betekenis"] == "stukmutatie")
+        return x.te_kiezen and x.bewaar and (not x.bekend or bool(x.vast) or x.r["betekenis"] in ("stukmutatie", "onbekend"))
 
     def kandidaten(self, x):
         """De aandelen waar een regel zonder keuze bij kan horen: wat het zoeken nu of bij een eerdere import vond en wat de belegger koos. Dat geldt
@@ -634,6 +640,12 @@ class _Voorstel:
             elif soort == "geld" and (w := self._geld_bij_wissel(x)):
                 x.zet("controleren", f"Deze geldbeweging noemt het aandeel van de ISIN-wissel van {w['van']} naar {w['naar']} op {dagtekst(w['datum'])}, die AIMM al verwerkte. Een administratieve wissel kost of levert geen geld. Controleer de wissel bij je broker.",
                       "Een geldbeweging spreekt een eerder verwerkte ISIN-wissel tegen. Controleer die bij je broker.")
+            elif x.key in self.geldkant:
+                b = self.geldkant[x.key]
+                x.zet("controleren", f"Hoort bij de onbekende mutatie in {b.plek}. Zolang die open staat, blijft ook deze geldregel open.").wacht_op = b.key
+            elif x.key in self.mogelijk_tegen and not is_belegging(r):
+                x.zet("controleren", f"Mogelijk een tegenboeking van de onbekende mutatie in {opsomming(sorted(self.mogelijk_tegen[x.key]))}, maar de bijbehorende beleggingsregel ontbreekt. Voeg de export Beleggingen over deze dag toe.",
+                      "Een geldregel is mogelijk een tegenboeking, maar de beleggingsregel ontbreekt. Voeg de export Beleggingen toe.")
             elif soort == "geld":
                 x.zet("geld", "Deze geldbeweging hoort bij de rekening als geheel. AIMM houdt hier alleen stukken, dividend en kosten per aandeel bij.")
             elif soort == "recht":
@@ -643,10 +655,13 @@ class _Voorstel:
             elif soort == "transactiekosten" or soort == "kosten" and r["order"]:
                 self._orderkosten(x)
             elif soort == "onbekend":
-                x.zet("controleren", f"AIMM kent “{r['omschrijving']}” niet. Hoort dit bij je aandeel, boek het dan zelf bij Transacties.",
+                kans = sorted(self.mogelijk_tegen.get(x.key, ()))
+                x.zet("controleren", f"AIMM kent “{r['omschrijving']}” niet. Hoort dit bij je aandeel, boek het dan zelf bij Transacties." + (
+                          f" Mogelijke tegenboeking: {opsomming(kans)}. Dat staat pas vast als je bij beide mutaties hetzelfde aandeel koos, elk precies één passende regel in Beleggingen en in Geld heeft, "
+                          "er geen kosten, belasting of afwijkende bedragen bij staan en er geen andere partner mogelijk is." if kans else ""),
                       "AIMM kent een omschrijving in de export niet. Hoort zij bij je aandeel, boek haar dan zelf bij Transacties.")
             if x.te_kiezen and not r["isin"]:
-                if not x.status or x.status == "controleren" and x.stuk and x.key not in self.wijkt_af:
+                if not x.status or x.status == "controleren" and (x.stuk and x.key not in self.wijkt_af or x.onbekend and not r["gebrek"]):
                     self._vraag_aandeel(x)
             elif soort == "uitkering" and not x.status:
                 x.zet("controleren", "De export noemt geen inhouding. Of dit een dividend is of een andere uitkering, staat daarmee niet vast. Controleer je nota.",
@@ -656,26 +671,29 @@ class _Voorstel:
                 x.vraag = "notering"
 
     def _streep_weg(self):
-        """Onbekende geldregels die elkaar precies opheffen. Een veld dat niet te lezen is, sluit een regel niet uit als mogelijke partner; dan staat het paar niet vast."""
-        def velden(r):
-            return bron_isin(r), r["datum"], r["valutadatum"], r["valuta"], r["bedrag"] and abs(Decimal(r["bedrag"]))
-
-        per = defaultdict(list)
-        for x in self.regels:
-            if x.r["betekenis"] == "onbekend" and not (x.weg or x.r["order"] or x.r["aantal"]):
-                per[x.r["omschrijving"]].append(x)
-        for regels in per.values():
-            for x in regels:
-                eigen = velden(x.r)
-                past = [y for y in regels if y is not x and all(a is None or a == b for a, b in zip(velden(y.r), eigen))]
-                if len(past) != 1 or not all(eigen) or velden(past[0].r) != eigen:
-                    continue
-                y, = past
-                if x.r["gebrek"] or y.r["gebrek"] or "controleren" in (x.status, y.status) or Decimal(x.r["bedrag"]) + Decimal(y.r["bedrag"]):
-                    continue
-                x.tegen = y
-                x.zet("verwerkt", f"Tegenboeking: {y.plek} noemt {gemeld(y.r['bedrag'], y.r['valuta'])} en heft deze regel van {gemeld(x.r['bedrag'], x.r['valuta'])} precies op. "
-                      "Omschrijving, boekdag en valutadag zijn gelijk. Er komt geen boeking bij.")
+        """Onbekende geldmutaties die elkaar precies opheffen, en de geldregels die bij een open mutatie horen of haar tegenboeking kunnen zijn."""
+        # Een geldregel die eerder buiten de selectie viel, kan nu bij een mutatie horen.
+        alle = mutaties([x for x in [*self.regels, *self.stil] if not x.weg and (x.onbekend and not (x.r["order"] or x.r["aantal"]) or x.r["betekenis"] == "geld" and x.r["overzicht"] == "geld")])
+        kansen = partners(alle)
+        self.geldkant = {g.key: m.hoofd for m, _ in kansen if m.belegging for g in m.geld}     # per geldregel de beleggingsregel van dezelfde mutatie
+        self.mogelijk_tegen = defaultdict(list)     # per regel de vindplaatsen van haar mogelijke tegenboekingen
+        for m, past in kansen:
+            for n in past if m.belegging else ():
+                self.mogelijk_tegen[m.hoofd.key].append(n.hoofd.plek)
+                if not n.belegging:
+                    self.mogelijk_tegen[n.hoofd.key].append(m.hoofd.plek)
+        erbij = [x for x in self.stil if x.key in self.geldkant or x.key in self.mogelijk_tegen]
+        self.stil = [x for x in self.stil if x not in erbij]
+        self.regels = sorted([*self.regels, *erbij], key=lambda x: x.orde)
+        for m, n in paren(kansen):
+            if any(x.r["betekenis"] == "geld" and self._geld_bij_wissel(x) for x in [*m.regels, *n.regels]):
+                continue
+            bewijs = (f"Je koos bij beide beleggingsregels {self.naam(m.isin)}; de export noemt geen ISIN. Elke beleggingsregel sluit aan op één geldregel: {m.hoofd.plek} op {m.geld[0].plek} en {n.hoofd.plek} op {n.geld[0].plek}. "
+                      if m.belegging else "")
+            for x in m.regels:
+                x.tegen = n.hoofd
+                x.zet("verwerkt", f"Tegenboeking: {n.hoofd.plek} noemt {gemeld(str(n.bedrag), n.munt)} en heft deze regel van {gemeld(str(m.bedrag), m.munt)} precies op. "
+                      f"Omschrijving, boekdag en valutadag zijn gelijk. {bewijs}Er komt geen boeking bij.")
 
     def _geld_bij_wissel(self, x):
         """De wissel waarbij deze geldbeweging hoort, als die al is verwerkt. Een nieuwe wissel met zo'n geldbeweging komt niet tot stand."""
@@ -1465,6 +1483,9 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         if not x.weg and not o and x.status == "geld" and noemt_geld(x.r):
             # Telt niet mee, maar kan later een wissel tegenspreken waarvan het andere bewijs nog ontbreekt.
             plan["regels"].append({"id": None, "bestand": x.bestand, "regel": x.r, "naast": [], "open": None, "onzeker": False, "koppelingen": [], "kandidaten": None})
+        if not x.weg and o and o["open"] and x.status == "geld":
+            # Deze geldregel hoort niet meer bij een open mutatie.
+            plan["regels"].append({**{k: o[k] for k in ("id", "bestand", "naast", "onzeker", "koppelingen", "kandidaten")}, "regel": x.r, "open": None})
         if x.weg or not x.bewaar or x.status == "geld" or stil and x.r["betekenis"] == "geld":
             continue
         if x.verhuisd:

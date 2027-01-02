@@ -140,6 +140,8 @@ def _belegging(cel, regel):
     if betekenis in ("stukmutatie", "onbekend"):
         # Wat geen bewezen soort is, kan ook geld kosten of opleveren. Dat hoort zichtbaar bij de regel.
         regel.update(mutatiesoort=_MUTATIES.get(soort, "onbekend"), geld=_geldcomponent(cel), boekdatum=_lees(lambda: _datum(cel["boekdatum"], "De boekdatum")))
+    if betekenis == "onbekend" and (waarde := _lees(lambda: _bedrag(cel, "waarde"))):
+        regel.update(bedrag=str(waarde[0]), valuta=waarde[1])
     if soort in _MET_GELD:
         regel["afrekening"] = _afrekening(soort, cel["boekdatum"], cel["valutadatum"], _lees(lambda: _bedrag(cel, "waarde")), cel)
     if not regel["product"]:
