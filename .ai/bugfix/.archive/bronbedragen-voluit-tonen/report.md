@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-[AIMM #390 R1-F1](../.archive/kostenverschil-precies-weergeven/report.md)
+[AIMM #390 R1-F1](../kostenverschil-precies-weergeven/report.md)
 opnieuw beproefd op `d56304af`. Met `regel` en `importeer` uit
 `backend/tests/test_bronimport.py` geeft een fictieve DEGIRO-koop van 5
 aandelen Shell op 6 januari 2026 tegen 31 EUR met kostenveld
@@ -11,8 +11,8 @@ daarvoor ‘1E8,00 EUR’. De waarschuwing bij het aandeel toont het bedrag wel 
 
 ## Oorzaak
 
-[Rapportage](../../../frontend/app/bezit.tsx) behandelt een bedrag al vóór
-de opmaak als een getal met vaste komma. [naarVeld](../../../frontend/app/waardering/model.ts)
+[Rapportage](../../../../frontend/app/bezit.tsx) behandelt een bedrag al vóór
+de opmaak als een getal met vaste komma. [naarVeld](../../../../frontend/app/waardering/model.ts)
 ziet het minteken in de exponent aan voor een voorteken. Ook een decimaal
 bedrag met exponent komt daardoor verkeerd in de details.
 
@@ -39,8 +39,8 @@ bedrag als tekst van Python, en die schrijft 0,00000001 als `1E-8`.
 
 **Herstel in Rapportage:**
 
-- [naarVeld](../../../frontend/app/waardering/model.ts) schrijft een exponent eerst uit en zet dan pas komma, punten en teken.
-- `geldTekst` in [bezit.tsx](../../../frontend/app/bezit.tsx) en `getal` in [csvimport.tsx](../../../frontend/app/csvimport.tsx)
+- [naarVeld](../../../../frontend/app/waardering/model.ts) schrijft een exponent eerst uit en zet dan pas komma, punten en teken.
+- `geldTekst` in [bezit.tsx](../../../../frontend/app/bezit.tsx) en `getal` in [csvimport.tsx](../../../../frontend/app/csvimport.tsx)
   knipten zelf in de ruwe tekst. Zij werken nu op de uitkomst van `naarVeld`, zodat één plek de schrijfwijze leest.
 
 **Bereik:** alle bedragen die via `geldTekst` lopen, voor beide brokers: kosten, koers, geldbedragen uit de export, afrekening,
@@ -67,3 +67,46 @@ Bij geboekte kosten van 0,50 EUR noemt de kostenmelding als bronbedrag ook 0,000
 zonder exponent geven `naarVeld`, `geldTekst` en `getal` hetzelfde als vóór het herstel. De typecontrole van de frontend meldt
 geen fouten. De backendtests en een browserproef zijn in deze stap niet gedraaid. Er is geen blijvende test toegevoegd: de
 frontend heeft geen testreeks.
+
+<!-- promptmanager-loop-run-trace run=988 -->
+### Runspoor AIMM #393
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #393 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #393
+- Keten: `Bugfix`
+- Branch: `delivery/run-988-bronbedragen-voluit-tonen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `8e827d5207b7`, spec `2e4437d6fd5b`
+
+#### Release
+
+- Automatisch geaccepteerd op 2027-01-02 17:44:32 na een positieve acceptatieproef (item #17251).
+- Releasecommit: `9f8a4ec9c82b`
+- Mergecommit: `15cafc576661`
+- Gedeployde commit: `15cafc576661`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8e827d5207b7`, spec `2e4437d6fd5b`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8e827d5207b7`, spec `2e4437d6fd5b`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `8e827d5207b7`, spec `2e4437d6fd5b`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `8e827d5207b7`, spec `2e4437d6fd5b`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #17243): controles green in 88 s, review in 27 s
+
+#### Acceptatieproeven
+
+- Versie `9f8a4ec9c82b`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
