@@ -34,6 +34,10 @@ from .tegenboeking import is_belegging, mutaties, paren, partners
 OVERZICHT = {"transacties": "Transactieoverzicht", "rekening": "Rekeningoverzicht", "beleggingen": "Beleggingstransacties", "geld": "Geldtransacties",
              "portefeuille": "Portefeuilleoverzicht"}
 _SOORT = {"dividend": "Bruto dividend", "dividendbelasting": "Dividendbelasting", "kosten": "Kosten", "transactiekosten": "Transactiekosten"}
+# Hoe een veld van een bronregel heet in de uitleg bij het opslaan. Wat hier niet staat, zoals een regelnummer, zegt de belegger niets.
+_VELDNAAM = {"datum": "de datum", "boekingsdag": "de boekingsdag", "boekdatum": "de boekdatum", "valutadatum": "de valutadatum", "tijd": "de tijd", "isin": "het aandeel", "product": "de naam",
+             "omschrijving": "de omschrijving", "type_en_naam": "de omschrijving", "betekenis": "de soort regel", "mutatiesoort": "de soort mutatie", "aantal": "het aantal", "koers": "de koers",
+             "bedrag": "het bedrag", "valuta": "de valuta", "kosten": "de kosten", "geld": "de geldbedragen", "afrekening": "de afrekening"}
 # Zoveel dagen kan eigen invoer van de bron afwijken en toch dezelfde boeking zijn.
 _DAGEN = 3
 # Regels die zelf niets boeken: een andere regel of een boeking verklaart ze.
@@ -1734,8 +1738,57 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
                 "perioden": [{"naam": b["naam"], "overzicht": OVERZICHT[b["overzicht"]], "van": b["van"].isoformat(), "tot": b["tot"].isoformat()} for b in vast],
                 "aantallen": {"regels": len(regels), **{s: tellen[s] for s in ("nieuw", "verwerkt", "controleren", "geld")},
                               **{naam: sum(p["gevolg"] == wat for r in regels for p in r["gevolgen"]) for naam, wat in (("boekingen", "nieuw"), ("gekoppeld", "gekoppeld"), ("verhuisd", "verhuist"))}},
+                "opslag": _opslaguitleg(plan, bewaard, posities),
                 "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"] or plan["perioden"] or plan["wissels"])}
     return voorstel, plan
+
+
+def _opslaguitleg(plan, bewaard, posities):
+    """Wat Opslag met dit plan op de rekening wijzigt, in zinnen. Leeg als het plan niets wijzigt. `bewaard`: per nummer de bronregel zoals Opslag haar nu heeft."""
+    def tel(n, een, meer):
+        return f"1 {een}" if n == 1 else f"{n} {meer}"
+
+    uit, nieuw = [], sum(b["id"] < 0 for rij in plan["boekingen"].values() for b in rij)
+    if nieuw:
+        uit.append(f"{tel(nieuw, 'nieuwe boeking', 'nieuwe boekingen')}.")
+    if n := len(plan["verplaatst"]):
+        uit.append(f"{tel(n, 'bestaande boeking verhuist', 'bestaande boekingen verhuizen')} naar een ander ISIN.")
+    if n := len(plan["wissels"]):
+        uit.append(f"{tel(n, 'ISIN-wissel wordt', 'ISIN-wissels worden')} vastgelegd.")
+    erbij = [r for r in plan["regels"] if not r["id"]]
+    if erbij:
+        open_ = sum(r["open"] is not None for r in erbij)
+        uit.append(f"{tel(len(erbij), 'nieuwe bronregel wordt', 'nieuwe bronregels worden')} bewaard{f', waarvan {open_} nog open' if open_ else ''}.")
+    aangevuld, anders, overig = Counter(), Counter(), Counter()
+    for r in plan["regels"]:
+        if not r["id"]:
+            continue
+        o = bewaard[r["id"]]
+        was, wordt = o["regel"], r["regel"]
+        velden = [k for k in _VELDNAAM if wordt.get(k) and wordt[k] != was.get(k)]
+        erin, gewijzigd = (tuple(dict.fromkeys(_VELDNAAM[k] for k in velden if bool(was.get(k)) == stond)) for stond in (False, True))
+        oud, nu = ({(k["post"], k["boeking"]) for k in x["koppelingen"] if k["boeking"] is not None} for x in (o, r))
+        gevolgen = [wat for wat, geldt in (("verklaard", o["open"] is not None and r["open"] is None), ("open", o["open"] is None and r["open"] is not None), ("gekoppeld", nu - oud), ("los", oud - nu)) if geldt]
+        aangevuld.update([erin] if erin else [])
+        anders.update([gewijzigd] if gewijzigd else [])
+        overig.update(gevolgen or ([] if velden else ["controle"]))
+    uit += [f"{tel(n, 'bestaande bronregel wordt', 'bestaande bronregels worden')} aangevuld met {opsomming(namen)}." for namen, n in aangevuld.items()]
+    uit += [f"Bij {tel(n, 'bestaande bronregel', 'bestaande bronregels')} wijzigt: {opsomming(namen)}." for namen, n in anders.items()]
+    uit += [f"{tel(overig[wat], een, meer)}." for wat, een, meer in (
+        ("verklaard", "bronregel staat niet langer open", "bronregels staan niet langer open"), ("open", "verwerkte bronregel komt weer open te staan", "verwerkte bronregels komen weer open te staan"),
+        ("gekoppeld", "bestaande bronregel wordt aan een boeking gekoppeld", "bestaande bronregels worden aan een boeking gekoppeld"),
+        ("los", "bestaande bronregel wordt van een boeking losgemaakt", "bestaande bronregels worden van een boeking losgemaakt"),
+        ("controle", "bestaande bronregel krijgt bijgewerkte controlegegevens", "bestaande bronregels krijgen bijgewerkte controlegegevens")) if overig[wat]]
+    if n := len(plan["weg"]):
+        uit.append(f"{tel(n, 'eerdere bronregel vervalt', 'eerdere bronregels vervallen')} door de gewijzigde versie.")
+    perioden = defaultdict(list)
+    for p in plan["perioden"]:
+        perioden[p["van"], p["tot"]].append(OVERZICHT[p["overzicht"]])
+    uit += [f"De exportperiode {dagtekst(van.isoformat())} tot en met {dagtekst(tot.isoformat())} wordt vastgelegd voor {opsomming(namen)}." for (van, tot), namen in perioden.items()]
+    if uit and not plan["boekingen"]:
+        gelijk = all(p[waar]["was"] == p[waar]["wordt"] for p in posities for waar in ("rekening", "samen"))
+        uit.append("Geen nieuwe boeking. Je boekingen en aantallen blijven gelijk." if gelijk else "Geen nieuwe boeking. Je boekingen blijven gelijk, maar de stand van een aandeel verandert.")
+    return uit
 
 
 def _nieuw(boekingen):

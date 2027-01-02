@@ -50,3 +50,36 @@ def test_twee_brokers_met_hetzelfde_aandeel_slagen_samen_of_geen_van_beide(app):
     assert len(na) == 4 and {r: [s for q, s, _ in na if q == r] for r, _, _ in na} == {1: ["koop", "koop"], 2: ["beginpositie", "koop"]}
     weer = controle(**goed)
     assert weer["klaar"] and not weer["wijzigt"] and boekingen(app, id) == na
+
+
+def test_de_uitleg_noemt_per_rekening_wat_bevestigen_opslaat(app):
+    """Een oudere geldregel aanvullen wijzigt geen boeking. Zonder uitleg zou de belegger iets bevestigen dat hij niet ziet."""
+    id = volg(app, ISIN, "B")
+    handel = degiro_handel(("05-01-2026", ISIN, 3, "o1"))
+    geld = KOP_GELD + "06-01-2026;Effecten koop Barrick;Beleggen;EUR;-18;;;06-01-2026;EUR;0;;\n".encode("utf-16-le")
+    dividend = KOP_REKENING + f'07-01-2026,09:45,07-01-2026,Barrick,{ISIN},Dividend,,USD,"5,00",USD,"5,00",\n'.encode()
+
+    def vraag(rekening):
+        v = {"bestanden": [{"naam": f"{n}.csv", "inhoud": base64.b64encode(b)} for n, b in enumerate((handel, rekening, ing_handel(("06-01-2026", "Barrick", 1, "Effecten koop")), geld))]}
+        groepen = app.controleer_portefeuille(app.Bijwerkvraag(**v, brokers={}))["groepen"]
+        return {**v, "brokers": {g["broker"]: {"bevestigd": g["kenmerk"], "akkoord": ["historie"], **({"keuzes": {"regels": {"0:2": {"isin": ISIN}, "1:2": {"isin": ISIN}}}} if g["broker"] == "ING" else {})} for g in groepen}}
+
+    def controle(v):
+        uit = app.controleer_portefeuille(app.Bijwerkvraag(**v))
+        return uit, {g["broker"]: g["controle"]["voorstel"]["opslag"] for g in uit["groepen"]}
+
+    importeer(app, "DEGIRO", [handel])
+    importeer(app, "ING", [(ing_stand("31-12-2025", ("Barrick", ISIN, "Aandelen", 4)), "begin")])
+    eerst = vraag(KOP_REKENING)
+    app.bevestig_portefeuille(app.Bijwerkbevestiging(**eerst, kenmerk=controle(eerst)[0]["kenmerk"]))
+    with app.verbinding() as db:
+        assert db.execute("UPDATE bronregels SET regel = regel - 'type_en_naam' - 'boekingsdag' WHERE regel->>'overzicht' = 'geld'").rowcount == 1
+    na = boekingen(app, id)
+    aanvulling = ["1 bestaande bronregel wordt aangevuld met de boekingsdag en de omschrijving.", "Geen nieuwe boeking. Je boekingen en aantallen blijven gelijk."]
+    assert controle(eerst)[1] == {"DEGIRO": [], "ING": aanvulling}
+    samen = vraag(dividend)
+    uit, uitleg = controle(samen)
+    assert uitleg == {"DEGIRO": ["1 nieuwe boeking.", "1 nieuwe bronregel wordt bewaard."], "ING": aanvulling}
+    app.bevestig_portefeuille(app.Bijwerkbevestiging(**samen, kenmerk=uit["kenmerk"]))
+    weer, uitleg = controle(samen)
+    assert not weer["wijzigt"] and uitleg == {"DEGIRO": [], "ING": []} and len(boekingen(app, id)) == len(na) + 1

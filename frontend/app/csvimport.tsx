@@ -83,6 +83,7 @@ export type Voorstel = {
   /** De bestanden waarvan de periode vaststaat. */ perioden: { naam: string; overzicht: string; van: string; tot: string }[];
   /** Per omschrijving zonder ISIN alle kandidaten, en of het zoeken is voltooid. */ zoeken: Record<string, { aandelen: Kandidaataandeel[]; volledig: boolean }>;
   /** Kandidaten van open regels die zelf niet bij `aandelen` staan. */ mogelijk: Kandidaataandeel[]; aantallen: Record<"regels" | Status | "boekingen" | "gekoppeld" | "verhuisd", number>; wijzigt: boolean;
+  /** Wat bevestigen op deze rekening opslaat, in zinnen uit de analyse. Leeg als er niets wijzigt. */ opslag: string[];
 };
 export type Controle = {
   rekening: string; kenmerk: string; tegenspraak: string[]; /** Wat eerst op te lossen is voordat een portefeuilleoverzicht een beginstand of controle kan zijn. */ standvragen: string[]; voorstel: Voorstel | null;
@@ -373,6 +374,9 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
 export function Let({ soort = "let", children }: { soort?: "let" | "info" | "goed" | "fout"; children: ReactNode }) {
   return <div className={`${styles.let} ${styles[soort]}`}><i aria-hidden="true">{soort === "goed" ? "✓" : soort === "info" ? "i" : "!"}</i><div>{children}</div></div>;
 }
+/** Wat bevestigen op één rekening opslaat. */
+export const Opslaguitleg = ({ kop, voorstel }: { kop?: string; voorstel: Voorstel }) => <Let soort="info">{kop && <b>{kop}</b>}
+  {voorstel.opslag.length ? voorstel.opslag.map(t => <div key={t}>{t}</div>) : <div>Hier verandert niets.</div>}</Let>;
 const Paar = ({ kop, children }: { kop: ReactNode; children: ReactNode }) => <div className={styles.paar}><span>{kop}</span><b>{children}</b></div>;
 const Statusmerk = ({ status }: { status: Status }) => <span className={`${styles.merk} ${styles[status]}`}><i aria-hidden="true">{TEKEN[status]}</i>{STATUS[status]}</span>;
 
@@ -800,6 +804,7 @@ function Bevestigen({ gegeven, besluit, bezig, ...rest }: Parameters<typeof Aand
     <Aandelen {...rest}/>
     <section className={`card ${styles.vak}`}><h2>Klopt dit?</h2>
       {voorstel.regels.some(r => r.blijft_open) && <Let>Er blijven regels open. Zij tellen nog niet mee. Je ziet ze na de import bij Mijn aandelen terug tot ze zijn opgehelderd.</Let>}
+      {voorstel.wijzigt && <Opslaguitleg kop="Dit wordt opgeslagen" voorstel={voorstel}/>}
       {!voorstel.wijzigt ? <Let soort="info">Geen nieuwe gegevens om op te slaan.</Let> : akkoord.length ? akkoord.map(a => <label key={a.soort} className={styles.vink}><input type="checkbox" checked={gegeven.includes(a.soort)} disabled={bezig}
         onChange={e => besluit(a.soort, e.target.checked)}/>{a.tekst}</label>) : <Let soort="goed">Je kunt dit voorstel overnemen.</Let>}
     </section>
