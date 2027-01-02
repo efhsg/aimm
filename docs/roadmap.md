@@ -89,6 +89,7 @@ houdt rekening met de oorspronkelijke rekening en telt deeluitvoeringen samen.
 AIMM #384 en #385 zijn live sinds 2 januari 2027. Vervallen na een verwijderde koop
 ook de kosten in de export, dan kan de algemene waarschuwing bij het kiezen van de
 gewijzigde regel eerder verschijnen dan het verschil met een eigen verzamelboeking voor kosten.
+Het [herstel van de kostenmelding](../.ai/bugfix/kostenverschil-direct-tonen/report.md) volgt dit verschil tot en met de herimport.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
 bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
