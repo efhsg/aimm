@@ -18,10 +18,10 @@ Eén aanname hield geen stand: een geldmutatie is één bronregel die zelf haar 
 
 ## Keuzes
 
-- [tegenboeking.py](../../../backend/aimm/analyse/tegenboeking.py) weegt al het bewijs, voor DEGIRO en ING met dezelfde
+- [tegenboeking.py](../../../../backend/aimm/analyse/tegenboeking.py) weegt al het bewijs, voor DEGIRO en ING met dezelfde
   regel. Een mutatie is bij DEGIRO één regel en bij ING een beleggingsregel met de geldregels van hetzelfde nummer.
   Een paar sluit alleen als twee bewezen mutaties elkaars enige mogelijke partner zijn.
-- [bronimport.py](../../../backend/aimm/analyse/bronimport.py) verwerkt die uitkomst. Elke import beoordeelt opnieuw,
+- [bronimport.py](../../../../backend/aimm/analyse/bronimport.py) verwerkt die uitkomst. Elke import beoordeelt opnieuw,
   ook met eerder bewaarde geldregels. Zo sluit of heropent later bewijs het paar.
 - Een geldregel met het nummer van een open onbekende beleggingsregel staat nu ook open en verwijst daarnaar, ook zonder
   mogelijke partner. Eerder stond daar ten onrechte dat zij bij de rekening als geheel hoort.

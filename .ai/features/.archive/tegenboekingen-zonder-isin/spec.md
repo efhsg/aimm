@@ -6,7 +6,7 @@
 
 Bij **CSV importeren** kan ik ook bij ING twee verder onbekende geldmutaties bij
 een aandeel als tegenboekingen laten herkennen. Ik bevestig het aandeel zoals bij
-de [ING-import](../.archive/mijn-aandelen-ing-csv/spec.md). Als het bewijs compleet
+de [ING-import](../mijn-aandelen-ing-csv/spec.md). Als het bewijs compleet
 is, verklaart AIMM het paar vanzelf. Ik hoef geen tegenboeking te maken. Ik zie
 waarom de bedragen elkaar opheffen en vind alle betrokken bronregels terug via de
 details. De gewone importbevestiging bewaart de uitkomst. Herimport met overlap
@@ -15,7 +15,7 @@ kan ik de aandelenklasse per beleggingsregel herzien.
 
 ## Bewijs en grenzen
 
-De [regel voor tegenboekingen](../../bugfix/.archive/tegenboekingen-herkennen/report.md)
+De [regel voor tegenboekingen](../../../bugfix/.archive/tegenboekingen-herkennen/report.md)
 blijft gelden. Op één bevestigde brokerrekening moeten twee afzonderlijke
 geldmutaties elkaar eenduidig en exact opheffen, met gelijke niet-lege omschrijving,
 boekdag, valutadag en valuta, zonder stukken, handelsorder of onverklaarde
@@ -43,17 +43,17 @@ Dit betreft uitsluitend onbekende geldmutaties bij een aandeel. Laat de bestaand
 verwerking van onder meer handel, uitkeringen, belasting, kosten en ISIN-wissels
 intact. Geen bestaande boekingen verwijderen. Normalisatie levert de bronfeiten,
 Analyse beslist over het bewijs, Opslag bewaart na bevestiging en Rapportage toont
-de uitkomst volgens het [ontwerp](../../../docs/ontwerp/design.md).
+de uitkomst volgens het [ontwerp](../../../../docs/ontwerp/design.md).
 
 ## Bronproef
 
-Op `0c3ebf0c` eist [Analyse](../../../backend/aimm/analyse/bronimport.py)
+Op `0c3ebf0c` eist [Analyse](../../../../backend/aimm/analyse/bronimport.py)
 een ISIN uit de bron en kunnen twee lege omschrijvingen gelijk gelden.
-De [ING-lezer](../../../backend/aimm/normalisatie/lezers/ing.py) geeft bij een
+De [ING-lezer](../../../../backend/aimm/normalisatie/lezers/ing.py) geeft bij een
 onbekende beleggingsregel zonder stukken de waarde bij de geldcomponenten mee.
 Een geldregel met de omschrijving ‘Kapitaalsuitkering Alphabet’ valt nu als
 algemene geldbeweging onder **Buiten de selectie**.
-De twee [ING-indelingen](../../../docs/onderzoek/ing-csv-bronproef.md) leveren geen ISIN.
+De twee [ING-indelingen](../../../../docs/onderzoek/ing-csv-bronproef.md) leveren geen ISIN.
 In de gekoppelde regels is Notabedrag de absolute Waarde. De lezer koppelt zowel
 Notabedrag als Orderbedrag aan de Waarde en geeft belasting en kosten ongeacht
 het bronteken als negatieve geldcomponenten door.

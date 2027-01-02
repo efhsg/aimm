@@ -70,7 +70,7 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [tegenboekingen zonder ISIN bij ING](../.ai/features/tegenboekingen-zonder-isin/spec.md).
+In voorbereiding is [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md).
 
 De CSV-import herkent [tegenboekingen](../.ai/bugfix/.archive/tegenboekingen-herkennen/report.md)
 bij onbekende geldregels met een ISIN. Beide regels blijven verklaard zonder extra
