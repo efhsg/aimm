@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-Bij [AIMM #383, R2-F1](../../features/.archive/portefeuille-bijwerken/report.md)
+Bij [AIMM #383, R2-F1](../../../features/.archive/portefeuille-bijwerken/report.md)
 verdween een nieuwe afwijking achter de eerdere waarschuwingen. Gereproduceerd op
 `512627ba` in een aparte database met fictieve DEGIRO-gegevens. Importeer op
 5 januari 2026 tien aandelen Barrick tegen 31 USD. Wijzig daarna onder Transacties
@@ -13,11 +13,11 @@ waarschuwing zelf openklappen. Na herstel naar 31 USD verdwijnt zij terecht.
 
 ## Oorzaak
 
-[Analyse](../../../backend/aimm/analyse/bronimport.py) vergelijkt de bestaande
+[Analyse](../../../../backend/aimm/analyse/bronimport.py) vergelijkt de bestaande
 boeking met de bron in `_al_verwerkt` en ziet het verschil. Voor de zichtbaarheid
 kijkt `_Regel.nieuws` alleen of de import de bronregel of koppeling verandert.
 Een bekende bronregel met dezelfde koppeling bewijst niet dat de waarschuwing
-al bestond. Daardoor krijgt [het scherm](../../../frontend/app/csvimport.tsx)
+al bestond. Daardoor krijgt [het scherm](../../../../frontend/app/csvimport.tsx)
 de waarschuwing als eerdere waarschuwing en kan ook het hele aandeel dicht blijven.
 
 ## Gewenst gedrag
@@ -45,7 +45,7 @@ boekingen en importkeuzes. Het tonen van een waarschuwing boekt niets.
 ## Reparatie
 
 **Foute aanname:** is de bronregel bekend, dan is haar waarschuwing dat ook. `_Regel.nieuws` in
-[bronimport.py](../../../backend/aimm/analyse/bronimport.py) keek alleen naar wat de import met de regel doet.
+[bronimport.py](../../../../backend/aimm/analyse/bronimport.py) keek alleen naar wat de import met de regel doet.
 
 **Herstel:** ook een waarschuwing die deze controle zelf bij de regel vaststelt, telt als iets om nu te zien.
 Dat ene antwoord bepaalt al of het aandeel openstaat en of de waarschuwing buiten de inklapper staat. Het geldt dus
@@ -54,7 +54,7 @@ verwijderde boeking, ook bij de kosten van een transactie. Het scherm volgt dit 
 `_al_verwerkt` noemt een verschil nu ook als de belegger in hetzelfde voorstel een verwijderde post opnieuw opneemt.
 Eerst verdween de waarschuwing over de prijs door die keuze.
 
-Dit vervangt de keuze uit [het eerdere verslag](../../features/.archive/portefeuille-bijwerken/report.md) om een
+Dit vervangt de keuze uit [het eerdere verslag](../../../features/.archive/portefeuille-bijwerken/report.md) om een
 eigen wijziging bij een volgende import "eerder" te noemen. Een bewust gewijzigde of verwijderde boeking houdt het
 aandeel daardoor bij elke herimport open, zolang het verschil bestaat.
 
@@ -85,3 +85,46 @@ afwijking zichtbaar blijft en na herstel vervalt. `test_bronimport.py`, `test_bi
   geeft geen waarschuwing. Hetzelfde geldt voor eigen invoer die elke gekoppelde bronregel apart nog dekt, maar
   samen niet meer. Dit volgt uit de code en is niet nagespeeld.
 - Alleen aangeboden bronregels worden vergeleken. Een export zonder de gewijzigde boeking toont haar afwijking niet.
+
+<!-- promptmanager-loop-run-trace run=979 -->
+### Runspoor AIMM #384
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #384 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #384
+- Keten: `Bugfix`
+- Branch: `delivery/run-979-actuele-afwijkingen-tonen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `39e52df415a0`, spec `23178ab49a60`
+
+#### Release
+
+- Automatisch geaccepteerd op 2027-01-02 14:07:28 na een positieve acceptatieproef (item #17149).
+- Releasecommit: `c5122db165a7`
+- Mergecommit: `113a6aacb07e`
+- Gedeployde commit: `113a6aacb07e`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `39e52df415a0`, spec `23178ab49a60`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `39e52df415a0`, spec `23178ab49a60`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `39e52df415a0`, spec `23178ab49a60`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 10, gecontroleerde versie inhoud `39e52df415a0`, spec `23178ab49a60`, bevindingen: geen bevindingen
+  - Tegelijk met de controles (item #17144): controles green in 218 s, review in 37 s
+
+#### Acceptatieproeven
+
+- Versie `c5122db165a7`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

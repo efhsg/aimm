@@ -78,7 +78,7 @@ periode en eventuele standdatum. Eén bevestiging bewaart de wijzigingen samen.
 [Gebouwd en beproefd](../.ai/features/.archive/portefeuille-bijwerken/report.md)
 in AIMM #383, live sinds 2 januari 2027.
 
-Het [herstel van de waarschuwingen](../.ai/bugfix/actuele-afwijkingen-tonen/report.md)
+Het [herstel van de waarschuwingen](../.ai/bugfix/.archive/actuele-afwijkingen-tonen/report.md)
 richt zich op nieuwe afwijkingen die bij herimport ingeklapt blijven.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
