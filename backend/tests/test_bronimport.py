@@ -237,13 +237,21 @@ def test_kostenverschil_volgt_de_koppelingen_die_na_de_import_gelden():
     na = [{**b, "bedrag": Decimal(4)} if b["id"] == 100 else b for b in na if b["id"] != eerste]
     for nieuw, samen, tekort in (("", 5, 1), ("-3,00", 6, 2)):
         anders, keuze = [KOP + koop(5, nieuw, "o1") + koop(2, "-3,00", "o2")], {"0:2": {"versie": "gewijzigd"}}
-        tekst = [f"Transactiekosten volgens de gekoppelde bronregels: {samen},00 EUR. Door jou geboekt: 4,00 EUR. Dat is {tekort},00 EUR te weinig."]
+        tekst = [f"Transactiekosten volgens de gekoppelde bronregels: {samen},00 EUR. Door jou geboekt op 6 januari 2026: 4,00 EUR. Dat is {tekort},00 EUR te weinig."]
         voorstel, weer, daarna = importeer(na, anders, keuze, bewaard)
         assert kosten(voorstel) == tekst and weer == na
         voorstel, weer, _ = importeer(na, anders, keuze, daarna)
         assert kosten(voorstel) == tekst and weer == na
         hersteld = [{**b, "bedrag": Decimal(samen)} if b["id"] == 100 else b for b in na]
         assert not kosten(importeer(hersteld, anders, keuze, daarna)[0])
+    # Blijven de kopen staan en vervallen alleen de eerste kosten, dan hangt de boeking nog aan de tweede regel. Die is hier niet aangeboden.
+    _, na, bewaard = importeer([eigen], csv, {k: {"kosten": {1: 100}} for k in ("0:2", "0:3")})
+    anders, keuze = [KOP + koop(5, "", "o1")], {"0:2": {"versie": "gewijzigd"}}
+    for geboekt, tekort in ((2, True), (3, False)):
+        nu = [{**b, "bedrag": Decimal(geboekt)} if b["id"] == 100 else b for b in na]
+        voorstel, weer, daarna = importeer(nu, anders, keuze, bewaard)
+        for v in (voorstel, importeer(nu, anders, None, daarna)[0]):
+            assert [t.endswith("3,00 EUR. Door jou geboekt op 6 januari 2026: 2,00 EUR. Dat is 1,00 EUR te weinig.") for t in kosten(v)] == [True] * tekort and weer == nu
 
 
 A, C = "US02079K3059", "US02079K1079"

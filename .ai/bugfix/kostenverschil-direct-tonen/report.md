@@ -95,3 +95,37 @@ testreeks en een browserproef zijn niet gedraaid.
   het antwoord.
 - Vervalt een geïmporteerde kostenpost terwijl de koop blijft, dan hangt haar boeking aan geen bronregel meer en volgt geen
   bedrag.
+
+### Herstel van R1-F1
+
+**Gevolg:** bleven beide kopen staan en verving de belegger alleen de eerste regel door een versie zonder kosten, dan hing zijn
+kostenboeking alleen nog aan de tweede, niet aangeboden regel. Het tekort van 1 EUR op 3 EUR bleef dan onzichtbaar.
+
+**Foute aanname:** een kostenverschil hoort bij een aangeboden bronregel. Het hoort bij de boeking en dus bij het aandeel.
+
+**Herstel:** `_toets_koppelingen` legt elk kostenverschil vast per aandeel, ook als geen van de gekoppelde regels nu is
+aangeboden. De aandeelkaart krijgt het via dezelfde waarschuwingen. ‘Details openen’ staat erbij als een gekoppelde regel in beeld
+is. De melding noemt nu de dag van de boeking, zodat zij ook zonder regel terug te vinden is.
+
+**Bereik:** elk aandeel dat in de import voorkomt, bij beide brokers en beide importroutes. Ook een ouder kostenverschil bij dat
+aandeel verschijnt nu, met bij eigen invoer het voorbehoud uit Reparatie. Dit vervangt het derde punt onder Open:
+het verschil staat er ook vóór het antwoord op de vraag over een gewijzigde regel.
+
+**Bewijs:** de proef uit de bevinding via de API-functies van Portefeuille bijwerken en Transacties, op een eigen
+PostgreSQL-schema. Alleen de eerste regel is aangeboden, zonder kosten; de eigen boeking is 2 EUR.
+
+| Stap | Kosten bij het aandeel |
+|---|---|
+| Vraag nog open | 5,00 gekoppeld, 2,00 geboekt, 3,00 EUR te weinig |
+| ‘Dezelfde boeking, nu gewijzigd’ | 3,00 gekoppeld, 2,00 geboekt, 1,00 EUR te weinig |
+| Herimport van de eerste regel | Gelijk |
+| Herimport van beide regels | Gelijk, met ‘Details openen’ |
+| Eigen kosten naar 3 EUR | Geen melding, aandeel ingeklapt |
+
+Er komt geen boeking bij. Losse proeven op Analyse: een verschil blijft zichtbaar als alleen een andere transactie van het aandeel
+is aangeboden, ook bij ING. Kloppende kosten geven niets. Twee boekingen met hetzelfde verschil op één dag geven één melding
+voor 2 regels. De test bewaakt nu ook deze proef, met herimport en herstel naar 3 EUR, naast beide acceptatiegevallen. De
+vier testbestanden uit Bewijs en de architectuurcontrole slagen. De volledige testreeks en een browserproef zijn niet gedraaid.
+
+**Open:** de algemene melding, zoals bij een andere valuta of rekening, verschijnt nog steeds alleen als een gekoppelde regel is
+aangeboden. Een aandeel dat in de import niet voorkomt, krijgt geen melding.

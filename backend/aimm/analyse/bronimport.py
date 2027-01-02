@@ -256,7 +256,7 @@ def _kostenverschil(boeking, koppelingen):
     else:
         slot = f"{verschil} te {'veel' if geboekt > bron else 'weinig'}."
     namen = {_naam(k["regel"], k["post"]) for k in koppelingen}
-    return bron, f"{namen.pop() if len(namen) == 1 else 'Kosten'} volgens de gekoppelde bronregels: {gemeld(str(bron), valuta)}. Door jou geboekt: {gemeld(str(geboekt), valuta)}. Dat is {slot}"
+    return bron, f"{namen.pop() if len(namen) == 1 else 'Kosten'} volgens de gekoppelde bronregels: {gemeld(str(bron), valuta)}. Door jou geboekt op {dagtekst(boeking['datum'].isoformat())}: {gemeld(str(geboekt), valuta)}. Dat is {slot}"
 
 
 def bronvermelding(boeking, koppelingen):
@@ -865,7 +865,8 @@ class _Voorstel:
     def _toets_koppelingen(self):
         """Of elke boeking nog past bij alle bronregels die na deze import aan haar hangen, ook als die nu niet allemaal zijn aangeboden."""
         boekingen, per = {b["id"]: b for rij in self.boekingen.values() for b in rij}, defaultdict(list)
-        afwijkend, details = set(), defaultdict(list)     # per getoonde regel
+        bij_aandeel, self.kostenverschillen = {id: isin for isin, rij in self.boekingen.items() for id in (b["id"] for b in rij)}, defaultdict(list)     # per ISIN
+        afwijkend, details = set(), defaultdict(list)     # per regel
         for x, stil in [*((x, True) for x in self.stil), *((x, False) for x in self.regels)]:
             if x.weg or x.r["betekenis"] in _VERKLAARD:
                 continue
@@ -873,8 +874,7 @@ class _Voorstel:
             for n, (id, gemaakt) in sorted((y.koppel if y.koppel and not stil and x.status != "controleren" else y.vast).items()):
                 per[id].append((x, stil, {"post": n, "aangemaakt": gemaakt, "regel": y.r, "bestand": y.bestand, "rekening": self.rekening, **self.rekeningen[self.rekening]}))
         for id, bij_boeking in per.items():
-            getoond = [x for x, stil, _ in bij_boeking if not stil]
-            if id not in boekingen or not getoond:
+            if id not in boekingen:
                 continue
             boeking, koppelingen = boekingen[id], [k for _, _, k in bij_boeking]
             bronnen = bronvermelding(boeking, koppelingen)
@@ -886,8 +886,8 @@ class _Voorstel:
                 # Bij een gewijzigde bronregel staat al dat de boeking bleef zoals zij was.
                 details[x.key] += filter(None, (bron["verschil"] if not x.vervangt else None, kosten and kosten[1]))
             if kosten:
-                # Eén boeking, één melding, ook als er meer regels aan hangen.
-                getoond[0].waarschuwingen.append(kosten[1])
+                # Hoort bij het aandeel: ook een boeking waarvan nu geen bronregel is aangeboden, kan te laag of te hoog zijn.
+                self.kostenverschillen[bij_aandeel[id]].append((kosten[1], next((x for x, stil, _ in bij_boeking if not stil), None)))
         for x in self.regels:
             if x.key in afwijkend and not x.vervangt:
                 x.waarschuwingen.append("Je boeking wijkt af van de bron en blijft staan.")
@@ -1780,7 +1780,7 @@ def _gesplitst(regels, vooraf=()):
 def _per_tekst(paren):
     uit = {}
     for tekst, x in paren:
-        uit.setdefault(tekst, {"tekst": tekst, "key": x.key, "aantal": 0})["aantal"] += 1
+        uit.setdefault(tekst, {"tekst": tekst, "key": x and x.key, "aantal": 0})["aantal"] += 1
     return list(uit.values())
 
 
@@ -1810,7 +1810,8 @@ def _overzicht(v, bij, genoemd, standen, historie, begin, beginstanden, peildatu
         vraagt = isin in v.aandelen and (isin in historie or isin in begin or any(x.vraag == "begin" for x in regels) or stand is None and not any(
             b["soort"] == "beginpositie" and b["rekening"] == v.rekening for b in v.boekingen.get(isin, [])))
         uit.append({"isin": isin, "naam": wat["naam"], "notering": {k: wat.get(k) for k in ("code", "beurs", "valuta")} if isin in v.aandelen else None, "stand": stand, "reden": reden,
-                    "punten": punten, **_gesplitst(regels, _aanname(v, regels, isin, historie[isin]) if isin in historie else []), "aanname": historie.get(isin), "beginstand": beginstanden.get(isin), "begin": vraagt, "regel": None,
+                    "punten": punten, **_gesplitst(regels, [*(_aanname(v, regels, isin, historie[isin]) if isin in historie else []),
+                                                                 *_per_tekst(v.kostenverschillen[isin])]), "aanname": historie.get(isin), "beginstand": beginstanden.get(isin), "begin": vraagt, "regel": None,
                     "later": any(b["datum"] and b["datum"] > peildatum and b["soort"] not in GELDSOORTEN and v.rekening in (b["rekening"], b["naar"]) for b in v.boekingen.get(isin, []))})
     for x in v.regels:
         if x.vraag == "aandeel" and x.r["product"]:
