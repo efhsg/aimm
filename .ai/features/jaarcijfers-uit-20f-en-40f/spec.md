@@ -1,6 +1,6 @@
 # Jaarcijfers uit een 20-F en een 40-F
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md) · [bronproef](bronproef.md) ·
+**Status:** accepted · [roadmap](../../../docs/roadmap.md) · [bronproef](bronproef.md) ·
 weergave volgens [design.md](../../../docs/ontwerp/design.md)
 
 ## Resultaat
@@ -45,7 +45,8 @@ het verslag. Bewijzen die niets, dan blijft het bedrag open.
 **De lijst met indieningen bepaalt welke jaarverslagen er zijn.** Companyfacts mist het nieuwste 20-F van TSMC en
 Toyota, terwijl het XBRL-bestand van dat verslag bij de SEC staat. Een IFRS-verslag wordt daarom uit zijn eigen
 XBRL-bestanden gelezen. Kent de lijst een nieuwer jaarverslag dat AIMM niet kon lezen, dan zegt AIMM dat. Het oudere
-jaar geldt dan niet stil als het nieuwste.
+jaar geldt dan niet stil als het nieuwste. Ontbreekt de lijst of is ze onleesbaar, dan blijven de bekende jaarcijfers
+zichtbaar met de melding dat AIMM niet kon vaststellen welk jaarverslag het nieuwste is.
 
 **De verslaggevingsvaluta.** Veel buitenlandse verslagen rekenen alleen het nieuwste jaar om naar USD, voor het gemak van
 de lezer. Het bestaande bewijs laat dat jaar dan open. `verslagvaluta` krijgt daarom één bewijs erbij, na de
@@ -53,12 +54,15 @@ bestaande: staan de andere boekjaren van hetzelfde verslag allemaal in dezelfde 
 verslaggevingsvaluta. De SEC-route volgt dezelfde keuze, ook voor de winst per aandeel.
 
 **Het aantal aandelen** komt uit XBRL: de jaarrekening of het voorblad van hetzelfde verslag. Het AFM-register hoort bij
-Nederlandse uitgevende instellingen en wordt voor deze verslagen niet gevraagd. De bestaande controle van 5% blijft nodig:
-op het voorblad van Alibaba staat 1.858.037.427 aandelen en op de balans 18.580.374.278. Er is een cijfer weggevallen.
+Nederlandse uitgevende instellingen en wordt voor deze verslagen niet gevraagd. Spreken voorblad en balans elkaar voor
+dezelfde aandelen op dezelfde peildatum tegen, dan blijft de beurswaarde open met reden zolang het verslag die
+tegenspraak niet opheldert. Dat geldt ook bij één bewezen soort. Alibaba meldt per 31 maart 2026 op het voorblad
+1.858.037.427 aandelen en op de balans 18.580.374.278. De bestaande 5%-controle toetst alleen bij onzekerheid over de
+aandelensoorten of het aantal volledig is.
 
 **Wie beslist.** Normalisatie (`grondslag`) beslist welk verslag telt en welke bestanden nodig zijn. Ophalen haalt die op,
-zoals nu bij een 10-K. De lezer van Normalisatie vertaalt ze. Analyse verandert alleen waar een tekst "10-K" noemt
-terwijl het verslag anders heet.
+zoals nu bij een 10-K. De lezer van Normalisatie vertaalt ze. Analyse noemt de juiste verslagvorm en legt bij de
+winst sinds het jaarverslag uit dat AIMM bij deze SEC-jaarverslagen geen 6-K's leest.
 
 ## Welke eis voorgaat
 
@@ -81,14 +85,22 @@ voor dezelfde versie hergebruiken.
    dan 5%.
 2. Ververs Barrick. Omzet, kas, winst per aandeel, koers / winst en beurswaarde staan er (1.675.360.395 aandelen × de
    koers). Marge en rendement zijn open met de reden. Het AFM-register is niet gevraagd.
-3. Ververs Alibaba. Omzet, bedrijfsresultaat en winst per aandeel over 2026 staan in CNY, niet in USD en niet open.
+3. Ververs Alibaba (US01609W1027). Omzet, bedrijfsresultaat en winst per aandeel over 2026 staan in CNY, niet in USD en niet open.
    Koers / winst en beurswaarde zijn open omdat de notering een certificaat is. Nergens staat een beurswaarde op basis van
    1,86 miljard aandelen.
-4. Voeg TSMC toe. Het nieuwste boekjaar is 2025, met 3.809.054 mln TWD omzet, een bedrijfsresultaat van 1.936.092 mln TWD en
-   een ROCE van 32,8%. Een bouw die op Companyfacts leunt, eindigt hier bij 2024. Ontbreekt daarna het
-   XBRL-bestand van het nieuwste verslag in de levering, dan meldt AIMM dat verslag als niet gelezen.
+4. Voeg TSMC toe (US8740391003). Het nieuwste boekjaar is 2025, met 3.809.054 mln TWD omzet, een bedrijfsresultaat van
+   1.936.092 mln TWD en een ROCE van 32,8%. Ook hier blijven koers / winst en beurswaarde open wegens het certificaat.
+   Ontbreekt het XBRL-bestand van het nieuwste verslag in de levering, dan meldt AIMM dat verslag als niet gelezen.
+   Ontbreekt alleen de lijst met indieningen, dan staat bij de jaarcijfers dat het nieuwste verslag onzeker is.
 5. Herbereken Genuine Parts, Ahold Delhaize en Samsung uit de broncache. Jaarcijfers, koers / winst en beurswaarde zijn gelijk aan
    die van vóór deze stap.
+
+**Bronbewijs voor proef 3 en 4.** Controleer de CFI-code bij het ISIN in de gebruikte FIRDS-gegevens. AIMM herkent
+een certificaat aan `ED`. Ter vergelijking vermeldt Quotrix `EDSXFR` voor
+[Alibaba](https://www.quotrix.de/dokument-download/quotrix/kursblatt/Kursblatt-Quotrix-2026.03.23.pdf#page=57),
+[TSMC](https://www.quotrix.de/dokument-download/quotrix/kursblatt/Kursblatt-Quotrix-2024.08.06.pdf#page=629),
+[Novartis](https://www.quotrix.de/dokument-download/quotrix/kursblatt/Kursblatt-Quotrix-2025.03.28.pdf#page=796) en
+[Toyota](https://www.quotrix.de/dokument-download/quotrix/kursblatt/Kursblatt-Quotrix-2025.09.04.pdf#page=1055).
 
 ## Waar het het eerst misgaat
 

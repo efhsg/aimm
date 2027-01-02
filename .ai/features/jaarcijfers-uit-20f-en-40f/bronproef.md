@@ -70,6 +70,20 @@ Eén afleiding past dus niet op alle drie. De bestaande regels laten het bedrag 
 **Certificaten.** TSMC meldt de winst per aandeel ook per certificaat: 327,34 tegenover 65,47 TWD, een verhouding van 5,0. Bij
 Alibaba staat de verhouding alleen als tekst op het voorblad ("each representing eight Ordinary Shares").
 
+ESMA FIRDS, op 2 januari 2027 rechtstreeks bevraagd op ISIN, noemt de soort die AIMM gebruikt. Elke regel met een code geeft
+dezelfde code. `ED` is een certificaat, `ES` een gewoon aandeel.
+
+| Notering | ISIN | CFI-code |
+|---|---|---|
+| Alibaba | US01609W1027 | EDSXFR |
+| TSMC | US8740391003 | EDSXFR |
+| Novartis | US66987V1098 | EDSXFR |
+| Toyota | US8923313071 | EDSXFR |
+| Sea | US81141R1005 | EDSXFR |
+| Rio Tinto | US7672041008 | EDSXFR |
+| Barrick | CA06849F1080 | ESVUFR |
+| Pan American Silver | CA6979001089 | ESVUFR |
+
 **Open jaren die uit de bron komen.** Agnico meldt zijn omzet over 2022 en 2023 tweemaal met verschillende bedragen
 (6.626.900.000 en 6.626.909.000 USD over 2023). Novartis en Sea splitsen hun omzet over een standaardpost en een andere batenpost.
 
