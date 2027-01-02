@@ -64,6 +64,10 @@ aandelensoorten of het aantal volledig is.
 zoals nu bij een 10-K. De lezer van Normalisatie vertaalt ze. Analyse noemt de juiste verslagvorm en legt bij de
 winst sinds het jaarverslag uit dat AIMM bij deze SEC-jaarverslagen geen 6-K's leest.
 
+**Eén plek voor de verslagvormen.** Welke SEC-formulieren een jaarverslag zijn en welke AIMM verwerkt, staat alleen bij
+`grondslag`. Alle andere onderdelen van Normalisatie volgen die keuze en houden geen eigen lijst met jaarverslagvormen bij. Een volgende
+verslagvorm vraagt dan één wijziging. De [bronproef](bronproef.md#waar-de-vorm-van-het-verslag-nu-vastligt) noemt de plekken van nu.
+
 ## Welke eis voorgaat
 
 1. Noemt het ESEF-register een verslag van de onderneming, dan levert ESEF de jaarcijfers, ook als zij een 20-F indient.
