@@ -86,3 +86,32 @@ architectuurcontrole slagen. De volledige testreeks en een browserproef zijn nie
   boeking is bij het koppelen toegestaan, en de bron bewijst niet dat er geen uitvoering ontbreekt.
 - Verdeelt de belegger gelijke regels zonder ISIN over verschillende aandelen en biedt hij er minder aan dan eerder, dan is niet
   bekend welke boeking erbij hoort. AIMM vergelijkt die dan niet en houdt de regel zichtbaar open.
+
+### Herstel van R1-F1
+
+**Gevolg:** verwijderde de belegger alleen de koop en vervielen de kosten in een nieuwe export, dan gaf ‘Dezelfde boeking, nu
+gewijzigd’ een `IndexError` en geen voorstel.
+
+**Foute aanname:** heeft een regel in het voorstel geen koppeling, dan gelden de eerdere. Bij een gewijzigde bronregel betekent
+leeg juist dat zij niets overnam. De toets zocht daardoor een kostenpost op die in de nieuwe versie niet bestaat.
+
+**Herstel:** `_toets_koppelingen` neemt bij een gewijzigde versie alleen de koppelingen die zij zelf overnam. Andere regels houden
+hun eerdere koppelingen, zoals Opslag die bewaart. Dit geldt voor elke vervallen post en beide brokers, bij CSV importeren en
+Portefeuille bijwerken.
+
+**Bewijs:** dezelfde proef op Analyse met de startversie `cab4af5c`, de vorige versie en deze versie. Vijf Shell, € 2 kosten,
+beide DEGIRO-exports opnieuw aangeboden en gekozen voor de gewijzigde versie.
+
+| Verwijderd | Gewijzigde regel | Uitkomst |
+|---|---|---|
+| Koop | Zonder kosten | Voorstel met waarschuwing, kosten blijven staan. De vorige versie gaf `IndexError` |
+| Niets, alleen de kosten, of beide | Zonder kosten | Voorstel met waarschuwing, niets dubbel |
+| Koop | Kosten € 3 | Voorstel. Daarna blijft zichtbaar dat de koop weg is en de kosten afwijken |
+| Niets | Kosten erbij | Voorstel. Daarna zichtbaar dat de kosten ontbreken |
+
+In al deze gevallen zijn de boekingen, statussen en meldingen gelijk aan de startversie. `test_kosten_houden_hun_eigen_koppeling`
+bewaakt de eerste rij. `test_bronimport.py` en de architectuurcontrole slagen; de databasetests zijn na dit herstel niet
+opnieuw gedraaid.
+
+**Open, ook in de startversie:** blijft er geen enkele koppeling over, dan bewaart AIMM de keuze ‘nu gewijzigd’ niet en stelt zij de
+vraag bij een volgende import opnieuw. Er komt geen boeking bij.

@@ -843,8 +843,9 @@ class _Voorstel:
         for x, stil in [*((x, True) for x in self.stil), *((x, False) for x in self.regels)]:
             if x.weg or x.r["betekenis"] in _VERKLAARD:
                 continue
-            eerder = (x.vervangt or x).vast
-            for n, (id, gemaakt) in sorted((eerder if stil or x.status == "controleren" else x.koppel or eerder).items()):
+            # Een gewijzigde versie heeft alleen de koppelingen die zij overnam: een vervallen post hoort bij de vorige versie.
+            links = x.koppel if x.vervangt or x.koppel and not stil and x.status != "controleren" else x.vast
+            for n, (id, gemaakt) in sorted(links.items()):
                 per[id].append((x, {"post": n, "aangemaakt": gemaakt, "regel": x.r, "bestand": x.bestand, "rekening": self.rekening, **self.rekeningen[self.rekening]}))
         for id, bij_boeking in per.items():
             for (x, _), bron in zip(bij_boeking, bronvermelding(boekingen[id], [k for _, k in bij_boeking]) if id in boekingen else ()):

@@ -216,6 +216,10 @@ def test_kosten_houden_hun_eigen_koppeling():
     bewaard[0]["koppelingen"][0]["boeking"] = None
     _, na, _ = importeer([b for b in na if b != weg], [csv], {"0:2": {"soort": "opnieuw"}}, bewaard)
     assert sorted(b["soort"] for b in na) == ["koop", "kosten"]
+    # Vervallen de kosten in een gewijzigde bronregel, dan blijft er na het verwijderen van de koop geen koppeling over en wel een voorstel.
+    rest = [b for b in na if b["soort"] == "kosten"]
+    voorstel, weer, _ = importeer(rest, [KOP + regel(2, "-62,00")], {"0:2": {"versie": "gewijzigd"}}, bewaard)
+    assert weer == rest and voorstel["regels"][0]["status"] == "verwerkt"
 
 
 A, C = "US02079K3059", "US02079K1079"
