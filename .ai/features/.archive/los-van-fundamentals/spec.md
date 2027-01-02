@@ -1,7 +1,7 @@
 # AIMM werkt zonder EODHD Fundamentals
 
-**Status:** accepted · [roadmap](../../../docs/roadmap.md) · [bronproef](bronproef.md) ·
-weergave volgens [design.md](../../../docs/ontwerp/design.md)
+**Status:** accepted · [roadmap](../../../../docs/roadmap.md) · [bronproef](bronproef.md) ·
+weergave volgens [design.md](../../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
@@ -105,7 +105,7 @@ De toetsen en hun marge blijven zoals ze zijn.
 boekjaren welke valuta dat is, dan geldt zij ook voor de andere boekjaren in datzelfde verslag die geen eigen bewijs
 hebben. Noemt het verslag zelf een presentatievaluta voor een boekjaar, dan gaat dat voor. Wijzen zijn boekjaren naar
 verschillende valuta's, dan blijft een boekjaar zonder eigen bewijs open. Dit vervangt in
-[de eerdere spec](../.archive/verslaggevingsvaluta/spec.md) de eis dat elk boekjaar zijn eigen bewijs levert.
+[de eerdere spec](../verslaggevingsvaluta/spec.md) de eis dat elk boekjaar zijn eigen bewijs levert.
 
 **Als de AFM niet antwoordt.** Dan gelden de AFM-regels uit een eerdere levering van deze onderneming met hun eigen
 ophaaldatum. Zijn die er niet, dan blijft alleen open wat ervan afhangt, met de reden.

@@ -167,3 +167,80 @@ na de eerste bouw.
 - Het huidige bestand noemt anders dan in de bronproef wel een groep voor MFE en Avantium.
 
 Er is geen architectuurconflict.
+
+<!-- promptmanager-loop-run-trace run=973 -->
+## Runspoor AIMM #378
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #378 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+### Run
+
+- Loop: AIMM #378
+- Keten: `Implementation`
+- Branch: `delivery/run-973-los-van-fundamentals` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `b0cf1902e559`, spec `b9b303584c91`
+
+### Release
+
+- Automatisch geaccepteerd op 2027-01-02 02:47:47 na een positieve acceptatieproef (item #17138) en het oordeel van de Supervisor (item #17139).
+- Releasecommit: `84ca3ecb36d1`
+- Mergecommit: `2dd2f04b072c`
+- Gedeployde commit: `2dd2f04b072c`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b0cf1902e559`, spec `b9b303584c91`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b0cf1902e559`, spec `b9b303584c91`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `b0cf1902e559`, spec `b9b303584c91`
+- Eerdere controlerondes: 6
+
+### Hoofdbranch
+
+- Hoofdbranch `b9b660a9c7fc` samengevoegd vóór de review: merge `6cdcefbe5764`
+- Controles op het samengevoegde resultaat (item #17034): uitkomst green
+- Hoofdbranch `dbf0f11ee68b` samengevoegd vóór de review: merge `a15626ec36b5`
+- Controles op het samengevoegde resultaat (item #17041): uitkomst green
+- Hoofdbranch `464a3d89a577` samengevoegd vóór de review: merge `2587521aca50`
+- Controles op het samengevoegde resultaat (item #17078): uitkomst green
+- Hoofdbranch `43ed1d95a89b` samengevoegd vóór de review: merge `6d72eb7eede3`
+- Controles op het samengevoegde resultaat (item #17086): uitkomst green
+- Hoofdbranch `04cf43e4d7d3` samengevoegd vóór de review: merge `1c56f7a520c4`
+- Controles op het samengevoegde resultaat (item #17102): uitkomst green
+- Conflict met hoofdbranch `ccdc9d3af288` vóór de review in `README.md`
+- Hoofdbranch `da9f9eba0a90` samengevoegd vóór de review: merge `84ca3ecb36d1`
+- Controles op het samengevoegde resultaat (item #17131): uitkomst green
+
+### Reviews
+
+- Reviewronde 1: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `4e4cb3992e14`, spec `d6aee5ab95f9`, bevindingen: 6
+  - hoog: De toevoegroute bewaart het aandeel en meldt succes voordat Normalisatie het rekenmodel toetst, en ook het delen van een bestaande levering gaat vóór die toets, zodat een ontbrekende of tegenstrijdige bedrijfsgroep de toevoeging niet tegenhoudt zoals acceptatieproef 7 vereist.
+  - hoog: De nieuwe jaarcontrole normaliseert het gewogen verwaterde aantal opnieuw naast de bestaande normalisatie voor aandeelhouders, wat bij Netflix voor hetzelfde 10-K-feit van 4.343.863.000 aandelen al twee verschillende bewijsrecords oplevert waarvan alleen het bestaande de afrondingsmarge bevat, in s…
+  - hoog: De applicatie kiest zelf de eerste bruikbare indeling uit volledige leveringen en sluit daarmee nieuwere bevestigde identificaties na een mislukte verversing uit, hoewel Mijn aandelen die wel gebruikt en de testdatabase zulke identificaties voor Ahold bevat, dus laat Normalisatie de laatst bevestig…
+  - hoog: De nieuwe toets van een oudere AFM-melding negeert de status hoogstens van de afgeleide winst en behandelt de afrondingsgrenzen als volledig bewijs, waardoor een nagebootste melding van 100 aandelen bij een afgeleid aantal van hoogstens 100 en afrondingsgrenzen 99–101 een beurswaarde van 1.000 bij …
+  - middel: De gezamenlijke tabel voor oude GICS-gegevens en FinanceDatabase accepteert bij FinanceDatabase ook uitsluitend voor GICS toegestane groepen zoals Banks en Energy, waardoor de voorgeschreven stop bij een onbekende groep ontbreekt als de bron haar indeling wijzigt.
+  - middel: Bij banken en verzekeraars geeft Analyse altijd een leeg afgeleid aantal door, zodat een oudere AFM-melding zonder gewogen aantal ook bij beschikbare en voldoende bewezen winst en winst per aandeel nooit de tweede toegestane 5%-toets kan doorlopen.
+  - Tegelijk met de controles (item #17041): controles green in 203 s, review in 135 s
+- Reviewronde 2: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 6, gecontroleerde versie inhoud `036547e1c6fd`, spec `b9b303584c91`, bevindingen: 4
+  - hoog: Normalisatie kiest de nieuwste periode waarin het gewogen aantal voorkomt, waardoor na verwijdering van uitsluitend dat cijfer over september 2026 uit de opgeslagen Alphabet-levering het junicijfer de controle voor september laat slagen en 12.294.000.000 aandelen meetellen, terwijl de vereiste cont…
+  - hoog: Wanneer een onleesbaar bronbestand hernormalisatie verhindert, geeft prijsreeks de oude opgeslagen reeks ongewijzigd door en behandelt Analyse elk aantal zonder opgaven als AFM-melding, waardoor de nagebootste oude Ahold-reeks bij het openen van Prijs een KeyError op meldingen geeft en ook koers en…
+  - hoog: Ophalen beslist zelf welke meldingen dezelfde instelling betreffen op basis van de combinatie statutaire naam en KvK-nummer, waardoor een nagebootste nieuwere Ahold-melding met hetzelfde KvK-nummer, gewijzigde naam en ontbrekend ISIN vóór Normalisatie verdwijnt en 863.869.558 aandelen blijven meete…
+  - middel: De brongebonden tabellen herstellen de eerdere GICS-verwisseling, maar de onvoorwaardelijke industrievoorrang geeft ook Banking of een onbekende groep met Payments & Specialty Finance het ondernemingsmodel, terwijl Erwins uitzondering volgens de geaccepteerde tabel alleen binnen Investing, Lending …
+  - Tegelijk met de controles (item #17086): controles green in 198 s, review in 146 s
+- Reviewronde 3: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `a6432f1f49ed`, spec `b9b303584c91`, bevindingen: 1
+  - hoog: Normalisatie bepaalt de nieuwste controleperiode uitsluitend uit enkele Companyfacts-begrippen, waardoor bij een nagebootste achterstand van Companyfacts in de Alphabet-levering uit loop-65 de bekende 10-Q van september 2026 voor de tussentijdse winst als gemist geldt maar Prijs met het junicijfer …
+- Reviewronde 4: rol `Loop: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `b0cf1902e559`, spec `b9b303584c91`, bevindingen: 1
+  - middel: Bij de nagebootste Alphabet-levering met een ontbrekend septemberverslag in Companyfacts en een 10-Q zonder XBRL-markering in de indieningenlijst laat volledige verwerking de controle open, maar hergebruik behoudt het junicijfer van 12.309.000.000 aandelen doordat de invoervergelijking die indienin…
+  - Tegelijk met de controles (item #17131): controles green in 155 s, review in 103 s
+
+### Acceptatieproeven
+
+- Versie `84ca3ecb36d1`: AKKOORD
+
+### Eigenaarsbesluiten
+
+- 2027-01-02 01:21:47: besluit via MCP, doorgegeven door de Loopmonitor: Vraag 1: "Je volgt sinds kort Adyen. De nieuwe sectorbron deelt Adyen in bij 'Investing, Lending & Payments', en voor die groep heeft de spec geen rekenmodel. Zonder aanpassing blijven de huidige jaarcijfers staan, maar stopt elke verversing en staat de beurswaarde open. Wat moet AIMM doen?" Antwoord van Erwin: "Betaalbedrijven als onderneming" (De hele industrie 'Payments & Specialty Finance' krijgt het gewone rekenmodel. Ook Visa, Mastercard en PayPal werken dan, maar er zitten kredietverstrekkers in zoals Affirm en ORIX. Of het model daar past, is niet onderzocht.) Vraag 2: "Wat bedoel je met 'niet toevoegen' bij een aandeel zonder passend rekenmodel? Nu komt elk aandeel in je lijst en volgen de jaarcijfers daarna; je CSV-import gebruikt dezelfde weg. De review leest de spec strenger en wil het toevoegen zelf tegenhouden." Antwoord van Erwin: "Wel in de lijst, zonder cijfers" (Het aandeel komt in Mijn aandelen en in je CSV-import, met je bezit en koers. De jaarcijfers ontbreken en je ziet de reden. Zo werkt AIMM nu ook.)
+- 2027-01-02 01:14:09: beschermde paden geaccepteerd: `scripts/architectuur/regels.toml`
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
