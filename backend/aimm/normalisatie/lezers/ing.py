@@ -10,7 +10,7 @@ import re
 from decimal import Decimal
 
 from ...noteringen import geldig_isin
-from .brokercsv import Onleesbaar, bronregel, datum, koppen, rijen, valuta
+from .brokercsv import Onbekend, Onleesbaar, bronregel, datum, koppen, rijen, valuta
 
 _BEGIN = ("datum", "naam", "aantal", "type", "waarde valuta", "waarde", "gerealiseerd rendement valuta", "gerealiseerd rendement", "koers valuta", "koers", "wisselkoers", "nummer", "via",
           "transactiedatum", "valutadatum", "boekdatum", "afwikkelingsdatum", "orderbedrag valuta", "orderbedrag", "ing kosten valuta", "ing kosten", "belasting valuta", "belasting")
@@ -254,14 +254,14 @@ def ing(inhoud: bytes):
         kopregel = tekst.partition("\n")[0]
         gelezen = rijen(tekst, ";" if ";" in kopregel else ",")
     except (UnicodeDecodeError, csv.Error):
-        raise ValueError(f"Dit bestand is niet als CSV te lezen. {_GEVRAAGD}") from None
+        raise Onbekend(f"Dit bestand is niet als CSV te lezen. {_GEVRAAGD}") from None
     kop = koppen(gelezen[0][2]) if gelezen else []
     while kop and not kop[-1]:
         kop.pop()
     if tuple(kop) not in _INDELINGEN:
-        wat = ("Dit is een overzicht van een betaalrekening. Dat noemt geen aantallen of aandelen." if "af bij" in kop else
-               "AIMM herkent de kolommen van dit bestand niet als een export van ING.")
-        raise ValueError(f"{wat} {_GEVRAAGD}")
+        if "af bij" in kop:
+            raise ValueError(f"Dit is een overzicht van een betaalrekening. Dat noemt geen aantallen of aandelen. {_GEVRAAGD}")
+        raise Onbekend(f"AIMM herkent de kolommen van dit bestand niet als een export van ING. {_GEVRAAGD}")
     overzicht, velden = _INDELINGEN[tuple(kop)]
     return {"overzicht": overzicht, "kenmerk": None, "regels": [_regel(overzicht, velden, *rij) for rij in gelezen[1:] if any(rij[2])]}
 
@@ -275,6 +275,8 @@ def _regel(overzicht, velden, van, tot, rij):
                       product=cel.get("naam") or None, omschrijving=cel["type" if overzicht == "beleggingen" else "omschrijving"] or None,
                       nummer=cel["nummer" if overzicht == "beleggingen" else "transactienummer"] or None)
     regel["omschrijving"] = " ".join((regel["omschrijving"] or "").split())
+    # ING kiest de regels van een export op deze kolom. De transactiedatum kan in een eerdere periode vallen.
+    regel["boekingsdag"] = _lees(lambda: _datum(cel["datum"], "De datum"))
     try:
         if len(rij) < len(velden) or any(rij[len(velden):]):
             raise Onleesbaar("Deze regel heeft een ander aantal kolommen dan de kop.")

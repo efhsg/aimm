@@ -9,7 +9,7 @@ import { haal } from "./toegang";
 import { MIN } from "./verdienkracht/notatie";
 import { naarVeld, uitVeld } from "./waardering/model";
 
-type Broker = "DEGIRO" | "ING";
+export type Broker = "DEGIRO" | "ING";
 /** Wat per broker te kiezen is. `periode`: het bestand noemt zijn periode niet, de belegger kan haar opgeven. */
 const BROKERS: Record<Broker, { bestanden: string; periode: boolean }> = {
   DEGIRO: { bestanden: "Kies het transactieoverzicht en het rekeningoverzicht uit je DEGIRO-inbox, als Nederlandstalige CSV. Met een portefeuilleoverzicht geef je je beginposities op. Met één of meer andere controleer je je eindstanden, ook zonder andere bestanden.", periode: false },
@@ -23,11 +23,11 @@ type Vraag = { broker: string; rekening: { id: number } | { broker: string; naam
 type Bestand = { naam: string; inhoud: string; bevestigd: boolean; /** De periode van de export volgens de belegger. */ van?: string; tot?: string; /** De dag van een portefeuilleoverzicht, als het bestand die niet noemt. */ standdag?: string; /** Wat de belegger met een portefeuilleoverzicht wil. */ doel?: "begin" | "controle" };
 /** Genoeg om dezelfde controle later te herhalen. */
 export type Vorige = { rekening: number; bestanden: Bestand[]; peildatum: string };
-export type Resultaat = { tekst: string; vorige: Vorige };
+export type Resultaat = { tekst: string; vorige?: Vorige };
 
 type Regelkeuze = { soort?: "koppel" | "los" | "apart" | "opnieuw"; versie?: "gewijzigd" | "andere"; boeking?: number; /** Per kostenpost de eigen boeking, of 0 voor andere kosten. */ kosten?: Record<number, number>; /** Het aandeel bij een regel zonder ISIN. */ isin?: string; aard?: "dividend"; /** Het aandeel waarbij de vraag over eigen invoer is beantwoord. */ voor?: string | null };
 type Beginstand = { datum: string; aantal: string };
-type Keuzes = { regels: Record<string, Regelkeuze>; noteringen: Genoteerd[]; begin: Record<string, Beginstand>;
+export type Keuzes = { regels: Record<string, Regelkeuze>; noteringen: Genoteerd[]; begin: Record<string, Beginstand>;
   /** Per omschrijving wat de server daarbij vond. Het scherm geeft dat ongewijzigd door. */ zoekacties: Record<string, Zoekuitkomst[]> };
 type Genoteerd = { notering: Optie["notering"]; bewijs: string | null };
 type Kandidaataandeel = { isin: string; naam: string | null; code: string | null; beurs: string | null; valuta: string | null };
@@ -62,6 +62,9 @@ type Eindstand = {
   stand: Aantal | null; /** Waarom de stand ontbreekt, als dat niet al bij `punten` staat. */ reden: string | null; punten: Punt[]; waarschuwingen: Punt[];
   /** De dag van de eerste boeking in stukken, als de stand op de aanname rust dat er vooraf geen stukken waren. */ aanname: string | null; /** Wat het portefeuilleoverzicht hier voorstelt of bevestigt. */ beginstand: { soort: "nieuw" | "sluit_aan"; tekst: string } | null; /** Of een beginpositie op te geven is. */ begin: boolean; /** Of er boekingen na de peildatum zijn. */ later: boolean;
   /** De ISIN-wissels die bij dit aandeel uitkomen. */ wissels: Wissel[]; /** Of er een verschil, vraag, aanname, waarschuwing of nieuwe ISIN-wissel bij staat. */ aandacht: boolean;
+  /** Wat dit voorstel bij het aandeel boekt, per soort. */ nieuw: { soort: Soort; keer: number; stukken: Aantal | null; bedrag: string | null; valuta: string | null }[];
+  /** Of de stand op deze rekening wijzigt, en wat zij dan was. */ gewijzigd: boolean; was: Aantal | null;
+  /** Of het aandeel bij bijwerken in beeld staat: iets nieuws, een andere stand of een open vraag. */ bij_te_werken: boolean;
 };
 /** Een bewezen administratieve ISIN-wissel. `key`: de afboeking in de export. `status` en `tekst`: hoe ver zij is, uit de analyse. */
 type Wissel = { datum: string; van: string; naar: string; bron: string; titel: string; key: string; status: "wacht_op_notering" | "nieuw" | "verwerkt"; tekst: string };
@@ -71,7 +74,7 @@ type Vergelijking = {
   broker: Aantal | null; aimm: Aantal | null; /** AIMM min broker. */ verschil: Aantal & { teken: "" | "+" | "-" } | null; tekst: string | null; /** De open regel die dit onzeker maakt. */ key: string | null;
 };
 type Eindcontrole = { dag: string; bestand: string; klopt: boolean; tekst: string; afwijkingen: Vergelijking[]; gelijk: Vergelijking[] };
-type Voorstel = {
+export type Voorstel = {
   /** Wat de controle als geheel opleverde. */ status: { soort: "open" | "let_op" | "klaar"; tekst: string };
   peildatum: string; /** Per controledag de vergelijking met het portefeuilleoverzicht. */ controles: Eindcontrole[]; aandelen: Eindstand[]; /** Open punten die bij geen aandeel horen. */ punten: Punt[]; waarschuwingen: Punt[]; regels: Regel[]; posities: Positie[]; beginfouten: Record<string, string>;
   akkoord: { soort: string; tekst: string }[]; let_op: string[]; /** Gaten en tegenspraak in de opgegeven perioden. */ dekking: string[]; /** Van welke bestanden de periode niet vaststaat. */ dekking_onbekend: string | null;
@@ -79,7 +82,7 @@ type Voorstel = {
   /** Per omschrijving zonder ISIN alle kandidaten, en of het zoeken is voltooid. */ zoeken: Record<string, { aandelen: Kandidaataandeel[]; volledig: boolean }>;
   /** Kandidaten van open regels die zelf niet bij `aandelen` staan. */ mogelijk: Kandidaataandeel[]; aantallen: Record<"regels" | Status | "boekingen" | "gekoppeld" | "verhuisd", number>; wijzigt: boolean;
 };
-type Controle = {
+export type Controle = {
   rekening: string; kenmerk: string; tegenspraak: string[]; /** Wat eerst op te lossen is voordat een portefeuilleoverzicht een beginstand of controle kan zijn. */ standvragen: string[]; voorstel: Voorstel | null;
   bestanden: { naam: string; overzicht: string | null; fout: string | null; regels: number; van: string | null; tot: string | null; bevestigen: boolean; elders: { rekening: string; aantal: number }[]; /** Een eerder bestand met precies dezelfde boekingen. */ herhaalt: string | null;
     /** Alleen bij een portefeuilleoverzicht: de dag van de stand en of het bestand die zelf noemt. */ stand: { datum: string | null; in_bestand: boolean } | null }[];
@@ -87,7 +90,7 @@ type Controle = {
 
 const STATUS: Record<Status, string> = { controleren: "Te controleren", nieuw: "Nieuw", verwerkt: "Al verwerkt", geld: "Buiten de selectie" };
 const TEKEN: Record<Status, string> = { controleren: "!", nieuw: "+", verwerkt: "✓", geld: "–" };
-const aantalVan = (n: number, een: string, meer: string) => `${naarVeld(String(n))} ${n === 1 ? een : meer}`;
+export const aantalVan = (n: number, een: string, meer: string) => `${naarVeld(String(n))} ${n === 1 ? een : meer}`;
 const aandelenTekst = (v: Voorstel) => [(v.aandelen.length || !v.controles.length) && aantalVan(v.aandelen.length, "aandeel", "aandelen"), v.controles.length && aantalVan(v.controles.length, "controledag", "controledagen")].filter(Boolean).join(" · ");
 /** Een aantal uit de bron, zonder nullen achteraan. */
 const getal = (w: string) => naarVeld(w.includes(".") ? w.replace(/\.?0+$/, "") : w).replace("-", MIN);
@@ -118,6 +121,91 @@ function zonderBestand(regels: Keuzes["regels"], weg: number) {
   }));
 }
 
+/** De keuzes van de belegger bij één rekening, met het zoeken naar kandidaten dat daarbij hoort. */
+export function useImportkeuzes() {
+  const [keuzes, zetKeuzes] = useState<Keuzes>({ regels: {}, noteringen: [], begin: {}, zoekacties: {} });
+  /** Per omschrijving of het zoeken daarop klaar is. Wat ontbreekt, is nog bezig of niet gezocht. */
+  const [gezochtOp, zetGezochtOp] = useState<Record<string, "klaar" | "fout">>({});
+  const [zoekt, zetZoekt] = useState(0);
+  const gezocht = useRef(new Set<string>());
+  useEffect(() => { noteringenBij.clear(); }, []);
+  /** Zoek bij omschrijvingen zonder ISIN naar kandidaten. Wat samen wordt gezocht, gaat in één keer mee naar de controle. */
+  async function zoek(teksten: string[]) {
+    teksten.forEach(t => gezocht.current.add(t));
+    zetZoekt(n => n + 1);
+    zetGezochtOp(v => Object.fromEntries(Object.entries(v).filter(([t]) => !teksten.includes(t))));
+    const rij = [...teksten], uit: [string, Zoekuitkomst][] = [], stand: Record<string, "klaar" | "fout"> = {};
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      for (let tekst = rij.shift(); tekst !== undefined; tekst = rij.shift()) {
+        const t = tekst;
+        try {
+          uit.push([t, await zoekKandidaten(t)]);
+          stand[t] = "klaar";
+        } catch { stand[t] = "fout"; }
+      }
+    }));
+    if (uit.length) neemMee(uit);
+    zetGezochtOp(v => ({ ...v, ...stand }));
+    zetZoekt(n => n - 1);
+  }
+  const neemMee = (uit: [product: string, Zoekuitkomst][]) => zetKeuzes(k => {
+    const zoekacties = { ...k.zoekacties };
+    for (const [product, z] of uit) zoekacties[product] = [...(zoekacties[product] ?? []).filter(x => x.tekst !== z.tekst), z];
+    return { ...k, zoekacties };
+  });
+  /** Zoek bij een omschrijving met een eigen zoekterm. Geeft of er iets is gevonden; wat is gevonden, telt daarna ook als kandidaat. */
+  async function zoekZelf(product: string, tekst: string) {
+    zetZoekt(n => n + 1);
+    try {
+      const z = await zoekKandidaten(tekst);
+      neemMee([[product, z]]);
+      return z.aandelen.length > 0;
+    } finally { zetZoekt(n => n - 1); }
+  }
+  /** Zoek bij elke omschrijving in dit voorstel waarvan nog geen volledige zoekactie bekend is. */
+  function zoekNieuw(voorstel?: Voorstel) {
+    const nieuw = [...new Set(voorstel?.regels.filter(r => r.vraag === "aandeel" && r.product && !voorstel.zoeken[r.product]?.volledig).map(r => r.product!))].filter(t => !gezocht.current.has(t));
+    if (nieuw.length) zoek(nieuw);
+  }
+  /** Het aandeel bij een of meer regels zonder ISIN. De notering van een nieuw aandeel blijft een eigen vraag. */
+  const kiesAandeel = (keys: string[], isin: string) => zetKeuzes(k => ({ ...k, regels: { ...k.regels, ...Object.fromEntries(keys.map(key => [key, { ...k.regels[key], isin }])) } }));
+  const kiesRegels = (keys: string[], keuze?: Regelkeuze) => zetKeuzes(k => {
+    const regels = { ...k.regels };
+    for (const key of keys) if (keuze) regels[key] = keuze; else delete regels[key];
+    return { ...k, regels };
+  });
+  const kiesNotering = (isin: string, o?: Optie) => zetKeuzes(k => ({ ...k, noteringen: [...k.noteringen.filter(n => n.notering.isin !== isin), ...o ? [{ notering: o.notering, bewijs: o.bewijs }] : []] }));
+  const kiesBegin = (isin: string, stand?: Beginstand) => zetKeuzes(k => {
+    const { [isin]: _, ...begin } = k.begin;
+    return { ...k, begin: stand ? { ...begin, [isin]: stand } : begin };
+  });
+  return { keuzes, zetKeuzes, zoekt, zoekNieuw, kies: { keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf } };
+}
+
+/** Lees gekozen bestanden naast wat er al is. De server neemt samen niet meer aan dan `GROOTSTE`. */
+export async function leesBestanden(al: { naam: string; inhoud: string }[], lijst: File[]) {
+  const namen = al.map(b => b.naam), nieuw: { naam: string; inhoud: string }[] = [];
+  let omvang = al.reduce((n, b) => n + b.inhoud.length * 0.75, 0), melding: { soort: "fout"; kop: string; tekst: string } | undefined;
+  try {
+    for (const bestand of lijst) {
+      omvang += bestand.size;
+      if (omvang > GROOTSTE) {
+        melding = { soort: "fout", kop: `${bestand.name} past er niet bij.`, tekst: "Samen mogen de bestanden 6 MB groot zijn. Importeer een kortere periode." };
+        break;
+      }
+      const inhoud = await lees(bestand);
+      // DEGIRO geeft elke export dezelfde naam. De vindplaats moet toch één bestand aanwijzen.
+      let eigen = bestand.name.slice(0, 180);
+      for (let n = 2; namen.includes(eigen); n++) eigen = bestand.name.slice(0, 180).replace(/(\.[^.]*)?$/, einde => ` (${n})${einde}`);
+      namen.push(eigen);
+      nieuw.push({ naam: eigen, inhoud });
+    }
+  } catch {
+    melding = { soort: "fout", kop: "Een bestand was niet te lezen.", tekst: "Kies het opnieuw." };
+  }
+  return { nieuw, melding };
+}
+
 /** Overzichten van een broker toevoegen aan de boekingen: kiezen, controleren en bevestigen. De bestanden blijven in dit tabblad en gaan bij elke
     controle opnieuw mee; tot de bevestiging bewaart de server niets. Analyse beslist per regel en per aandeel, dit scherm toont dat en geeft de keuzes door.
     Controleren en Bevestigen tonen de aandelen; de bronregels staan er alleen op verzoek. */
@@ -131,11 +219,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   // Zonder rekeningkenmerk bevestigt de belegger elk bestand bij elke import opnieuw.
   const [bestanden, zetBestanden] = useState<Bestand[]>(() => vorige?.bestanden.map(b => ({ ...b, bevestigd: false })) ?? []);
   const [peildatum, zetPeildatum] = useState(vorige?.peildatum ?? "");
-  const [keuzes, zetKeuzes] = useState<Keuzes>({ regels: {}, noteringen: [], begin: {}, zoekacties: {} });
-  /** Per omschrijving of het zoeken daarop klaar is. Wat ontbreekt, is nog bezig of niet gezocht. */
-  const [gezochtOp, zetGezochtOp] = useState<Record<string, "klaar" | "fout">>({});
-  const [zoekt, zetZoekt] = useState(0);
-  const gezocht = useRef(new Set<string>());
+  const { keuzes, zetKeuzes, zoekt, zoekNieuw, kies } = useImportkeuzes();
   const [stap, zetStap] = useState<1 | 2 | 3>(hervat ? 2 : 1);
   /** De bronregels in beeld, met de regel die open gaat. Wie een verwerkte keuze herziet, vraagt daar meteen om. */
   const [transacties, zetTransacties] = useState<{ key?: string } | undefined>(herzien ? {} : undefined);
@@ -192,7 +276,6 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
     window.scrollTo({ top: 0, behavior: "instant" });
     kop.current?.focus({ preventScroll: true });
   }, [stap, !transacties]);
-  useEffect(() => { noteringenBij.clear(); }, []);
 
   const controle = vraag && antwoord?.controle, actueel = !!vraag && antwoord?.bij === vraag && !antwoord.oud;
   // Wat over een bestand is gelezen, geldt voor deze inhoud op deze rekening, ook als er intussen een ander bestand bij kwam of wegging.
@@ -200,43 +283,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
     ? antwoord.controle.bestanden[antwoord.bij.bestanden.findIndex(x => x.naam === b.naam && x.inhoud === b.inhoud)] : undefined);
   const fout = actueel ? antwoord?.fout : undefined;
   const voorstel = controle?.voorstel ?? undefined;
-  /** Zoek bij omschrijvingen zonder ISIN naar kandidaten. Wat samen wordt gezocht, gaat in één keer mee naar de controle. */
-  async function zoek(teksten: string[]) {
-    teksten.forEach(t => gezocht.current.add(t));
-    zetZoekt(n => n + 1);
-    zetGezochtOp(v => Object.fromEntries(Object.entries(v).filter(([t]) => !teksten.includes(t))));
-    const rij = [...teksten], uit: [string, Zoekuitkomst][] = [], stand: Record<string, "klaar" | "fout"> = {};
-    await Promise.all(Array.from({ length: 4 }, async () => {
-      for (let tekst = rij.shift(); tekst !== undefined; tekst = rij.shift()) {
-        const t = tekst;
-        try {
-          uit.push([t, await zoekKandidaten(t)]);
-          stand[t] = "klaar";
-        } catch { stand[t] = "fout"; }
-      }
-    }));
-    if (uit.length) neemMee(uit);
-    zetGezochtOp(v => ({ ...v, ...stand }));
-    zetZoekt(n => n - 1);
-  }
-  const neemMee = (uit: [product: string, Zoekuitkomst][]) => zetKeuzes(k => {
-    const zoekacties = { ...k.zoekacties };
-    for (const [product, z] of uit) zoekacties[product] = [...(zoekacties[product] ?? []).filter(x => x.tekst !== z.tekst), z];
-    return { ...k, zoekacties };
-  });
-  /** Zoek bij een omschrijving met een eigen zoekterm. Geeft of er iets is gevonden; wat is gevonden, telt daarna ook als kandidaat. */
-  async function zoekZelf(product: string, tekst: string) {
-    zetZoekt(n => n + 1);
-    try {
-      const z = await zoekKandidaten(tekst);
-      neemMee([[product, z]]);
-      return z.aandelen.length > 0;
-    } finally { zetZoekt(n => n - 1); }
-  }
-  useEffect(() => {
-    const nieuw = [...new Set(voorstel?.regels.filter(r => r.vraag === "aandeel" && r.product && !voorstel.zoeken[r.product]?.volledig).map(r => r.product!))].filter(t => !gezocht.current.has(t));
-    if (nieuw.length) zoek(nieuw);
-  }, [voorstel]);
+  useEffect(() => { zoekNieuw(voorstel); }, [voorstel]);
 
   const rekeningnaam = rekening === "nieuw" ? nieuweNaam : rekeningen?.find(r => String(r.id) === rekening)?.naam;
   const verder = actueel && !!voorstel && (voorstel.regels.length > 0 || voorstel.controles.length > 0 || voorstel.wijzigt);
@@ -252,44 +299,14 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   }
   async function voegToe(lijst: File[]) {
     if (!lijst.length) return;
-    meld(undefined);
-    const rij = [...bestanden];
-    let omvang = rij.reduce((n, b) => n + b.inhoud.length * 0.75, 0);
-    try {
-      for (const bestand of lijst) {
-        omvang += bestand.size;
-        if (omvang > GROOTSTE) {
-          meld({ soort: "fout", kop: `${bestand.name} past er niet bij.`, tekst: "Samen mogen de bestanden 6 MB groot zijn. Importeer een kortere periode." });
-          break;
-        }
-        const inhoud = await lees(bestand);
-        // DEGIRO geeft elke export dezelfde naam. De vindplaats moet toch één bestand aanwijzen.
-        let eigen = bestand.name.slice(0, 180);
-        for (let n = 2; rij.some(b => b.naam === eigen); n++) eigen = bestand.name.slice(0, 180).replace(/(\.[^.]*)?$/, einde => ` (${n})${einde}`);
-        rij.push({ naam: eigen, inhoud, bevestigd: false });
-      }
-    } catch {
-      meld({ soort: "fout", kop: "Een bestand was niet te lezen.", tekst: "Kies het opnieuw." });
-    }
-    zetBestanden(rij);
+    const { nieuw, melding } = await leesBestanden(bestanden, lijst);
+    meld(melding);
+    zetBestanden(rij => [...rij, ...nieuw.map(b => ({ ...b, bevestigd: false }))]);
   }
-  /** Het aandeel bij een of meer regels zonder ISIN. De notering van een nieuw aandeel blijft een eigen vraag. */
-  const kiesAandeel = (keys: string[], isin: string) => zetKeuzes(k => ({ ...k, regels: { ...k.regels, ...Object.fromEntries(keys.map(key => [key, { ...k.regels[key], isin }])) } }));
   function haalWeg(nr: number) {
     zetBestanden(rij => rij.filter((_, i) => i !== nr));
     zetKeuzes(k => ({ ...k, regels: zonderBestand(k.regels, nr) }));
   }
-  const kiesRegels = (keys: string[], keuze?: Regelkeuze) => zetKeuzes(k => {
-    const regels = { ...k.regels };
-    for (const key of keys) if (keuze) regels[key] = keuze; else delete regels[key];
-    return { ...k, regels };
-  });
-  const kiesNotering = (isin: string, o?: Optie) => zetKeuzes(k => ({ ...k, noteringen: [...k.noteringen.filter(n => n.notering.isin !== isin), ...o ? [{ notering: o.notering, bewijs: o.bewijs }] : []] }));
-  const kiesBegin = (isin: string, stand?: Beginstand) => zetKeuzes(k => {
-    const { [isin]: _, ...begin } = k.begin;
-    return { ...k, begin: stand ? { ...begin, [isin]: stand } : begin };
-  });
-
   async function bevestig() {
     if (!actueel || !voorstel || !vraag) return;
     zetBezig(true);
@@ -320,7 +337,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
     wijzig={(nr, deel) => zetBestanden(rij => rij.map((b, i) => i === nr ? { ...b, ...deel } : b))}/>;
   else if (!voorstel) inhoud = fout ? null : <p role="status" className="muted">Regels controleren…</p>;
   else {
-    const delen = { BROKER, voorstel, keuzes, kiesRegels, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, actueel, rekening: rekeningnaam! };
+    const delen = { BROKER, ...kies, voorstel, actueel, rekening: rekeningnaam! };
     const bijAandelen = { ...delen, open: (key?: string) => zetTransacties({ key }) };
     inhoud = transacties ? <Transacties {...delen} begin={transacties.key} herzien={herzien} terug={() => zetTransacties(undefined)}/>
       : stap === 2 ? <div className={styles.een}><Aandelen {...bijAandelen}/></div> : <Bevestigen {...bijAandelen} {...{ gegeven, besluit, bezig }}/>;
@@ -351,7 +368,7 @@ export function Importeren({ hervat, herzien, vorige, klaar, sluit }: { /** De r
   </section>;
 }
 
-function Let({ soort = "let", children }: { soort?: "let" | "info" | "goed" | "fout"; children: ReactNode }) {
+export function Let({ soort = "let", children }: { soort?: "let" | "info" | "goed" | "fout"; children: ReactNode }) {
   return <div className={`${styles.let} ${styles[soort]}`}><i aria-hidden="true">{soort === "goed" ? "✓" : soort === "info" ? "i" : "!"}</i><div>{children}</div></div>;
 }
 const Paar = ({ kop, children }: { kop: ReactNode; children: ReactNode }) => <div className={styles.paar}><span>{kop}</span><b>{children}</b></div>;
@@ -392,7 +409,7 @@ function Bestanden({ BROKER, kiesBroker, rekeningen, rekening, naam, rekeningnaa
             <b>{b.naam}</b>
             {!wat ? rekeningnaam && <small>Bestand lezen…</small> : wat.fout ? <div role="alert"><Let soort="fout">{wat.fout}</Let></div> : <>
               <small>{wat.overzicht} · {aantalVan(wat.regels, "regel", "regels")}</small>
-              {wat.stand ? <small>{wat.stand.datum ? `Stand aan het einde van ${korteDag(wat.stand.datum)}` : "De dag van deze stand ontbreekt nog."}</small> : <small>{wat.van && wat.tot ? wat.van === wat.tot ? `Boekingen van ${korteDag(wat.van)}` : `Boekingen van ${korteDag(wat.van)} tot en met ${korteDag(wat.tot)}` : "Geen datums gevonden"}</small>}
+              {wat.stand ? <small>{wat.stand.datum ? `Stand aan het einde van ${korteDag(wat.stand.datum)}` : "De dag van deze stand ontbreekt nog."}</small> : <small>{wat.van && wat.tot ? wat.van === wat.tot ? `Boekingen van ${korteDag(wat.van)}` : `Boekingen van ${korteDag(wat.van)} tot en met ${korteDag(wat.tot)}` : wat.regels ? "Geen datums gevonden" : "Dit bestand bevat geen boekingen"}</small>}
               {wat.herhaalt && <Let soort="info">Dezelfde boekingen staan ook in {wat.herhaalt}. Ze tellen eenmaal.</Let>}
               {wat.elders.map(e => <Let key={e.rekening}>Op {BROKER} · {e.rekening} {e.aantal === 1 ? "staat al 1" : `staan al ${e.aantal}`} van de {aantalVan(wat.regels, "regel", "regels")} uit dit bestand. Kies zelf welke rekening klopt.</Let>)}
               {wat.bevestigen ? <label className={styles.vink}><input type="checkbox" checked={b.bevestigd} onChange={e => wijzig(nr, { bevestigd: e.target.checked })}/>Hoort bij {BROKER} · {rekeningnaam}</label>
@@ -426,7 +443,7 @@ type Kies = {
 };
 
 /** Alle bronregels, op verzoek. */
-function Transacties({ BROKER, voorstel, rekening, actueel, begin, herzien, terug, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean; /** De regel die meteen open gaat. */ begin?: string; /** Het ISIN waarvan de belegger een regel herziet. */ herzien?: string; terug: () => void }) {
+export function Transacties({ BROKER, voorstel, rekening, actueel, begin, herzien, terug, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean; /** De regel die meteen open gaat. */ begin?: string; /** Het ISIN waarvan de belegger een regel herziet. */ herzien?: string; terug: () => void }) {
   const [filter, zetFilter] = useState<Status | "alle">("alle");
   const [gekozen, kiesRegel] = useState(begin ?? (herzien && voorstel.regels.find(r => r.isin === herzien)?.key));
   const [toon, zetToon] = useState(() => Math.max(PER_KEER, voorstel.regels.findIndex(r => r.key === begin) + 1));
@@ -679,24 +696,27 @@ function Beginkeuze({ isin, hier, dag, voorstel, keuzes, kiesBegin }: { isin: st
 }
 
 /** De rekening en de peildatum met per aandeel de eindstand, wat nog te controleren is en wat de exports niet dekken. Gelijk in Controleren en Bevestigen. */
-function Aandelen({ BROKER, voorstel, rekening, open, ...kies }: Kies & { BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean; open: (key?: string) => void }) {
+export function Aandelen({ BROKER, voorstel, rekening, open, bijwerken = false, ...kies }: Kies & { /** Alleen wat nieuw of gewijzigd is of om aandacht vraagt staat open. */ bijwerken?: boolean; BROKER: Broker; voorstel: Voorstel; rekening: string; actueel: boolean; open: (key?: string) => void }) {
   const dag = korteDag(voorstel.peildatum), later = voorstel.aandelen.filter(a => a.later), controles = voorstel.controles;
-  const rustig = controles.length ? voorstel.aandelen.filter(a => !a.aandacht) : [];
-  const rij = (a: Eindstand) => <Aandeelrij key={a.isin ?? `naam ${a.naam}`} {...{ BROKER, voorstel, rekening, open, a }} {...kies}/>;
+  const rustig = bijwerken ? voorstel.aandelen.filter(a => !a.bij_te_werken) : controles.length ? voorstel.aandelen.filter(a => !a.aandacht) : [];
+  const gewaarschuwd = rustig.filter(a => a.waarschuwingen.length).length;
+  const rij = (a: Eindstand) => <Aandeelrij key={a.isin ?? `naam ${a.naam}`} {...{ BROKER, voorstel, rekening, open, bijwerken, a }} {...kies}/>;
   return <div>
-    {controles.map(c => <Dagcontrole key={c.dag} {...{ BROKER, c, open }}/>)}
-    {(!controles.length || voorstel.aandelen.length > 0 || voorstel.mogelijk.length > 0) && <section className={`card ${styles.regels}`}>
+    {controles.map(c => <Dagcontrole key={c.dag} {...{ BROKER, c, open }} kop={bijwerken ? `${BROKER} · ${rekening} · eindstand` : "Eindstand"}/>)}
+    {bijwerken && !controles.length && <Let><b>De eindstand is niet getoetst.</b> Er is geen portefeuilleoverzicht van {BROKER} gekozen.</Let>}
+    {(bijwerken || !controles.length || voorstel.aandelen.length > 0 || voorstel.mogelijk.length > 0) && <section className={`card ${styles.regels}`}>
       <div className={styles.vak}><div className={styles.tussen}><h2>Aandelen op {BROKER} · {rekening}</h2><button type="button" onClick={() => open()}>Transacties tonen</button></div>
-        <p className="muted">Eindstand op {dag}, volgens dit voorstel. {!controles.length && `Vergelijk haar met het portefeuilleoverzicht van ${BROKER}.`}</p></div>
+        <p className="muted">Eindstand op {dag}, volgens dit voorstel. {!bijwerken && !controles.length && `Vergelijk haar met het portefeuilleoverzicht van ${BROKER}.`}</p></div>
+      {bijwerken && rustig.length === voorstel.aandelen.length && <p className={styles.leeg}>Geen nieuwe transacties, gewijzigde posities of open vragen bij een aandeel.</p>}
       {voorstel.aandelen.length ? <>{rustig.length < voorstel.aandelen.length && <ul>{voorstel.aandelen.filter(a => !rustig.includes(a)).map(rij)}</ul>}
-        {rustig.length > 0 && <details className={styles.meerstanden}><summary>{aantalVan(rustig.length, "aandeel", "aandelen")} zonder verschil of open vraag</summary><ul>{rustig.map(rij)}</ul></details>}</>
-        : <p className={styles.leeg}>In deze selectie staat geen aandeel.</p>}
+        {rustig.length > 0 && <details className={styles.meerstanden}><summary>{aantalVan(rustig.length, "aandeel", "aandelen")} {bijwerken ? "zonder wijziging of open vraag" : "zonder verschil of open vraag"}{gewaarschuwd > 0 && `, ${gewaarschuwd} met een eerdere waarschuwing`}</summary><ul>{rustig.map(rij)}</ul></details>}</>
+        : !bijwerken && <p className={styles.leeg}>In deze selectie staat geen aandeel.</p>}
       {voorstel.mogelijk.length > 0 && <p className={styles.voetnoot}>Ook onzeker op deze rekening, tot je bij elke regel een aandeel kiest: {voorstel.mogelijk.map(k => `${k.naam ?? k.isin}${k.code ? ` (${k.code})` : ""}`).join(", ")}.</p>}
       {later.length > 0 && <p className={styles.voetnoot}>Van {later.map(a => a.naam).join(", ")} zijn er ook boekingen na {dag}. Die tellen niet mee in deze eindstand.</p>}
     </section>}
     {voorstel.punten.length > 0 && <section className={`card ${styles.vak}`}><h2>Nog te controleren, zonder aandeel</h2><Punten punten={voorstel.punten} open={open}/></section>}
     {voorstel.waarschuwingen.length > 0 && <section className={`card ${styles.vak}`}><h2>Waarschuwingen zonder aandeel</h2><Punten punten={voorstel.waarschuwingen} open={open}/></section>}
-    {(voorstel.dekking.length > 0 || voorstel.let_op.length > 0 || voorstel.perioden.length > 0 || voorstel.dekking_onbekend) && <section className={`card ${styles.vak}`}><h2>Dekking van de exports</h2>
+    {(voorstel.dekking.length > 0 || voorstel.let_op.length > 0 || !bijwerken && voorstel.perioden.length > 0 || voorstel.dekking_onbekend) && <section className={`card ${styles.vak}`}><h2>Dekking van de exports</h2>
       {voorstel.perioden.length > 0 && <div className={styles.feiten}>{voorstel.perioden.map(p => <Paar key={p.naam} kop={`${p.naam} · ${p.overzicht}`}>{korteDag(p.van)} – {korteDag(p.tot)}</Paar>)}</div>}
       {voorstel.dekking_onbekend && <Let>{voorstel.dekking_onbekend}</Let>}
       {[...voorstel.dekking, ...voorstel.let_op].map(t => <Let key={t}>{t}</Let>)}</section>}
@@ -708,7 +728,7 @@ const VERGELIJKING: Record<Vergelijking["soort"], (broker: Broker) => string> = 
 };
 
 /** De uitkomst van één controledag. Wat afwijkt staat open, wat aansluit alleen op verzoek. */
-function Dagcontrole({ BROKER, c, open }: { BROKER: Broker; c: Eindcontrole; open: (key: string) => void }) {
+function Dagcontrole({ BROKER, c, open, kop }: { kop: string; BROKER: Broker; c: Eindcontrole; open: (key: string) => void }) {
   const id = useId();
   const rij = (p: Vergelijking, n: number) => <li key={n} className={styles.aandeel}>
     <div className={styles.aandeelkop}><div><b>{p.naam}</b><small>{p.isin_toen ?? "ISIN niet bekend"}{p.isin_nu && ` · nu ${p.isin_nu}`}</small></div>
@@ -720,7 +740,7 @@ function Dagcontrole({ BROKER, c, open }: { BROKER: Broker; c: Eindcontrole; ope
     {p.tekst && <Let>{p.tekst}{p.key !== null && <> <button type="button" className={styles.link} onClick={() => open(p.key!)}>Details openen</button></>}</Let>}
   </li>;
   return <section className={`card ${styles.regels}`} aria-labelledby={id}>
-    <div className={styles.vak}><h2 id={id}>Eindstand {korteDag(c.dag)}</h2><Let soort={c.klopt ? "goed" : "let"}>{c.tekst}</Let>
+    <div className={styles.vak}><h2 id={id}>{kop} {korteDag(c.dag)}</h2><Let soort={c.klopt ? "goed" : "let"}>{c.tekst}</Let>
       {c.afwijkingen.some(p => p.verschil) && <small>Verschil is AIMM min {BROKER}.</small>}</div>
     {c.afwijkingen.length > 0 && <ul>{c.afwijkingen.map(rij)}</ul>}
     {c.gelijk.length > 0 && <details className={styles.meerstanden}><summary>Aansluitende posities bekijken ({c.gelijk.length})</summary><ul>{c.gelijk.map(rij)}</ul></details>}
@@ -732,7 +752,7 @@ const Punten = ({ punten, open }: { punten: Punt[]; open: (key: string) => void 
 
 const noteringTekst = (n: { code: string | null; beurs: string | null; valuta: string | null }) => [n.code, n.beurs, n.valuta].filter(Boolean).join(" · ");
 
-function Aandeelrij({ BROKER, a, voorstel, rekening, open, keuzes, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, actueel }: Kies & { BROKER: Broker; a: Eindstand; voorstel: Voorstel; rekening: string; actueel: boolean; open: (key: string) => void }) {
+function Aandeelrij({ BROKER, a, bijwerken, voorstel, rekening, open, keuzes, kiesNotering, kiesBegin, kiesAandeel, gezochtOp, zoek, zoekZelf, actueel }: Kies & { BROKER: Broker; a: Eindstand; bijwerken: boolean; voorstel: Voorstel; rekening: string; actueel: boolean; open: (key: string) => void }) {
   const [wijzigt, zetWijzigt] = useState<"notering" | "begin" | "aandeel">();
   const schakel = (wat: typeof wijzigt) => zetWijzigt(nu => nu === wat ? undefined : wat);
   const { isin } = a, regel = voorstel.regels.find(r => r.key === a.regel), begin = isin ? keuzes.begin[isin] : undefined, beginfout = isin ? voorstel.beginfouten[isin] : undefined;
@@ -743,8 +763,10 @@ function Aandeelrij({ BROKER, a, voorstel, rekening, open, keuzes, kiesNotering,
       <div><b>{a.naam}</b>
         {a.notering ? <small>{noteringTekst(a.notering)}{gekozen && <> <button type="button" className={styles.link} aria-expanded={wijzigt === "notering"} onClick={() => schakel("notering")}>Wijzigen<span className="visually-hidden"> van de notering van {a.naam}</span></button></>}</small>
           : isin ? <small>{isin}</small> : <small>Naam in de export, zonder ISIN</small>}</div>
-      <div className={styles.eindstand}>{a.stand ? <b>{stuks(a.stand)}</b> : <b className={styles.onbekend}>Stand onbekend</b>}</div>
+      <div className={styles.eindstand}>{bijwerken && a.gewijzigd ? <Verschil was={a.was} wordt={a.stand}/> : a.stand ? <b>{stuks(a.stand)}</b> : <b className={styles.onbekend}>Stand onbekend</b>}
+        {bijwerken && a.stand && !a.gewijzigd && a.nieuw.length > 0 && <small>Aantal stukken ongewijzigd</small>}</div>
     </div>
+    {bijwerken && a.nieuw.length > 0 && <div className={styles.feiten}>{a.nieuw.map(n => <Paar key={n.soort + n.valuta} kop={`Nieuw · ${n.keer} × ${SOORTNAAM[n.soort].toLowerCase()}`}>{n.stukken ? stuks(n.stukken) : geldTekst(n.bedrag!, n.valuta)}</Paar>)}</div>}
     {isin && !a.notering && wijzigt !== "notering" && <Noteringvoorstel isin={isin} kies={o => kiesNotering(isin, o)} meer={() => zetWijzigt("notering")}/>}
     {isin && wijzigt === "notering" && <Noteringkeuze isin={isin} nu={gekozen?.notering} kies={o => { kiesNotering(isin, o); zetWijzigt(undefined); }}/>}
     {regel && <>{wijzigt !== "aandeel" && <Let><b>Welk aandeel is dit?</b> {kandidaten ? `${aantalVan(kandidaten, "kandidaat", "kandidaten")} bij deze naam. ` : !gezochtOp[regel.product!] ? "Kandidaten zoeken… " : ""}Een gelijke naam bewijst geen gelijke klasse.{a.punten[0] && a.punten[0].aantal > 1 && ` Dit geldt voor ${a.punten[0].aantal} regels.`}</Let>}

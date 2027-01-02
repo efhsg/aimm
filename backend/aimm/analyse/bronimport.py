@@ -130,6 +130,15 @@ def _met_aandeel(r, isin, wissels, betekenis=None):
     return nu if toen == isin else {**nu, "isin_bron": None, "isin_toen": toen}
 
 
+def boekingsdagen(bestand):
+    """De dagen waarop de broker de regels van een export plaatst, oplopend."""
+    return sorted(filter(None, (_boekingsdag(r) for r in bestand["regels"])))
+
+
+def _boekingsdag(r):
+    return r.get("boekingsdag") or r["datum"]
+
+
 def dekking(bestanden, bekend, vandaag):
     """Wat de opgegeven perioden over de exports van een rekening zeggen, met de perioden die Opslag erbij bewaart en de bestanden waarvan de periode vaststaat. `van` en `tot`: de grenzen die
     de belegger per bestand noemde, of None. `bekend`: de eerder bevestigde perioden. Een periode die zichzelf of het bestand tegenspreekt, telt niet."""
@@ -144,8 +153,8 @@ def dekking(bestanden, bekend, vandaag):
         if tot > vandaag:
             uit.append(f"De periode van {b['naam']} eindigt na vandaag.")
             continue
-        if buiten := next((r for r in b["regels"] if r["datum"] and not van <= _dag(r["datum"]) <= tot), None):
-            uit.append(f"{b['naam']} noemt {dagtekst(buiten['datum'])}. Dat valt buiten de periode die je opgaf.")
+        if buiten := next((dag for dag in boekingsdagen(b) if not van <= _dag(dag) <= tot), None):
+            uit.append(f"{b['naam']} noemt {dagtekst(buiten)}. Dat valt buiten de periode die je opgaf.")
             continue
         vast.append(b)
         periode = {"overzicht": b["overzicht"], "van": van, "tot": tot}
@@ -1556,12 +1565,19 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
     # Bij een eindcontrole mag in het scherm dicht wat geen verschil, vraag, waarschuwing of nieuwe ISIN-wissel heeft.
     afwijkend = {p["isin"] for c in eindcontroles for p in c["afwijkingen"]}
     verleden = {p["isin"] for p in posities if p["voorgeschiedenis"]}
+    per_isin = {p["isin"]: p["rekening"] for p in posities}
     per_kenmerk = {x.r["kenmerk"]: x for x in reversed(v.regels) if x.r["betekenis"] == "wissel" and not x.weg}
     for a in overzicht:
         # De keten die bij dit aandeel uitkomt, voor zover haar regels in beeld zijn. De boekingen zelf gingen al mee.
         a["wissels"] = [{**{k: w[k] for k in ("datum", "van", "naar", "bron", "titel")}, "key": x.key, **wisselstatus(w, wissels, wacht_op_opvolger)} for w in alle_wissels
                         if (x := per_kenmerk.get(w["kenmerken"][0])) and x.r["isin"] == a["isin"]]
-        a["aandacht"] = not a["stand"] or bool(a["punten"] or a["waarschuwingen"] or a["aanname"] or any(w["status"] != "verwerkt" for w in a["wissels"])) or a["isin"] in afwijkend | verleden | v.beginfout.keys()
+        vraagt = not a["stand"] or bool(a["punten"] or a["aanname"] or any(w["status"] != "verwerkt" for w in a["wissels"])) or a["isin"] in afwijkend | verleden | v.beginfout.keys()
+        a["nieuw"], stand = _nieuw(v.boekingen.get(a["isin"], [])), per_isin.get(a["isin"])
+        a["was"] = stand and stand["was"]
+        a["gewijzigd"] = bool(stand) and stand["was"] != stand["wordt"]
+        a["aandacht"] = vraagt or bool(a["waarschuwingen"])
+        # Een waarschuwing bij alleen eerder verwerkte regels is geen nieuws.
+        a["bij_te_werken"] = vraagt or bool(a["nieuw"]) or a["gewijzigd"]
     tellen = Counter(x.status for x in v.regels)
     gelijk = Counter((x.r["kenmerk"], x.bestand) for x in v.regels if x.r["betekenis"] == "uitvoering")
     gehad, regels, groepen = Counter(), [], {}
@@ -1619,6 +1635,18 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
                               **{naam: sum(p["gevolg"] == wat for r in regels for p in r["gevolgen"]) for naam, wat in (("boekingen", "nieuw"), ("gekoppeld", "gekoppeld"), ("verhuisd", "verhuist"))}},
                 "wijzigt": bool(plan["regels"] or plan["weg"] or plan["boekingen"] or plan["perioden"] or plan["wissels"])}
     return voorstel, plan
+
+
+def _nieuw(boekingen):
+    """Wat er bij een aandeel bij komt: per soort boeking hoeveel het er zijn, met de stukken of per valuta het bedrag samen."""
+    uit = {}
+    for b in (b for b in boekingen if b["id"] < 0):
+        geld = b["soort"] in GELDSOORTEN
+        groep = uit.setdefault((b["soort"], b["valuta"] if geld else None), [0, Fraction(0)])
+        groep[0] += 1
+        groep[1] += _hoeveel(b) or 0
+    return [{"soort": soort, "keer": n, "stukken": None if soort in GELDSOORTEN else hoeveelheid(som),
+             "bedrag": str(Decimal(som.numerator) / som.denominator) if soort in GELDSOORTEN else None, "valuta": munt} for (soort, munt), (n, som) in uit.items()]
 
 
 def _punten(regels):
