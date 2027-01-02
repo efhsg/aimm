@@ -91,8 +91,10 @@ De [kostenmelding](../.ai/bugfix/.archive/kostenverschil-direct-tonen/report.md)
 toont de gekoppelde kosten, het geboekte bedrag en het verschil, ook na een gewijzigde export.
 Sinds AIMM #390 (2 januari 2027) toont de melding ook
 [verschillen onder één cent](../.ai/bugfix/.archive/kostenverschil-precies-weergeven/report.md) met de benodigde decimalen.
-Voor de transactiedetails volgen het [openen van gelijke meldingen](../.ai/bugfix/.archive/details-bij-gelijke-meldingen/report.md)
-en de [weergave van bronbedragen](../.ai/bugfix/.archive/bronbedragen-voluit-tonen/report.md).
+Bij [gelijke meldingen](../.ai/bugfix/.archive/details-bij-gelijke-meldingen/report.md) opent AIMM
+bij voorkeur een bijbehorende regel uit de huidige import. De transactiedetails tonen
+[bronbedragen voluit](../.ai/bugfix/.archive/bronbedragen-voluit-tonen/report.md), ook als de bron
+een exponent gebruikt. AIMM #391 en #393 zijn live sinds 2 januari 2027.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
 bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
