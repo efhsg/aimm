@@ -28,6 +28,22 @@ Eén aanname hield geen stand: een geldmutatie is één bronregel die zelf haar 
 - Een geldregel die een al verwerkte ISIN-wissel tegenspreekt, houdt haar bestaande vraag. Het paar blijft dan open.
 - Opslag en het scherm zijn niet gewijzigd.
 
+## Herstel na review
+
+Drie aannames in Analyse hielden geen stand.
+
+- **Elk geldbedrag bij een aandeel wijst op bezit (R1-F2).** Dat besliste over de stand, de selectie van de
+  eindcontrole en de waarschuwing bij de beginaanname. Alle drie lezen de eigenschap `geld` van een bronregel. Die
+  geldt nu niet voor een regel die een tegenboeking precies opheft. Een open mutatie en een dividend vragen nog
+  steeds om de beginpositie.
+- **Het teken van Nota en Order doet er niet toe (R1-F1).** Alleen de Waarde wordt nog absoluut vergeleken.
+- **Een geldregel die de naam bevat, noemt dezelfde naam (bericht #301).** ‘Alphabet’ paste zo ook op ‘Alphabet C’.
+  Bewijs vraagt nu precies het type en de volledige naam, met hoogstens een scheidingsteken ertussen. De ruimere
+  vergelijking bepaalt alleen nog of iets een mogelijke partner is. Echte ING-geldregels zetten na de naam nog een
+  getal met EUR of USD, en bij uitkeringen een vaste CA-tekst (bericht #302). De ING-lezer scheidt alleen dat
+  waargenomen slot af en geeft `type_en_naam` door. Zij leest ook de soort daaruit: ‘Uitkeren’ in de CA-tekst maakt
+  van een onbekende mutatie geen bekende uitkering. De volledige omschrijving van beide geldregels moet gelijk blijven.
+
 ## Bewijs
 
 Fictieve waarden in de bewezen ING-kolommen, door de echte lezer en `importvoorstel`. Bevestigen is nagebootst door de
@@ -45,6 +61,12 @@ regels uit het opslagplan bij de volgende controle aan te bieden. Geen enkele st
 | Klasse A en klasse C | Vier open |
 | Paar op A, één beleggingsregel herzien naar C, daarna herimport | Vier open, keuze blijft; terug naar A sluit weer |
 | Derde mutatie van klasse C met hetzelfde bedrag | Paar van klasse A blijft verklaard |
+| Gevolgd aandeel zonder stukken: controle, omgekeerde herimport en zonder bestanden | Vier verklaard, ‘Geen open vragen’, geen beginpositievraag |
+| Zelfde paar met daarnaast een dividend, of met een ontbrekende geldkant | De beginpositievraag blijft |
+| Notabedrag −12, of Notabedrag 12 met Orderbedrag −12 | Vier open |
+| Geldregels ‘Kapitaalsuitkering : Alphabet C’ bij naam Alphabet | Vier open; met ‘: Alphabet’ of zonder dubbelepunt vier verklaard |
+| Dezelfde twee namen met ‘1.25 USD’ erachter, met en zonder de CA-tekst | Alphabet C open, Alphabet verklaard |
+| Geldregels bewaard vóór dit veld, export opnieuw aangeboden en bevestigd | Vier verklaard, ook daarna zonder bestanden |
 | DEGIRO met twee lege omschrijvingen | Beide open |
 | DEGIRO met omschrijving en een gelijk dividend | Paar verklaard, dividend eenmaal |
 
@@ -53,7 +75,10 @@ de lege omschrijving. Alle tests in `test_bronimport.py` en `scripts/architectuu
 
 ## Grenzen
 
-- De echte exports, PostgreSQL en het scherm in een browser zijn in deze stap niet gebruikt.
+- De bouwer gebruikte geen echte exports, PostgreSQL of browser. De monitor toetste versie `deaec98e` wel met de zes
+  gemaskeerde exports in PostgreSQL (bericht #300): geen valse tegenboeking. Het herstel hierboven is daarna gemaakt.
+- Volgt na type en naam iets anders dan het waargenomen slot, zoals een andere munt, dan blijft het paar open.
+- Geldregels die vóór deze versie zijn bewaard, tellen pas als bewijs nadat de export Geld opnieuw is aangeboden.
 - Een Notabedrag of Orderbedrag van 0 naast een Waarde geldt als afwijkend en houdt het paar open.
 - Levert ING dezelfde geldregel later met andere inhoud, dan staan er twee geldregels bij één nummer en gaat het paar
   open. Bij een geldregel die AIMM als algemene geldbeweging leest, kan de belegger niet aangeven welke versie geldt.

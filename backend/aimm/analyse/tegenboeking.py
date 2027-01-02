@@ -7,7 +7,7 @@ afgerekend. Twee bewezen mutaties vormen een paar als zij elkaars enige mogelijk
 from collections import defaultdict
 from decimal import Decimal
 
-from .isinwissel import bron_isin, kale_woorden
+from .isinwissel import bron_isin, kale_woorden, naamdelen
 
 
 def is_belegging(r):
@@ -32,16 +32,22 @@ def _feiten(r):
 
 
 def _noemt(geld, belegging):
-    """Of de geldregel het type en de naam van de beleggingsregel noemt."""
+    """Of de geldregel het type en de naam van de beleggingsregel noemt. Genoeg voor een mogelijke partner; een langere naam kan een ander aandeel zijn."""
     tekst = f" {' '.join(kale_woorden(geld['omschrijving']))} "
     return all(f" {' '.join(kale_woorden(belegging[veld]))} " in tekst for veld in ("omschrijving", "product") if belegging[veld])
 
 
+def _zelfde_naam(geld, belegging):
+    """Of de geldregel precies het type en de volledige naam van de beleggingsregel noemt, met hoogstens een scheidingsteken ertussen."""
+    tekst, type_, naam = (naamdelen(t) for t in (geld.get("type_en_naam"), belegging["omschrijving"], belegging["product"]))
+    return bool(type_ and naam) and tekst.startswith(type_) and tekst[len(type_):].lstrip(" :;,.-–") == naam.lstrip(" :;,.-–")
+
+
 def _alleen_bedrag(r):
-    """Of de regel naast haar bedrag niets afrekent. Een nota of order herhaalt de waarde alleen als zij er precies gelijk aan is."""
+    """Of de regel naast haar bedrag niets afrekent. Een nota of order staat zonder teken in de bron en herhaalt de waarde alleen als zij gelijk is aan haar absolute bedrag."""
     munt, bedrag = _bedrag(r)
     return r.get("geld") is not None and all(
-        d["naam"] == "Waarde" or ((abs(Decimal(d["bedrag"])), d["valuta"]) == (abs(bedrag), munt) if d.get("hoort_bij") else not Decimal(d["bedrag"])) for d in r["geld"])
+        d["naam"] == "Waarde" or ((Decimal(d["bedrag"]), d["valuta"]) == (abs(bedrag), munt) if d.get("hoort_bij") else not Decimal(d["bedrag"])) for d in r["geld"])
 
 
 class Mutatie:
@@ -62,7 +68,7 @@ class Mutatie:
         if len(self.belegging) != 1 or len(self.geld) != 1:
             return False
         b, g = self.belegging[0].r, self.geld[0].r
-        return bool(b["product"]) and _feiten(b) == _feiten(g) and _noemt(g, b) and _alleen_bedrag(b) and _alleen_bedrag(g)
+        return _feiten(b) == _feiten(g) and _zelfde_naam(g, b) and _alleen_bedrag(b) and _alleen_bedrag(g)
 
     def _past(self, x, ander, y):
         """Of niets in deze twee regels uitsluit dat hun mutaties elkaar opheffen."""

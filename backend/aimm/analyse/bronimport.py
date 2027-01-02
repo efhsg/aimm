@@ -284,8 +284,8 @@ class _Regel:
 
     @property
     def geld(self):
-        """Of deze regel een geldbedrag bij een aandeel noemt."""
-        return not self.stuk and self.r["betekenis"] not in (*_BUITEN, "positie", "wissel")
+        """Of deze regel met een geldbedrag op bezit van een aandeel wijst. Een bedrag dat een tegenboeking precies opheft, bewijst geen bezit."""
+        return not self.tegen and not self.stuk and self.r["betekenis"] not in (*_BUITEN, "positie", "wissel")
 
     @property
     def orde(self):
@@ -1382,7 +1382,7 @@ class _Standen:
         self.zonder_notering = {x.r["isin"] for x in v.regels if x.r["betekenis"] == "positie" and x.vraag == "notering"}
 
     def met_geld(self, dag):
-        """Bronregels met dividend of kosten, ook als zij nog open staan of hun boeking is verwijderd."""
+        """De aandelen waarbij een bronregel met een geldbedrag op bezit wijst, ook als zij nog open staan of hun boeking is verwijderd."""
         return {x.r["isin"] for x in [*self.v.stil, *self.v.regels] if x.r["isin"] and not x.weg and x.geld and (not x.r["datum"] or _dag(x.r["datum"]) <= dag)}
 
     def bronregels_na(self, isin):
@@ -1504,7 +1504,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
             continue
         onzeker = x.onzeker if open_ else x.r["betekenis"] in _VERKLAARD and bool(links)
         nu = {"open": reden, "onzeker": onzeker, "koppelingen": [{"post": n, "boeking": id, "aangemaakt": gemaakt} for n, (id, gemaakt) in sorted(links.items())], "kandidaten": kandidaten}
-        if not o or any(o[k] != nu[k] for k in nu) or any(o["regel"][k] != x.r[k] for k in ("isin", "betekenis")) or open_ and any(o["regel"].get(k) != x.r.get(k) for k in ("mutatiesoort", "geld")) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
+        if not o or any(o[k] != nu[k] for k in nu) or any(o["regel"].get(k) != x.r.get(k) for k in ("isin", "betekenis", "type_en_naam")) or open_ and any(o["regel"].get(k) != x.r.get(k) for k in ("mutatiesoort", "geld")) or open_ and not x.naast <= set(o["naast"]) | {x.r["kenmerk"]}:
             nu["regel"], nu["kandidaten"] = zoals_bron(x.r, o, kandidaten)
             plan["regels"].append({"id": o and o["id"], "bestand": x.bestand, "naast": sorted(x.naast - {x.r["kenmerk"]}), **nu})
         # Een onbekende regel heeft geen boeking die aan de vorige versie hangt: de keuze van de belegger geldt dan ook als de nieuwe versie open blijft.

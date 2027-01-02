@@ -43,7 +43,8 @@ Datum;Omschrijving;Rekeningtype;Valuta;Bedrag;Tegenrekening;Transactienummer;Waa
    aangeleverd bestand. Vergelijk binnen de rekening. Elke **Effecten koop**,
    **Effecten verkoop** en **Uitkeren** heeft precies één bijpassende geldmutatie en
    omgekeerd voor de omschrijvingen van die drie soorten. Type en naam zijn herkenbaar
-   in de omschrijving. Boekdatum sluit aan op Datum bij Geld, Valutadatum op Waarderingsdatum.
+   in de omschrijving. Na de naam volgen een decimaal getal met punt en EUR of USD, bij
+   uitkeringen ook ‘CA: Toekennen/Uitkeren Coupon/ Dividenden’. Boekdatum sluit aan op Datum bij Geld, Valutadatum op Waarderingsdatum.
    Deze proef bewijst geen algemene uniciteit tussen rekeningen.
 3. Waarde is exact Bedrag met hetzelfde teken en dezelfde valuta. De absolute waarde
    is Notabedrag. ING kosten en Belasting sluiten elk aan inclusief valuta. Bij de
