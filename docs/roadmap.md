@@ -63,10 +63,11 @@ het dividend nu een vast bedrag; bij Samsung en Alphabet blijft het een bovengre
 waartussen de marge het meest veranderde, met de omzet en het bedrijfsresultaat van beide. Bij Adyen blijkt zo dat
 de marge in 2023 steeg terwijl het bedrijfsresultaat vrijwel gelijk bleef.
 
-In voorbereiding is [AIMM zonder EODHD Fundamentals](../.ai/features/.archive/los-van-fundamentals/spec.md), geschreven en
-gereviewd op 1 januari 2027 (AIMM #368) en nog niet gebouwd. Sector, aantallen en controlecijfers komen dan uit openbare bronnen,
-zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/.archive/los-van-fundamentals/bronproef.md) toont dat bij de
-15 gevolgde aandelen alle jaarcijfers gelijk blijven en ASR een beurswaarde krijgt. Streefdatum is 31 januari 2027.
+[AIMM zonder EODHD Fundamentals](../.ai/features/.archive/los-van-fundamentals/spec.md) is gebouwd, beproefd en live sinds
+2 januari 2027 (AIMM #378); zie het [bouwverslag](../.ai/features/.archive/los-van-fundamentals/implementation/report.md). Sector en rekenmodel komen
+uit FinanceDatabase, aantallen uit XBRL en anders uit het AFM-register, zodat het kleinere EODHD-pakket volstaat. Herkomst noemt bij een
+AFM-aantal de peildatum en dat ingekochte aandelen kunnen meetellen. Ahold Delhaize, Sligro, Shell, ASR, NN en Adyen tonen hun beurswaarde
+na één verversing. Streefdatum voor de overstap bij EODHD is 31 januari 2027.
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
