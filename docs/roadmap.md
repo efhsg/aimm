@@ -69,6 +69,11 @@ uit FinanceDatabase, aantallen uit XBRL en anders uit het AFM-register, zodat he
 AFM-aantal de peildatum en dat ingekochte aandelen kunnen meetellen. Ahold Delhaize, Sligro, Shell, ASR, NN en Adyen tonen hun beurswaarde
 na één verversing. Streefdatum voor de overstap bij EODHD is 31 januari 2027.
 
+[Jaarcijfers uit een 20-F en een 40-F](../.ai/features/jaarcijfers-uit-20f-en-40f/spec.md) is geschreven op 2 januari 2027 en nog niet
+getoetst of gebouwd. Ondernemingen van buiten Europa en de VS, zoals Pan American Silver, Barrick en Alibaba, krijgen dan jaarcijfers
+volgens de bestaande regels voor IFRS en US GAAP. De [bronproef](../.ai/features/jaarcijfers-uit-20f-en-40f/bronproef.md) deed dat met tien
+ondernemingen. De [vervolgen](#andere-vragen-aan-de-normalisatie) gaan over certificaten, een ontbrekend bedrijfsresultaat, banken en de 6-K.
+
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
 Met [Portefeuille bijwerken](../.ai/features/.archive/portefeuille-bijwerken/spec.md)
@@ -365,6 +370,10 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   een betere openbare bron? In de [bronproef](../.ai/features/.archive/los-van-fundamentals/bronproef.md#sector-en-rekenmodel) klopte het rekenmodel bij
   alle 36 noteringen; bij 47 ISIN's spreekt de bron zichzelf tegen. Ook open: past het gewone rekenmodel bij kredietverstrekkers als Affirm en
   ORIX? De hele industrie `Payments & Specialty Finance` krijgt het (besluit Erwin, 2 januari 2027), omdat Adyen daaronder valt.
+- **Vervolg op de 20-F en 40-F.** Vier vragen vallen buiten [die stap](../.ai/features/jaarcijfers-uit-20f-en-40f/spec.md#buiten-deze-stap).
+  Hoeveel aandelen vertegenwoordigt een certificaat (ADR)? Zonder dat getal blijven koers / winst en beurswaarde open bij onder meer Alibaba en TSMC.
+  Is het bedrijfsresultaat af te leiden als het verslag het niet meldt, zoals bij Barrick, Agnico Eagle en Canadian Natural? Vanaf boekjaar 2027
+  verplicht IFRS 18 dat bedrag. En wat vragen banken en verzekeraars met zo'n verslag, en de tussentijdse winst uit een 6-K?
 - **Bedrijfsresultaat en kapitaalrendement.** Welke afleidingen, publicatiekeuzes
   en correcties voor [herzieningen](onderzoek/xbrl-aansluiting.md) en
   [afgestoten activiteiten](onderzoek/groei-en-herinvestering.md#sanofi--opella)
