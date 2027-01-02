@@ -134,10 +134,14 @@ def test_een_ouder_gewogen_aantal_vervangt_dat_over_de_nieuwste_periode_niet():
     def feit(start, eind, waarde):
         return {"accn": eind, "form": "10-Q", "filed": "2026-11-01", "start": start, "end": eind, "val": waarde}
     juni, september = ("2026-04-01", "2026-06-30"), ("2026-07-01", "2026-09-30")
-    for gemeld, verwacht in (((juni, september), "101"), ((juni,), None)):
-        feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": [feit(*p, 1) for p in (juni, september)]}},
+    lijst = {"accessionNumber": ["1"], "form": ["10-Q"], "filingDate": ["2026-11-01"], "reportDate": ["2026-09-30"], "isXBRL": [1],
+             "isInlineXBRL": [1], "primaryDocument": ["q.htm"]}
+    bestanden = {"SEC-indieningen": bestand({"filings": {"recent": lijst}})}
+    # In het laatste geval mist Companyfacts het hele 10-Q over september en noemt alleen de lijst met indieningen het.
+    for resultaat, gemeld, verwacht in (((juni, september), (juni, september), "101"), ((juni, september), (juni,), None), ((juni,), (juni,), None)):
+        feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": [feit(*p, 1) for p in resultaat]}},
                   "WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [feit(*p, {juni: 100, september: 101}[p]) for p in gemeld]}}}
-        aantal = per_aandeel.met_gewogen_aantal({"winst": {"eind": "2025-12-31"}, "aantal": {}}, None, feiten, Bron())["aantal"]
+        aantal = per_aandeel.met_gewogen_aantal({"winst": {"eind": "2025-12-31"}, "aantal": {}}, None, feiten, Bron(), bestanden)["aantal"]
         assert (aantal["controle"] and aantal["controle"]["waarde"]) == verwacht
 
 

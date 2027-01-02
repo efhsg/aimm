@@ -73,6 +73,35 @@ Ophalen vraagt tot vier keer, en daarna geldt de regel uit de spec voor een AFM 
 Een oudere reeks zonder gewogen aantal uit de verslagen laat de beurswaarde open bij DIS, ASML, MU, GOOGL, NKE en MSFT.
 Dat speelt alleen zolang hun bronbestanden onleesbaar zijn; het controlecijfer van Fundamentals mag niet meer tellen.
 
+## Derde herstel: de aanname en waar zij besliste
+
+De aanname: Companyfacts bevat elk verslag dat AIMM kent. De lijst met indieningen in dezelfde levering kan een nieuwer 10-Q of 10-K
+noemen. De tussentijdse winst keek al in die lijst, de controle van het aantal aandelen niet. Dat besliste op één plaats,
+`met_gewogen_aantal`, voor alle drie de modellen: bij een gemist 10-Q telde een ouder kwartaal als controle, en zonder eerder kwartaal of
+bij een gemist 10-K het jaarcijfer.
+
+**Nu (R3-F1).** De nieuwste periode is de laatste uit de verslagfeiten én de lijst met indieningen (10-Q en 10-K). Eindigt een verslag
+in de lijst meer dan acht dagen later, dan is er geen controle en blijft de conclusie die haar nodig heeft open, met de reden. Die
+speling gold al voor de tussentijdse winst. Een ontbrekende of onleesbare lijst bewijst geen nieuwere periode; dan beslissen de feiten.
+
+| Proef, koers 281,25 USD | Voorheen | Nu |
+|---|---|---|
+| Alphabet, volledige gegevens | 3.457.687.500.000 USD; koers / winst 26,02 | Gelijk |
+| Alphabet, alleen het gewogen aantal over september weg (R2-F1) | Open | Open met de reden; koers / winst 26,02 |
+| Alphabet, hele 10-Q over september weg uit Companyfacts (R3-F1) | Beurswaarde op het junicijfer | Open met de reden; koers / winst 26,02 |
+| Alle 20 SEC-leveringen in de cache, ongewijzigd | – | Controle, beurswaarde en koers / winst gelijk bij 19; NextEra wijzigt terecht |
+| Dezelfde 19 met een lijst, zonder hun nieuwste 10-Q of 10-K | Ouder kwartaal als controle, gezien bij GOOGL, MSFT, MU, NKE en BAC | Bij alle 19 geen controle |
+
+**NextEra is een echt geval van deze fout.** In de levering van 22 december 2026 loopt Companyfacts tot en met maart, terwijl de lijst de
+10-Q's over juni en september noemt. De beurswaarde steunde op het maartcijfer en is nu open; koers / winst blijft. NextEra wordt nu niet gevolgd.
+
+De leveringen omvatten alle SEC-aandelen uit de bronproef, en ook AAPL, TRV en PGR. Is bewezen dat één soort aandelen uitstaat, zoals bij
+NFLX, BAC en GPC, dan vraagt de beurswaarde deze controle niet en blijft zij staan.
+
+**Routes.** Toevoegen, verversen, delen en hergebruik verwerken de levering met dezelfde regel; publicatiekeuze 186 verwerkt bestaande
+reeksen opnieuw. Van een oude reeks met onleesbare bronbestanden telt alleen een controle met een verslagfeit. Geen van de 24 reeksen in de
+live database heeft die, dus daar kan geen ouder gewogen aantal meetellen.
+
 ## Invoer, route en uitkomst
 
 **Voor en na, 17 gevolgde aandelen (eerste bouw).** De actuele leveringen, koersen en rente van de live database (alleen gelezen) zijn
@@ -99,8 +128,9 @@ verplaatste tabelregel voor het verwaterde aantal. Eén bronlabel verloor het wo
 **Scherm.** Mijn aandelen en de uitgeklapte herkomsttabel lopen op 1440 en 360 px niet over.
 
 **Controles op de eindversie.** `check.sh`: 608 tests en de frontendtypes geslaagd. `architectuur.sh`: geen schendingen.
-`opslagcontrole.sh`: 44 van 44 leveringen. De overgangsproef van CIK naar LEI geeft bij elke stap de uitkomst uit de README;
-haar nagebootste bronnen zijn aangepast. Zij is na het tweede herstel opnieuw gedraaid; de schermproef niet.
+`opslagcontrole.sh`: 44 van 44 leveringen. Alle drie zijn na het derde herstel gedraaid. De overgangsproef van CIK naar LEI geeft bij elke stap de uitkomst uit de README;
+haar nagebootste bronnen zijn aangepast. Zij is na het tweede herstel voor het laatst gedraaid, de schermproef
+na de eerste bouw.
 
 ## Tests en scripts
 
@@ -108,6 +138,7 @@ haar nagebootste bronnen zijn aangepast. Zij is na het tweede herstel opnieuw ge
   indeling en na een mislukte verversing, een bestaande levering zonder rekenmodel, tegenstrijdige rekenmodellen, uitval van FinanceDatabase en AFM, en valuta over boekjaren heen.
 - Nieuw bij het tweede herstel: een ontbrekend gewogen aantal over de nieuwste periode, een oude reeks met een aantal uit Fundamentals, een
   naamswijziging en een onvolledig register bij de AFM, en de regel op industrie binnen haar groep.
+- Bij het derde herstel: één geval erbij in de test op het gewogen aantal, waarin alleen de lijst het nieuwste 10-Q noemt.
 - Vervallen: de test op bedragen uit Fundamentals met haar bestand `AD.AS-2026-12-14.json`.
 - `vergelijk.py` speelt de volgorde van ophalen niet meer na; het vergelijkt identificatie, jaarcijfers, analyse en bijlagen.
 
@@ -115,6 +146,8 @@ haar nagebootste bronnen zijn aangepast. Zij is na het tweede herstel opnieuw ge
 
 - Na livegang blijft de beurswaarde van Ahold, Sligro, Shell, ASR, NN en Adyen open tot ieder aandeel één keer is ververst.
   Het scherm zegt dat.
+- Loopt Companyfacts achter op een nieuw 10-Q of 10-K, dan blijft de beurswaarde open waar zij de controle nodig heeft, tot een verversing
+  het gewogen aantal wel bevat.
 - De AFM telt uitgegeven aandelen. Ingekochte aandelen kunnen meetellen, dus de beurswaarde kan te hoog zijn. Herkomst zegt dat.
 - FinanceDatabase en de AFM leveren alleen hun hele bestand (20 en 10 MB) en dat komt bij elke verversing opnieuw binnen, bij een onvolledig AFM-antwoord meer dan eens.
 - FinanceDatabase wordt door vrijwilligers onderhouden. Een gewijzigde groep kan een rekenmodel wijzigen of een verversing

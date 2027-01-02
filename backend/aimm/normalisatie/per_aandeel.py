@@ -42,6 +42,8 @@ _PREFERENT = {_US["preferent_uitstaand"]: "Uitstaande preferente aandelen",
 _RESULTAAT = {*_US["winst"], *_US["winst_voortgezet"], *_US["winst_onverwaterd"], koppeltabellen.us_gaap("gedeeld")["nettowinst"]}
 _JAARVERSLAG = {"10-K", "10-K/A"}
 _VERSLAG = _JAARVERSLAG | {"10-Q", "10-Q/A"}
+# In een wekenjaar kan dezelfde periode een week meer tellen, en de lijst met indieningen een iets ander einde noemen.
+WEEK = timedelta(days=8)
 
 
 def _dag_ervoor(start):
@@ -469,17 +471,20 @@ def _nieuwste(opgaven, bron):
     return {"waarde": f"{waarde:f}", "feit": _feit(bron, nummer, ingediend, ingediend, (van, tot), _US["verwaterd"], f"{waarde:f}", "aandelen")}
 
 
-def met_gewogen_aantal(aandeel, jaarcijfer, feiten=None, bron=None):
+def met_gewogen_aantal(aandeel, jaarcijfer, feiten=None, bron=None, bestanden=None):
     """De gegevens per aandeel met het ene gewogen verwaterde aantal over het laatste boekjaar, overal waar de analyse het gebruikt: als
     `jaarcijfer`, bij `soorten` als het uit hetzelfde 10-K komt, en met `feiten` van de SEC als `controle` zolang geen verslag een nieuwere
-    periode meldt. Na het boekjaar bepaalt het resultaat welke periode de nieuwste is. Ontbreekt daarover het gewogen aantal, dan is er geen
-    `controle`: een ouder aantal zegt niets over de nieuwste periode."""
+    periode meldt. De nieuwste periode volgt uit het resultaat in de feiten en uit de lijst met indieningen, want Companyfacts kan een
+    verslag nog missen. Ontbreekt daarover het gewogen aantal, dan is er geen `controle`: een ouder aantal zegt niets over de nieuwste periode."""
     aantal = {**aandeel["aantal"], "jaarcijfer": jaarcijfer}
     if feiten is not None:
         eind, bekend = aandeel["winst"]["eind"], (jaarcijfer["feit"]["eind"], jaarcijfer["feit"]["start"]) if jaarcijfer else ("", "")
         nieuwste = max((r["end"], r["start"]) for _, r in [*_vanaf(feiten, eind, {*_RESULTAAT, _US["verwaterd"]}), (None, {"end": eind, "start": ""})])
         nieuwer = [r for r in _gewogen(feiten, eind) if (r["end"], r["start"]) > bekend]
-        if nieuwste[0] > eind:
+        gemist = (date.fromisoformat(nieuwste[0]) + WEEK).isoformat()
+        if any(periode > gemist for periode, _ in _bekend(bestanden or {}, _VERSLAG).values()):
+            aantal["controle"] = None
+        elif nieuwste[0] > eind:
             aantal["controle"] = _nieuwste([r for r in nieuwer if (r["end"], r["start"]) == nieuwste], bron)
         else:
             aantal["controle"] = _nieuwste(nieuwer, bron) if nieuwer else jaarcijfer
@@ -489,24 +494,29 @@ def met_gewogen_aantal(aandeel, jaarcijfer, feiten=None, bron=None):
     return {**aandeel, "aantal": aantal}
 
 
+def _bekend(bestanden, vormen):
+    """Per dossiernummer de periode en de indieningsdag van elk verslag in deze vormen dat de lijst met indieningen noemt.
+
+    Een periode die niet vóór de indiening eindigt, is geen verslageinde: de lijst noemt soms de indieningsdag zelf."""
+    if "SEC-indieningen" not in bestanden:
+        return {}
+    try:
+        return {i.nummer: (i.periode, i.ingediend) for i in indieningen(bestanden["SEC-indieningen"].inhoud)
+                if i.vorm in vormen and i.periode and i.periode < i.ingediend}
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}  # een onleesbare lijst bewijst niets en houdt de jaarcijfers niet tegen
+
+
 def _zonder_winst(alle, bestanden, verslagen):
     """Elk jaarverslag dat de levering kent en dat geen versie in `verslagen` is, met zijn boekjaar en indieningsdag.
 
-    De lijst met indieningen kan een 10-K noemen die Companyfacts nog mist. Ook een verslag met een strijdige grondslag was bekend.
-    Een periode die niet vóór de indiening eindigt, is geen boekjaareinde: de lijst noemt soms de indieningsdag zelf."""
-    bekend = {}
-    if "SEC-indieningen" in bestanden:
-        try:
-            bekend = {i.nummer: (i.periode, i.ingediend) for i in indieningen(bestanden["SEC-indieningen"].inhoud)
-                      if i.vorm in _JAARVERSLAG and i.periode and i.periode < i.ingediend}
-        except (AttributeError, KeyError, TypeError, ValueError):
-            bekend = {}  # een onleesbare lijst bewijst niets en houdt de jaarcijfers niet tegen
+    De lijst met indieningen kan een 10-K noemen die Companyfacts nog mist. Ook een verslag met een strijdige grondslag was bekend."""
     slot = {}
     for _, _, r in (feit for groep in alle.values() for feit in _jaarfeiten(groep)):
         slot[r["accn"]] = max((r["end"], r["filed"]), slot.get(r["accn"], ("", "")))
     gelezen = {versie["referentie"] for verslag in verslagen for versie in verslag["versies"]}
     return [{"boekjaar": boekjaar(date.fromisoformat(eind)), "eind": eind, "bekend_op": dag, "bekend_soort": "indiening"}
-            for nummer, (eind, dag) in sorted({**bekend, **slot}.items()) if nummer not in gelezen]
+            for nummer, (eind, dag) in sorted({**_bekend(bestanden, _JAARVERSLAG), **slot}.items()) if nummer not in gelezen]
 
 
 def _jaarfeiten(feiten):

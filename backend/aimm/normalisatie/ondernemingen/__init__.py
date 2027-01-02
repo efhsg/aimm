@@ -165,7 +165,7 @@ def normaliseer(kenmerken, bestanden, publicaties):
     if aandeel:
         # Dit aantal is hierboven per boekjaar genormaliseerd; Prijs gebruikt hetzelfde gegeven met hetzelfde bewijs.
         gewogen = next((j["aantal"] for j in per_boekjaar if "aantal" in j and j["aantal"]["feit"]["eind"] == aandeel["winst"]["eind"]), None)
-        aandeel = per_aandeel.met_gewogen_aantal(aandeel, gewogen, *((feiten, bron) if reeks["bron"] == "SEC" else ()))
+        aandeel = per_aandeel.met_gewogen_aantal(aandeel, gewogen, *((feiten, bron, bestanden) if reeks["bron"] == "SEC" else ()))
     # Ook een verslag dat voor de resultaatreeks niet telt, kan een balans of betaalde rente bewijzen.
     verslagen = {pub.referentie: verslag(pub) for pub in {*pakketten, *(pub for opgaven in kas.values() for pub, _ in opgaven)}}
     winstposten.vul_aan(jaren, verslagen)
