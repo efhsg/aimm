@@ -1,6 +1,6 @@
 # Tot welk rendement kan het bedrijf de nodige groei uit zijn winst betalen?
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md) · ontwerp op het
+**Status:** accepted · [roadmap](../../../docs/roadmap.md) · ontwerp op het
 [canvas](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) (de schermen met "Gekozen") en als [vast
 blad](../../../docs/ontwerp/winst-over-in-een-blik/kaart.html) · opmaak volgens
 [design.md](../../../docs/ontwerp/design.md)
@@ -26,6 +26,8 @@ vergelijkt, in procenten per jaar. Alle vier de rendementen en beide kasbedragen
 
 **De bestaande bedragen en grenzen veranderen niet:** winst, dividend, inkoop, wat per jaar en gemiddeld overbleef, het
 kapitaal zonder kas en de vereiste groei. Ook het oordeel over het gemiddelde blijft per rendement en kasbedrag gelijk.
+Is het kapitaal zonder kas niet aantoonbaar positief, dan blijft dat oordeel zichtbaar. In plaats van de balk en de
+drie percentages uit de winst staat er waarom die percentages ontbreken.
 
 ## De regel
 
@@ -36,6 +38,8 @@ kapitaal zonder kas en de vereiste groei. Ook het oordeel over het gemiddelde bl
 > zonder het beste jaar = het gemiddelde van de andere jaren ÷ hetzelfde kapitaal
 
 Alle drie gaan uit van de jaren van het bestaande gemiddelde. Zij hangen niet af van het rendement of het kasbedrag.
+Voor elk percentage bepaalt Analyse welke grenzen volgen uit alle mogelijke combinaties van bedrag en positief
+kapitaal zonder kas. De kaart toont wat vaststaat, ook beide grenzen als het percentage tussen twee grenzen ligt.
 
 **Het beste jaar** is het jaar waarin het meeste overbleef. Het staat er alleen als vaststaat welk jaar dat is, er minstens
 drie jaren meetellen en het gemiddelde niet zeker negatief is. Het verandert het antwoord niet.
@@ -44,25 +48,28 @@ drie jaren meetellen en het gemiddelde niet zeker negatief is. Het verandert het
 genoeg, te weinig of open. Voor "zonder inkoop" geldt dezelfde vergelijking, met hetzelfde kapitaal en dezelfde grenzen.
 
 **Het antwoord** noemt per kasbedrag het hoogste rendement waarvoor het genoeg is. De nodige groei stijgt met het rendement.
-Het oordeel loopt daarom altijd van genoeg via open naar te weinig.
+Bij positief kapitaal loopt het oordeel daarom van genoeg via open naar te weinig.
 
 | Oordeel bij 7, 8, 9 en 10% | Het antwoord voor dat kasbedrag |
 |---|---|
 | alle genoeg | minstens 10% |
 | de eerste genoeg, de rest te weinig | tot en met het laatste rendement dat genoeg is |
-| de eerste genoeg, daarna open | zeker tot en met het laatste rendement dat genoeg is |
+| de eerste genoeg, daarna open, eventueel gevolgd door te weinig | zeker tot en met het laatste rendement dat genoeg is, en zo nodig vanaf welk rendement het zeker te weinig is |
 | geen genoeg, de eerste open, de rest te weinig | tot waar het onzeker is, en dat hoger niet haalbaar is |
 | alle te weinig | nog geen 7% |
 | alle open | staat niet vast |
 
-Het gunstigste kasbedrag komt eerst. Is het antwoord voor beide gelijk, dan staat het er één keer, zonder kasbedrag. Is er
-geen vereiste groei of geen positief kapitaal zonder kas, dan is het antwoord "Open", met de reden.
+Het kasbedrag met het hoogste zekere rendement komt eerst. Bij gelijke stand of als geen van beide een zeker rendement
+heeft, komt het hoogste nog open rendement eerst. Is het antwoord voor beide gelijk, dan staat het er één keer, zonder
+kasbedrag. Voor elk kasbedrag waarvoor de vereiste groei ontbreekt, is het antwoord "Open", met de reden.
+Bij niet-positief kapitaal kan de toets al uitsluitsel geven waar de nodige groei zeker nul of lager is.
+Volgt op "te weinig" nog "open", vermeld dan tot welk rendement het te weinig is en dat het daarboven open blijft.
 
 **Eén zin eronder** verklaart het antwoord. De eerste die past:
 
 1. de inkoop is in een of meer jaren onbekend: het antwoord geldt nog vóór die inkoop. Er is dan geen "zonder inkoop" en
    geen beste jaar;
-2. alles is open: de winst dekt wel of niet zeker de groei die minstens nodig is, en wat onbekend is;
+2. alles is open: wat onbekend is en, als dat te bepalen is, of de winst de groei dekt die minstens nodig is;
 3. er was inkoop, en zonder inkoop is niets open: het antwoord zonder de inkoop van eigen aandelen;
 4. in elk ander geval staat er geen zin.
 
@@ -92,7 +99,8 @@ Waar canvas en spec verschillen, geldt de spec.
 - **Lastige maten:** bleef er gemiddeld niets over, dan begint de arcering bij nul en staat het negatieve percentage er,
   met de oorzaak: verlies, of meer uitgekeerd dan verdiend. Is de balk veel langer dan de rest, dan is hij zichtbaar
   afgebroken. Het percentage blijft juist. Getallen en namen overlappen elkaar niet.
-- **Zonder vereiste groei** blijft de balk staan als het kapitaal positief is, zonder tekens en met de reden.
+- **Zonder vereiste groei** vervallen alleen de tekens voor het betreffende kasbedrag en staat de reden erbij.
+  De balk blijft staan als het kapitaal positief is.
 - **Onder de grafiek:** alleen de legenda en de aanname dat 1% groei ook 1% meer kapitaal vraagt.
 - **Afronding:** één decimaal. De tabel erboven toont al `≈` en het voorbehoud van de vereiste groei; het blok herhaalt dat
   op de kaart niet.
@@ -100,7 +108,8 @@ Waar canvas en spec verschillen, geldt de spec.
   gemiddelde; de delingen met twee decimalen, ook die zonder het beste jaar; dat minder inkoop niet gratis is, omdat
   aandeelhouders dan nu minder krijgen; of het bedrijf gemiddeld verlies leed of meer uitkeerde dan het verdiende; en
   elke zin die nu onder de vervallen kaart staat en nog klopt. Daaronder valt dat een tekort uit kas of met leningen kan
-  zijn betaald.
+  zijn betaald. Bij negatieve vereiste groei legt de kaart uit dat die groei geen extra kapitaal vraagt en voor de
+  toets als nul telt. Een tekort is dan nog steeds te weinig.
 - **Telefoon:** dezelfde inhoud onder elkaar, zonder zijwaarts schuiven.
 - **Gesprek en cijferpakket:** de cijfers van het blok horen bij **Vereiste groei**: de percentages, het antwoord, het
   oordeel per teken, de bedragen per jaar en elk voorbehoud. Daar staat ook bij dat een antwoord op een schatting rust.
@@ -150,14 +159,18 @@ eenmaal de oude en nieuwe uitkomsten van alle aandelen; de acceptatie gebruikt d
    - Sligro (9,41 EUR): "Nog geen 7%.", nog vóór de inkoop van eigen aandelen. Er staat geen percentage "zonder
      inkoop", geen beste jaar, en de onbekende inkoop is geen nul.
 5. **Zonder vereiste groei:** Marvell toont "Open" met de reden, en −4,6% zonder tekens.
+   Bij Adyen ontbreekt ook positief kapitaal zonder kas. De kaart vermeldt waarom er geen balk of percentages uit
+   de winst zijn.
+   In een rekenvoorbeeld met kapitaal nul, gemiddeld een tekort en vereiste groei van precies 0% bij 7% rendement
+   en positieve groei daarboven blijft zonder balk zichtbaar dat het bij 7% te weinig is en daarboven open blijft.
 6. Op 375 pixels breed zijn bij Shell en Genuine Parts het antwoord, de tekens, de balk en alle percentages te lezen zonder
    overlap of zijwaarts schuiven.
 7. **Een gesprek** dat vóór deze stap met **Winst over voor de groei** is gevoerd, opent nog met zijn cijfers.
 8. **Navertellen.** Erwin laat iemand die de kaart niet kent Shell zien. Die vertelt na voor welk rendement de winst
    genoeg is en wat de inkoop daarmee te maken heeft. Dit doet hij na de oplevering; de Loop wacht er niet op.
 
-De bestaande test van de grenzen wordt aangepast en niet uitgebreid: een ondergrens van de nodige groei bewijst nooit
-"genoeg", en een onbekende inkoop telt nooit als nul.
+De bestaande test van de grenzen bewaakt na aanpassing dat een ondergrens van de nodige groei nooit "genoeg"
+bewijst en een onbekende inkoop nooit als nul telt.
 
 ## Buiten deze stap
 
