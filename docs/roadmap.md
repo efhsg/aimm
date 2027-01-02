@@ -70,7 +70,7 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [Portefeuille bijwerken](../.ai/features/portefeuille-bijwerken/spec.md)
+In voorbereiding is [Portefeuille bijwerken](../.ai/features/.archive/portefeuille-bijwerken/spec.md)
 voor de vervolgimport van DEGIRO en ING in één keer.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)

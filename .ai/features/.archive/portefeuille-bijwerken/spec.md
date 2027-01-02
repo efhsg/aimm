@@ -69,22 +69,22 @@ mag geen van beide rekeningen ongemerkt al bijgewerkt zijn. Ik zie wat ik moet
 herstellen. Zijn er geen wijzigingen, dan zie ik dat zonder opnieuw te boeken.
 Een herhaling telt niets dubbel.
 
-Gebruik de [bestaande import](../.archive/csv-import-per-aandeel/spec.md)
-en [eindcontrole](../.archive/portefeuille-eindstanden-controleren/spec.md).
+Gebruik de [bestaande import](../csv-import-per-aandeel/spec.md)
+en [eindcontrole](../portefeuille-eindstanden-controleren/spec.md).
 Normalisatie herkent de bron, Analyse beslist over de wijzigingen, de applicatie
 coördineert en Opslag bewaart. Rapportage toont de uitkomsten. Werk het
-[ontwerp](../../../docs/ontwerp/design.md) bij. Houd de bestanden en persoonlijke
+[ontwerp](../../../../docs/ontwerp/design.md) bij. Houd de bestanden en persoonlijke
 gegevens buiten Git, logboeken, gedeelde broncache en Duiding.
 
 ## Bronproef
 
-Op `9d909f60` vraagt [CSV importeren](../../../frontend/app/csvimport.tsx)
-vooraf om één broker. De [controle](../../../backend/aimm/app.py) behandelt
+Op `9d909f60` vraagt [CSV importeren](../../../../frontend/app/csvimport.tsx)
+vooraf om één broker. De [controle](../../../../backend/aimm/app.py) behandelt
 één rekening per voorstel. De monitor bood de zes oorspronkelijke jaarbestanden
 van 2026 per broker aan zonder op te slaan. Beide lezers herkenden hun drie
 bestanden en weigerden de drie van de andere broker. Beide eindstanden sloten
-aan met nul nieuwe boekingen. De [DEGIRO-koppen](../../../docs/onderzoek/degiro-csv-bronproef.md)
-missen rekening, periode en standdatum. De [ING-export](../../../docs/onderzoek/ing-csv-bronproef.md)
+aan met nul nieuwe boekingen. De [DEGIRO-koppen](../../../../docs/onderzoek/degiro-csv-bronproef.md)
+missen rekening, periode en standdatum. De [ING-export](../../../../docs/onderzoek/ing-csv-bronproef.md)
 noemt de historische peildatum in de tabelkop, de transactie-exports bewijzen geen
 eigen rekening. De monitor toetst de zes bestanden buiten de bouwomgeving.
 
