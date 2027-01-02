@@ -58,8 +58,8 @@ dividend en de balansstanden; AIMM neemt daarbij aan dat het te betalen dividend
 van de eigen aandeelhouders is, en toont die aanname. Bij 13 van de 20 ondernemingsjaren met een bovengrens is
 het dividend nu een vast bedrag; bij Samsung en Alphabet blijft het een bovengrens.
 
-In voorbereiding is [de grootste verandering van de marge](../.ai/features/.archive/grootste-verandering-marge/spec.md),
-geschreven en gereviewd op 1 januari 2027 (AIMM #376) en [gebouwd](../.ai/features/.archive/grootste-verandering-marge/implementation/report.md). De tegel **Operationele marge** noemt dan de twee boekjaren
+[De grootste verandering van de marge](../.ai/features/.archive/grootste-verandering-marge/spec.md) is gebouwd, beproefd en live sinds
+2 januari 2027 (AIMM #377); zie het [bouwverslag](../.ai/features/.archive/grootste-verandering-marge/implementation/report.md). De tegel **Operationele marge** noemt de twee boekjaren
 waartussen de marge het meest veranderde, met de omzet en het bedrijfsresultaat van beide. Bij Adyen blijkt zo dat
 de marge in 2023 steeg terwijl het bedrijfsresultaat vrijwel gelijk bleef.
 
@@ -69,6 +69,12 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 15 gevolgde aandelen alle jaarcijfers gelijk blijven en ASR een beurswaarde krijgt. Streefdatum is 31 januari 2027.
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
+
+In voorbereiding is [tegenboekingen zonder ISIN bij ING](../.ai/features/tegenboekingen-zonder-isin/spec.md).
+
+De CSV-import herkent [tegenboekingen](../.ai/bugfix/.archive/tegenboekingen-herkennen/report.md)
+bij onbekende geldregels met een ISIN. Beide regels blijven verklaard zonder extra
+boeking. [Beproefd met DEGIRO](onderzoek/degiro-csv-bronproef.md), live sinds 2 januari 2027 in AIMM #379.
 
 [Een administratieve ISIN-wissel herkennen](../.ai/features/.archive/administratieve-isin-wissel/spec.md)
 kan bij ING en DEGIRO als een Eurex-bericht, de mutaties en de portefeuilleoverzichten

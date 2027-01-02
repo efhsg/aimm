@@ -3,8 +3,8 @@
 **Doel.** Een Loop bouwt wat de spec belooft, een review toetst het daaraan en Erwin beproeft de uitkomst.
 De spec slaagt als die drie er zonder navraag hetzelfde uit lezen, en de belegger kwaliteit of prijs daarna
 beter of met meer vertrouwen beoordeelt. Zoek de beste gegevens, normalisatie en analyse die de bronnen
-toelaten. Goed genoeg voor dat oordeel is genoeg. De review toetst de bouw aan elke zin, ook op een aannemelijk
-bedacht geval, en de acceptatie volgt de proef: beloof wat het oordeel nodig heeft.
+toelaten. Goed genoeg voor dat oordeel is genoeg. De review toetst de bouw aan elke zin en de acceptatie volgt
+de proef: beloof wat het oordeel nodig heeft.
 
 **Wanneer.** Een nieuwe stap voor de belegger. Of herstel dat een afspraak tussen modules wijzigt of meer dan
 één soort beslissing raakt. Is er alleen iets stuk bij één eigenaar, gebruik dan

@@ -22,6 +22,20 @@ intact. Herimport in omgekeerde volgorde gaf nul nieuwe boekingen. Op een tweede
 was de overlap zichtbaar. Kosten inclusief AutoFX, dividend en de twee belastingmutaties
 sloten aan op de bronregels. Alleen de betekenis van ‘Kapitaalsuitkering’ bleef open.
 
+## Tegenboekingen bij een aandeel
+
+Bij [AIMM #379](../../.ai/bugfix/.archive/tegenboekingen-herkennen/report.md) is de
+overgang apart beproefd met de gepseudonimiseerde exports. Op `c26df395` bleven de
+twee tegengestelde kapitaalsuitkeringen open. De op `e8d2c732` uitgeleverde analyse
+verklaarde beide bij controle zonder bestanden. Na bevestiging waren beide bronregels
+bewaard en alle boekingen ongewijzigd, inclusief het afzonderlijke bijzondere dividend.
+Herimport in omgekeerde bestandsvolgorde gaf geen nieuwe boekingen of open vragen.
+Beide jaarstanden sloten aan.
+
+De herkenning vereist een ISIN uit de bron. Twee lege omschrijvingen kunnen bij
+overeenkomstige overige kenmerken ook een paar vormen. Dit kwam alleen voor in
+een nagebootste proef van de review.
+
 ## Beginposities uit het portefeuilleoverzicht
 
 Sinds [AIMM #366](../../.ai/features/.archive/beginposities-uit-portefeuille/report.md)
