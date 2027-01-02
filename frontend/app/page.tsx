@@ -12,6 +12,7 @@ import { Positieknop, type Posities, type Positie } from "./bezit";
 import { Bezitvenster, type Bezitconcept } from "./bezitvenster";
 import { useKoersen, type Gelezen } from "./koersen";
 import { Lijstvenster, type Lijstconcept } from "./lijstvenster";
+import { Bijwerken } from "./bijwerken";
 import { Importeren, type Resultaat } from "./csvimport";
 import { Melding } from "./melding";
 import { Beurs, Noteringen, type Groep, type Optie } from "./noteringen";
@@ -128,7 +129,8 @@ function Aandelen() {
   const vergeleken: [Aandeel, Aandeel] | undefined = vergelijk && links && rechts && links !== rechts ? [links, rechts] : undefined;
   // Alleen als Mijn aandelen zelf in beeld is. Een aandeel of een vergelijking werkt de koersen van de lijst niet bij.
   const importeren = adresdelen.get("importeren");
-  const opLijst = !gekozen && !vergeleken && importeren === null;
+  const bijwerken = adresdelen.has("bijwerken");
+  const opLijst = !gekozen && !vergeleken && importeren === null && !bijwerken;
   /** De laatste import: wat zij opleverde en waarmee zij te herhalen is. */
   const [resultaat, zetResultaat] = useState<Resultaat>();
   /** Met `herzien` het ISIN waarvan de verwerkte regels op die rekening een ander aandeel kunnen krijgen. */
@@ -252,6 +254,8 @@ function Aandelen() {
   if (importeren !== null) return <Importeren key={`${importeren} ${adresdelen.get("herzien") ?? ""}`} hervat={Number(importeren) || undefined} herzien={adresdelen.get("herzien") ?? undefined} vorige={importeren === "opnieuw" ? resultaat?.vorige : undefined}
     klaar={nieuw => { zetResultaat(nieuw); router.push("/"); }} sluit={() => router.push("/")}/>;
 
+  if (bijwerken) return <Bijwerken klaar={nieuw => { zetResultaat(nieuw); router.push("/"); }} sluit={() => router.push("/")}/>;
+
   const rijen = (aandelen: Aandeel[]) => aandelen.map(a => ({ naam: a.naam, stand: standVan(standen, a) }));
   return (
     <section>
@@ -259,9 +263,10 @@ function Aandelen() {
         <button ref={toevoegen} disabled={!lijst} className="btn-primary" aria-label="Aandeel toevoegen" onClick={() => kies({ soort: "toevoegen" })}>
           + Aandeel
         </button>
+        <button type="button" disabled={!lijst} onClick={() => router.push("/?bijwerken")}>Portefeuille bijwerken</button>
         <button type="button" disabled={!lijst} onClick={() => importeer()}>CSV importeren</button>
       </div>}/>
-      {resultaat && <Melding soort="info" kop="Import bevestigd." knop={<button type="button" onClick={() => importeer("opnieuw")}>Dezelfde bestanden opnieuw controleren</button>}>{resultaat.tekst}</Melding>}
+      {resultaat && <Melding soort="info" kop="Import bevestigd." knop={resultaat.vorige && <button type="button" onClick={() => importeer("opnieuw")}>Dezelfde bestanden opnieuw controleren</button>}>{resultaat.tekst}</Melding>}
       {posities?.open.map(r => <Melding key={r.id} soort="info" kop={`${r.broker} · ${r.naam}: ${r.open} ${r.open === 1 ? "bronregel" : "bronregels"} nog te controleren.`}
         knop={<button type="button" onClick={() => importeer(r.id)}>Controle hervatten</button>}>
         {r.zonder_aandeel > 0 && `De rekening is onvolledig: ${r.zonder_aandeel === 1 ? "1 regel is" : `${r.zonder_aandeel} regels zijn`} nog niet aan een aandeel toe te wijzen.`}

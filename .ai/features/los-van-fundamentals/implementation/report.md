@@ -102,6 +102,18 @@ NFLX, BAC en GPC, dan vraagt de beurswaarde deze controle niet en blijft zij sta
 reeksen opnieuw. Van een oude reeks met onleesbare bronbestanden telt alleen een controle met een verslagfeit. Geen van de 24 reeksen in de
 live database heeft die, dus daar kan geen ouder gewogen aantal meetellen.
 
+## Samenvoeging met main (`ccdc9d3a`)
+
+Main bracht **Portefeuille bijwerken**: de exports van DEGIRO en ING in één keer verwerken. Alleen `README.md` gaf een conflict. De nieuwe
+alinea over Portefeuille bijwerken staat er nu in, gevolgd door de tekst van deze stap over FinanceDatabase. De oude zin over `GicSector` en
+`GicIndustry` uit het EODHD-bestand is vervallen, omdat hij niet meer klopt.
+
+De andere gedeelde bestanden (`app.py`, `normalisatie/__init__.py`, `analyse/__init__.py`, `page.tsx`, `design.md`) zijn automatisch samengevoegd
+en nagelezen: de code van main raakt de indeling, het aantal aandelen en het ophalen van bronnen niet, en noemt Fundamentals nergens.
+
+Gedraaid op het samengevoegde resultaat: `test_bijwerken`, `test_bronimport`, `test_aandelen` en `test_bronlevering` (43 geslaagd),
+`architectuur.sh` (geen schendingen) en de frontendtypes (geslaagd). De volledige suite, de live verversingen en de schermproef zijn in deze stap niet herhaald.
+
 ## Invoer, route en uitkomst
 
 **Voor en na, 17 gevolgde aandelen (eerste bouw).** De actuele leveringen, koersen en rente van de live database (alleen gelezen) zijn

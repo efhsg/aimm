@@ -715,7 +715,7 @@ def _importvoorstel(db, vraag, haal=False):
         except ValueError as fout:
             wat["fout"] = str(fout)
             continue
-        dagen = sorted(r["datum"] for r in overzicht["regels"] if r["datum"])
+        dagen = analyse.boekingsdagen(overzicht)
         gelezen.append({"naam": b.naam, "van": b.van, "tot": b.tot, "opgegeven": b.standdag, "doel": b.doel, **overzicht})
         wat |= {"overzicht": analyse.OVERZICHT[overzicht["overzicht"]], "regels": len(overzicht["regels"]), "van": dagen[0] if dagen else None, "tot": dagen[-1] if dagen else None,
                 "stand": analyse.standdag(gelezen[-1]),
@@ -736,6 +736,35 @@ def _importvoorstel(db, vraag, haal=False):
         plan |= {"rekening": rekening, "aandelen": aandelen, "noteringen": noteringen, "kenmerken": {b["kenmerk"] for b in gelezen if b["kenmerk"]}}
     # Wat de belegger bevestigt, is precies dit antwoord. Is er intussen iets gewijzigd, dan is ook het kenmerk anders.
     return {**uit, "kenmerk": sha256(json.dumps(uit, sort_keys=True, default=str).encode()).hexdigest()}, plan
+
+
+def _bewaar_import(db, vraag, plan):
+    """Leg het plan van `_importvoorstel` vast, onder `vergrendel_alles`. Geeft het nummer van de rekening."""
+    opslag = Bezit(db)
+    rekening = plan["rekening"] or opslag.rekening(vraag.broker, vraag.rekening.naam)
+    nummers, doelen = {}, {}
+    for isin in plan["boekingen"]:
+        nieuw = isin in plan["noteringen"]
+        doelen[isin] = (Aandelen(db).voeg_toe(plan["noteringen"][isin])[0] if nieuw else plan["aandelen"][isin]), nieuw
+        opslag.vergrendel(doelen[isin][0]["id"])
+    for boeking, isin in plan["verplaatst"].items():
+        opslag.verplaats(boeking, doelen[isin][0]["id"])
+    for isin, boekingen in plan["boekingen"].items():
+        aandeel, nieuw = doelen[isin]
+        eigen = [{**b, "rekening": rekening if b["rekening"] == 0 else b["rekening"]} for b in boekingen]
+        # Zoals bij een positie die de belegger zelf begint: een nieuw aandeel blijft na verkoop alleen in beeld als hij dat kiest.
+        nummers |= opslag.bewaar(aandeel["id"], eigen, False if nieuw else None)
+    for r in plan["regels"]:
+        for k in r["koppelingen"]:
+            k["boeking"] = nummers.get(k["boeking"], k["boeking"])
+    opslag.bewaar_bronregels(rekening, plan["regels"], plan["weg"])
+    for wissel in plan["wissels"]:
+        opslag.bewaar_isinwissel(rekening, wissel)
+    for periode in plan["perioden"]:
+        opslag.bewaar_periode(rekening, **periode)
+    for kenmerk in plan["kenmerken"]:
+        opslag.koppel_kenmerk(vraag.broker, kenmerk, rekening)
+    return rekening
 
 
 @app.post("/api/v1/import/controle")
@@ -759,30 +788,126 @@ def bevestig_import(vraag: Importbevestiging):
             raise HTTPException(422, "Er is niets om op te slaan.")
         if missend := [a["tekst"] for a in voorstel["akkoord"] if a["soort"] not in vraag.akkoord]:
             raise HTTPException(422, "Bevestig eerst: " + " ".join(missend))
-        rekening = plan["rekening"] or opslag.rekening(vraag.broker, vraag.rekening.naam)
-        nummers, doelen = {}, {}
-        for isin in plan["boekingen"]:
-            nieuw = isin in plan["noteringen"]
-            doelen[isin] = (Aandelen(db).voeg_toe(plan["noteringen"][isin])[0] if nieuw else plan["aandelen"][isin]), nieuw
-            opslag.vergrendel(doelen[isin][0]["id"])
-        for boeking, isin in plan["verplaatst"].items():
-            opslag.verplaats(boeking, doelen[isin][0]["id"])
-        for isin, boekingen in plan["boekingen"].items():
-            aandeel, nieuw = doelen[isin]
-            eigen = [{**b, "rekening": rekening if b["rekening"] == 0 else b["rekening"]} for b in boekingen]
-            # Zoals bij een positie die de belegger zelf begint: een nieuw aandeel blijft na verkoop alleen in beeld als hij dat kiest.
-            nummers |= opslag.bewaar(aandeel["id"], eigen, False if nieuw else None)
-        for r in plan["regels"]:
-            for k in r["koppelingen"]:
-                k["boeking"] = nummers.get(k["boeking"], k["boeking"])
-        opslag.bewaar_bronregels(rekening, plan["regels"], plan["weg"])
-        for wissel in plan["wissels"]:
-            opslag.bewaar_isinwissel(rekening, wissel)
-        for periode in plan["perioden"]:
-            opslag.bewaar_periode(rekening, **periode)
-        for kenmerk in plan["kenmerken"]:
-            opslag.koppel_kenmerk(vraag.broker, kenmerk, rekening)
+        rekening = _bewaar_import(db, vraag, plan)
         return {"rekening": {"id": rekening, "broker": vraag.broker, "naam": antwoord["rekening"]}, "aantallen": voorstel["aantallen"]}
+
+
+class Brokerkeuze(BaseModel):
+    """Wat de belegger bij de bestanden van één broker koos. Wat ontbreekt, krijgt een voorstel. `bevestigd`: het kenmerk van de groep die hij bevestigde."""
+    rekening: int | None = None
+    van: date | None = None
+    tot: date | None = None
+    standdag: date | None = None
+    bevestigd: str | None = None
+    keuzes: Importkeuzes = Importkeuzes()
+    akkoord: list[str] = []
+
+
+class Bijwerkbestand(BaseModel):
+    naam: Annotated[str, Field(min_length=1, max_length=200)]
+    inhoud: Annotated[Base64Bytes, Field(max_length=10_000_000)]
+
+
+class Bijwerkvraag(BaseModel):
+    bestanden: Annotated[list[Bijwerkbestand], Field(max_length=20)] = []
+    brokers: dict[str, Brokerkeuze] = {}
+
+
+class Bijwerkbevestiging(Bijwerkvraag):
+    """`kenmerk`: het hele voorstel dat de belegger zag."""
+    kenmerk: str
+
+
+def _bijwerkgroepen(db, vraag):
+    """Elk bestand met de broker en het soort dat Normalisatie herkent, per broker de status van elke verwachte export,
+    en per broker met bestanden de groep met de importvraag die daaruit volgt."""
+    opslag, vandaag = Bezit(db), datetime.now(TIJDZONE).date()
+    bestanden, per, inhoud = [], {}, {}
+    for b in vraag.bestanden:
+        wat = {"naam": b.naam, "broker": None, "soort": None, "fout": None, "regels": 0, "van": None, "tot": None}
+        bestanden.append(wat)
+        try:
+            gelezen = normalisatie.herken_overzicht(b.inhoud)
+        except ValueError as fout:
+            wat["fout"] = str(fout)
+            continue
+        dagen = analyse.boekingsdagen(gelezen)
+        wat |= {"broker": gelezen["broker"], "soort": gelezen["overzicht"], "regels": len(gelezen["regels"]), "van": dagen[0] if dagen else None, "tot": dagen[-1] if dagen else None}
+        per.setdefault(gelezen["broker"], []).append({"naam": b.naam, **gelezen})
+        inhoud[b.naam] = b.inhoud
+    if len(inhoud) < sum(map(len, per.values())):
+        raise HTTPException(422, "Geef elk bestand een eigen naam.")
+    gebruikt, rekeningen, groepen = opslag.gebruikte_rekeningen(), opslag.rekeningen(), []
+    for broker in (b for b in opslag.BROKERS if b in per):
+        keuze = vraag.brokers.get(broker, Brokerkeuze())
+        groep = analyse.importgroep(broker, per[broker], [r for r, wat in rekeningen.items() if r in gebruikt and wat["broker"] == broker], keuze.rekening, (keuze.van, keuze.tot), keuze.standdag, vandaag)
+        namen = [b["naam"] for b in groep["bestanden"]]
+        # Een andere rekening, periode, standdag of inhoud geeft een ander kenmerk. De eerdere bevestiging geldt dan niet meer.
+        wat = {k: groep[k] for k in ("rekening", "van", "tot", "stand")}
+        kenmerk = sha256(json.dumps([broker, wat, [(naam, sha256(inhoud[naam]).hexdigest()) for naam in namen]], default=str).encode()).hexdigest()
+        bevestigd = keuze.bevestigd == kenmerk and not groep["vragen"]
+        importvraag = None if groep["rekening"] is None else Importvraag.model_construct(
+            broker=broker, rekening=Rekeningkeuze(id=groep["rekening"]), peildatum=groep["tot"], keuzes=keuze.keuzes,
+            bestanden=[Importbestand.model_construct(naam=b["naam"], inhoud=inhoud[b["naam"]], bevestigd=bevestigd, van=b.get("van"), tot=b.get("tot"), standdag=b.get("opgegeven"), doel=b.get("doel")) for b in groep["bestanden"]])
+        groepen.append(({"broker": broker, **wat, "aanname": groep["aanname"], "vragen": groep["vragen"], "bestanden": namen, "kenmerk": kenmerk, "bevestigd": bevestigd}, importvraag, keuze.akkoord))
+    return bestanden, [{"broker": broker, "bestanden": analyse.verwachte_bestanden(broker, per.get(broker, []))} for broker in opslag.BROKERS], groepen
+
+
+def _werk_portefeuille_bij(db, vraag, haal=False):
+    """Het voorstel voor alle rekeningen samen, uitgevoerd in de open transactie. De aanroeper legt dat vast of draait het terug.
+
+    De rekeningen gaan na elkaar: houden zij hetzelfde aandeel, dan rekent de tweede met wat de eerste boekt. Zolang één bestand of groep
+    niet klopt of niet is bevestigd, is er geen voorstel en wordt er niets geschreven. Geeft ook per rekening het akkoord dat nog ontbreekt."""
+    bestanden, verwacht, groepen = _bijwerkgroepen(db, vraag)
+    klaar = bool(groepen) and all(g["bevestigd"] for g, _, _ in groepen) and not any(b["fout"] for b in bestanden)
+    if klaar and haal:
+        # Ontbrekende beursberichten komen binnen en worden bewaard vóór er iets in deze transactie staat.
+        for _, importvraag, _ in groepen:
+            _importvoorstel(db, importvraag, haal=True)
+    if klaar:
+        Bezit(db).vergrendel_alles()
+    controles, missend = [], []
+    for groep, importvraag, akkoord in groepen:
+        if importvraag and not klaar:
+            # Nog geen voorstel, wel of de bestanden bij deze rekening kunnen horen.
+            importvraag.bestanden = [b.model_copy(update={"bevestigd": False}) for b in importvraag.bestanden]
+        antwoord, plan = _importvoorstel(db, importvraag) if importvraag else (None, None)
+        if antwoord and antwoord["voorstel"]:
+            missend += [a["tekst"] for a in antwoord["voorstel"]["akkoord"] if a["soort"] not in akkoord]
+            if antwoord["voorstel"]["wijzigt"]:
+                _bewaar_import(db, importvraag, plan)
+        controles.append(antwoord)
+    if klaar := klaar and all(c["voorstel"] for c in controles):
+        for c, voorstel in zip(controles, analyse.bijgewerkt([c["voorstel"] for c in controles])):
+            c["voorstel"] = voorstel
+    uit = {"bestanden": bestanden, "verwacht": verwacht, "groepen": [{**groep, "controle": controle} for (groep, _, _), controle in zip(groepen, controles)],
+           "klaar": klaar, "wijzigt": klaar and any(c["voorstel"]["wijzigt"] for c in controles)}
+    return {**uit, "kenmerk": sha256(json.dumps(uit, sort_keys=True, default=str).encode()).hexdigest()}, missend
+
+
+@app.post("/api/v1/portefeuille/controle")
+def controleer_portefeuille(vraag: Bijwerkvraag):
+    """Wat de exports van alle brokers samen zouden wijzigen: dezelfde route als bewaren, daarna teruggedraaid."""
+    with verbinding() as db:
+        try:
+            return _werk_portefeuille_bij(db, vraag, haal=True)[0]
+        finally:
+            db.rollback()
+
+
+@app.post("/api/v1/portefeuille")
+def bevestig_portefeuille(vraag: Bijwerkbevestiging):
+    """Bewaar precies het voorstel dat de belegger zag, voor alle rekeningen in één keer of helemaal niet."""
+    with verbinding() as db:
+        antwoord, missend = _werk_portefeuille_bij(db, vraag)
+        # Elke weigering hieronder draait de hele transactie terug.
+        if antwoord["kenmerk"] != vraag.kenmerk:
+            raise HTTPException(409, "Je boekingen of de bestanden zijn intussen gewijzigd. Bekijk eerst het nieuwe voorstel.")
+        if not antwoord["wijzigt"]:
+            raise HTTPException(422, "Er is niets om op te slaan.")
+        if missend:
+            raise HTTPException(422, "Bevestig eerst: " + " ".join(missend))
+        return {"bewaard": True}
 
 
 @app.put("/api/v1/aandelen/{id}/volgen")
