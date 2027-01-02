@@ -91,7 +91,7 @@ De [kostenmelding](../.ai/bugfix/.archive/kostenverschil-direct-tonen/report.md)
 toont de gekoppelde kosten, het geboekte bedrag en het verschil, ook na een gewijzigde export.
 Sinds AIMM #390 (2 januari 2027) toont de melding ook
 [verschillen onder één cent](../.ai/bugfix/.archive/kostenverschil-precies-weergeven/report.md) met de benodigde decimalen.
-Voor de transactiedetails volgen het [openen van gelijke meldingen](../.ai/bugfix/details-bij-gelijke-meldingen/report.md)
+Voor de transactiedetails volgen het [openen van gelijke meldingen](../.ai/bugfix/.archive/details-bij-gelijke-meldingen/report.md)
 en de [weergave van bronbedragen](../.ai/bugfix/bronbedragen-voluit-tonen/report.md).
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
