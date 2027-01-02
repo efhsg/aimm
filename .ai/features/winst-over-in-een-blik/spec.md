@@ -1,4 +1,4 @@
-# Blijft er genoeg winst over voor de groei die de koers vraagt?
+# Houdt het bedrijf genoeg winst over voor de groei die de koers vraagt?
 
 **Status:** concept · [roadmap](../../../docs/roadmap.md) · ontwerp op het
 [canvas](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) en als [vast blad](../../../docs/ontwerp/winst-over-in-een-blik/kaart.html) ·
@@ -82,7 +82,9 @@ beide kanten op, dan blijft het open.
 
 Waar canvas en spec verschillen, geldt de spec.
 
-- **Titel:** "Blijft er genoeg winst over voor de groei die de koers vraagt?"
+- **Titel:** "Houdt het bedrijf genoeg winst over voor de groei die de koers vraagt?"
+- **Uitlegregel** eronder, bij elk antwoord dezelfde: "Hoe hoger de koers, hoe harder het bedrijf moet groeien voor jouw
+  rendement. Die groei kost geld. Hier zie je of de winst na dividend en inkoop daarvoor genoeg is."
 - **Antwoord** met de zinnen, het omslagpunt in één decimaal, de omslag en
   "Aanname: het kapitaal groeit even hard als de koers vraagt.". De omslag heeft een knop die naar de andere kas
   wisselt. Rust het antwoord op een schatting, dan staat dat erbij in woorden.

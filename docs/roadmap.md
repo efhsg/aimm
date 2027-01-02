@@ -127,7 +127,7 @@ in AIMM #364, live sinds 1 januari 2027.
    [Gebouwd en beproefd](../.ai/features/.archive/mijn-aandelen-ing-csv/report.md)
    in AIMM #362, live sinds 1 januari 2027.
 
-In voorbereiding is [Blijft er genoeg winst over voor de groei die de koers vraagt?](../.ai/features/winst-over-in-een-blik/spec.md),
+In voorbereiding is [Houdt het bedrijf genoeg winst over voor de groei die de koers vraagt?](../.ai/features/winst-over-in-een-blik/spec.md),
 geschreven op 2 januari 2027, nog niet gereviewd en nog niet gebouwd. De kaart uit stap 1 hieronder krijgt bovenaan één antwoord,
 met de melding of het omslaat bij de andere kas, het rendement tot waar er genoeg overblijft, en het tekort in de grafiek.
 De bestaande bedragen blijven gelijk. Het [ontwerp](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) staat op het canvas.
