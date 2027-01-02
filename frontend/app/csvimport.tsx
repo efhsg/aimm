@@ -60,13 +60,13 @@ type Eindstand = {
   /** Ontbreekt zolang bij de naam in de export geen aandeel is gekozen. `regel` is dan de eerste regel waarvoor dat te kiezen is. */ isin: string | null; regel: string | null; naam: string;
   /** Van het gevolgde aandeel of de keuze van de belegger. */ notering: { code: string | null; beurs: string | null; valuta: string | null } | null;
   stand: Aantal | null; /** Waarom de stand ontbreekt, als dat niet al bij `punten` staat. */ reden: string | null; punten: Punt[]; waarschuwingen: Punt[];
-  /** Dezelfde waarschuwingen, gesplitst in wat deze import brengt en wat er al was. */ nieuwe_waarschuwingen: Punt[]; eerdere_waarschuwingen: Punt[];
+  /** Dezelfde waarschuwingen, gesplitst in wat nu speelt, ook een actuele afwijking van de bron, en wat er al was. */ nieuwe_waarschuwingen: Punt[]; eerdere_waarschuwingen: Punt[];
   /** De dag van de eerste boeking in stukken, als de stand op de aanname rust dat er vooraf geen stukken waren. */ aanname: string | null; /** Wat het portefeuilleoverzicht hier voorstelt of bevestigt. */ beginstand: { soort: "nieuw" | "sluit_aan"; tekst: string } | null; /** Of een beginpositie op te geven is. */ begin: boolean; /** Of er boekingen na de peildatum zijn. */ later: boolean;
   /** De ISIN-wissels die bij dit aandeel uitkomen. */ wissels: Wissel[]; /** Of er een verschil, vraag, aanname, waarschuwing of nieuwe ISIN-wissel bij staat. */ aandacht: boolean;
   /** Wat dit voorstel bij het aandeel boekt, per soort. */ nieuw: { soort: Soort; keer: number; stukken: Aantal | null; bedrag: string | null; valuta: string | null }[];
   /** Of de stand op deze rekening wijzigt, en wat zij dan was. */ gewijzigd: boolean; was: Aantal | null;
   /** Wat aan bestaande boekingen verandert, zoals een verhuizing of koppeling. */ wijzigingen: string[];
-  /** Of het aandeel bij bijwerken in beeld staat: een wijziging, open vraag of nieuwe waarschuwing. */ bij_te_werken: boolean;
+  /** Of het aandeel bij bijwerken in beeld staat: een wijziging, open vraag, nieuwe waarschuwing of actuele afwijking. */ bij_te_werken: boolean;
 };
 /** Een bewezen administratieve ISIN-wissel. `key`: de afboeking in de export. `status` en `tekst`: hoe ver zij is, uit de analyse. */
 type Wissel = { datum: string; van: string; naar: string; bron: string; titel: string; key: string; status: "wacht_op_notering" | "nieuw" | "verwerkt"; tekst: string };

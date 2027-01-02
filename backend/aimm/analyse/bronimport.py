@@ -269,8 +269,9 @@ class _Regel:
 
     @property
     def nieuws(self):
-        """Of deze import iets met de regel doet. Was zij al verwerkt en blijft zij gelijk, dan is ook haar waarschuwing van eerder."""
-        return not self.bekend or bool(self.verhuisd or self.gevolgen)
+        """Of de belegger deze regel nu moet zien: de import doet er iets mee, of deze controle stelt zelf een afwijking vast. Dat de regel al bekend was, bewijst niet dat
+        ook het verschil dat was."""
+        return not self.bekend or bool(self.verhuisd or self.gevolgen or self.waarschuwingen)
 
     @property
     def onbekend(self):
@@ -781,15 +782,18 @@ class _Voorstel:
     def _al_verwerkt(self, x):
         """Elke post houdt haar eigen koppeling. Alleen wat ontbreekt, is opnieuw op te nemen."""
         mist = self._mist(x)
+        boekingen = {b["id"]: b for b in self.boekingen.get(x.r["isin"], [])}
+        verschillen = [bronvermelding(boekingen[p["boeking"]], [{**p, "regel": x.r, "bestand": "", "broker": "", "naam": ""}])[0]["verschil"] for p in x.opgeslagen["koppelingen"] if p["boeking"] in boekingen]
+        if any(verschillen):
+            x.waarschuwingen.append("Je boeking wijkt af van de bron en blijft staan.")
         keuze = self._antwoord(x)
         if mist and (keuze.get("soort") in ("opnieuw", "koppel", "apart") or keuze.get("kosten")) and x.r["isin"] in self.aandelen:
             x.acties = ["terug"]
             return
-        boekingen = {b["id"]: b for b in self.boekingen.get(x.r["isin"], [])}
-        verschillen = [bronvermelding(boekingen[p["boeking"]], [{**p, "regel": x.r, "bestand": "", "broker": "", "naam": ""}])[0]["verschil"] for p in x.opgeslagen["koppelingen"] if p["boeking"] in boekingen]
         x.koppel = {}
         eerder = [] if len(x.vast) == 0 else ["Eerder bevestigd voor deze rekening." if any(gemaakt for _, gemaakt in x.vast.values()) else "Eerder gekoppeld aan je eigen invoer."]
-        x.waarschuwingen += [*(["Je boeking wijkt af van de bron en blijft staan."] if any(verschillen) else []), *(["Een boeking uit de bron heb je verwijderd. Zij blijft weg."] if mist else [])]
+        if mist:
+            x.waarschuwingen.append("Een boeking uit de bron heb je verwijderd. Zij blijft weg.")
         x.zet("verwerkt", " ".join([*eerder, *(f"{v} Je wijziging blijft staan." for v in verschillen if v), *([mist] if mist else [])]))
         x.acties = ["opnieuw"] if mist else []
 
@@ -1582,7 +1586,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         a["gewijzigd"] = bool(stand) and stand["was"] != stand["wordt"]
         a["aandacht"] = vraagt or bool(a["waarschuwingen"])
         a["wijzigingen"] = _zonder_nieuwe_boeking(v, a["isin"])
-        # Een gelijke stand zonder nieuwe boeking bewijst niet dat er niets is: een koppeling, verhuizing of nieuwe waarschuwing telt ook.
+        # Een gelijke stand zonder nieuwe boeking bewijst niet dat er niets is: een koppeling, verhuizing, nieuwe waarschuwing of actuele afwijking telt ook.
         a["bij_te_werken"] = vraagt or a["gewijzigd"] or bool(a["nieuw"] or a["wijzigingen"] or a["nieuwe_waarschuwingen"])
     tellen = Counter(x.status for x in v.regels)
     gelijk = Counter((x.r["kenmerk"], x.bestand) for x in v.regels if x.r["betekenis"] == "uitvoering")
@@ -1683,7 +1687,7 @@ def _waarschuwingen(regels):
 
 
 def _gesplitst(regels, vooraf=()):
-    """De waarschuwingen bij een aandeel, samen en gesplitst in wat deze import brengt en wat bij ongewijzigde, eerder verwerkte regels hoort."""
+    """De waarschuwingen bij een aandeel, samen en gesplitst in wat nu speelt (`_Regel.nieuws`) en wat bij ongewijzigde, eerder verwerkte regels hoort."""
     return {"waarschuwingen": [*vooraf, *_waarschuwingen(regels)], "nieuwe_waarschuwingen": [*vooraf, *_waarschuwingen([x for x in regels if x.nieuws])],
             "eerdere_waarschuwingen": _waarschuwingen([x for x in regels if not x.nieuws])}
 
