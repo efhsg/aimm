@@ -34,8 +34,9 @@ De applicatie coördineert de stappen. Modules communiceren via interfaces, star
 niet, wachten niet op elkaar en lezen elkaars tabellen niet.
 In de code: ophalen `backend/aimm/ophalen`, normalisatie `backend/aimm/normalisatie`,
 opslag `backend/aimm/opslag.py`, analyse `backend/aimm/analyse`, duiding `backend/aimm/duiding`,
-rapportage `frontend/app` en de applicatie `backend/aimm/app.py` met de centrale opvraag van
-financiële bronleveringen in `backend/aimm/bronlevering.py`, de gespreksroutes in
+rapportage `frontend/app` (met de serverroute in `frontend/pages/api`) en de applicatie
+`backend/aimm/app.py` met de centrale opvraag van financiële bronleveringen in
+`backend/aimm/bronlevering.py`, het opruimen in `backend/aimm/opruimen.py`, de gespreksroutes in
 `backend/aimm/dialoog.py` en het werkproces in `backend/aimm/werkproces.py`.
 
 **Eén eigenaar per beslissing.** Wijzig een regel alleen bij de module die erover beslist.
@@ -75,9 +76,10 @@ ongewijzigd noemt, komt uit de cache. Een actuele bron die niet beschikbaar is, 
 van de opgeslagen gegevens niet verstoren. Alleen bij bevestigd ontbreken mag ze zonder
 verversingsverzoek ophalen.
 Bij een leesfout of onzekere koppeling stopt ze de opvraag en meldt ze de oorzaak.
-Prijsbronnen horen bij de notering en vallen hierbuiten (akkoord Erwin, 29 december 2026). De applicatie
+Prijsbronnen horen bij de notering en vallen hierbuiten (akkoord Erwin, 29 december 2026);
+hetzelfde geldt voor staatsrente per valuta en openbare beursberichten (Eurex). De applicatie
 ververst ze volgens één eigen regel, en een mislukte opvraag laat het vorige bestand staan.
-A1 bewaakt de modulegrenzen. Een gedragstest bewaakt de volgorde en de uitzonderingen.
+A1 bewaakt de modulegrenzen (en A6 dat Rapportage geen cijfers zelf benoemt). Een gedragstest bewaakt de volgorde en de uitzonderingen.
 
 **XBRL is verplicht voor financiële verslaggeving.** Gebruik ESEF/XBRL voor Europese en
 SEC/XBRL voor Amerikaanse verslaggeving. Voor historische jaarwinst per aandeel van vóór
@@ -93,8 +95,10 @@ Ontbreekt een gegeven uit de verslaggeving ook dan in XBRL, dan mag een andere b
 (akkoord Erwin, 29 december 2026). Normaliseer het naar het XBRL-voorbeeld, met standaardbegrip,
 periode of peildatum, eenheid en bron. De bron blijft herkenbaar.
 Tekst in een XBRL-tekstblok is geen XBRL-bedrag en telt alleen als Erwin dat per stap toestaat.
-Toegestaan is tekst uit hetzelfde jaarverslag als bewijs dat één soort aandelen uitstaat, alleen
-waar XBRL dat niet beslist en met citaat en vindplaats (akkoord Erwin, 29 december 2026).
+Toegestaan zijn tekst uit hetzelfde jaarverslag als bewijs dat één soort aandelen uitstaat, alleen
+waar XBRL dat niet beslist en met citaat en vindplaats (akkoord Erwin, 29 december 2026), de
+banktoelichting op de winst per aandeel bij Europese banken wanneer die aantoonbaar aansluit op de
+XBRL-feiten, en passages over klanten en concurrentie uitsluitend voor Duiding.
 Elk bedrag blijft herleidbaar tot de bronposten. Maak geen uitzonderingen per onderneming.
 
 **Bewaakte opbouw van de normalisatie.** Lezers halen feiten en relaties uit de opgeslagen bronbestanden.
@@ -155,17 +159,6 @@ Volg voor aanvraag, release en opruimen [Werkmap en release](README.md#werkmap-e
 
 Schrijf een spec met [schrijf-spec](.claude/skills/schrijf-spec.md) en een bugfixrapport met
 [schrijf-bugfixrapport](.claude/skills/schrijf-bugfixrapport.md).
-Beschrijf in een conceptspecificatie onder `## Resultaat` wat de belegger straks
-kan en waarop dat berust. Een bronproef onderbouwt de uitkomst. De bouwer beslist
-welke bewerking de software daarvoor nodig heeft. Geef onder `## Acceptatietest eigenaar`
-een korte proef met een controleerbare uitkomst, te bewijzen met de leveringen in de
-gedeelde broncache. Een proef laat zien wat de belegger straks anders ziet dan nu, of dat alles
-gelijk blijft. Neem ook het geval op waarin het gewijzigde onderdeel het eerst misgaat.
-Denk aan een onderneming met een andere opbouw, een ontbrekend bedrag of een mislukte lezing,
-de langste periode of de smalste schermbreedte. Kies alleen wat de wijziging raakt.
-Vraagt een stap nieuwe brongegevens, noem dan welk bewijs volstaat.
-Geef mee wat je al hebt uitgezocht, zoals een inventaris: bouwer en review hoeven het dan
-niet opnieuw te vinden.
 
 Volg de [testinstructies](README.md#testen-in-de-worktree). Alles wat je leest, typt of toont,
 staat in het logboek en gaat naar de modelaanbieder. Bewijs daarom aan de uitkomst dat een geheim
@@ -177,8 +170,6 @@ Controleer Git vóór je een commit of push meldt. Meld een deployment apart.
 
 ### Vroeg toetsen in een Loop
 
-- Geef de specreview met `--focus` één toetsbare vraag over de belangrijkste belofte.
-  Erwins eigen focus gaat voor.
 - Bouwer, monitor, review en acceptatie delen het bewijs voor dezelfde versie en invoer.
   De bouwer vermeldt invoer, route en uitkomst in het verslag. De monitor toetst tijdens de
   eerste bouw alleen wat nog onzeker is en het oordeel kan veranderen, op oorspronkelijke

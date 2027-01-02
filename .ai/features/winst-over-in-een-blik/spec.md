@@ -1,216 +1,208 @@
-# Houdt het bedrijf genoeg winst over voor de groei die de koers vraagt?
+# Tot welk rendement kan het bedrijf de nodige groei uit zijn winst betalen?
 
 **Status:** concept · [roadmap](../../../docs/roadmap.md) · ontwerp op het
-[canvas](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) en als [vast blad](../../../docs/ontwerp/winst-over-in-een-blik/kaart.html) ·
-opmaak volgens [design.md](../../../docs/ontwerp/design.md)
+[canvas](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) (de schermen met "Gekozen") en als [vast
+blad](../../../docs/ontwerp/winst-over-in-een-blik/kaart.html) · opmaak volgens
+[design.md](../../../docs/ontwerp/design.md)
 
 ## Resultaat
 
-**Ik begrijp in één blik of het bedrijf na dividend en inkoop genoeg winst overhoudt voor de groei die de koers
-vraagt, of dat antwoord omslaat als ik van een ander kasbedrag uitga, en tot welk rendement het standhoudt.**
+**Ik lees tot welk rendement het bedrijf de nodige groei uit zijn winst kan betalen, of de inkoop van eigen aandelen dat
+in de weg zit, en of het op één goed jaar rust.**
 
-De kaart **Bleef er winst over voor die groei?** op Prijs geeft dat antwoord nu in drie tegels, zes staven met een
-oordeel eronder en een rij losse zinnen. De belegger moet het zelf samenstellen. Dat het antwoord van Shell omslaat
-bij de gemiddelde kas, ziet hij pas als hij zelf wisselt. Straks staat bovenaan één antwoord, met de omslag eronder.
+De kaart **Bleef er winst over voor die groei?** op Prijs vergelijkt nu bedragen in miljoenen, voor één rendement en één
+kasbedrag tegelijk. De belegger moet zelf wisselen om te ontdekken of zijn keuze iets uitmaakt. Waardoor het bedrijf te
+weinig overhoudt, ziet hij niet.
 
-De kaart rekent nu alleen 7, 8, 9 en 10% uit. Wie een ander rendement eist, vindt er geen antwoord. Het **omslagpunt**
-geeft dat wel: bij Shell blijft er op de kas van 2025 genoeg over tot ≈ 7,0% rendement per jaar.
+Straks vervalt die kaart. In de kaart erboven, **Welke groei vraagt de koers?**, komt een blok dat groei met groei
+vergelijkt, in procenten per jaar. Alle vier de rendementen en beide kasbedragen staan er tegelijk, zonder knoppen.
 
-**De bestaande berekening verandert niet.** Wat per jaar overbleef, wat de groei vraagt, de grenzen, het verschil en de
-telling blijven gelijk. Nieuw zijn het omslagpunt, het woord voor het antwoord, de zinnen en het beeld.
+| Slotkoersen van 31 december 2026 | Mogelijk uit de winst | Zonder het beste jaar | Zonder inkoop | Tot welk rendement? |
+|---|---:|---:|---:|---|
+| Shell | 1,0% | −0,4% | 5,9% | Tot en met 9% op de gemiddelde kas. Op de kas van 2025 nog geen 7%. |
+| Disney | 1,4% | 0,7% | 3,3% | Nog geen 7%. |
+| Micron | 14,5% | 1,4% | 15,1% | Dat staat niet vast. |
+| Sligro | hoogstens 1,3% | staat niet vast | inkoop onbekend | Nog geen 7%. |
 
-Met de slotkoersen van 31 december 2026:
-
-| | Nu op de kaart | Straks bovenaan |
-|---|---|---|
-| Shell, 8%, kas 2025 | verschil ≈ 2.445 miljoen USD te kort | **Te kort: ≈ 2,4 miljard USD per jaar**, en: met de gemiddelde kas draait dit om |
-| Shell, 8%, gemiddelde kas | verschil ≈ 2.558 miljoen USD over | **De koers vraagt geen groei** |
-| Shell, 7%, kas 2025 | verschil ≈ 12 miljoen USD te kort | **Ongeveer gelijk** |
+**De bestaande bedragen en grenzen veranderen niet:** winst, dividend, inkoop, wat per jaar en gemiddeld overbleef, het
+kapitaal zonder kas en de vereiste groei. Ook het oordeel over het gemiddelde blijft per rendement en kasbedrag gelijk.
 
 ## De regel
 
-**Het antwoord** volgt per rendement en kasbedrag uit de bestaande bedragen. De eerste regel die past, geldt:
-
-| Antwoord | Wanneer |
-|---|---|
-| De koers vraagt geen groei | vast staat dat de groei nul vraagt; "minstens nul" is niet genoeg |
-| Open | het bestaande verschil is open, of wat de groei vraagt is open |
-| Ongeveer gelijk | het verschil is kleiner dan 5% van wat de groei vraagt en rust niet op een grens |
-| Te kort of Over | het bestaande verschil, met zijn bedrag |
-
-De 5% is een afspraak voor de leesbaarheid, geen foutmarge. De kaart noemt haar onder **Hoe berekend?**.
-
-**De zinnen eronder:**
-
-1. "Gemiddeld bleef 2,6 miljard USD per jaar over; de groei vraagt ≈ 5,0 miljard USD." Vraagt de koers geen groei,
-   dan vervalt het tweede deel. Is het gemiddelde zeker negatief, dan staat er hoeveel het bedrijf gemiddeld per jaar
-   méér uitkeerde dan het verdiende. Is het antwoord open, dan zegt de zin waardoor.
-2. "In 2023, 2024 en 2025 keerde het bedrijf meer uit dan het verdiende." Alleen de jaren waarvan dat vaststaat, dus
-   waarvan ook de bovengrens onder nul ligt. Zonder zulke jaren vervalt de zin.
-3. Een open jaar staat erbij, met dat het niet meetelt in het gemiddelde.
-
-**De omslag** vergelijkt het antwoord met dat bij hetzelfde rendement en de andere kas:
-
-- Van te kort naar over of geen groei, of andersom: "Met de gemiddelde kas over 2021–2025 draait dit om", met wat er
-  dan uitkomt.
-- Elk ander verschil in antwoord: "is de uitkomst anders", met wat er dan uitkomt. Dat geldt ook bij "geen groei" als
-  het bedrijf gemiddeld meer uitkeerde dan het verdiende: er blijft dan niets over.
-- Hetzelfde antwoord: geen melding, ook als het bedrag verschilt.
-
-**Het omslagpunt** is het rendement waarbij de groei precies vraagt wat er gemiddeld overbleef. Het hangt af van het
-kasbedrag en niet van het gekozen rendement. Het volgt uit dezelfde formule als de vereiste groei, andersom opgelost:
-
-> gedragen groei = gemiddeld overgebleven ÷ kapitaal zonder kas
+> mogelijk uit de winst = gemiddeld overgebleven na dividend en inkoop ÷ kapitaal zonder kas
 >
-> omslagpunt = kasrendement + gedragen groei × (1 + kasrendement), met kasrendement = kas ÷ beurswaarde
+> zonder inkoop = hetzelfde, met de gemiddelde inkoop erbij opgeteld
+>
+> zonder het beste jaar = het gemiddelde van de andere jaren ÷ hetzelfde kapitaal
 
-| Wat de kaart zegt | Wanneer |
+Alle drie gaan uit van de jaren van het bestaande gemiddelde. Zij hangen niet af van het rendement of het kasbedrag.
+
+**Het beste jaar** is het jaar waarin het meeste overbleef. Het staat er alleen als vaststaat welk jaar dat is, er minstens
+drie jaren meetellen en het gemiddelde niet zeker negatief is. Het verandert het antwoord niet.
+
+**Het oordeel per punt.** Er zijn acht punten: vier rendementen op twee kasbedragen. Voor elk geldt het bestaande oordeel
+genoeg, te weinig of open. Voor "zonder inkoop" geldt dezelfde vergelijking, met hetzelfde kapitaal en dezelfde grenzen.
+
+**Het antwoord** noemt per kasbedrag het hoogste rendement waarvoor het genoeg is. De nodige groei stijgt met het rendement.
+Het oordeel loopt daarom altijd van genoeg via open naar te weinig.
+
+| Oordeel bij 7, 8, 9 en 10% | Het antwoord voor dat kasbedrag |
 |---|---|
-| "Omslagpunt: ≈ 7,0% rendement per jaar. Tot daar blijft er gemiddeld genoeg over, daarboven is er te kort." | geen van de bedragen is een grens |
-| "Omslagpunt: hoogstens 5,4% rendement per jaar. Daarboven is er zeker te kort." | wat overbleef of de kas is hoogstens bekend, of het kapitaal minstens; bij een onder- en bovengrens telt de bovengrens |
-| "Geen bruikbaar omslagpunt", met de gedragen groei en de rente | de gedragen groei ligt boven de rente op tienjaars staatsleningen; zo veel kan blijvende groei niet zijn |
-| "Geen omslagpunt. Gemiddeld bleef er niets over voor groei." | het gemiddelde is zeker negatief |
-| niets | de vereiste groei, het gemiddelde of het kapitaal is open |
+| alle genoeg | minstens 10% |
+| de eerste genoeg, de rest te weinig | tot en met het laatste rendement dat genoeg is |
+| de eerste genoeg, daarna open | zeker tot en met het laatste rendement dat genoeg is |
+| geen genoeg, de eerste open, de rest te weinig | tot waar het onzeker is, en dat hoger niet haalbaar is |
+| alle te weinig | nog geen 7% |
+| alle open | staat niet vast |
 
-Ontbreekt de rente, dan staat het omslagpunt er met de bestaande melding dat de groei niet is getoetst.
-Is alleen de kas een ondergrens, dan is het omslagpunt "minstens" en is er tot daar zeker genoeg. Trekken grenzen het
-beide kanten op, dan blijft het open.
+Het gunstigste kasbedrag komt eerst. Is het antwoord voor beide gelijk, dan staat het er één keer, zonder kasbedrag. Is er
+geen vereiste groei of geen positief kapitaal zonder kas, dan is het antwoord "Open", met de reden.
 
-**"Genoeg in x van y jaren"** blijft de bestaande telling en vervalt als de koers geen groei vraagt.
+**Eén zin eronder** verklaart het antwoord. De eerste die past:
+
+1. de inkoop is in een of meer jaren onbekend: het antwoord geldt nog vóór die inkoop. Er is dan geen "zonder inkoop" en
+   geen beste jaar;
+2. alles is open: de winst dekt wel of niet zeker de groei die minstens nodig is, en wat onbekend is;
+3. er was inkoop, en zonder inkoop is niets open: het antwoord zonder de inkoop van eigen aandelen;
+4. in elk ander geval staat er geen zin.
 
 ## Wat ik zie
 
+De belegger wil weten welk rendement het bedrijf uit zijn eigen winst kan waarmaken, en of de inkoop van eigen aandelen
+in de weg zit. De kop noemt dat rendement en de grafiek laat zien waarom. Wat daar niet aan
+bijdraagt, staat achter een klik.
+
 Waar canvas en spec verschillen, geldt de spec.
 
-- **Titel:** "Houdt het bedrijf genoeg winst over voor de groei die de koers vraagt?"
-- **Uitlegregel** eronder, bij elk antwoord dezelfde: "Hoe hoger de koers, hoe harder het bedrijf moet groeien voor jouw
-  rendement. Die groei kost geld. Hier zie je of de winst na dividend en inkoop daarvoor genoeg is."
-- **Antwoord** met de zinnen, het omslagpunt in één decimaal, de omslag en
-  "Aanname: het kapitaal groeit even hard als de koers vraagt.". De omslag heeft een knop die naar de andere kas
-  wisselt. Rust het antwoord op een schatting, dan staat dat erbij in woorden.
-- **Grafiek "Winst na dividend en inkoop":** per boekjaar één staaf vanaf de nullijn, en rechts op een eigen vlak
-  een staaf voor het gemiddelde. Eén streeplijn toont wat de groei vraagt. Het stuk tussen het gemiddelde en de lijn is
-  het antwoord: bij een tekort als leeg vak boven de staaf, met het bedrag ernaast. Een oordeel per jaar staat niet
-  meer onder de staven.
-- **Grenzen en open** houden hun huidige vorm: een licht vak met gestreepte rand voor grenzen en een grijs vlak voor
-  open. Het lege vak begint bij de bovengrens van het gemiddelde. Is het antwoord open, dan is er geen leeg vak.
-- **Negatieve staaf:** gearceerd, met "Meer uitgekeerd dan verdiend. Dit is niet vanzelf een kastekort." en een link
-  naar **Draagt de kas de uitkering?**. Die kaart heeft nog geen anker.
-- **Tik op een staaf**, ook met het toetsenbord: bij een jaar winst, dividend, inkoop en uitkomst; bij het gemiddelde
-  wat overbleef, wat de groei vraagt en het verschil. Hele bedragen, elk met zijn status.
-- **Twee keuzes:** het rendement (7, 8, 9 of 10%) en de kas (laatste jaar of gemiddelde). De kaart start op 8% en het
-  laatste jaar en toont één variant tegelijk.
-- **Bedragen** staan op 0,1 miljard als het gemiddelde 1 miljard of meer is, en anders in hele miljoenen. Die eenheid
-  geldt voor de hele kaart en wisselt niet met een keuze. Vanaf 1.000 miljard is het biljoenen. Zou een bedrag dat
-  geen nul is als 0,0 verschijnen, dan staat het in miljoenen met die eenheid erbij.
-- **Hoe berekend?**, ingeklapt, bevat de som in hele bedragen, de som van het omslagpunt met twee decimalen, de
-  5%-grens, elke zin en elk voorbehoud die nu onder de grafiek staan, en de tabel van **Bekijk bedragen**.
-- **Telefoon:** de keuzes staan direct onder het antwoord, zodat je het ziet veranderen. Alles past zonder zijwaarts
-  schuiven.
-- **Gesprek en cijferpakket** houden alle scenario's zonder voorkeur, met dezelfde cijfers. Elk scenario krijgt het
-  nieuwe antwoord erbij, elk kasbedrag zijn omslagpunt. **Bespreek** en het aanwijzen van cijfers blijven werken.
-- De kaart geeft geen oordeel over de prijs en geen advies. Is de vereiste groei open, dan toont zij zoals nu alleen
-  wat overbleef, met de reden. Banken en verzekeraars krijgen haar niet.
+- **Plaats:** onder de tabel met de vereiste groei en de eigen groei. Wat nu al op de kaart staat, blijft staan. De
+  waardering volgt direct na deze kaart.
+- **Vraag boven het antwoord:** "Tot welk rendement voor jou kan het bedrijf de nodige groei uit zijn winst betalen?" De
+  regels van de grafiek zetten daaronder de groei die nodig is tegenover de groei die mogelijk is uit de winst.
+- **Grafiek:** drie regels op één schaal, met de groei per jaar in procenten bovenaan en een duidelijke nullijn. De eerste
+  twee tonen de groei die nodig is op de kas van het laatste jaar en op de gemiddelde kas, elk met vier tekens boven hun
+  rendement. De derde is een balk: donker wat in het bedrijf bleef, gearceerd wat naar inkoop ging, met beide percentages.
+  Een licht vlak trekt wat mogelijk is door achter de twee regels met
+  wat nodig is. Streeplijnen markeren beide percentages.
+- **Het oordeel zit in het teken:** genoeg, te weinig of niet vast. Elk heeft een eigen vorm, zodat het ook zonder kleur
+  leesbaar is. Het volgt het oordeel uit de analyse en niet de plek in de grafiek. De legenda noemt het vlak en alleen
+  de tekens die voorkomen.
+- **Het beste jaar** staat als merkteken in de balk, met het percentage als dat jaar niet meetelt.
+- **Grenzen:** staat de nodige groei alleen als ondergrens vast, dan zegt de regel dat er meer nodig kan zijn. Een
+  bovengrens van de balk heeft een licht vak met gestreepte rand en het woord "hoogstens".
+- **Lastige maten:** bleef er gemiddeld niets over, dan begint de arcering bij nul en staat het negatieve percentage er,
+  met de oorzaak: verlies, of meer uitgekeerd dan verdiend. Is de balk veel langer dan de rest, dan is hij zichtbaar
+  afgebroken. Het percentage blijft juist. Getallen en namen overlappen elkaar niet.
+- **Zonder vereiste groei** blijft de balk staan als het kapitaal positief is, zonder tekens en met de reden.
+- **Onder de grafiek:** alleen de legenda en de aanname dat 1% groei ook 1% meer kapitaal vraagt.
+- **Afronding:** één decimaal. De tabel erboven toont al `≈` en het voorbehoud van de vereiste groei; het blok herhaalt dat
+  op de kaart niet.
+- **Bekijk per jaar en hoe het is berekend**, ingeklapt: winst, dividend, inkoop en wat overbleef per jaar, met het
+  gemiddelde; de delingen met twee decimalen, ook die zonder het beste jaar; dat minder inkoop niet gratis is, omdat
+  aandeelhouders dan nu minder krijgen; of het bedrijf gemiddeld verlies leed of meer uitkeerde dan het verdiende; en
+  elke zin die nu onder de vervallen kaart staat en nog klopt. Daaronder valt dat een tekort uit kas of met leningen kan
+  zijn betaald.
+- **Telefoon:** dezelfde inhoud onder elkaar, zonder zijwaarts schuiven.
+- **Gesprek en cijferpakket:** de cijfers van het blok horen bij **Vereiste groei**: de percentages, het antwoord, het
+  oordeel per teken, de bedragen per jaar en elk voorbehoud. Daar staat ook bij dat een antwoord op een schatting rust.
+  **Winst over voor de groei** is niet meer te kiezen. Een ouder gesprek met die kaart blijft te openen en te lezen.
+- De kaart geeft geen oordeel over de prijs en geen advies. Banken en verzekeraars krijgen het blok niet.
 
 ## Wie beslist
 
 | Beslissing | Eigenaar |
 |---|---|
-| Bedragen, grenzen, verschil en telling | Analyse, [winstover.py](../../../backend/aimm/analyse/winstover.py), ongewijzigd |
-| Het omslagpunt met zijn grens en de toets aan de rente | Analyse, met de formule en de rente van [vereistegroei.py](../../../backend/aimm/analyse/vereistegroei.py) |
-| De uitleg van het omslagpunt | [rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md#winst-over-voor-de-vereiste-groei); de bouwer vult het aan |
-| Het antwoord met de 5%-grens, de jaren met meer uitkering dan winst, de omslag, en welke zin geldt | Analyse, [winstoverkaart.py](../../../backend/aimm/analyse/winstoverkaart.py) |
-| Beeld, eenheid, afronding, de gekozen staaf en de twee keuzes | Rapportage, [winstover.tsx](../../../frontend/app/winstover.tsx), zonder een bedrag te vergelijken om een antwoord te kiezen |
+| Wat overbleef, de grenzen, de drie percentages en het oordeel per punt | Analyse, [winstover.py](../../../backend/aimm/analyse/winstover.py) |
+| Het antwoord en de zin eronder | Analyse, [winstoverkaart.py](../../../backend/aimm/analyse/winstoverkaart.py) |
+| De uitleg van de maatstaf | [rekenkader](../../../docs/theorie/ondernemingen/rekenkader.md#winst-over-voor-de-vereiste-groei); de bouwer vult het aan |
+| Schaal, tekens, balk en afronding | Rapportage, [vereistegroei.tsx](../../../frontend/app/vereistegroei.tsx), zonder bedragen te vergelijken om een antwoord te kiezen |
 
-De opgeslagen prijsuitkomsten worden volgens de bestaande werkwijze opnieuw berekend. De bouwer werkt de
-[beschrijving van de kaart](../../../docs/ontwerp/design.md#de-kaart-bleef-er-winst-over-voor-die-groei) en de
-verwijzingen naar haar oude titel bij.
+Wat na deze stap niemand meer toont, verdwijnt ook uit de analyse: het bedrag dat de groei vraagt, het verschil, het
+oordeel per boekjaar en de telling. De opgeslagen prijsuitkomsten worden volgens de bestaande werkwijze opnieuw berekend.
+De bouwer werkt [design.md](../../../docs/ontwerp/design.md#de-kaart-welke-groei-vraagt-de-koers) en de verwijzingen naar
+de vervallen kaart bij.
 
 **Bij botsing:**
 
-- *De berekening blijft gelijk* gaat over de bestaande bedragen. Het woord mag wel veranderen: Ahold Delhaize gaat bij 8% en kas 2025
-  van "over" naar "ongeveer gelijk", want 3,5 van 138,5 miljoen is 2,5%.
-- *Een grens* gaat voor "ongeveer gelijk" en voor "geen groei".
-- *De telling* gaat voor het nieuwe woord: zij blijft streng per jaar tellen, ook naast "ongeveer gelijk".
-- *Het omslagpunt* is afgerond en het antwoord niet. Bij Shell ligt het op 6,99%, zodat de kaart "≈ 7,0%" zegt en er bij
-  7% toch 12,5 miljoen te kort is. Het antwoord gaat voor; de exacte waarde staat onder **Hoe berekend?**.
-- *Meer dan de rente* gaat bij het omslagpunt voor het getal. De antwoorden bij 7 tot 10% houden hun bestaande melding.
-- *Het verschil* komt uit de hele bedragen. Het kan daardoor 0,1 afwijken van het verschil tussen de afgeronde bedragen.
+- *Het antwoord* rekent met onafgeronde waarden en gaat voor de afgeronde percentages. Bij Genuine Parts staat 2,7%
+  naast 2,7%, en toch is het te weinig: hoogstens 2,69 tegen 2,70.
+- *Een grens* gaat voor een mooi antwoord. Bij Microsoft is 9,6% mogelijk en minstens 5,0 tot 8,0% nodig. Dat laatste kan
+  meer zijn, dus het antwoord is "Dat staat niet vast." en nooit "minstens 10%".
+- *Er verandert niets aan de bedragen* gaat niet over het beeld: bedragen per jaar staan voortaan achter een klik.
+- *Oude gesprekken* gaan voor opruimen: wat nodig is om ze te lezen, blijft.
 
 ## Acceptatietest eigenaar
 
 Te bewijzen met de leveringen in de gedeelde broncache en de slotkoersen van 31 december 2026. De bouwer vergelijkt
-eenmaal de oude en nieuwe uitkomsten; de acceptatie gebruikt dat bewijs voor dezelfde versie.
+eenmaal de oude en nieuwe uitkomsten van alle aandelen; de acceptatie gebruikt dat bewijs voor dezelfde versie.
 
-1. **Shell** (47,06 EUR) opent op 8% en kas 2025 met "Te kort: ≈ 2,4 miljard USD per jaar". Eronder staat dat gemiddeld
-   2,6 overbleef en de groei ≈ 5,0 vraagt, dat Shell in 2023, 2024 en 2025 meer uitkeerde dan het verdiende, en dat het
-   antwoord met de gemiddelde kas omdraait. Het omslagpunt is ≈ 7,0%, en ≈ 10,0% op de gemiddelde kas.
-   In de grafiek vult een leeg vak de ruimte tussen 2,6 en 5,0. Tik op het gemiddelde: 2.557,8, ≈ 5.002,9 en ≈ 2.445,1 miljoen USD.
-2. **Shell, de twee andere varianten.** Met de gemiddelde kas: "De koers vraagt geen groei", zonder telling. Met 7% en
-   kas 2025: "Ongeveer gelijk"; de bedragen zijn ≈ 2.570,3 en ≈ 12,5 miljoen USD te kort.
-3. **Shell, tik op 2025:** winst 17.837, dividend 8.472, inkoop 13.879 en uitkomst −4.514 miljoen USD. Er staat dat dit
-   niet vanzelf een kastekort is. De link opent **Draagt de kas de uitkering?**.
+1. **Shell** (47,06 EUR): "Tot en met 9% op de gemiddelde kas. Op de kas van 2025 nog geen 7%." Zonder de inkoop is het
+   minstens 10%. De balk toont 1,0% en 5,9%, en −0,4% zonder 2022. De kaart **Bleef er winst over voor die groei?** is
+   weg.
+2. **Shell, uitgeklapt:** 2025 heeft winst 17.837, dividend 8.472, inkoop 13.879 en uitkomst −4.514 miljoen USD. Het
+   gemiddelde is 2.557,8 en de delingen geven 0,99% en 5,94%.
+3. **Disney** (133,12 USD): "Nog geen 7%.", met 1,4% en 3,3%. Zonder de inkoop is het genoeg tot en met 8% op de kas
+   van 2026 en tot en met 7% op de gemiddelde kas.
 4. **Hier gaat het het eerst mis: grenzen.**
-   - Genuine Parts (116,59 USD) heeft bij 8% en de gemiddelde kas minstens 1,1 miljoen USD te kort. Dat blijft
-     "Te kort: minstens …" en wordt niet "Ongeveer gelijk". Het gemiddelde ligt tussen 159 en 283 miljoen. Het
-     omslagpunt is hoogstens 5,4% op de kas van 2025.
-   - Micron (680,03 USD) vraagt bij 7% en kas 2026 minstens nul. Dat is "Open" en niet "De koers vraagt geen groei".
-     Er is geen bruikbaar omslagpunt, want daar hoort 14,5% groei bij. De staaf van 2024 heet "−35 miljoen" en niet
-     "−0,0".
-5. **Sligro** (9,41 EUR) staat in miljoenen: minstens ≈ 33 te kort. 2020 is open, telt niet mee en heeft geen staaf van nul.
-6. Op 375 pixels breed zijn bij Shell en Genuine Parts het antwoord, de keuzes, alle staven en de lijn te lezen zonder
-   zijwaarts schuiven.
-7. **Navertellen.** Erwin laat iemand die de kaart niet kent Shell zien. Die vertelt vraag en antwoord na, en zegt wat
-   een staaf onder nul wel en niet betekent. Dit doet hij na de oplevering; de Loop wacht er niet op.
+   - Genuine Parts (116,59 USD): op de gemiddelde kas is 7% onzeker en hoger niet haalbaar. Op de kas van 2025 nog geen
+     7%. Zonder inkoop is het hoogstens 4,5%, zonder de belofte dat dat genoeg is.
+   - Micron (680,03 USD): "Dat staat niet vast." De winst dekt wel de groei die minstens nodig is. Zonder 2026, het
+     beste jaar, zakt 14,5% naar 1,4%.
+   - Sligro (9,41 EUR): "Nog geen 7%.", nog vóór de inkoop van eigen aandelen. Er staat geen percentage "zonder
+     inkoop", geen beste jaar, en de onbekende inkoop is geen nul.
+5. **Zonder vereiste groei:** Marvell toont "Open" met de reden, en −4,6% zonder tekens.
+6. Op 375 pixels breed zijn bij Shell en Genuine Parts het antwoord, de tekens, de balk en alle percentages te lezen zonder
+   overlap of zijwaarts schuiven.
+7. **Een gesprek** dat vóór deze stap met **Winst over voor de groei** is gevoerd, opent nog met zijn cijfers.
+8. **Navertellen.** Erwin laat iemand die de kaart niet kent Shell zien. Die vertelt na voor welk rendement de winst
+   genoeg is en wat de inkoop daarmee te maken heeft. Dit doet hij na de oplevering; de Loop wacht er niet op.
 
-De kleinste automatische test bewaakt de twee antwoorden van punt 4.
+De bestaande test van de grenzen wordt aangepast en niet uitgebreid: een ondergrens van de nodige groei bewijst nooit
+"genoeg", en een onbekende inkoop telt nooit als nul.
 
 ## Buiten deze stap
 
-- **Een andere berekening van de bestaande bedragen**, een eigen rendementseis, tien jaar of een kolom in Mijn aandelen.
-- **Of de kas de uitkering draagt.** Dat beantwoordt de kaart waarnaar de link gaat.
-- **Andere kaarten.** Hun cijfers en zinnen blijven gelijk. Alleen de uitkeringskaart krijgt een anker.
+- **Of 1% groei werkelijk 1% kapitaal vraagt.** De jaarcijfers meten dat niet. Het blok noemt het als aanname.
+- **Of zulke groei blijvend is.** De toets aan de rente staat al op de kaart, bij de vereiste groei.
+- **Een ander gemiddelde.** Het beste jaar weglaten toont alleen waarop het antwoord rust. Eén slecht jaar, zoals het
+  dividend van D'Ieteren in 2024, staat bij de bedragen per jaar.
+- **Minder open antwoorden.** Bij Microsoft, NVIDIA, Alphabet en Micron staat de kas alleen als bovengrens vast. Dat
+  hoort bij normalisatie.
+- **Een eigen rendementseis, tien jaar of een kolom in Mijn aandelen.**
 
 ## Bronproef
 
-Op 2 januari 2027 zijn de regels doorgerekend op de opgeslagen uitkomsten van de veertien aandelen met deze kaart, met
-de koersen van 31 december 2026 (Samsung 30 december). Bedragen in miljoenen.
+Op 2 januari 2027 is de regel doorgerekend op de opgeslagen uitkomsten van alle negentien aandelen met deze kaart, met de
+koersen van 31 december 2026 (Samsung 30 december). De oordelen zijn per punt gelijk aan de bestaande: `+` genoeg,
+`−` te weinig, `?` open, telkens bij 7, 8, 9 en 10%.
 
-| | Gemiddeld | De groei vraagt | Verschil | Antwoord |
-|---|---:|---:|---:|---|
-| Shell 8%, kas 2025 | 2.557,8 | ≈ 5.002,9 | ≈ 2.445,1 te kort | Te kort |
-| Shell 8%, gemiddelde kas | 2.557,8 | ≈ 0 | ≈ 2.557,8 over | Geen groei |
-| Shell 7%, kas 2025 | 2.557,8 | ≈ 2.570,3 | ≈ 12,5 te kort | Ongeveer gelijk |
-| Shell 10%, gemiddelde kas | 2.557,8 | ≈ 2.599,0 | ≈ 41,2 te kort | Ongeveer gelijk |
-| Ahold Delhaize 8%, kas 2025 | 142,0 | ≈ 138,5 | ≈ 3,5 over | Ongeveer gelijk |
-| TotalEnergies 7%, kas laatste jaar | 2.169,6 | 2.090,9 | 78,7 over | Ongeveer gelijk |
-| Genuine Parts 8%, gemiddelde kas | 159–283 | minstens 284,4 | minstens 1,1 te kort | Te kort |
-| ASML 10%, gemiddelde kas | 1.455,6 | minstens 1.458,8 | minstens 3,2 te kort | Te kort |
-| Netflix 10%, gemiddelde kas | hoogstens 2.534,5 | 2.625,9 | minstens 91,4 te kort | Te kort |
-| Micron 7%, kas 2026 | 18.144,6 | minstens 0 | open | Open |
-| Nike 7%, gemiddelde kas | −891,4 | 0 | 891,4 te kort | Geen groei |
+| | Mogelijk uit de winst | Zonder beste jaar | Zonder inkoop | Kas laatste jaar | Gemiddelde kas | Antwoord |
+|---|---:|---:|---:|:---:|:---:|---|
+| Ahold Delhaize | 0,49% | 0,12% (2022) | 3,98% | `++−−` | `−−−−` | Tot en met 8% op de kas van 2025. Op de gemiddelde kas nog geen 7%. |
+| Shell | 0,99% | −0,36% (2022) | 5,94% | `−−−−` | `+++−` | Tot en met 9% op de gemiddelde kas. Op de kas van 2025 nog geen 7%. |
+| TotalEnergies | 1,26% | 0,71% (2021) | 5,25% | `+−−−` | `++++` | Minstens 10% op de gemiddelde kas. Tot en met 7% op de kas van 2025. |
+| ASML | 8,17% | 2,64% (2024) | 31,35% | `++++` | `???−` | Minstens 10% op de kas van 2025. Op de gemiddelde kas is tot en met 9% onzeker en hoger niet haalbaar. |
+| Disney | 1,40% | 0,67% (2025) | 3,28% | `−−−−` | `−−−−` | Nog geen 7%. |
+| Nike | −5,29% | n.v.t. | 14,75% | `−−−−` | `−−−−` | Nog geen 7%. |
+| Sligro | hoogstens 1,31% | open | open | `−−−−` | `−−−−` | Nog geen 7%. |
+| Zscaler | hoogstens −10,55% | n.v.t. | open | `−−−−` | `−−−−` | Nog geen 7%. |
+| Genuine Parts | hoogstens 2,69% | open | hoogstens 4,53% | `−−−−` | `?−−−` | Op de gemiddelde kas is 7% onzeker en hoger niet haalbaar. Op de kas van 2025 nog geen 7%. |
+| Netflix | hoogstens 7,13% | open | hoogstens 19,52% | `????` | `???−` | Op de kas van 2025 staat het niet vast. Op de gemiddelde kas is tot en met 9% onzeker en hoger niet haalbaar. |
+| Micron | 14,52% | 1,40% (2026) | 15,13% | `????` | `????` | Dat staat niet vast. |
+| Microsoft | 9,58% | 7,83% (2026) | 13,99% | `????` | `????` | Dat staat niet vast. |
+| NVIDIA | 17,13% | 9,37% (2026) | 28,51% | `????` | `????` | Dat staat niet vast. |
+| Alphabet | hoogstens 8,92% | hoogstens 5,24% (2025) | hoogstens 24,18% | `????` | `????` | Dat staat niet vast. |
 
-- **Waar de voor de hand liggende bouw faalt.** Wie alleen naar het getal kijkt en niet naar de grens, geeft bij Genuine
-  Parts, ASML, Netflix en Micron het verkeerde antwoord. In de andere gevallen merkt hij niets.
-- **Nike** vraagt geen groei en keerde gemiddeld toch meer uit dan het verdiende. Daarom noemt de eerste zin dat.
-- **Samsung en Adyen** hebben geen vereiste groei. Zij houden één open scenario zonder lijn.
-- **Het ontwerp** toont Shell, Sligro en Microsoft in zes schermen. Genuine Parts, met een onder- en bovengrens, is niet
-  getekend. De drie antwoorden voor Shell zijn erin nagelopen; een nieuwe lezer heeft het nog niet gezien.
-
-**Het omslagpunt**, nagerekend op dezelfde uitkomsten. Het valt overal tussen de rendementen waar het oordeel wisselt.
-
-| | Gedragen groei | Kas laatste jaar | Gemiddelde kas |
-|---|---:|---:|---:|
-| Shell | 0,99% | ≈ 6,99% | ≈ 9,98% |
-| Ahold Delhaize | 0,49% | ≈ 8,01% | ≈ 6,78% |
-| TotalEnergies | 1,26% | 7,05% | 12,30% |
-| Disney | 1,40% | 6,10% | 5,18% |
-| Sligro | hoogstens 1,31% | hoogstens ≈ 3,51% | hoogstens ≈ 4,12% |
-| Genuine Parts | hoogstens 2,69% | hoogstens 5,38% | hoogstens 7,99% |
-| Nike | negatief | geen | geen |
-| ASML | 8,17% | niet bruikbaar | niet bruikbaar |
-| Microsoft | 9,58% | niet bruikbaar | niet bruikbaar |
-| Micron | 14,52% | niet bruikbaar | niet bruikbaar |
-
-Ook bij Netflix (hoogstens 7,13%) en Alphabet (hoogstens 8,92%) ligt de gedragen groei boven de rente. Zonder die toets
-zou Micron een omslagpunt van hoogstens 23,3% tonen. De rente op 31 december 2026 was 5,21% in USD.
+- **Zonder vereiste groei:** Samsung (hoogstens 10,54%), Sandisk (hoogstens 5,04%), Marvell (−4,60%) en D'Ieteren (hoogstens
+  −14,53%) houden de balk of het negatieve percentage. Adyen heeft geen positief kapitaal zonder kas en dus geen percentage.
+- **Waar de voor de hand liggende bouw faalt.** Wie alleen de getoonde percentages vergelijkt, zegt bij Microsoft,
+  NVIDIA en Micron "minstens 10%" en belooft bij Genuine Parts en Netflix dat minder inkoop genoeg is. Bij Shell, Disney
+  en Nike merkt hij niets.
+- **Geen enkel aandeel** krijgt nu "zeker tot en met", of "minstens 10%" op beide kasbedragen. Die antwoorden volgen uit de
+  regel en zijn niet op een echt aandeel beproefd.
+- **Het ontwerp** toont Shell (ook op de telefoon), Disney, Nike, Sligro, ASML, Genuine Parts, Microsoft en Micron. Een
+  aandeel zonder vereiste groei is niet getekend.
+- **Navertelproef.** Vier keer heeft een AI-lezer zonder voorkennis de schermen van Shell en Micron naverteld, de laatste
+  keer ook Nike. Alle vier haalden eruit dat de inkoop het verschil maakt en dat Micron op 2026 rust. Hun misverstanden over
+  "de koers vraagt", "dragen", "niets over" en losse rendementen zijn verwerkt. Steeds bleef "kas" lezen als geld op de bank;
+  dat woord komt uit de bestaande kaart en blijft hier. De laatste woordkeus is niet opnieuw beproefd, en een mens heeft het
+  ontwerp nog niet naverteld.
