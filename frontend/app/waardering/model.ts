@@ -160,9 +160,18 @@ export type Uitkomst = {
     /** De paden die anders tegenover de koers liggen dan de voorkeur, en de paden zonder waarde. */ omslag?: { keert: Pad[]; zonder: Pad[] } };
 };
 
+/** Een getal met exponent, zoals 1E-8, met al zijn cijfers uitgeschreven. Andere tekst blijft zoals zij is. */
+function voluit(waarde: string) {
+  const [, min, heel, deel, macht] = /^(-?)(\d+)\.?(\d*)E([-+]?\d+)$/i.exec(waarde) ?? [];
+  if (!heel) return waarde;
+  const cijfers = heel + deel, komma = heel.length + Number(macht);
+  return komma > 0 ? `${min}${cijfers.slice(0, komma).padEnd(komma, "0").replace(/^0+(?=\d)/, "")}.${cijfers.slice(komma)}` : `${min}0.${"0".repeat(-komma)}${cijfers}`;
+}
+
 /** Een getal zoals het in een veld staat: komma voor decimalen, punten tussen duizendtallen. */
-export function naarVeld(waarde?: string | null) {
-  if (waarde == null) return "";
+export function naarVeld(getal?: string | null) {
+  if (getal == null) return "";
+  const waarde = voluit(getal);
   const [heel, rest] = waarde.replace("-", "").split(".") as [string, string?];
   return `${waarde.startsWith("-") ? "-" : ""}${heel.replace(/\B(?=(\d{3})+$)/g, ".")}${rest ? `,${rest}` : ""}`;
 }

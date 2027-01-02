@@ -95,7 +95,7 @@ const TEKEN: Record<Status, string> = { controleren: "!", nieuw: "+", verwerkt: 
 export const aantalVan = (n: number, een: string, meer: string) => `${naarVeld(String(n))} ${n === 1 ? een : meer}`;
 const aandelenTekst = (v: Voorstel) => [(v.aandelen.length || !v.controles.length) && aantalVan(v.aandelen.length, "aandeel", "aandelen"), v.controles.length && aantalVan(v.controles.length, "controledag", "controledagen")].filter(Boolean).join(" · ");
 /** Een aantal uit de bron, zonder nullen achteraan. */
-const getal = (w: string) => naarVeld(w.includes(".") ? w.replace(/\.?0+$/, "") : w).replace("-", MIN);
+const getal = (w: string) => naarVeld(w).replace(/,0+$|(,\d*[1-9])0+$/, "$1").replace("-", MIN);
 const naamVan = (r: Regel) => r.aandeel ?? r.product ?? r.omschrijving ?? "Regel zonder naam";
 /** Wat de regel noemt: aantal en koers, of een bedrag. */
 const inhoudVan = (r: Regel) => r.aantal && r.koers ? `${getal(r.soort === "Verkoop" ? r.aantal.replace("-", "") : r.aantal)} × ${geldTekst(r.koers, r.valuta)}` : r.aantal ? `${getal(r.aantal)} st.` : r.bedrag ? geldTekst(r.bedrag, r.valuta) : r.status === "geld" ? "Geen stukken" : "Niet te lezen";

@@ -26,8 +26,8 @@ export const stuks = (a: Aantal) => `${aantalTekst(a)} ${a.exact === "1" ? "stuk
 export const isNul = (a: Aantal) => a.exact === "0";
 /** Een bedrag in zijn eigen valuta, met al zijn decimalen en minstens twee. */
 export function geldTekst(bedrag: string, valuta: string | null) {
-  const [heel, deel = ""] = bedrag.split(".") as [string, string?];
-  return `${naarVeld(`${heel}.${deel.replace(/0+$/, "").padEnd(2, "0")}`).replace("-", MIN)} ${valuta ?? ""}`;
+  const [heel, deel = ""] = naarVeld(bedrag).split(",") as [string, string?];
+  return `${heel.replace("-", MIN)},${deel.replace(/0+$/, "").padEnd(2, "0")} ${valuta ?? ""}`;
 }
 /** Een stand met wat er zeker van is: “150 st.”, “onbekend, 100 st. zeker” of “onbekend”. */
 export const standTekst = ({ totaal, bekend }: Pick<Positie, "totaal" | "bekend">) => totaal ? `${aantalTekst(totaal)} st.` : isNul(bekend) ? "onbekend" : `onbekend, ${aantalTekst(bekend)} st. zeker`;
