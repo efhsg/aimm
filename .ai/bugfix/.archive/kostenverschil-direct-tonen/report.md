@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-[AIMM #385, R2-F1](../.archive/gekoppelde-boeking-vergelijken/report.md)
+[AIMM #385, R2-F1](../gekoppelde-boeking-vergelijken/report.md)
 gereproduceerd op `8789cd85` met `importeer` en `regel` uit
 `backend/tests/test_bronimport.py`. Twee fictieve DEGIRO-kopen Shell op
 6 januari 2026 van 5 en 2 stuks tegen 31 EUR (orders o1 en o2) hebben
@@ -15,11 +15,11 @@ export meldt het aandeel wel een afwijking maar geen bedragen.
 
 ## Oorzaak
 
-In [Analyse](../../../backend/aimm/analyse/bronimport.py) gaat
+In [Analyse](../../../../backend/aimm/analyse/bronimport.py) gaat
 `_toets_koppelingen` uit van de vervangende regel, ook als het opslagplan
 die zonder resterende koppelingen overslaat en de eerdere regel bewaart.
 Bovendien sluit de toets vervangingen uit van de verschilwaarschuwing.
-De [aandeelkaart](../../../frontend/app/csvimport.tsx) toont de meegegeven
+De [aandeelkaart](../../../../frontend/app/csvimport.tsx) toont de meegegeven
 waarschuwingen. Alleen de details bevatten soms een bronbedrag.
 
 ## Gewenst gedrag
@@ -48,7 +48,7 @@ onvergelijkbare valuta. Een hersteld verschil verdwijnt.
 **Foute aanname:** een gewijzigde bronregel vervangt altijd de vorige. Nam zij geen boeking over, dan bewaart het plan voor
 Opslag haar niet en blijven de eerdere koppelingen gelden. De toets telde die niet mee.
 
-**Herstel** in [bronimport.py](../../../backend/aimm/analyse/bronimport.py):
+**Herstel** in [bronimport.py](../../../../backend/aimm/analyse/bronimport.py):
 
 - `_Regel.geldt` wijst de regel aan waarvan de koppelingen na de import gelden. `_toets_koppelingen` beoordeelt die,
   ook bij een vervanging.
@@ -129,3 +129,60 @@ vier testbestanden uit Bewijs en de architectuurcontrole slagen. De volledige te
 
 **Open:** de algemene melding, zoals bij een andere valuta of rekening, verschijnt nog steeds alleen als een gekoppelde regel is
 aangeboden. Een aandeel dat in de import niet voorkomt, krijgt geen melding.
+
+<!-- promptmanager-loop-run-trace run=981 -->
+### Runspoor AIMM #386
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #386 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #386
+- Keten: `Bugfix`
+- Branch: `delivery/run-981-kostenverschil-direct-tonen` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `d402eaee3df0`, spec `d8933390d1be`
+
+#### Release
+
+- Automatisch geaccepteerd op 2027-01-02 16:54:44 na een positieve acceptatieproef (item #17197).
+- Releasecommit: `af868fcbfd25`
+- Mergecommit: `d728225ca738`
+- Gedeployde commit: `d728225ca738`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d402eaee3df0`, spec `d8933390d1be`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d402eaee3df0`, spec `d8933390d1be`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `d402eaee3df0`, spec `d8933390d1be`
+- Eerdere controlerondes: 1
+
+#### Hoofdbranch
+
+- Hoofdbranch `a25060fb425a` samengevoegd vóór de review: merge `9889f280ccbc`
+- Controles op het samengevoegde resultaat (item #17179): uitkomst green
+- Hoofdbranch `8d0e72206df9` samengevoegd vóór de review: merge `461b262b4e5d`
+- Controles op het samengevoegde resultaat (item #17190): uitkomst green
+- Hoofdbranch `881f04537f7f` samengevoegd na de acceptatie: merge `af868fcbfd25`
+- Controles op het samengevoegde resultaat (item #17199): overgenomen van item #17190, de hoofdbranch bracht alleen Markdown
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel FAIL, score 7, gecontroleerde versie inhoud `3d14f008eb5f`, spec `d8933390d1be`, bevindingen: 1
+  - hoog: In een aanvullende proef met de twee Shell-kopen uit het dossier, beide kopen behouden en de eigen kosten verlaagd naar 2 EUR, verdwijnt bij vervanging van alleen de eerste regel zonder kosten de waarschuwing doordat de resterende koppeling uitsluitend bij een niet-aangeboden regel staat en 'not ge…
+  - Tegelijk met de controles (item #17179): controles green in 167 s, review in 345 s
+- Reviewronde 2: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 8, gecontroleerde versie inhoud `d402eaee3df0`, spec `d8933390d1be`, bevindingen: 2
+  - middel: Bij twee Shell-kopen op dezelfde dag met elk 2 EUR bronkosten en 1 EUR geboekt geeft herimport van alleen de eerste koop één juiste melding voor twee regels, maar doordat '\_per\_tekst' de lege sleutel van de niet-aangeboden regel bewaart, ontbreekt ‘Details openen’ ook voor de aangeboden regel en mo…
+  - middel: Bij 2 EUR bronkosten en 1,99999999 EUR geboekt toont de aandeelkaart ‘0,00 EUR te weinig’ doordat 'gemeld' de exponentnotatie van het verschil als een bedrag zonder decimalen verwerkt, waardoor de melding zichzelf tegenspreekt bij een financieel verwaarloosbaar verschil.
+  - Tegelijk met de controles (item #17190): controles green in 193 s, review in 54 s
+
+#### Acceptatieproeven
+
+- Versie `461b262b4e5d`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.
