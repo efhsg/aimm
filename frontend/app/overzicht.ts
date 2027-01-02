@@ -5,9 +5,9 @@ import { gelijkvormig } from "./dialoog/keuzelijst";
 import { klein } from "./verdienkracht/notatie";
 
 export type Notering = { naam: string; isin: string; ticker: string; beurs: string; valuta: string };
-/** De GICS-indeling van de onderneming. Zonder sector zegt `stand` waarom, met de `reden` van de server. */
+/** De indeling van de onderneming met haar bron en ophaaldatum. Zonder sector zegt `stand` waarom, met de `reden` van de server. */
 export type Indeling = {
-  sector: string | null; industrie: string | null; opgehaald_op: string | null;
+  sector: string | null; industrie: string | null; bron: string | null; opgehaald_op: string | null;
   stand: "bekend" | "nieuw" | "bezig" | "mislukt" | "onbekend"; reden: string | null; opmerking: string | null;
 };
 export type Aandeel = Notering & { id: number; code: string; beursnaam: string | null; indeling: Indeling };

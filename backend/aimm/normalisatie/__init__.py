@@ -4,13 +4,13 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 from ..brondata import Bronbestand, Levering, kies
-from .identificatie import Identificatie, identificatie, sec_bron
+from .identificatie import KOPPELING, ZOEKEN, Identificatie, gekoppelde_lei, identificatie, noemt_isin, notering as _notering, opgehaald_op, sec_bron
 from .lezers import identificatie as lezer
 from .lezers.degiro import degiro
 from .lezers.esef import register
 from .lezers.eurex import berichten as beursberichten
 from .lezers.ing import ing
-from . import banken, boekwaarde, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
+from . import banken, bedrijfsindeling, boekwaarde, geplaatst, grondslag, historie, ondernemingen, overname, per_aandeel, sec_kandidaat, verslagnieuws, verslagtekst, verzekeraars, voor_esef, xbrl
 from .prijs import (EENHEID, HANDEL, KOERS, SPLITSINGEN, bronkern, bronnen as prijsbronnen, controleer as controleer_prijsbron, koersbegin, loopt_achter, normaliseer as normaliseer_prijs,
                     onvolledig as prijsbron_onvolledig)
 from .rente import bron as rentebron, controleer as controleer_rente
@@ -38,8 +38,8 @@ def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None, bevestig
         return kenmerken
     koppeling = _identiteit(bevestiging.bestanden, bevestiging.isin, bevestiging.code)
     if koppeling.fout or not koppeling.lei or not kenmerken.cik or kenmerken.lei or koppeling.cik != kenmerken.cik:
-        return Identificatie(kenmerken.groep, None,
-                             "De vastgelegde koppeling van de CIK aan een LEI bevestigt deze identificatie niet.")
+        return replace(kenmerken, cik=None, lei=None,
+                       fout="De vastgelegde koppeling van de CIK aan een LEI bevestigt deze identificatie niet.")
     return replace(kenmerken, lei=koppeling.lei)
 
 
@@ -63,23 +63,21 @@ def voorlopig(sleutel):
 
 def _identiteit(bestanden, isin=None, code=None):
     try:
-        eodhd = lezer.eodhd(bestanden["EODHD"].inhoud)
-        kenmerken = identificatie(eodhd, isin, code)
-    except (KeyError, ValueError):
+        kenmerken = identificatie(bestanden, isin, code)
+    except (AttributeError, KeyError, TypeError, ValueError):
         return Identificatie("", None, "Ongeldige bronidentificatie voor dit aandeel.")
     if "SEC" in bestanden and not kenmerken.fout:
         try:
             sec_bron(bestanden["SEC"], kenmerken.cik)
         except ValueError as fout:
-            return Identificatie(kenmerken.groep, None, str(fout))
+            return replace(kenmerken, cik=None, fout=str(fout))
     if "GLEIF" in bestanden and not kenmerken.fout:
         try:
             nummers = lezer.gleif(bestanden["GLEIF"].inhoud)
             if nummers:
                 lei, = nummers
             elif "FIRDS" in bestanden:
-                vermeld = eodhd.isin
-                verwacht = lezer.isin(isin) if isin else vermeld
+                verwacht = lezer.isin(isin) if isin else lezer.eodhd(bestanden["EODHD"].inhoud).isin
                 regels = lezer.firds(bestanden["FIRDS"].inhoud)
                 if any(nummer != verwacht for nummer, _ in regels):
                     raise ValueError
@@ -91,74 +89,102 @@ def _identiteit(bestanden, isin=None, code=None):
                 return kenmerken
             return replace(kenmerken, lei=lei)
         except (KeyError, TypeError, ValueError, AttributeError):
-            return Identificatie(kenmerken.groep, None, "Geen eenduidige LEI bij dit ISIN.")
+            return replace(kenmerken, cik=None, fout="Geen eenduidige LEI bij dit ISIN.")
     return kenmerken
 
 
 def indeling(levering: Levering):
-    """De GICS-indeling uit het EODHD-bestand van deze levering, met twee oordelen die los van elkaar staan:
+    """De indeling die voor deze levering geldt, met haar bron en ophaaldatum en twee oordelen die los van elkaar staan:
 
-    - `isin`: het EODHD-bestand zelf noemt foutloos precies het gevraagde ISIN. Dat volstaat voor dit aandeel, wat andere
+    - `isin`: EODHD koppelt foutloos precies het gevraagde ISIN aan de notering. Dat volstaat voor dit aandeel, wat andere
       registers of de koppeling voor de jaarcijfers ook zeggen, en bewijst niets over een ander ISIN.
     - `bevestigd`: alle identificatiebestanden samen bevestigen de onderneming, dus ook haar andere noteringen.
 
-    `reden` zegt waarom de onderneming niet is bevestigd. De modelkeuze en de jaarcijfers staan hier los van."""
+    `reden` zegt waarom de onderneming niet is bevestigd, `open` waarom de sector openblijft en `waarschuwing` waarom een eerdere indeling geldt."""
     kenmerken = identiteit(levering.bestanden, levering.isin, levering.code, levering.bevestiging)
     bevestigd = not kenmerken.fout and kenmerken.onderneming == levering.onderneming
-    eigen, sector, industrie = False, None, None
-    if not _identiteit({"EODHD": levering.bestanden["EODHD"]}, levering.isin, levering.code).fout:
-        inhoud = levering.bestanden["EODHD"].inhoud
-        algemeen = lezer.eodhd(inhoud)
-        eigen = bool(algemeen) and algemeen.isins == {lezer.isin(levering.isin)}
-        sector, industrie = lezer.gics(inhoud)
-    return {"isin": eigen, "bevestigd": bevestigd, "sector": sector, "industrie": industrie,
+    try:
+        gevonden, eigen = bedrijfsindeling.indeling(levering.bestanden), noemt_isin(levering.bestanden, levering.isin, levering.code)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        gevonden, eigen = None, False
+    return {"isin": eigen, "bevestigd": bevestigd, "model": kenmerken.model, **({
+        "bron": gevonden.bron, "opgehaald_op": gevonden.opgehaald_op.isoformat(), "sector": gevonden.sector, "industrie": gevonden.industrie,
+        "open": gevonden.open or (None if gevonden.sector else f"{gevonden.bron} noemt geen sector."), "waarschuwing": gevonden.waarschuwing} if gevonden else {
+        "bron": None, "opgehaald_op": None, "sector": None, "industrie": None, "open": "De levering bevat geen indeling.", "waarschuwing": None}),
             "reden": None if bevestigd else kenmerken.fout or "De bronnen bevestigen de onderneming niet."}
 
 
 def kies_indeling(leveringen):
-    """De indeling van een aandeel uit het nieuwste EODHD-bestand dat het aandeel of zijn onderneming bevestigt, of None
-    zonder leveringen. Zonder bevestiging blijft de sector open, met de `reden` bij het nieuwste bestand.
-    `leveringen` noemt per levering `id`, `opgehaald_op` van dat bestand, `eigen` (gevraagd voor het ISIN van dit aandeel)
-    en `indeling` (None als het bestand niet te lezen is)."""
+    """De indeling van een aandeel uit de nieuwste levering die het aandeel of zijn onderneming bevestigt, of None zonder leveringen. Een
+    levering waaruit een rekenmodel volgt gaat voor: een mislukte verversing verdringt de gebruikte indeling niet. Zonder bevestiging
+    blijft de sector open, met de `reden` bij de nieuwste levering. `leveringen` noemt per levering `id`, `opgehaald_op` van haar
+    koppeling bij EODHD, `eigen` (gevraagd voor het ISIN van dit aandeel) en `indeling` (None als het bestand niet te lezen is)."""
     telt = [v for v in leveringen if (i := v["indeling"]) and (i["bevestigd"] or v["eigen"] and i["isin"])]
-    keuze = max(telt or leveringen, key=lambda v: (v["opgehaald_op"], v["id"]), default=None)
+    keuze = max(telt or leveringen, default=None, key=lambda v: (bool(telt and v["indeling"]["model"]), v["opgehaald_op"], v["id"]))
     if keuze is None:
         return None
-    sector, industrie = (keuze["indeling"]["sector"], keuze["indeling"]["industrie"]) if telt else (None, None)
-    reden = (None if sector else "EODHD noemt geen sector.") if telt else (keuze["indeling"] or {}).get("reden")
-    return {"id": keuze["id"], "opgehaald_op": keuze["opgehaald_op"], "bevestigd": bool(telt),
-            "sector": sector, "industrie": industrie, "reden": reden}
+    gekozen = keuze["indeling"] or {}
+    uit = {"id": keuze["id"], "gekoppeld_op": keuze["opgehaald_op"], "bevestigd": bool(telt)}
+    if not telt:
+        return {**uit, **dict.fromkeys(("bron", "opgehaald_op", "sector", "industrie", "waarschuwing")), "reden": gekozen.get("reden")}
+    return {**uit, **{k: gekozen[k] for k in ("bron", "opgehaald_op", "sector", "industrie", "waarschuwing")}, "reden": gekozen["open"]}
 
 
-def notering(bestanden: dict[str, Bronbestand]):
-    """Naam en noteringsvaluta van de notering van het verzoek, uit het EODHD-bestand van de levering.
-
-    De identificatie bevestigt dat het bestand bij die notering hoort. ValueError als een van beide ontbreekt.
-    """
+def notering(bestanden: dict[str, Bronbestand], code):
+    """Naam en noteringsvaluta die EODHD bij deze notering noemt. De identificatie bevestigt dat zij bij het ISIN hoort.
+    ValueError als een van beide ontbreekt."""
     try:
-        naam, valuta = lezer.notering(bestanden["EODHD"].inhoud)
-    except (KeyError, AttributeError, ValueError):
+        naam, valuta = _notering(bestanden, code)
+    except (AttributeError, KeyError, TypeError, ValueError):
         naam = valuta = None
     if not (naam and valuta):
-        raise ValueError("Het EODHD-bestand noemt geen naam of noteringsvaluta voor deze notering.")
+        raise ValueError("EODHD noemt geen naam of noteringsvaluta voor deze notering.")
     return naam, valuta
 
 
-def identificatiebronnen(kenmerken, isin):
-    if not kenmerken.fout and lezer.land(isin) != "US":
+AFM = geplaatst.BRON
+# De registers die de onderneming bevestigen, los van de koppeling en de indeling.
+REGISTERS = ("GLEIF", "FIRDS")
+# Antwoordt een van deze bronnen niet, dan houdt dat de levering niet tegen.
+MAG_ONTBREKEN = (bedrijfsindeling.BRON, AFM)
+
+
+def identificatiebronnen(bestanden, isin, code, opgevraagd=()):
+    """De volgende bronnen voor de herkenning en de indeling, of leeg. De indeling gaat vóór GLEIF: zo ligt zij voor dit aandeel vast, wat
+    GLEIF ook doet. Vond FinanceDatabase niets op het ISIN en noemt GLEIF een andere LEI, dan zoekt zij nog eens."""
+    if KOPPELING not in bestanden:
+        return {KOPPELING: isin, ZOEKEN: isin}
+    kenmerken = identiteit(bestanden, isin, code)
+    if kenmerken.fout:
+        return {}
+    eerder = tuple(opgevraagd).count(bedrijfsindeling.BRON)
+    if not eerder or eerder == 1 and bedrijfsindeling.andere_lei(bestanden, kenmerken.lei):
+        return {bedrijfsindeling.BRON: bedrijfsindeling.vraag(isin, kenmerken.lei or gekoppelde_lei(bestanden, code), kenmerken.cik)}
+    if "GLEIF" not in opgevraagd and lezer.land(isin) != "US":
         return {"GLEIF": isin}
     return {}
 
 
-def aanvullende_bronnen(kenmerken, bestanden=None):
-    """De volgende bron voor de keuze van de publicatie, of leeg: eerst het ESEF-register van de LEI,
-    dan SEC voor de bevestigde CIK als dat register geen verslag noemt."""
-    bestanden = bestanden or {}
+def zonder_groep(kenmerken):
+    """Of de indeling uit een eerdere levering nodig is: geen bron gaf een bedrijfsgroep."""
+    return not kenmerken.groep
+
+
+INDELINGEN = bedrijfsindeling.namen()
+eerdere_indeling = bedrijfsindeling.eerdere
+
+
+def aanvullende_bronnen(kenmerken, bestanden, isin):
+    """De volgende bron, of leeg. Voor de keuze van de publicatie eerst het ESEF-register van de LEI, dan SEC voor de bevestigde CIK als dat
+    register geen verslag noemt. Bij ESEF volgt de AFM: haar register kan het aantal aandelen leveren dat het verslag niet meldt."""
     if kenmerken.fout or not kenmerken.model:
         return {}
     if kenmerken.lei and "ESEF-register" not in bestanden:
         return {"ESEF-register": kenmerken.lei}
-    if kenmerken.cik and "SEC" not in bestanden and not grondslag.esef(kenmerken, bestanden):
+    if grondslag.esef(kenmerken, bestanden):
+        # Het register staat op naam van de instelling. Zo vindt ook een verversing via een andere notering het gewone aandeel.
+        return {AFM: sorted({isin, *bedrijfsindeling.isins(bestanden)})}
+    if kenmerken.cik and "SEC" not in bestanden:
         return {"SEC": kenmerken.cik}
     return {}
 
@@ -173,7 +199,10 @@ def zonder_jaarstukken(kenmerken):
 
 
 def _geen_model(kenmerken):
-    return f"Geen passend rekenmodel voor deze bedrijfsgroep ({kenmerken.groep or 'onzeker'})."
+    if not kenmerken.groep:
+        return ("Geen bron noemt een bedrijfsgroep voor deze onderneming en er is geen eerdere indeling. Zonder bedrijfsgroep kan AIMM geen "
+                "rekenmodel kiezen.")
+    return kenmerken.modelfout or f"Geen passend rekenmodel voor deze bedrijfsgroep ({kenmerken.groep})."
 
 
 def bijlagen(kenmerken, bestanden):
@@ -211,7 +240,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 182
+PUBLICATIEKEUZE = 183
 # Vanaf deze publicatiekeuze legt een reeks het bewijs voor `prijsreeks` vast zoals nu. Vindt een nieuwe publicatiekeuze meer of ander bewijs,
 # zoals een extra soort of een ruimere herkenning van jaarverslagen, dan wordt zij hier de grens.
 BEWIJS_SINDS = 157
@@ -230,7 +259,7 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
     bevestigd = not kenmerken.fout and kenmerken.onderneming == sleutel and bool(kenmerken.groep)
     invoer = overname.invoer(sleutel, kenmerken, bestanden)
     if invoer and (gelijk := next((r for r in eerdere if not verouderd(r) and heeft_jaarcijfers(r) and r["verversing"]["invoer"] == invoer), None)):
-        return {**overname.neem_over(gelijk, kenmerken, bestanden), "bevestigd": bevestigd}
+        return {**overname.neem_over(gelijk, kenmerken, bestanden), "bevestigd": bevestigd, "indelingswaarschuwing": kenmerken.waarschuwing}
     # Per publicatie het bewijs voor haar grondslag; de ESEF-lezer vult het aan bij elk gelezen verslag.
     publicaties = {}
     try:
@@ -241,6 +270,7 @@ def normaliseer(levering: Levering, eerdere=()) -> dict:
                  "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
                  "reden": str(fout) or "De jaarcijfers konden niet worden verwerkt."}
     return {**reeks, **grondslag.vastgesteld(publicaties), "bevestigd": bevestigd, "publicatiekeuze": PUBLICATIEKEUZE,
+            "indelingswaarschuwing": kenmerken.waarschuwing,
             "verversing": {"invoer": invoer, "bronnen": verslagnieuws.stukken(kenmerken, bestanden, publicaties, reeks)}}
 
 
@@ -250,9 +280,14 @@ def kern(reeks: dict) -> dict:
     return kies(reeks, _KERN)
 
 
-_KERN = {**dict.fromkeys(("model", "publicatiekeuze", "opgehaald_op", "bevestigd", "reden", "onbereikbaar", "boekwaarde")),
+_KERN = {**dict.fromkeys(("model", "publicatiekeuze", "opgehaald_op", "bevestigd", "reden", "onbereikbaar", "boekwaarde", "indelingswaarschuwing")),
          "jaren": {"jaar": None, "kas": {"valuta": None}},
          "per_aandeel": dict.fromkeys(("winst", "verslagen", "voor_esef", "zonder_winst", "tussentijds"))}
+
+
+def indelingswaarschuwing(reeks):
+    """Dat het rekenmodel van deze reeks op een eerdere indeling rust, met haar bron en ophaaldatum, of None."""
+    return reeks and reeks.get("indelingswaarschuwing")
 
 
 def heeft_jaarcijfers(reeks):
@@ -473,8 +508,7 @@ def _normaliseer(bestanden, sleutel, kenmerken, publicaties):
                 "opgehaald_op": max(b.opgehaald_op for b in bestanden.values()).isoformat(),
                 "reden": kenmerken.fout or "De noteringen vermelden verschillende ondernemingen. De jaarcijfers zijn onzeker."}
     if not kenmerken.model:
-        return {"model": None, "jaren": [], "bron": "EODHD (alleen identificatie)",
-                "opgehaald_op": bestanden["EODHD"].opgehaald_op.isoformat(),
+        return {"model": None, "jaren": [], "bron": "Alleen identificatie", "opgehaald_op": opgehaald_op(bestanden).isoformat(),
                 "reden": _geen_model(kenmerken)}
     publicaties.update(grondslag.sec(kenmerken, bestanden))
     if niet_verwerkt := grondslag.niet_verwerkt(publicaties):

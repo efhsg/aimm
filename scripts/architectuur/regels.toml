@@ -28,7 +28,7 @@ verwijzingen = ["aimm-cache", "selecties/"]
 # A1: alleen deze applicatiefunctie roept de ingangen voor het ophalen van financiële bronleveringen aan.
 # Spec: .ai/features/09f3-vergelijking-bronproef/spec.md.
 functie = "aimm.bronlevering.lever"
-ingangen = ["aimm.ophalen.haal_jaarcijfers", "aimm.ophalen.haal_aanvulling"]
+ingangen = ["aimm.ophalen.haal_aanvulling"]
 
 [rollen]
 # De enige mappen met een eigen rol. Een map die nog niet bestaat, levert niets op.

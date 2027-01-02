@@ -4,14 +4,14 @@ from aimm.ophalen import eodhd
 from aimm.ophalen.web import Antwoord
 
 
-def test_jaarcijfers_behouden_brongegevens_zonder_sleutel(monkeypatch):
+def test_een_antwoord_bewaart_de_sleutel_niet(monkeypatch):
     nu = datetime.now(UTC)
 
-    def ophalen(url, bron):
+    def ophalen(url, bron, **_):
         assert bron == "EODHD"
-        assert "/fundamentals/AD.AS?" in url
-        return Antwoord(nu, b'{"totalRevenue": "0", "operatingIncome": null, "token": "test-key"}')
+        assert "/id-mapping?" in url and "test-key" in url
+        return Antwoord(nu, b'{"data": [], "token": "test-key"}')
 
     monkeypatch.setattr(eodhd, "haal", ophalen)
-    antwoord = eodhd.Eodhd("test-key").jaarcijfers("AD.AS")
-    assert antwoord == Antwoord(nu, b'{"totalRevenue": "0", "operatingIncome": null, "token": "***"}')
+    antwoord = eodhd.Eodhd("test-key").koppeling("NL0011794037")
+    assert antwoord == Antwoord(nu, b'{"data": [], "token": "***"}')

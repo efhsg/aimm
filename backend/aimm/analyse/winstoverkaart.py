@@ -10,7 +10,7 @@ from decimal import Decimal
 from .cijfer import cijfer
 from .groeikaart import rentestatus
 from .herkomst import formule, saldo
-from .notatie import getal, groot, jarenreeks, klein, miljoen, opsomming, per_tekst, zonder_punt
+from .notatie import getal, groot, jarenreeks, klein, miljoen, per_tekst, zonder_punt
 from .uitkeringskaart import deelredenen
 from .vaststelling import BEREKEND, GESCHAT
 from .vereistegroei import VOORBEELD
@@ -24,7 +24,7 @@ _KORT = {GENOEG: "ja", TE_WEINIG: "nee", OPEN: "open"}
 _VERSCHIL = {GENOEG: "over", TE_WEINIG: "te kort"}
 
 
-def winstoverkaart(uitkomst, boekjaren, rijen, kapitaal, uitkering, groei, beurs_geschat):
+def winstoverkaart(uitkomst, boekjaren, rijen, kapitaal, uitkering, groei):
     """`jaren`: de bedragen per boekjaar. `scenarios`: elke eis op elk kasbedrag, of één open scenario als geen enkele groei is te berekenen.
     `standaard`: welk scenario de kaart eerst toont. `legenda`: wat de staven betekenen. `zinnen`: wat bij elk scenario geldt."""
     valuta = uitkomst["valuta"]
@@ -34,7 +34,7 @@ def winstoverkaart(uitkomst, boekjaren, rijen, kapitaal, uitkering, groei, beurs
     g = uitkomst["gemiddeld"]
     return {"jaren": jaren, "standaard": {"eis": VOORBEELD, "kas": "jaar"},
             "gemiddeld": cijfer(begrip=_GEMIDDELD, periode={"jaren": g["jaren"]}, reden=g.get("reden"), **_bedrag(g.get("over"), valuta)),
-            "kapitaal": _eindkapitaal(kapitaal), "scenarios": [_scenario(s, uitkomst, beurs_geschat, kapitaal, groei) for s in uitkomst["scenarios"]],
+            "kapitaal": _eindkapitaal(kapitaal), "scenarios": [_scenario(s, uitkomst, kapitaal, groei) for s in uitkomst["scenarios"]],
             "legenda": _legenda([*(j["over"] for j in uitkomst["jaren"] if "over" in j and "andere_valuta" not in j), *([g["over"]] if "over" in g else [])]),
             "zinnen": _zinnen(uitkomst, boekjaren, rijen, uitkering["jaren"], omzet, groei)}
 
@@ -87,12 +87,12 @@ def _eindkapitaal(k):
 # ---------------------------------------------------------------- één rendementseis op één kasbedrag
 
 
-def _scenario(s, uitkomst, beurs_geschat, kapitaal, groeikaart):
+def _scenario(s, uitkomst, kapitaal, groeikaart):
     """`naam`: de eis en het kasbedrag. `zinnen`: de aanname en elk voorbehoud dat alleen voor deze keuze geldt."""
     groei, regel, valuta = s["groei"], s["regel"], uitkomst["valuta"]
-    redenen = [r for r in (f"de beurswaarde is geschat, want {beurs_geschat}" if beurs_geschat else None, "de kas is geschat" if groei.get("geschat") else None) if r]
+    geschat = bool(groei.get("geschat"))
     eis = {"eis": groei.get("eis"), "basis": regel.get("naam")}
-    vast = {"geschat": GESCHAT if redenen and "bedrag" in s else None, **eis}
+    vast = {"geschat": GESCHAT if geschat and "bedrag" in s else None, **eis}
     uit = {**{k: v for k, v in {"eis": groei.get("eis"), "kas": regel.get("sleutel"), "kasnaam": regel.get("naam")}.items() if v is not None},
            "naam": f"{groei['eis']}% rendement {regel['naam']}" if "eis" in groei else regel.get("naam", ""), "groei": groei,
            "vraagt": cijfer(begrip=_VRAAGT, periode={}, reden=s.get("reden"), **_bedrag(s.get("bedrag"), valuta), **vast, per="jaar",
@@ -115,7 +115,7 @@ def _scenario(s, uitkomst, beurs_geschat, kapitaal, groeikaart):
             **({"optelling": {"totaal": str(verschil["saldo"]), "delen": [str(d) for d in delen]}} if delen else {}),
             "telling": _telling(oordelen, vast),
             "zinnen": [{"kop": "Aanname", "tekst": "Het kapitaal groeit even hard als de koers vraagt. Het oordeel en het verschil gelden alleen voor het gekozen rendement en kasbedrag."},
-                       *([{"kop": "Schatting (≈)", "tekst": f"{groot(opsomming(redenen))}. Het bedrag dat de groei vraagt, het verschil en elk oordeel rusten daarop."}] if redenen else []),
+                       *([{"kop": "Schatting (≈)", "tekst": "De kas is geschat. Het bedrag dat de groei vraagt, het verschil en elk oordeel rusten daarop."}] if geschat else []),
                        *_ondergrens(groei, kapitaal, s["bedrag"]), *_voorbehoud(groei, groeikaart),
                        *({"kop": f"Open in {jaren}", "tekst": f"{groot(zonder_punt(reden))}."} for jaren, reden in per_tekst((j, d["reden"]) for j, d in per_jaar.items() if "reden" in d))]}
 

@@ -1,19 +1,13 @@
-"""Bedrijfsgroep en bronidentificatie uit de opgeslagen leveringen."""
+"""De herkenning van de notering en de onderneming uit de opgeslagen leveringen."""
 
 from dataclasses import dataclass
 
+from . import bedrijfsindeling
 from .lezers import identificatie as lezer
 from .lezers.sec import companyfacts
 
-
-_REGULIER = {
-    "Energy", "Materials", "Capital Goods", "Commercial & Professional Services", "Transportation",
-    "Automobiles & Components", "Consumer Durables & Apparel", "Consumer Services",
-    "Consumer Discretionary Distribution & Retail", "Consumer Staples Distribution & Retail",
-    "Food, Beverage & Tobacco", "Household & Personal Products", "Health Care Equipment & Services",
-    "Pharmaceuticals, Biotechnology & Life Sciences", "Software & Services", "Technology Hardware & Equipment",
-    "Semiconductors & Semiconductor Equipment", "Telecommunication Services", "Media & Entertainment", "Utilities",
-}
+# Zoeken en ID Mapping van EODHD, gevraagd op het ISIN.
+ZOEKEN, KOPPELING = "EODHD-zoeken", "EODHD-koppeling"
 
 
 @dataclass(frozen=True)
@@ -22,16 +16,13 @@ class Identificatie:
     cik: int | None
     fout: str | None = None
     lei: str | None = None
+    modelfout: str | None = None   # waarom de keuze van het rekenmodel openblijft
+    waarschuwing: str | None = None   # dat een eerdere indeling geldt
+    naam: str | None = None
 
     @property
     def model(self):
-        if self.groep == "Insurance":
-            return "verzekeraar"
-        if self.groep == "Banks":
-            return "bank"
-        if self.groep in _REGULIER:
-            return "onderneming"
-        return None
+        return None if self.modelfout else bedrijfsindeling.model(self.groep)
 
     @property
     def onderneming(self):
@@ -40,23 +31,60 @@ class Identificatie:
         return f"CIK:{self.cik}" if self.cik else None
 
 
-def identificatie(algemeen: lezer.Eodhd | None, isin=None, code=None) -> Identificatie:
+def identificatie(bestanden, isin=None, code=None) -> Identificatie:
+    """De notering volgens EODHD en de bedrijfsgroep. ValueError of KeyError als een bestand ontbreekt of onleesbaar is."""
+    gevonden = bedrijfsindeling.indeling(bestanden)
+    groep, modelfout, waarschuwing = (gevonden.groep, gevonden.fout, gevonden.waarschuwing) if gevonden else ("", None, None)
+    cik, fout = _notering(bestanden, isin, code)
+    return Identificatie(groep, cik, fout, modelfout=modelfout, waarschuwing=waarschuwing, naam=notering(bestanden, code)[0])
+
+
+def _notering(bestanden, isin, code):
+    """(CIK, fout): of EODHD deze notering aan dit ISIN koppelt."""
+    if KOPPELING in bestanden:
+        koppeling = lezer.koppeling(bestanden[KOPPELING].inhoud, code)
+        if koppeling is None:
+            return None, f"EODHD noemt de notering {code} niet bij dit ISIN."
+        if koppeling.isin and koppeling.isin != lezer.isin(isin):
+            return None, "Het ISIN bij EODHD wijkt af van de registratie."
+        return koppeling.cik, None
+    # Een levering van vóór Zoeken en ID Mapping: het Fundamentals-bestand van de notering.
+    algemeen = lezer.eodhd(bestanden["EODHD"].inhoud)
     if algemeen is None:
-        return Identificatie("", None)
-    groep = algemeen.groep
-    sector = algemeen.sector
-    if ((groep in ("Banks", "Insurance") and sector and sector != "Financials")
-            or (groep in _REGULIER and sector in ("Financials", "Real Estate"))
-            or algemeen.industrie == "Industrial Conglomerates"):
-        groep = "onduidelijke indeling"
+        return None, None
     if isin:
         nummers = algemeen.isins
         if nummers and nummers != {lezer.isin(isin)}:
-            return Identificatie(groep, None, "Het ISIN bij EODHD wijkt af van de registratie.")
+            return None, "Het ISIN bij EODHD wijkt af van de registratie."
         if not nummers and (not code or algemeen.hoofdticker != code
                             or algemeen.code != lezer.noteringscode(code)):
-            return Identificatie(groep, None, "Het ISIN ontbreekt en EODHD bevestigt de notering niet.")
-    return Identificatie(groep, algemeen.cik)
+            return None, "Het ISIN ontbreekt en EODHD bevestigt de notering niet."
+    return algemeen.cik, None
+
+
+def noemt_isin(bestanden, isin, code):
+    """Of EODHD foutloos precies dit ISIN aan deze notering koppelt, los van elk ander register."""
+    if _notering(bestanden, isin, code)[1]:
+        return False
+    return KOPPELING in bestanden or bool(algemeen := lezer.eodhd(bestanden["EODHD"].inhoud)) and algemeen.isins == {lezer.isin(isin)}
+
+
+def gekoppelde_lei(bestanden, code):
+    """De LEI die ID Mapping bij deze notering noemt, of None. Zij dient alleen om op te zoeken; GLEIF en FIRDS bevestigen de onderneming."""
+    koppeling = lezer.koppeling(bestanden[KOPPELING].inhoud, code)
+    return koppeling and koppeling.lei
+
+
+def notering(bestanden, code):
+    """Naam en noteringsvaluta bij EODHD; None voor wat ontbreekt."""
+    if ZOEKEN in bestanden:
+        return lezer.zoekresultaat(bestanden[ZOEKEN].inhoud, code)
+    return lezer.notering(bestanden["EODHD"].inhoud) if "EODHD" in bestanden else (None, None)
+
+
+def opgehaald_op(bestanden):
+    """Wanneer de notering bij EODHD is opgezocht."""
+    return bestanden[KOPPELING if KOPPELING in bestanden else "EODHD"].opgehaald_op
 
 
 def sec_bron(sec, verwacht):

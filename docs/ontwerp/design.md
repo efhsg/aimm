@@ -183,7 +183,7 @@ Zonder eigen keuze opent het in de lijst, op naam oplopend. De browser bewaart w
 - **Telefoonweergave** geldt onder 1120 px, waar de kolommen niet passen. De lijst bestaat dan uit de vlakken van Per sector, met de industrie erbij en met een keuzelijst voor de
   sortering in de bovenrand. Op de telefoon staan de drie filters naast elkaar onder het zoekveld, met de weergaven eronder.
 
-In **Per sector** is elke GICS-sector een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
+In **Per sector** is elke sector een blok met haar naam in `--fs-2` erboven, op alfabet en met “Sector nog onbekend” onderaan. Daarbinnen staan de aandelen op naam. De blokken staan
 in drie kolommen, smaller in twee of één, en breken niet. De namen blijven zoals de bron ze geeft.
 
 **Per groep** gebruikt dezelfde blokken en vlakken per persoonlijke lijst, in de volgorde van aanmaken, met het aantal treffers naast de naam en “Zonder lijst” onderaan. Een aandeel op twee lijsten

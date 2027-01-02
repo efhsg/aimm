@@ -141,8 +141,9 @@ def test_alleen_een_bewezen_gelijke_uitkomst_wordt_overgenomen(monkeypatch):
         velden = ("accessionNumber", "form", "filingDate", "reportDate", "isXBRL", "primaryDocument", "isInlineXBRL")
         rijen = [("10-k", "10-K", "2026-02-01", "2025-12-31", 1, "", 0), *indieningen]
         feit = {"accn": "10-q", "form": "10-Q", "filed": "2026-08-01", "end": "2026-06-30", "val": winst}
-        inhoud = {"EODHD": {"General": {"ISIN": "US0000000001", "CIK": 1, "GicGroup": "Energy"}, "SharesStats": {"SharesOutstanding": aantal},
-                            "Financials": {"Balance_Sheet": {"quarterly": {"2026-09-30": {"commonStockSharesOutstanding": aantal}}}}},
+        inhoud = {"EODHD": {"General": {"ISIN": "US0000000001", "CIK": 1, "GicGroup": "Energy"}},
+                  "AFM": {"vindplaats": "", "vermeldingen": [f"<vermelding><datumontstaanmelding>12/01/2026 00:00:00</datumontstaanmelding><NieuweMeldingen><Melding>"
+                                                             f"<AantalGeplaatst>{aantal}</AantalGeplaatst></Melding></NieuweMeldingen></vermelding>"]},
                   "SEC": {"cik": 1, "facts": {"us-gaap": {"EarningsPerShareDiluted": {"units": {"USD/shares": [feit]}}}}},
                   "SEC-indieningen": {"filings": {"recent": dict(zip(velden, zip(*rijen)))}}}
         return Levering("CIK:1", "US0000000001", "A.US", {naam: Bronbestand(dag, json.dumps(i).encode()) for naam, i in inhoud.items()})
@@ -150,7 +151,7 @@ def test_alleen_een_bewezen_gelijke_uitkomst_wordt_overgenomen(monkeypatch):
     def verwerk(bestanden, *_):
         verwerkt.append(bestanden)
         aandeel = {"verslagen": [{"eind": "2025-12-31", "versies": [{"referentie": "10-k"}]}], "tussentijds": {"stand": "geen", "gezocht_op": toen.isoformat()}}
-        aandeel["aantal"] = normalisatie.per_aandeel.aantal({"bron": "SEC"}, bestanden["EODHD"], aandeel["verslagen"])
+        aandeel["aantal"] = normalisatie.per_aandeel.actueel_aantal({"bron": "AFM"}, bestanden)
         return {"model": "onderneming", "bron": "SEC", "jaren": [{}], "reden": None, "opgehaald_op": toen.isoformat(), "per_aandeel": aandeel}
 
     verwerkt = []
@@ -159,7 +160,7 @@ def test_alleen_een_bewezen_gelijke_uitkomst_wordt_overgenomen(monkeypatch):
     over = normalisatie.normaliseer(levering(nu, 90, 1, ("4", "4", "2026-12-22", "", 0, "", 0)), [eerder])
     assert len(verwerkt) == 1
     # Het aantal en de datums komen altijd uit de nieuwe levering.
-    assert over["per_aandeel"]["aantal"]["controle"]["waarde"] == "90"
+    assert over["per_aandeel"]["aantal"]["meldingen"][0]["soorten"][0]["waarde"] == "90"
     assert {over["opgehaald_op"], over["per_aandeel"]["aantal"]["opgehaald_op"], over["per_aandeel"]["tussentijds"]["gezocht_op"]} == {nu.isoformat()}
     # Een gewijzigd cijferbericht en een 10-Q die alleen de lijst noemt, vragen volledige verwerking.
     for nieuw in (levering(nu, 90, 2), levering(nu, 90, 1, ("10-q2", "10-Q", "2026-11-01", "2026-09-30", 1, "", 0))):

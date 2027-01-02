@@ -6,6 +6,7 @@ from decimal import Decimal
 from functools import cache
 
 from .. import grondslag, herkomst, per_aandeel, voor_esef
+from ..identificatie import opgehaald_op
 from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening, verwijzingen
@@ -27,8 +28,8 @@ def dossiers(feiten):
 
 
 def normaliseer(kenmerken, bestanden, publicaties):
-    reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
-                 opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
+    reeks = dict(model="onderneming", jaren=[], bron="Alleen identificatie",
+                 opgehaald_op=opgehaald_op(bestanden).isoformat())
     aandeelfeiten, uitsplitsingen, minderheden = {}, {uitkering.AS: {}, None: {}}, {}
     pakketten, vindplaatsen, toelichtingen = {}, {}, {
         begrip: {} for begrip in (*afschrijvingen.TOELICHTINGEN, *leasebetalingen.TOELICHTINGEN,

@@ -30,6 +30,7 @@ import time
 from multiprocessing.connection import wait
 
 from aimm import analyse, normalisatie
+from aimm.brondata import IDENTIFICATIE
 from aimm.opslag import Broncache, kenmerk
 
 PER_PROCES = 1024 ** 3  # geheugen dat één levering hooguit vraagt
@@ -182,8 +183,8 @@ class Verwerking:
 def _naam(cache, item):
     """De naam van de onderneming volgens de levering, zodat de uitvoer zonder codes leesbaar is."""
     try:
-        eodhd = {**item, "bestanden": [b for b in item["bestanden"] if b["bron"] == "EODHD"]}
-        return normalisatie.notering(cache.levering(eodhd).bestanden)[0]
+        namen = {**item, "bestanden": [b for b in item["bestanden"] if b["bron"] in IDENTIFICATIE]}
+        return normalisatie.notering(cache.levering(namen).bestanden, item["code"])[0]
     except (OSError, ValueError):
         return item["onderneming"]
 

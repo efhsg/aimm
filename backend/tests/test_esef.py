@@ -217,11 +217,11 @@ def test_zonder_bruikbaar_rapportpakket_blijft_een_bedrag_open_met_reden(pakket,
     assert rij["zonder_pakket"]["omzet"] == f"Het rapportpakket bij het jaarverslag over 2025 {oorzaak}"
 
 
-@pytest.mark.parametrize("eodhd, genoemd, in_2025", [
-    ({"2024-12-31": 300, "2025-12-31": 330}, None, "KRW"),    # EODHD noemt de bedragen in KRW, ook als zijn label USD zegt
-    ({"2024-12-31": 300, "2025-12-31": 330}, "USD", "USD"),   # het verslag zelf gaat voor, ook bij een ongewijzigd vergelijkingsjaar
-    ({"2024-12-31": 300}, None, None)])                       # een ander boekjaar beslist niet over dit jaar
-def test_parallelle_valuta_geeft_alleen_bedragen_in_de_bewezen_verslaggevingsvaluta(eodhd, genoemd, in_2025):
+@pytest.mark.parametrize("eerder, genoemd, in_2025", [
+    (300, None, "KRW"),    # 2024 is bewezen doordat het verslag over dat jaar dezelfde bedragen geeft; 2025 staat in hetzelfde verslag
+    (300, "USD", "USD"),   # wat het verslag over het jaar zelf noemt, gaat voor
+    (310, None, None)])    # zonder enig bewijs blijft elk jaar open
+def test_parallelle_valuta_geeft_alleen_bedragen_in_de_bewezen_verslaggevingsvaluta(eerder, genoemd, in_2025):
     nu = datetime(2026, 12, 31, tzinfo=UTC)
     omzet, kas = "ifrs-full:Revenue", "ifrs-full:CashFlowsFromUsedInOperatingActivities"
 
@@ -237,21 +237,16 @@ def test_parallelle_valuta_geeft_alleen_bedragen_in_de_bewezen_verslaggevingsval
                 "facts": {str(n): {"value": str(waarde), "dimensions": {"concept": b, "entity": "l:LEI", "period": periode, **rest}}
                           for n, (b, periode, rest, waarde) in enumerate(feiten)}}
 
-    staten = {staat: {"yearly": {dag: {veld: str(waarde + i), "currency_symbol": "USD"} for dag, waarde in eodhd.items()}}
-              for i, (staat, veld) in enumerate((("Income_Statement", "totalRevenue"), ("Cash_Flow", "totalCashFromOperatingActivities")))}
     bestanden = {naam: Bronbestand(nu, json.dumps(inhoud).encode()) for naam, inhoud in {
         "ESEF-register": {"data": [{"attributes": {"period_end": f"{jaar}-12-31", "date_added": f"{jaar + 1}-03-01", "fxo_id": str(jaar), "json_url": f"/LEI/{jaar}.json"}}
                                    for jaar in (2024, 2025)]},
-        "/LEI/2024.json": verslag((2024, "KRW", 300), (2024, "USD", 22)),
-        "/LEI/2025.json": verslag((2024, "USD", 20), (2024, "KRW", 300), (2025, "USD", 24), (2025, "KRW", 330), tekst=genoemd),
-        "EODHD": {"Financials": staten}}.items()}
+        "/LEI/2024.json": verslag((2024, "KRW", eerder), (2024, "USD", 22)),
+        "/LEI/2025.json": verslag((2024, "USD", 20), (2024, "KRW", 300), (2025, "USD", 24), (2025, "KRW", 330), tekst=genoemd)}.items()}
     feiten = [(eind[:4], valuta) for _, uit in lees_esef(bestanden, "LEI", {}) for _, _, eind, valuta, *_ in uit]
-    assert {valuta for jaar, valuta in feiten if jaar == "2024"} == {"KRW"}
-    over_2025 = [valuta for jaar, valuta in feiten if jaar == "2025"]
     if in_2025:
-        assert set(over_2025) == {in_2025}
+        assert set(feiten) == {("2024", "KRW"), ("2025", in_2025)}
     else:
-        assert len(over_2025) == 1 and isinstance(over_2025[0], Onbeslist)
+        assert feiten and all(isinstance(valuta, Onbeslist) for _, valuta in feiten)
 
 
 def test_valutakeuze_geldt_per_pakket_en_alleen_op_een_aantoonbaar_verschil():
@@ -266,19 +261,18 @@ def test_valutakeuze_geldt_per_pakket_en_alleen_op_een_aantoonbaar_verschil():
         return [feit(b, w, unit=f"iso4217:{munt}") for munt, waarden in per_munt.items() for b, w in zip(posten, waarden) if w] + (
             [feit("DescriptionOfPresentationCurrency", tekst)] if tekst else [])
 
-    def valuta(verslagen, eodhd):
-        uit = verslagvaluta.keuzes(verslagen, lambda: eodhd)
+    def valuta(verslagen):
+        uit = verslagvaluta.keuzes(verslagen)
         return {pub: [k.valuta for k in keuzes if k.eind == "2024-12-31"] for pub, keuzes in uit.items()}
 
     eind, bedragen = date(2024, 12, 31), dict(KRW=(300_000, 70_000), USD=(220_400, 51_400))
     # Een gecorrigeerd pakket over hetzelfde jaar houdt zijn eigen keuze.
-    assert valuta({"eerst": (eind, feiten(2024, **bedragen)), "correctie": (eind, feiten(2024, "USD", **bedragen))},
-                  {eind: {"omzet": Decimal(300_000), "operationeel": Decimal(70_000)}}) == {"eerst": ["KRW"], "correctie": ["USD"]}
+    assert valuta({"eerst": (eind, feiten(2024, "KRW", **bedragen)), "correctie": (eind, feiten(2024, "USD", **bedragen))}) == {"eerst": ["KRW"], "correctie": ["USD"]}
     # Herhaalde bedragen bewijzen alleen iets als de andere valuta dezelfde posten aantoonbaar anders geeft.
     for herhaald, keuze in ((feiten(2024, KRW=(300_000, 70_000), USD=(211_500, 49_000)), "KRW"),
                             (feiten(2024, KRW=(300_000, 70_000, 9), USD=(None, None, 7)), None),              # ontbreekt in USD
                             (feiten(2024, KRW=(300_000, 70_000), USD=(220_000, 51_000), decimalen=-3), None)):  # alleen afgerond
-        assert valuta({"eigen": (eind, feiten(2024, **bedragen)), "later": (date(2025, 12, 31), herhaald)}, {})["eigen"] == [keuze]
+        assert valuta({"eigen": (eind, feiten(2024, **bedragen)), "later": (date(2025, 12, 31), herhaald)})["eigen"] == [keuze]
 
 
 @pytest.mark.parametrize("nu_gemeld, op_schijf, opgevraagd", [

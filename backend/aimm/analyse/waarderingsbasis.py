@@ -34,7 +34,7 @@ def waarderingsbasis(prijs, verdienkracht):
     return {"notering": prijs["notering"], "koersvaluta": koers.get("valuta") or prijs["notering"]["valuta"], "rekenvaluta": valuta,
             "koers": dag, "ongeschikt": _ongeschikt(prijs["eenheid"]), "rente": (prijs.get("vereiste_groei") or {}).get("rente"),
             "aandelen": {"waarde": aandelen, "bron": aantal.get("bron"), "peildatum": aantal.get("peildatum"),
-                         "controle": aantal.get("controle"), "opgehaald_op": aantal.get("opgehaald_op"), "feit": aantal.get("feit")} if aandelen
+                         "feit": aantal.get("feit")} if aandelen
             else {"reden": beurswaarde.get("reden") or aantal.get("reden")},
             "jaren": jaren, "balansregels": balansregels(balansen, ("totaal",)),
             "jaarcijfers": verdienkracht["opgehaald_op"], "publicatiekeuze": verdienkracht.get("publicatiekeuze"),

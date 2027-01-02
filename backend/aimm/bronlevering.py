@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from .brondata import Bronbestand, Levering
-from .ophalen import BESCHRIJVING, haal_aanvulling, haal_jaarcijfers, ongewijzigd
+from .ophalen import BESCHRIJVING, haal_aanvulling, ongewijzigd
 from .opslag import Leesfout, Vermelding, bewijs
 from . import normalisatie
 
@@ -125,6 +125,15 @@ def _bewaard(opslag, eerdere, bron, identificatie):
             if (bestand := opslag.lees(verwijzingen))}
 
 
+def _eerdere_indeling(opslag, eerdere):
+    """De indeling waarmee de nieuwste eerdere levering met een rekenmodel dat koos, met haar eigen ophaaldatum, of leeg."""
+    for verwijzingen in eerdere:
+        gelezen = {naam: bestand for naam in normalisatie.INDELINGEN if naam in verwijzingen and (bestand := opslag.lees([verwijzingen[naam]]))}
+        if gevonden := normalisatie.eerdere_indeling(gelezen):
+            return gevonden
+    return {}
+
+
 def lever(opslag, isin, code, *, ververs=False):
     """De enige ingang voor het ophalen van financiële bronleveringen, voor één verzoek.
 
@@ -138,13 +147,15 @@ def lever(opslag, isin, code, *, ververs=False):
     `deel(sleutel, code, kenmerken, identificatie)`, `bewaar_bestand(naam, bestand)`, `cache.verzoeksloten()` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, identificatie)`.
 
-    Noemt het EODHD-bestand precies dit ISIN, dan legt `bewaar_isin(levering)` dat meteen vast, vóór elk ander register en elke
-    koppelingstoets. Dat volstaat voor de indeling van dit aandeel en koppelt geen onderneming.
+    Normalisatie kiest welke identificatiebron volgt. Koppelt EODHD precies dit ISIN aan de notering, dan legt `bewaar_isin(levering)` dat met
+    de indeling vast, vóór elk ander register en elke koppelingstoets. Dat volstaat voor de indeling van dit aandeel en koppelt geen onderneming.
     Zodra de koppeling is getoetst, brengt `bewaar_identificatie` dat bewijs bij de onderneming. Wat daarna mislukt, laat haar staan voor de indeling.
 
     Bij het ophalen beslist de bron opnieuw wat geldt. Een verslag dat zij ongewijzigd noemt, leest Opslag uit een
     eerdere levering van de onderneming (`_bewaard`); Ophalen krijgt het mee en vraagt het niet op.
     Een bewaard labelbestand geldt alleen als de taxonomie zelf niet levert.
+    Antwoordt een bron uit `normalisatie.MAG_ONTBREKEN` niet, dan gaat de opvraag door: de indeling en de regels van de AFM komen dan uit
+    een eerdere levering van de onderneming, met hun eigen ophaaldatum.
 
     Na de jaarstukken volgt de zoekopdracht bij de SEC naar tussentijdse berichten en jaarverslagen van vóór ESEF, niet
     ouder dan de koersen kunnen gebruiken; een fout
@@ -157,17 +168,28 @@ def lever(opslag, isin, code, *, ververs=False):
     registratie, bestaand = opslag.beschikbaar(isin, code)
     if bestaand is not None and not ververs:
         return Bronlevering("hergebruikt", registratie, bestaand)
-    opgevraagd = []
+    opgevraagd, bestanden, eigen = [], {}, None
+
+    def haal(bron, identificatie, **hulp):
+        """Haal de bestanden van deze bron bij de levering. False als zij niet antwoordt en mag ontbreken."""
+        opgevraagd.append(bron)
+        try:
+            bestanden.update(haal_aanvulling(bron, identificatie, **hulp))
+        except ValueError:
+            if bron not in normalisatie.MAG_ONTBREKEN:
+                raise
+            return False
+        return True
+
     try:
-        opgevraagd.append("EODHD")
-        bestanden = haal_jaarcijfers(code)
-        los = Levering(normalisatie.onderneming(isin, []), isin, code, dict(bestanden))
-        eigen = opslag.bewaar_isin(los) if normalisatie.indeling(los)["isin"] else None
+        while bronnen := normalisatie.identificatiebronnen(bestanden, isin, code, opgevraagd):
+            if eigen is None and bestanden:
+                los = Levering(normalisatie.onderneming(isin, []), isin, code, dict(bestanden))
+                gevonden = normalisatie.indeling(los)
+                eigen = opslag.bewaar_isin(los) if gevonden["isin"] and gevonden["bron"] else None
+            for bron, identificatie in bronnen.items():
+                haal(bron, identificatie)
         kenmerken = normalisatie.identiteit(bestanden, isin, code)
-        for bron, identificatie in normalisatie.identificatiebronnen(kenmerken, isin).items():
-            opgevraagd.append(bron)
-            bestanden.update(haal_aanvulling(bron, identificatie))
-            kenmerken = normalisatie.identiteit(bestanden, isin, code)
         bevestiging = normalisatie.bevestigde_koppeling(opslag.bevestigingen(), kenmerken)
         if bevestiging is not None:
             kenmerken = normalisatie.identiteit(bestanden, isin, code, opslag.bevestiging(bevestiging))
@@ -176,6 +198,10 @@ def lever(opslag, isin, code, *, ververs=False):
         vervangt = tuple(sorted(({registratie} | normalisatie.voorgangers(kenmerken)) - {None, sleutel}))
         # Dezelfde toets tegen wat Opslag al over deze onderneming weet, vóór elke verdere opvraag.
         normalisatie.controleer_koppeling(opslag.onderneming(sleutel, vervangt), sleutel, kenmerken)
+        if normalisatie.zonder_groep(kenmerken):
+            if oud := _eerdere_indeling(opslag, opslag.eerdere({sleutel, *vervangt})):
+                bestanden.update(oud)
+                kenmerken = normalisatie.identiteit(bestanden, isin, code, bevestiging and opslag.bevestiging(bevestiging))
         vastgelegd = opslag.bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)
         if not ververs and (gedeeld := opslag.deel(sleutel, code, kenmerken, vastgelegd)) is not None:
             return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
@@ -184,11 +210,11 @@ def lever(opslag, isin, code, *, ververs=False):
 
         eerdere, sloten = opslag.eerdere({sleutel, *vervangt}), opslag.cache.verzoeksloten()
         # Elke bron eenmaal; Normalisatie kiest de volgende op grond van wat er al is.
-        while bronnen := {b: i for b, i in normalisatie.aanvullende_bronnen(kenmerken, bestanden).items()
+        while bronnen := {b: i for b, i in normalisatie.aanvullende_bronnen(kenmerken, bestanden, isin).items()
                           if b not in opgevraagd}:
             for bron, identificatie in bronnen.items():
-                opgevraagd.append(bron)
-                bestanden.update(haal_aanvulling(bron, identificatie, {}, sloten))
+                if not haal(bron, identificatie, sloten=sloten):
+                    bestanden.update(next(({bron: b} for e in eerdere if bron in e and (b := opslag.lees([e[bron]]))), {}))
         # Sla elk rapport op zodra het binnenkomt en bewaar alleen de verwijzingen voor de levering.
         bijlagen = []
         for bron, identificatie in normalisatie.bijlagen(kenmerken, bestanden).items():

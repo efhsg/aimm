@@ -32,6 +32,16 @@ def eodhd(isin, cik=None):
     return {"EODHD": bron({"General": {"ISIN": isin, "CIK": cik, "GicGroup": "Energy", "GicSector": "Energy"}})}
 
 
+def koppeling(isin):
+    return {"EODHD-koppeling": bron({"data": [{"symbol": CODE[NL], "isin": isin, "lei": None, "cik": None}]})}
+
+
+def financedatabase(isin, *groepen):
+    """De regels die Ophalen bij dit ISIN vindt, één per bedrijfsgroep."""
+    return {"FinanceDatabase": bron({"vindplaats": "", "gezocht": {"isin": isin, "lei": None, "cik": None}, "kop": "isin,lei,cik,sector,industry_group,industry\n",
+                                     "regels": [f"{isin},,,Proef,{groep},Proef\n" for groep in groepen]})}
+
+
 def gleif(lei):
     return {"GLEIF": bron({"data": [{"id": lei, "attributes": {"lei": lei}}]})}
 
@@ -54,10 +64,13 @@ def lijst(cache, naam, leveringen):
     return digest
 
 
-# geval: (sleutel van de eigen keuze, die van een ander aandeel, broncache, verversen, ISIN bij EODHD, opvragen, soort of melding)
+# geval: (sleutel van de eigen keuze, die van een ander aandeel, broncache, verversen, ISIN bij EODHD, opvragen, soort of melding, en anders dan
+# gewoonlijk de bedrijfsgroepen bij FinanceDatabase; None als zij en de AFM niet antwoorden)
 # De zoekopdracht naar tussentijdse berichten komt na de jaarstukken en mislukt hier steeds.
-ALLES = ["EODHD", "GLEIF", "ESEF-register", "ESEF", "SEC-namen"]
-HERKEND = ["EODHD", "GLEIF"]
+GEKOPPELD = ["EODHD-koppeling", "EODHD-zoeken"]
+HERKEND = [*GEKOPPELD, "FinanceDatabase", "GLEIF"]
+STUKKEN = ["ESEF-register", "AFM", "ESEF", "SEC-namen"]
+ALLES = [*HERKEND, *STUKKEN]
 BESCHADIGD = r"(?i)(?=.*rapport\.zip)(?=.*beschadigd)"  # bestand en soort fout bepalen het herstel
 GEVALLEN = {
     "eigen keuze": (A, None, [], False, NL, [], "hergebruikt"),
@@ -72,8 +85,12 @@ GEVALLEN = {
     "ander aandeel, beschadigd bestand": (None, A, [], False, NL, HERKEND, BESCHADIGD),
     "verversen, tegenstrijdige koppeling in Opslag": (A, None, [(C, NL)], True, NL, [], "verschillende ondernemingen"),
     "verversen, bron bevestigt de registratie niet": (C, None, [], True, NL, HERKEND, "bevestigt de eerder vastgestelde"),
-    "EODHD noemt een ander ISIN": (None, None, [], False, ANDER, ["EODHD"], "wijkt af van de registratie"),
-    "leeg EODHD-antwoord": (None, None, [], False, None, HERKEND, "Geen passend rekenmodel"),
+    "EODHD noemt een ander ISIN": (None, None, [], False, ANDER, GEKOPPELD, "wijkt af van de registratie"),
+    # Zonder bedrijfsgroep zoekt FinanceDatabase nog eens op de LEI van GLEIF; daarna geldt alleen de indeling uit een eerdere levering.
+    "verversen, geen bedrijfsgroep": (A, None, [], True, NL, [*HERKEND, "FinanceDatabase", *STUKKEN], "opgehaald", ()),
+    "geen bedrijfsgroep en geen eerdere indeling": (None, None, [], False, NL, [*HERKEND, "FinanceDatabase"], "geen rekenmodel kiezen", ()),
+    "verversen, FinanceDatabase en AFM antwoorden niet": (A, None, [], True, NL, ALLES, "opgehaald", None),
+    "verversen, tegenstrijdige rekenmodellen": (A, None, [], True, NL, HERKEND, "verschillende rekenmodellen", ("Banking", "Retail")),
 }
 
 
@@ -82,7 +99,8 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
     url = os.environ["AIMM_TEST_DATABASE_URL"]
     from aimm import app  # vraagt de instellingen van de API, die er zonder database niet zijn
 
-    eigen, ander, in_cache, ververs, gemeld, verwacht, uitkomst = GEVALLEN[geval]
+    eigen, ander, in_cache, ververs, gemeld, verwacht, uitkomst, *groepen = GEVALLEN[geval]
+    groepen, = groepen or [("Retail",)]
     monkeypatch.setattr("aimm.opslag.BRONCACHE", tmp_path)
     monkeypatch.delenv("AIMM_EIGEN_OPSLAG", raising=False)
     cache, log = Broncache(tmp_path, voorlopig=normalisatie.voorlopig), []
@@ -102,9 +120,10 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
             raise ValueError("De bron antwoordt niet.")
         return inhoud
 
-    monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: ophalen(
-        "EODHD", eodhd(gemeld) if gemeld else {"EODHD": bron({})}))
-    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda naam, *_: ophalen(naam, {
+    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda naam, *_, **__: ophalen(naam, {
+        "EODHD-koppeling": koppeling(gemeld), "EODHD-zoeken": {"EODHD-zoeken": bron([])},
+        "FinanceDatabase": None if groepen is None else financedatabase(NL, *groepen),
+        "AFM": None if groepen is None else {"AFM": bron({"vindplaats": "", "vermeldingen": []})},
         "GLEIF": gleif(LEI_A), "ESEF-register": {"ESEF-register": bron({"data": [{"attributes": {"period_end": "2025-12-31"}}]})},
         "ESEF": [("rapport.zip", bron("rapport"))], "SEC-namen": None}[naam]))
 
@@ -149,7 +168,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
 
 
 def test_de_beheeropdracht_hergebruikt_een_levering_uit_de_lokale_cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: pytest.fail("ongeoorloofde opvraag"))
+    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda *_, **__: pytest.fail("ongeoorloofde opvraag"))
     cache, lokaal = Broncache(tmp_path / "cache", voorlopig=normalisatie.voorlopig), Broncache(tmp_path / "lokaal")
     lijst(lokaal, "export", [(A, NL)])
     levering = bronlevering.lever(bronlevering.Gedeeld(cache, "basis", lijst(cache, "basis", [(C, ANDER)]), lokaal), NL, CODE[NL])

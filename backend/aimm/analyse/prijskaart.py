@@ -40,11 +40,6 @@ def prijskaart(u):
             "tegels": _tegels(u), "voorbehoud": _per_jaar(u)}
 
 
-def leverancier(aantal):
-    """Wie het aantal of zijn controlecijfers levert. Jaarcijfers van een eerdere versie noemen alleen de bron van het aantal zelf."""
-    return aantal.get("controlebron") or (aantal["bron"] if "isin" in aantal else "de koersleverancier")
-
-
 # ---------------------------------------------------------------- de vorm
 
 
@@ -129,13 +124,13 @@ def _splitsingnaam(splitsingen):
 
 
 def _aantalverschil(aantal):
-    """Hoe ver het aantal van het nieuwste gedateerde cijfer van de leverancier ligt; een klein verschil wordt geen nul."""
+    """Hoe ver het aantal van alle soorten samen van het gewogen aantal over de nieuwste periode ligt; een klein verschil wordt geen nul."""
     verschil, controle = aantal.get("verschil"), aantal.get("controle")
     if not verschil or not controle:
         return ""
     verschil = Decimal(verschil)
     ligt = "gelijk aan" if verschil == 0 else f"wijkt {'minder dan 0,1' if verschil < Decimal('0.05') else _procent(verschil)}% af van"
-    return f"; {ligt} het kwartaalcijfer per {dag(controle['datum'])}"
+    return f"; {ligt} het gewogen verwaterde aantal over {_dagen(controle['feit']['start'], controle['feit']['eind'])}"
 
 
 # ---------------------------------------------------------------- de rijen van elk rekenmodel
@@ -194,44 +189,79 @@ def _aantalrij(u, grondslag=False):
     a = u["aantal"]
     posten = " ".join(f"{'− ' if p['bijdrage'].startswith('-') else '+ ' if i else ''}{_aandelen(p['bijdrage'].removeprefix('-'))} {p['rol']}"
                       for i, p in enumerate(a.get("posten") or ()))
-    bij = None if not a.get("waarde") else (f"per {dag(a['peildatum'])}{', ' + a['merk'] if a.get('merk') else ''}" if a.get("peildatum") else "peildatum onbekend")
+    bij = None if not a.get("waarde") else f"per {dag(a['peildatum'])}{', ' + a['merk'] if a.get('merk') else ''}"
     return _rij("aantal", "Aantal aandelen", bij, grondslag=grondslag, peildatum=a.get("peildatum"), waarde=a.get("waarde"), eenheid="aandelen", status=a.get("status"),
                 reden=a.get("reden"), stappen=[posten], bronnen=_aantalbronnen(u) if a.get("bron") else ())
 
 
 def _aantalbronnen(u):
-    """Het aantal met zijn controle, en wat wel of niet bewijst dat er één soort uitstaat. Van de leverancier is het als het bij een `isin` hoort."""
-    a, dienst = u["aantal"], leverancier(u["aantal"])
-    controle, soort, nagerekend = a.get("controle"), a.get("enige_soort"), a.get("nagerekend")
-    informatief, geleverd = a.get("controlerol") == "informatief", "isin" in a
-    verschil = f" · verschil {_procent(a['verschil'])}%" if a.get("verschil") else ""
+    """Het aantal met zijn controle, en wat wel of niet bewijst dat er één soort uitstaat."""
+    a = u["aantal"]
+    soort, nagerekend, soorten = a.get("enige_soort"), a.get("nagerekend"), a.get("soorten") or {}
     uit = [_blok(groot(f"{a.get('merk') or a.get('status') or ''} {a['uitleg']}".strip())) if a.get("uitleg") else None, _feit(a.get("feit")),
            *(_blok(f"{'Daarvan afgetrokken, ' if p['bijdrage'].startswith('-') else ''}{p['rol']}:", feiten=[p["feit"]]) for p in a.get("posten") or ()),
            _blok("Per soort aandelen in het jaarverslag:", feiten=a["per_soort"]) if a.get("per_soort") else None]
-    if informatief and controle:
-        uit.append(_blok(f"Kwartaalcijfer van {dienst} `commonStockSharesOutstanding` per {dag(controle['datum'])} · {_aandelen(controle['waarde'])}{verschil}",
-                         f"Alleen ter informatie: het kan een gemiddelde of verwaterd aantal zijn. Opgehaald op {_moment(a['opgehaald_op'])}.", naam=dienst))
-    if geleverd:
-        uit.append(_blok(
-            f"{a['ontbreekt']} Daarom komt het van {dienst}." if a.get("ontbreekt") else None,
-            f"{dienst} `SharesStats.SharesOutstanding` · {_aandelen(a['waarde']) + ' aandelen' if a.get('waarde') else 'ontbreekt'}",
-            f"Door AIMM toegewezen aan `{a['begrip']}`; {dienst} noemt zelf geen begrip." if a.get("begrip") else None,
-            f"Kwartaalcijfer `commonStockSharesOutstanding` per {dag(controle['datum'])} · {_aandelen(controle['waarde'])}{'' if nagerekend else verschil}" if controle else None,
-            f"Opgehaald op {_moment(a['opgehaald_op'])}." if a.get("opgehaald_op") else None,
-            f"Het kwartaalcijfer kan een gemiddelde of verwaterd aantal zijn en dient alleen ter controle. Beide cijfers komen van {dienst}, dus de controle is niet onafhankelijk.",
-            "Het aantal heeft geen peildatum. Latere inkoop, intrekking of uitgifte kan ontbreken." if a.get("waarde") else None, naam=dienst))
-    if nagerekend:
-        uit += _narekening(a, nagerekend, dienst, not geleverd and not informatief)
-    if (soorten := a.get("soorten")) and "controles" in soorten:
-        uit += _soortcontroles(a, soorten, dienst)
+    if a["bron"] == "AFM":
+        uit += _afmbronnen(a)
+    elif nagerekend:
+        uit += _narekening(a, nagerekend)
+    elif "controles" in soorten:
+        uit += _soortcontroles(a, soorten)
+    else:
+        uit += _gewogen(a)
     if soort:
         uit += _soortbewijs(u, soort)
     return uit
 
 
-def _soortcontroles(a, soorten, dienst):
+def _gewogen(a):
+    """Het gewogen verwaterde aantal uit de verslagen, over het boekjaar en over de nieuwste periode. Hetzelfde verslagfeit staat er één keer."""
+    nieuwste, jaar = a.get("controle"), a.get("jaarcijfer")
+    feiten = [stand["feit"] for stand in (nieuwste, None if _zelfde(nieuwste, jaar) else jaar) if stand]
+    if not feiten:
+        return [_blok("De verslagen melden geen gewogen verwaterd aantal om dit aantal mee te vergelijken.", kop="Controle", naam="jaarverslag")]
+    return [_blok(*(_gewogenregel(f, a.get("waarde")) for f in feiten), "Dit gemiddelde telt ook aandelen mee die nog kunnen ontstaan, zoals uit opties. Het hoeft dus niet gelijk te zijn.",
+                  kop="Controle: gewogen verwaterd aantal", feiten=feiten, naam="jaarverslag")]
+
+
+def _gewogenregel(feit, waarde=None):
+    """Het verslag, de periode en het gewogen aantal, zo nodig met het verschil met het gebruikte aantal."""
+    ligt = f" · het gebruikte aantal {_ligt((Decimal(waarde) / Decimal(feit['waarde']) - 1) * 100, 'dit gemiddelde')}" if waarde else ""
+    return f"{_dagen(feit['start'], feit['eind'])} · {_aandelen(feit['waarde'])} · uit {feit['referentie']}{ligt}"
+
+
+def _ligt(verschil, wat):
+    verschil = Decimal(verschil)
+    return f"is gelijk aan {wat}" if verschil == 0 else f"ligt {_procent(abs(verschil))}% {'lager' if verschil < 0 else 'hoger'} dan {wat}"
+
+
+def _zelfde(stand, ander):
+    """Of twee gewogen aantallen op hetzelfde verslagfeit rusten."""
+    return bool(stand and ander) and all(stand["feit"][k] == ander["feit"][k] for k in ("referentie", "begrip", "start", "eind"))
+
+
+def _afmbronnen(a):
+    """Het geplaatste aantal uit het AFM-register, met de melding, wat het telt en zo nodig de toets aan het jaarverslag."""
+    melding, toets = a.get("melding"), a.get("toets")
+    uit = [_blok(
+        f"{a['ontbreekt']} Daarom raadpleegt AIMM het register geplaatst kapitaal van de AFM.",
+        f"Melding van {dag(melding['datum'])}:" if melding else None,
+        *(f"{'ISIN `' + s['isin'] + '`' if s['isin'] else 'Soort zonder ISIN'} · {_aandelen(s['waarde']) + ' aandelen' if s['waarde'] is not None else 'geen leesbaar aantal'}"
+          for s in (melding or {}).get("soorten", ())),
+        f"Toegewezen aan `{a['begrip']}`." if a.get("waarde") else None,
+        "Dit zijn uitgegeven aandelen. Eigen aandelen die de onderneming heeft ingekocht, kunnen meetellen. De beurswaarde kan daardoor te hoog zijn." if a.get("waarde") else None,
+        f"Het hele register is opgehaald op {_moment(a['opgehaald_op'])}." if a.get("opgehaald_op") else None,
+        ("", a["vindplaats"], "Open het AFM-register (XML)") if a.get("vindplaats") else None, naam="AFM", kop="AFM-register geplaatst kapitaal")]
+    if toets:
+        uit.append(_blok("De melding is ouder dan het laatste verslageinde en telt alleen als zij hooguit 5% afwijkt.", toets.get("reden"),
+                         f"{groot(toets['naam'])} · {_aandelen(toets['maat'])} · de melding {_ligt(toets['verschil'], 'dat aantal')}" if toets.get("maat") else None,
+                         kop="Past deze melding bij het jaarverslag?", feiten=[toets.get("feit")], naam="jaarverslag"))
+    return uit
+
+
+def _soortcontroles(a, soorten):
     """Waarom het aantal van alle soorten gewone aandelen samen wel of niet voor de beurswaarde telt, en welke preferente aandelen erbuiten blijven."""
-    winst, verwaterd, kwartaal = soorten["controles"]
+    winst, verwaterd, nieuwste = soorten["controles"]
 
     def controle(c, *regels, feiten=(), naam="jaarverslag"):
         stand = "niet geslaagd" if c.get("verschil") or c.get("winst") else "open"
@@ -240,44 +270,43 @@ def _soortcontroles(a, soorten, dienst):
 
     per_soort, feiten = any("rol" in w for w in winst["winst"]), [w["feit"] for w in winst["winst"] if "feit" in w]
     gelijk = None if "reden" in winst else ("Het laatste 10-K meldt voor elke soort hetzelfde bedrag." if per_soort else "Het laatste 10-K meldt één bedrag voor alle soorten.")
-    maat, preferent = kwartaal.get("maat"), soorten["preferent"]
+    preferent, zelfde = soorten["preferent"], _zelfde(nieuwste.get("maat"), verwaterd.get("maat"))
+
+    def gewogen(c):
+        """Het gewogen aantal met zijn verslag en periode."""
+        feit = (c.get("maat") or {}).get("feit")
+        return controle(c, _gewogenregel(feit) if feit else None, feiten=[feit])
+
     return [
         _blok("AIMM gebruikt voor alle soorten gewone aandelen de koers van deze notering. Een andere soort kan een eigen koers hebben. Het aantal telt als elke soort "
-              "dezelfde gewone winst per aandeel krijgt en het aantal hooguit 5% afwijkt van twee andere aantallen.", kop="Telt dit aantal voor de beurswaarde?"),
+              "dezelfde gewone winst per aandeel krijgt en het aantal hooguit 5% afwijkt van het gewogen verwaterde aantal in het laatste 10-K en over de nieuwste periode.", kop="Telt dit aantal voor de beurswaarde?"),
         controle(winst, gelijk, *(f"{groot(w.get('rol', 'zonder uitsplitsing'))}: {winst_per_aandeel(w['waarde'], w['valuta'])}" for w in winst["winst"] if w["waarde"] is not None),
                  feiten=[f for i, f in enumerate(feiten) if f not in feiten[:i]]),
-        controle(verwaterd, "Het gewogen verwaterde aantal van alle aandelen samen in het laatste 10-K." if verwaterd.get("maat") else None,
-                 feiten=[(verwaterd.get("maat") or {}).get("feit")]),
-        controle(kwartaal, f"{dienst} `commonStockSharesOutstanding` per {dag(maat['datum'])} · {_aandelen(maat['waarde'])}" if maat else None,
-                 f"Opgehaald op {_moment(a['opgehaald_op'])}." if a.get("opgehaald_op") else None, naam=dienst),
+        gewogen(verwaterd), None if zelfde else gewogen(nieuwste),
         _blok("Zij tellen niet mee in de beurswaarde van de gewone aandelen, maar kunnen vóór de gewone aandelen aanspraak maken op de kas.",
               *(f"{b['naam']}: {_aandelen(b['waarde'])}{'' if b['eenheid'] == 'aandelen' else ' ' + b['eenheid']} per {dag(b['eind'])}" for b in preferent),
               kop="Preferente aandelen", feiten=preferent, naam="jaarverslag") if preferent else None]
 
 
-def _narekening(a, nagerekend, dienst, los_opgehaald):
+def _narekening(a, nagerekend):
     boekjaar, nu = nagerekend["boekjaar"], nagerekend["nu"]
-    tegenover = "hetzelfde jaarcijfer" if nu.get("maat") == "jaarcijfer" else "haar laatste kwartaalcijfer"
+    zelfde = _zelfde(boekjaar["gewogen"], nu["gewogen"])
 
-    def controle(naam, c, tekst):
-        verschil = c.get("verschil")
+    def controle(naam, c, tekst, toon=True):
+        verschil, feit = c.get("verschil"), (c.get("gewogen") or {}).get("feit")
         stand = "open" if verschil is None else f"{_teken(verschil, _procent(abs(Decimal(verschil))))}%"
-        cijfer_ = c.get("eodhd")
-        return _blok(c.get("reden"), tekst, f"{dienst} `commonStockSharesOutstanding` per {dag(cijfer_['datum'])} · {_aandelen(cijfer_['waarde'])}" if cijfer_ else None,
-                     kop=f"{naam}: {stand}", naam=dienst)
+        return _blok(c.get("reden"), tekst, f"Gewogen verwaterd aantal · {_gewogenregel(feit)}" if feit and toon else None,
+                     kop=f"{naam}: {stand}", feiten=[feit] if toon else (), naam="jaarverslag")
 
     uit_winst = f" · {_met(boekjaar, getal(boekjaar['waarde'], 0))}" if boekjaar.get("waarde") else ""
     nu_tekst = f"Het gebruikte aantal{' · ' + _aandelen(a['waarde']) if a.get('waarde') else ''}"
-    if nu.get("jaar") and nu.get("verschil"):
-        v = Decimal(nu["verschil"])
-        ligt = "gelijk aan" if v == 0 else f"{_procent(abs(v))}% {'onder' if v < 0 else 'boven'}"
-        nu_tekst += f" · {ligt} het {nu['maat']} van {dienst} over {nu['jaar']}"
-    return [_blok(f"De controles zetten het jaarcijfer van {dienst} tegenover het aantal uit de winst, en het gebruikte aantal tegenover {tegenover}. Elk verschil mag "
-                  "hooguit 5% zijn. Een extra soort gewone aandelen binnen die marge kan onopgemerkt blijven. Preferente aandelen ziet de controle niet."
-                  + (f" {groot(dienst)} opgehaald op {_moment(a['opgehaald_op'])}." if los_opgehaald and a.get("opgehaald_op") else ""),
-                  kop="Telt dit aantal alle gewone aandelen?", naam=dienst),
+    if nu.get("verschil"):
+        nu_tekst += f" · {_ligt(nu['verschil'], 'het gewogen verwaterde aantal ' + nu['over'])}"
+    return [_blok("De controles zetten het gewogen verwaterde aantal over het boekjaar tegenover het aantal uit de winst, en het gebruikte aantal tegenover dat "
+                  f"{nu['over']}. Elk verschil mag hooguit 5% zijn. Een extra soort gewone aandelen binnen die marge kan onopgemerkt blijven. Preferente aandelen "
+                  "ziet de controle niet.", kop="Telt dit aantal alle gewone aandelen?"),
             controle(f"Over boekjaar {boekjaar.get('jaar') or 'onbekend'}", boekjaar, f"Winst voor aandeelhouders ÷ verwaterde winst per aandeel{uit_winst}"),
-            controle(nu.get("naam") or "Nu", nu, nu_tekst)]
+            controle(nu["naam"], nu, nu_tekst, not zelfde)]
 
 
 def _soortbewijs(u, soort):
@@ -525,15 +554,14 @@ def _kasrijen(u):
     if r.get("beurswaarde"):
         naar = valuta or (uitkering["jaren"][-1]["dividend"].get("eenheid") if bekend else None)
         uit.append(_rij("beurswaarde_rekendag", _BEURSWAARDE, f"slotkoers en rekendatum {dag(r['datum'])}", grondslag=True, peildatum=r["datum"], waarde=r["beurswaarde"],
-                        eenheid=r["koersvaluta"], geschat=r.get("beurs_geschat"), status=r.get("status"), stappen=[
+                        eenheid=r["koersvaluta"], status=r.get("status"), stappen=[
                             f"slotkoers {per_aandeel(r['koers'], r['koersvaluta'], 8)}",
                             f"wisselkoers {getal(r['wisselkoers'], 8)} {naar} per {r['koersvaluta']}" if r.get("wisselkoers") else None]))
-    onder_beide = f"≈: {kas['beurs_geschat']}" if kas.get("beurs_geschat") else None
     deler = " ÷ wisselkoers" if kas.get("wisselkoers") else ""
     met_gemiddelde = f"{_met({**gem, 'grens': gemiddelde_maat.get('grens')}, _procent(gem['waarde'], 2))}% met de gemiddelde kas" if gem.get("waarde") else None
     uit.append(_rij("kasrendement", "Kasrendement", _berekend_op(kas), waarde=kas.get("waarde"), eenheid="%", grens=kas.get("grens"), geschat=kas.get("geschat"),
                     status=kas.get("status"), reden=kas.get("reden") or gem.get("reden"), uit=_eigen(kasnaam, *([gemiddeld] if gem.get("waarde") else []), _BEURSWAARDE),
-                    stappen=[met_gemiddelde, onder_beide],
+                    stappen=[met_gemiddelde],
                     bronnen=[_blok(f"Kas{deler} ÷ beurswaarde × 100%, {_ONAFGEROND}")] if kas.get("waarde") else ()))
     return uit
 
@@ -565,7 +593,7 @@ def _uitkeringsrij(uitkering):
     bekend = r.get("waarde")
     return _rij("uitkeringsrendement", naam, _berekend_op(r), periode={"jaar": jaar}, waarde=bekend, eenheid="%", grens=r.get("grens"), geschat=r.get("geschat"),
                 status=r.get("status"), reden=None if bekend else r.get("reden"), uit=[["uitkering", "som", jaar], *_eigen(_BEURSWAARDE)],
-                stappen=[*delen, *(uitkering["jaren"][-1]["dividend"].get("kort") or ()), f"≈: {r['beurs_geschat']}" if bekend and r.get("beurs_geschat") else None],
+                stappen=[*delen, *(uitkering["jaren"][-1]["dividend"].get("kort") or ())],
                 bronnen=[_blok(f"Uitgekeerd{' ÷ wisselkoers' if r.get('wisselkoers') else ''} ÷ beurswaarde × 100%, {_ONAFGEROND}")] if bekend else ())
 
 
@@ -714,7 +742,7 @@ def _tegels(u):
                                                    geschat=GESCHAT if bw.get("geschat") else None),
                               periode=f"koers van {dag(koers['datum'])}" if bw.get("waarde") else None,
                               vergelijking=f"{per_aandeel(koers['waarde'], koers['valuta'])} × {_aandelen(aantal['waarde'])} aandelen" if bw.get("waarde") else bw.get("reden"),
-                              regels=[f"Aantal {'per ' + dag(aantal['peildatum']) if aantal.get('peildatum') else 'zonder peildatum'}{_aantalverschil(aantal)}"
+                              regels=[f"Aantal per {dag(aantal['peildatum'])}{_aantalverschil(aantal)}"
                                       if bw.get("waarde") else None]),
         "kasrendement": rendement,
         "uitkeringsrendement": _uitkeringstegel(u["uitkering"], koers.get("datum")),
@@ -739,10 +767,8 @@ def _kastegel(kas, koersdag):
     vergeleken, ander, regels = gem.get("waarde") is not None, gem.get("kasmaat") or {}, []
     if bekend:
         merken = vastgesteld({"markeringen": list(dict.fromkeys([*maat.get("markeringen", ()), *(ander.get("markeringen", ()) if vergeleken else ())]))})
-        beurs = kas.get("beurs_geschat")
         regels = [
-            _terugvalzin(kas["datum"], koersdag) if kas.get("terugval") else None, f"≈: {beurs}" if beurs else None,
-            f"≈: {'ook de kas is ' if beurs else ''}geschat" if merken["geschat"] else None, merken["opbouw"],
+            _terugvalzin(kas["datum"], koersdag) if kas.get("terugval") else None, "≈: geschat" if merken["geschat"] else None, merken["opbouw"],
             # Het gemiddelde bevat het laatste jaar; zijn ontbrekende betalingen noemen dus ook die van dat jaar.
             *(betalingen(ander, len(gem["jaren"])) if vergeleken else betalingen(maat)), *voorbehouden({**maat, "voor": []}, valuta),
             *(f"gemiddelde: {klein(t)}" for t in (ander.get("onzeker") or () if vergeleken else ()) if t not in (maat.get("onzeker") or ())),
@@ -767,7 +793,7 @@ def _uitkeringstegel(uitkering, koersdag):
         delen = uitgekeerd(j) if any(j[s].get("waarde") is not None for s in ("dividend", "inkoop")) else None
     return _tegel(naam, _verhouding(naam, r, "%"), periode=f"uitkering {j['jaar']}", vergelijking=" · ".join(filter(None, (delen, van_de_kas))),
                   regels=[_terugvalzin(r["datum"], koersdag) if bekend and r.get("terugval") else None,
-                          f"≈: {r['beurs_geschat']}" if bekend and r.get("beurs_geschat") else None, *deelredenen(j), *(j["dividend"].get("kort") or ()), *kasregels])
+                          *deelredenen(j), *(j["dividend"].get("kort") or ()), *kasregels])
 
 
 # ---------------------------------------------------------------- een bank of verzekeraar
@@ -802,13 +828,12 @@ def _banktegels(u):
         op_tekst = None
     else:
         op_tekst = ("Op de koers open om dezelfde reden als koers / boekwaarde." if op_koers.get("reden") == kb.get("reden") else f"Op de koers open. {op_koers.get('reden')}")
-    peil = f"is van {dag(aantal['peildatum'])}" if aantal.get("peildatum") else "heeft geen peildatum"
     boekgrens = f"boekwaarde {_met_grens(b, bedrag(b['waarde']))}" if b.get("grens") else None
     return {
         "koers_boekwaarde": _tegel("Koers / boekwaarde", _verhouding("Koers / boekwaarde", kb), periode=f"balans {dag(b['eind'])}" if b.get("eind") else None,
                                    vergelijking=zonder_tekst, regels=[
                                        *(f"{_aftreknaam(p)} van {bedrag(p['waarde'])} tellen niet mee" for p in b.get("aftrek") or ()),
-                                       f"het aantal aandelen {peil}{_aantalverschil(aantal)}" if kb.get("waarde") is not None else None,
+                                       f"het aantal aandelen is van {dag(aantal['peildatum'])}{_aantalverschil(aantal)}" if kb.get("waarde") is not None else None,
                                        f"{boekgrens}. {zonder_punt(b['grens_reden'])}" if boekgrens else None,
                                        _terugvalzin(bw["datum"], koers["datum"]) if bw.get("terugval") else None]),
         "rendement": _tegel("Rendement op boekwaarde", _verhouding("Rendement op boekwaarde", rendement, "%"), periode=f"winst {b['boekjaar']}" if b.get("boekjaar") else None,
@@ -869,7 +894,7 @@ def _bankrijen(u):
               "eigen vermogen van de hele groep.")] if rendement.get("waarde") is not None else ()))
     # Zelfde koers en winst, ander aantal aandelen: daardoor is dit niet het omgekeerde van koers / winst.
     omgekeerd = (f"Het omgekeerde van koers / winst is {_procent(op_koers['omgekeerd'])}%. Dat deelt door het verwaterde, gewogen gemiddelde aantal aandelen over "
-                 f"{winst['boekjaar']}; dit rendement door het aantal {'van ' + dag(aantal['peildatum']) if aantal.get('peildatum') else f'zonder peildatum bij {leverancier(aantal)}'}."
+                 f"{winst['boekjaar']}; dit rendement door het aantal van {dag(aantal['peildatum'])}."
                  if op_koers.get("omgekeerd") else None)
     uit.append(verhouding("rendement_op_koers", "Rendement op de koers", op_koers, "%", stappen=[omgekeerd], bronnen=[
         _blok(f"Winst voor gewone aandeelhouders ÷ beurswaarde{f' ({omrekening.strip()})' if omrekening else ''} × 100%.")] if op_koers.get("waarde") is not None else ()))

@@ -43,7 +43,7 @@ const WAAROM = { nieuw: "Nog niet opgevraagd.", bezig: "Bezig met ophalen.", mis
 /** De industrie, en zonder sector waarom die ontbreekt. */
 function Industrie({ indeling }: { indeling: Indeling }) {
   return <>
-    <dt>Industrie</dt><dd>{indeling.industrie ?? (indeling.sector ? "EODHD noemt geen industrie." : "Ontbreekt")}</dd>
+    <dt>Industrie</dt><dd>{indeling.industrie ?? (indeling.sector ? `${indeling.bron} noemt geen industrie.` : "Ontbreekt")}</dd>
     {!indeling.sector && <><dt>Sector</dt><dd className={styles.regels}>Ontbreekt. {WAAROM[indeling.stand]} {indeling.reden}</dd></>}
   </>;
 }
@@ -51,14 +51,15 @@ function Industrie({ indeling }: { indeling: Indeling }) {
 /** Per aandeel de indeling met haar ophaaldatum en de koersdatum. */
 function Herkomst({ aandelen, standen, mislukt }: { aandelen: Aandeel[]; standen?: Standen; mislukt: boolean }) {
   return <details className={`${styles.uitleg} ${styles.herkomst}`}>
-    <summary>Indeling: GICS via EODHD · Herkomst per aandeel</summary>
+    <summary>Indeling · Herkomst per aandeel</summary>
     <p>De namen zijn die van de bron. Dezelfde industrie betekent nog niet dat twee ondernemingen vergelijkbaar zijn.</p>
     <table className="table">
-      <thead><tr><th>Aandeel</th><th>Sector (GicSector)</th><th>Industrie (GicIndustry)</th><th>Indeling opgehaald op</th><th>Koersdatum</th></tr></thead>
+      <thead><tr><th>Aandeel</th><th>Sector</th><th>Industrie</th><th>Bron van de indeling</th><th>Indeling opgehaald op</th><th>Koersdatum</th></tr></thead>
       <tbody>{aandelen.map(a => <tr key={a.id}>
         <th scope="row">{a.naam}</th>
         <td data-label="Sector">{a.indeling.sector ?? "Ontbreekt"}</td>
         <td data-label="Industrie">{a.indeling.industrie ?? "Ontbreekt"}</td>
+        <td data-label="Bron van de indeling">{a.indeling.bron ?? "Ontbreekt"}</td>
         <td data-label="Indeling opgehaald op">{a.indeling.opgehaald_op ? ophaaldatum(a.indeling.opgehaald_op) : "Ontbreekt"}
           {a.indeling.opmerking && <><br/>{NIEUWER} {a.indeling.opmerking}</>}</td>
         <td data-label="Koersdatum">{koersdatum(standVan(standen, a), mislukt)}</td>

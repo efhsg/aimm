@@ -32,7 +32,6 @@ def groeikaart(uitkomst, kas, koers_winst, winst, koers, notering):
     slotkoers = cijfer(begrip="Slotkoers", peildatum=dag_.get("datum"), waarde=dag_.get("koers"), eenheid=koers.get("valuta"), per="aandeel",
                        herkomst={"bronnen": [koersbron(koers, notering)]}) if koers.get("datum") else None
     terugval = f"Berekend op {dag(kas['datum'])}; voor {dag(koers['datum'])} ontbreekt nog de wisselkoers." if kas.get("terugval") else None
-    beurs = f"≈ van de beurswaarde: {kas['beurs_geschat']}" if "beurs_geschat" in kas else None
     cellen = [c for r in (regels or {}).values() for c in r.get("cellen", ())]
     niet_getoetst = f"AIMM kon niet toetsen of deze groei blijvend kan zijn. {rente['reden']}" if cellen and rente and "waarde" not in rente else None
     uit = {"eisen": uitkomst["eisen"], "rente": rente, "eigen": _eigen_groei(uitkomst["eigen"]), "zonder_groei": _zonder_groei(uitkomst["zonder_groei"], winst),
@@ -45,11 +44,10 @@ def groeikaart(uitkomst, kas, koers_winst, winst, koers, notering):
         uit["grens"] = cijfer(begrip="De grens voor blijvende groei", voluit=f"de rente op tienjaars staatsleningen in {rente['valuta']}", peildatum=rente["datum"],
                               waarde=rente["waarde"], eenheid="%")
     if regels:
-        wissel, geschat = kas.get("wisselkoers"), GESCHAT if beurs else None
+        wissel = kas.get("wisselkoers")
         uit["invoer"] |= {
-            "beurswaarde": cijfer(begrip="Beurswaarde", peildatum=kas["datum"], waarde=uitkomst["beurswaarde"], eenheid=kas["valuta"], status=BEREKEND, geschat=geschat,
-                                  voorbehoud=[beurs] if beurs else None),
-            **({"beurswaarde_koersvaluta": cijfer(begrip="Beurswaarde", peildatum=kas["datum"], waarde=kas["beurswaarde"], eenheid=kas["koersvaluta"], status=BEREKEND, geschat=geschat),
+            "beurswaarde": cijfer(begrip="Beurswaarde", peildatum=kas["datum"], waarde=uitkomst["beurswaarde"], eenheid=kas["valuta"], status=BEREKEND),
+            **({"beurswaarde_koersvaluta": cijfer(begrip="Beurswaarde", peildatum=kas["datum"], waarde=kas["beurswaarde"], eenheid=kas["koersvaluta"], status=BEREKEND),
                 "wisselkoers": cijfer(begrip="Wisselkoers", peildatum=kas["datum"], waarde=wissel, eenheid=f"{kas['valuta']} per {kas['koersvaluta']}")} if wissel else {}),
             **({"rente": cijfer(begrip="Rente", peildatum=rente["datum"], waarde=rente["waarde"], eenheid="%", herkomst={"bronnen": [
                 bron(rente["bron"], (f"{rente['meting']}, tien jaar", rente["link"], rente["bron"]), opgehaald_op=rente["opgehaald_op"])]})} if rente and "waarde" in rente else {})}
@@ -71,7 +69,7 @@ def rentestatus(kaart, groei):
 
 def _regel(sleutel, regel, eigen, kas):
     """Eén kasbedrag met de vereiste groei bij elke eis, of als open cijfer met de reden. `eigen` is het deel van het kasrendement met dit bedrag."""
-    jaren, valuta, maat, beurs = eigen.get("jaren") or [], kas.get("valuta"), eigen.get("kasmaat"), "beurs_geschat" in kas
+    jaren, valuta, maat = eigen.get("jaren") or [], kas.get("valuta"), eigen.get("kasmaat")
     per_jaar, bij = sleutel == "jaar", f" {jarenreeks(jaren)}" if jaren else ""
     periode, op_schatting = {"jaar": jaren[0]} if per_jaar else {"jaren": jaren}, rust_op_schatting(eigen)
     deelt = {"begrip": _BEGRIP, "periode": periode, "basis": "op de kas over" if per_jaar else "op de gemiddelde kas", "eenheid": "%", "per": "jaar",
@@ -82,7 +80,7 @@ def _regel(sleutel, regel, eigen, kas):
                             grens=(maat or {}).get("grens"), status=BEREKEND, **vastgesteld(maat or {}), voorbehoud=deelt["voorbehoud"])
     if "waarde" in eigen:
         uit["kasrendement"] = cijfer(begrip="Kasrendement", periode=periode, waarde=eigen["waarde"], eenheid="%", grens=(maat or {}).get("grens"), status=BEREKEND,
-                                     geschat=GESCHAT if beurs or op_schatting else None, voorbehoud=[kas["beurs_geschat"]] if beurs else None,
+                                     geschat=GESCHAT if op_schatting else None,
                                      herkomst=formule("kas na leases en rente ÷ beurswaarde", ("kas na leases en rente", ["kas"]), ("beurswaarde", ["invoer", "beurswaarde"])))
     if "cellen" not in regel:
         return {**uit, "open": cijfer(**deelt, reden=regel["reden"])}

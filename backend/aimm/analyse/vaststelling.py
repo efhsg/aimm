@@ -6,6 +6,7 @@ Wat open is, krijgt geen status. Leest de vastgelegde keuze van Normalisatie en 
 """
 
 GERAPPORTEERD, BEREKEND, GESCHAT = "gerapporteerd", "berekend", "geschat"
+VOLGENS_AFM = "uitgegeven aantal volgens de AFM"
 AFGELEID, VOLGENS_AIMM = "afgeleid", "afgeleid volgens AIMM"
 UIT_POSTEN, UIT_TABEL = "afgeleid uit meerdere posten", "afgeleid uit tabel"
 OPGETELD, OPTELSOM = "opgeteld uit gerapporteerde posten", "een optelsom van gerapporteerde posten"
@@ -200,8 +201,10 @@ def _groei(deel):
 
 
 def _aantal(deel):
-    """Een aantal zonder methode en zonder feit uit het verslag komt van EODHD en krijgt geen status. `uitleg` vult het merk of de status
+    """Een aantal zonder methode en zonder feit uit het verslag komt uit het AFM-register. `uitleg` vult het merk of de status
     aan tot een zin bij de herkomst van een aantal uit een ESEF-jaarverslag."""
+    if deel.get("melding") and deel.get("waarde") is not None:
+        return {"status": VOLGENS_AFM}
     if deel.get("methode") == "afgeleid":
         return {"status": UIT_POSTEN, "merk": AFGELEID, "uitleg": "uit deze posten van het jaarverslag, op het verslageinde:"}
     if deel.get("waarde") is not None and deel.get("methode") == "opgeteld":
@@ -238,26 +241,15 @@ def _kas_per_winst(deel):
 
 
 def _kasrendement(deel):
-    """Het rendement is een schatting als de beurswaarde (`beurs_geschat` noemt waarom) of de kas dat is."""
-    beurs = "beurs_geschat" in deel
-    uit = _op_schatting({**deel, **_vast(BEREKEND, "bedrag", "waarde")(deel)}, beurs or rust_op_schatting(deel))
+    """Het rendement is een schatting als de kas dat is."""
+    uit = _op_schatting({**deel, **_vast(BEREKEND, "bedrag", "waarde")(deel)}, rust_op_schatting(deel))
     if gemiddeld := deel.get("gemiddeld"):
-        uit["gemiddeld"] = _op_schatting({**gemiddeld, **_vast(BEREKEND, "bedrag")(gemiddeld)}, beurs or rust_op_schatting(gemiddeld))
+        uit["gemiddeld"] = _op_schatting({**gemiddeld, **_vast(BEREKEND, "bedrag")(gemiddeld)}, rust_op_schatting(gemiddeld))
     return uit
 
 
 def _uitkering(deel):
-    return {**_vast(BEREKEND, "waarde", "beurswaarde")(deel), **({"geschat": True} if deel.get("waarde") is not None and "beurs_geschat" in deel else {})}
-
-
-def beurs_geschat(aantal):
-    """`beurs_geschat`: waarom de beurswaarde met dit aantal aandelen, en dus elk rendement erop, een schatting is."""
-    return {} if "peildatum" in aantal else {"beurs_geschat": "het aantal aandelen heeft geen peildatum"}
-
-
-def _beurswaarden(uitkomst):
-    """De beurswaarde op de nieuwste koers volgt dezelfde regel als die op de rekendag van een rendement."""
-    return {"beurswaarde": _op_schatting(uitkomst["beurswaarde"], beurs_geschat(uitkomst.get("aantal", {})))} if "beurswaarde" in uitkomst else {}
+    return {**_vast(BEREKEND, "waarde", "beurswaarde")(deel)}
 
 
 def _gemiddeld_aantal(deel):
@@ -309,7 +301,6 @@ _PRIJS = (
     ("aantal", _aantal),
     ("aantal/nagerekend/boekjaar", _gemiddeld_aantal),
     ("beurswaarde", _vast(BEREKEND)),
-    ("", _beurswaarden),
     ("twaalf_maanden", _schatting),
     ("twaalf_maanden/termen/*", _vast(GERAPPORTEERD)),
     ("twaalf_maanden/koers_winst", _schatting),

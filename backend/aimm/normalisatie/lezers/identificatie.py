@@ -3,7 +3,6 @@
 import json
 import re
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
@@ -64,8 +63,32 @@ def sleutelsoort(tekst):
     return soort if scheiding else ""
 
 
+class Koppeling(NamedTuple):
+    """Wat ID Mapping van EODHD bij één notering noemt, gevraagd op het ISIN."""
+    isin: object    # op vorm gecontroleerd, of None: bij Amerikaanse noteringen blijft het leeg
+    lei: str | None
+    cik: int | None
+
+
+def koppeling(inhoud, code):
+    """De koppeling van precies deze notering, of None als EODHD haar niet noemt. ValueError bij een ongeldig antwoord."""
+    rijen = [r for r in json.loads(inhoud)["data"] if r["symbol"] == code]
+    gevonden = {Koppeling(_vermeld(r.get("isin") or ""), lei(r["lei"]) if r.get("lei") else None, cik(r.get("cik"))) for r in rijen}
+    if len(gevonden) > 1:
+        raise ValueError("Tegenstrijdige koppeling.")
+    return next(iter(gevonden), None)
+
+
+def zoekresultaat(inhoud, code):
+    """Naam en noteringsvaluta die Zoeken van EODHD bij precies deze notering noemt; None voor wat ontbreekt."""
+    for r in json.loads(inhoud):
+        if f"{r.get('Code')}.{r.get('Exchange')}" == code:
+            return tuple(w.strip() or None if isinstance(w, str) else None for w in (r.get("Name"), r.get("Currency")))
+    return None, None
+
+
 class Eodhd(NamedTuple):
-    """De algemene kenmerken van een aandeel bij EODHD."""
+    """De algemene kenmerken van een aandeel in een eerder opgehaald Fundamentals-bestand van EODHD."""
     groep: str
     sector: object
     industrie: object
@@ -115,9 +138,9 @@ def tekst(inhoud):
     return inhoud.decode(errors="replace").strip()
 
 
-def namen(eodhd, gleif=None):
-    """De naam bij EODHD en elke wettelijke en andere naam bij GLEIF, als kandidaat om op te zoeken."""
-    uit = {notering(eodhd)[0]}
+def namen(naam, gleif=None):
+    """De `naam` bij EODHD en elke wettelijke en andere naam bij GLEIF, als kandidaat om op te zoeken."""
+    uit = {naam}
     for record in (json.loads(gleif).get("data") or ()) if gleif else ():
         entiteit = record["attributes"].get("entity") or {}
         uit |= {n.get("name") for n in (entiteit.get("legalName") or {}, *(entiteit.get("otherNames") or ()))}
@@ -199,44 +222,3 @@ def effectsoort(code):
     """De soort van een effect volgens de eerste twee letters van zijn CFI-code (ISO 10962), of None."""
     return {"ES": "gewoon", "EP": "preferent", "ED": "certificaat"}.get(code[:2])
 
-
-# Waar EODHD een groepsbedrag van een boekjaar noemt.
-_GROEPSBEDRAGEN = {"omzet": ("Income_Statement", "totalRevenue"), "voor_belasting": ("Income_Statement", "incomeBeforeTax"),
-                   "activa": ("Balance_Sheet", "totalAssets"), "aandeelhouders": ("Balance_Sheet", "totalStockholderEquity"),
-                   "operationeel": ("Cash_Flow", "totalCashFromOperatingActivities")}
-
-
-def groepsbedragen(inhoud):
-    """Per jaareinde de groepsbedragen bij EODHD, zonder hun valutalabel: dat is niet betrouwbaar. Een onleesbaar of leeg bedrag ontbreekt."""
-    uit, financien = {}, json.loads(inhoud, parse_float=Decimal).get("Financials")
-    for naam, (staat, veld) in _GROEPSBEDRAGEN.items():
-        jaren = financien.get(staat) if isinstance(financien, dict) else None
-        jaren = jaren.get("yearly") if isinstance(jaren, dict) else None
-        for dag, rij in jaren.items() if isinstance(jaren, dict) else ():
-            try:
-                bedrag = Decimal(str(rij[veld]))
-                dag = date.fromisoformat(dag)
-            except (InvalidOperation, KeyError, TypeError, ValueError):
-                continue
-            if bedrag.is_finite() and bedrag:
-                uit.setdefault(dag, {})[naam] = bedrag
-    return uit
-
-
-def aandelen(inhoud):
-    """(het aantal uitstaande aandelen, de gedateerde kwartaalcijfers, de gedateerde jaarcijfers) bij EODHD. Een gedateerd
-    cijfer is (datum, aantal). Het aantal is None en een lijst leeg als EODHD het niet levert."""
-    bron = json.loads(inhoud, parse_float=Decimal)
-
-    def aantal(waarde):
-        try:
-            getal = Decimal(str(waarde))
-        except InvalidOperation:
-            return None
-        return getal if getal.is_finite() and getal > 0 else None
-
-    balans = (bron.get("Financials") or {}).get("Balance_Sheet") or {}
-    kwartalen, jaren = ([(date.fromisoformat(dag).isoformat(), getal) for dag, stand in (balans.get(soort) or {}).items()
-                         if (getal := aantal(stand.get("commonStockSharesOutstanding"))) is not None]
-                        for soort in ("quarterly", "yearly"))
-    return aantal((bron.get("SharesStats") or {}).get("SharesOutstanding")), kwartalen, jaren
