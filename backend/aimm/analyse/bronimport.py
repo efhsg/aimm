@@ -1214,7 +1214,7 @@ def _apart_opnemen(keuze, n):
 
 def _vergelijk(n, gevonden):
     """De eigen boekingen naast post `n`, voor het scherm."""
-    return [{**{k: b[k] for k in ("id", "soort", "valuta")}, "post": n, "datum": b["datum"].isoformat(), "aantal": b["aantal"] and _tekst(b), "bedrag": str(b["bedrag"]), "past": past} for b, past in gevonden]
+    return [{**{k: b[k] for k in ("id", "soort", "valuta")}, "post": n, "datum": b["datum"].isoformat(), "aantal": b["aantal"] and _tekst(b), "bedrag": None if b["bedrag"] is None else f"{b['bedrag']:f}", "past": past} for b, past in gevonden]
 
 
 def _naam(r, n):
@@ -1741,7 +1741,7 @@ def _nieuw(boekingen):
         groep[0] += 1
         groep[1] += _hoeveel(b) or 0
     return [{"soort": soort, "keer": n, "stukken": None if soort in GELDSOORTEN else hoeveelheid(som),
-             "bedrag": str(Decimal(som.numerator) / som.denominator) if soort in GELDSOORTEN else None, "valuta": munt} for (soort, munt), (n, som) in uit.items()]
+             "bedrag": f"{Decimal(som.numerator) / som.denominator:f}" if soort in GELDSOORTEN else None, "valuta": munt} for (soort, munt), (n, som) in uit.items()]
 
 
 def _zonder_nieuwe_boeking(v, isin):
