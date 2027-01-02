@@ -74,6 +74,9 @@ dat het op een schatting rust. De kaart toont ook waar de grondslag van de berek
 - Van de kas van de hele groep is dividend aan minderheidsaandeelhouders niet afgetrokken. Na aftrek kan meer groei nodig zijn.
 - Komt het aantal aandelen uit het AFM-register, dan kunnen ingekochte eigen aandelen meetellen. De beurswaarde en
   de nodige groei kunnen daardoor te hoog zijn.
+- Is het aantal aandelen van vóór de koersdatum, dan kan de nodige groei door latere inkoop te hoog zijn en door latere
+  uitgifte te laag. De kaart noemt dan de peildatum van het aantal. Bij ASML is de marge klein: bij 10% op de gemiddelde
+  kas is 8,17% mogelijk en minstens 8,19% nodig.
 
 **Het antwoord** noemt per kasbedrag het hoogste rendement waarvoor het genoeg is. De nodige groei stijgt met het
 rendement. Bij positief kapitaal loopt het oordeel daarom van genoeg via open naar te weinig.
