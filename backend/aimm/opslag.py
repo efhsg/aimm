@@ -1772,15 +1772,7 @@ class Jaarcijfers:
         aandeel met de onderneming). `nu` noemt per levering de indeling die nu in plaats van de bewaarde geldt. Ook een levering
         voor alleen identificatie telt, en een aandeel zonder registratie vindt haar op zijn ISIN. Een bevestigde sleutel verwijst door, ook als de overgang nog niet is vastgelegd.
         Alleen een bevestigde levering brengt een aandeel zonder registratie bij de andere leveringen van haar onderneming."""
-        rijen = self.db.execute("""
-            SELECT l.id, coalesce(o.opvolger, l.onderneming) AS onderneming, l.isin, l.bevestigt, l.indeling, b.opgehaald_op
-            FROM leveringen l JOIN bestanden b ON b.levering = l.id AND b.bron = ANY(%s)
-            LEFT JOIN ondernemingen o ON o.sleutel = l.onderneming ORDER BY l.id
-        """, (list(KOPPELING),)).fetchall()
-        nieuwer = {oud: r["onderneming"] for r in rijen for oud in r["bevestigt"] or ()}
-        for r in rijen:
-            r["onderneming"] = nieuwer.get(r["onderneming"], r["onderneming"])
-            r["indeling"] = nu.get(r["id"], r["indeling"])
+        rijen, nieuwer = self._gekoppeld(nu)
         uit = {}
         for a in self.db.execute("""
             SELECT a.id, a.isin, r.onderneming FROM aandelen a LEFT JOIN registraties r ON r.aandeel = a.id
@@ -1791,6 +1783,25 @@ class Jaarcijfers:
                              and bool(r["indeling"] and r["indeling"]["bevestigd"])}
                             for r in rijen if r["isin"] == a["isin"] or r["onderneming"] in sleutels]
         return uit
+
+    def indelingen_van(self, isin, sleutels, nu={}):
+        """Zoals `indelingen`, voor een ISIN en de bevestigde sleutels van zijn onderneming, ook vóór de registratie."""
+        rijen, nieuwer = self._gekoppeld(nu)
+        sleutels = {nieuwer.get(s, s) for s in sleutels}
+        return [{**r, "eigen": r["isin"] == isin} for r in rijen if r["isin"] == isin or r["onderneming"] in sleutels]
+
+    def _gekoppeld(self, nu):
+        """Elke levering met een koppeling bij EODHD onder haar nieuwste sleutel, en per vervangen sleutel de nieuwere."""
+        rijen = self.db.execute("""
+            SELECT l.id, coalesce(o.opvolger, l.onderneming) AS onderneming, l.isin, l.bevestigt, l.indeling, b.opgehaald_op
+            FROM leveringen l JOIN bestanden b ON b.levering = l.id AND b.bron = ANY(%s)
+            LEFT JOIN ondernemingen o ON o.sleutel = l.onderneming ORDER BY l.id
+        """, (list(KOPPELING),)).fetchall()
+        nieuwer = {oud: r["onderneming"] for r in rijen for oud in r["bevestigt"] or ()}
+        for r in rijen:
+            r["onderneming"] = nieuwer.get(r["onderneming"], r["onderneming"])
+            r["indeling"] = nu.get(r["id"], r["indeling"])
+        return rijen, nieuwer
 
     def leg_overgang_vast(self, sleutel, voorgangers):
         """Laat elk aandeel van de bevestigde voorgangers `sleutel` volgen, zodat alle noteringen van de

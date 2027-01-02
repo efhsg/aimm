@@ -19,10 +19,7 @@ class Identificatie:
     modelfout: str | None = None   # waarom de keuze van het rekenmodel openblijft
     waarschuwing: str | None = None   # dat een eerdere indeling geldt
     naam: str | None = None
-
-    @property
-    def model(self):
-        return None if self.modelfout else bedrijfsindeling.model(self.groep)
+    model: str | None = None   # het rekenmodel bij de groep van haar bron
 
     @property
     def onderneming(self):
@@ -34,9 +31,9 @@ class Identificatie:
 def identificatie(bestanden, isin=None, code=None) -> Identificatie:
     """De notering volgens EODHD en de bedrijfsgroep. ValueError of KeyError als een bestand ontbreekt of onleesbaar is."""
     gevonden = bedrijfsindeling.indeling(bestanden)
-    groep, modelfout, waarschuwing = (gevonden.groep, gevonden.fout, gevonden.waarschuwing) if gevonden else ("", None, None)
+    uit_indeling = {"modelfout": gevonden.fout, "waarschuwing": gevonden.waarschuwing, "model": gevonden.model} if gevonden else {}
     cik, fout = _notering(bestanden, isin, code)
-    return Identificatie(groep, cik, fout, modelfout=modelfout, waarschuwing=waarschuwing, naam=notering(bestanden, code)[0])
+    return Identificatie(gevonden.groep if gevonden else "", cik, fout, naam=notering(bestanden, code)[0], **uit_indeling)
 
 
 def _notering(bestanden, isin, code):

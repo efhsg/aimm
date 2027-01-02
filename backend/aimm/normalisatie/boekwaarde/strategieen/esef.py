@@ -29,6 +29,7 @@ def esef(verzameling, onderbouwing, bron, bestanden, kenmerken):
     if not onderbouwing:
         return {}
     aandeel = per_aandeel.esef(verzameling["per_aandeel"], verzameling["toelichtingen"][per_aandeel.TOELICHTING], bron, bestanden)
+    aandeel = per_aandeel.met_gewogen_aantal(aandeel, per_aandeel.gewogen_esef(verzameling["per_aandeel"], bron))
     aandeel["voor_esef"] = voor_esef.jaarverslagen(kenmerken, aandeel["verslagen"], bron.vindplaatsen, bestanden)
     eind = aandeel["winst"]["eind"]
     een_soort = aandeel["aantal"]["enige_soort"]["stand"] == "bewezen"

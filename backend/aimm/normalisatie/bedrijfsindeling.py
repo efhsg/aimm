@@ -15,21 +15,28 @@ BRON = "FinanceDatabase"
 _TIJDZONE = ZoneInfo("Europe/Amsterdam")
 # De naam in een levering van een indeling uit een eerdere levering, per naam die zij daar had.
 EERDER = {BRON: f"{BRON} eerder", "EODHD": "EODHD eerder"}
-_CONGLOMERAAT = "Conglomerates"
-_ONDERNEMING = {
+# Per bron haar bedrijfsgroepen met hun rekenmodel. Een groep die hier ontbreekt, heeft er geen.
+_MODELLEN = {
     # GICS, zoals EODHD Fundamentals de groep noemde
-    "Energy", "Materials", "Capital Goods", "Commercial & Professional Services", "Transportation",
-    "Automobiles & Components", "Consumer Durables & Apparel", "Consumer Services",
-    "Consumer Discretionary Distribution & Retail", "Consumer Staples Distribution & Retail",
-    "Food, Beverage & Tobacco", "Household & Personal Products", "Health Care Equipment & Services",
-    "Pharmaceuticals, Biotechnology & Life Sciences", "Software & Services", "Technology Hardware & Equipment",
-    "Semiconductors & Semiconductor Equipment", "Telecommunication Services", "Media & Entertainment", "Utilities",
-    # FinanceDatabase
-    "Basic Materials", "Industrial Goods", "Pharma, Biotech & Life Sciences", "Software & IT Services", "Energy Production & Services",
-    "Hardware & Electronics", "Health Care Equipment & Providers", "Food, Drinks & Tobacco", "Consumer Goods & Apparel",
-    "Media, Entertainment & Internet", "Leisure & Consumer Services", "Transport & Logistics", "Business Services", "Retail",
-    "Automotive", "Semiconductors", "Telecommunications", "Staples Retail", "Household & Personal Care",
+    "EODHD": {"Banks": "bank", "Insurance": "verzekeraar", **dict.fromkeys((
+        "Energy", "Materials", "Capital Goods", "Commercial & Professional Services", "Transportation",
+        "Automobiles & Components", "Consumer Durables & Apparel", "Consumer Services",
+        "Consumer Discretionary Distribution & Retail", "Consumer Staples Distribution & Retail",
+        "Food, Beverage & Tobacco", "Household & Personal Products", "Health Care Equipment & Services",
+        "Pharmaceuticals, Biotechnology & Life Sciences", "Software & Services", "Technology Hardware & Equipment",
+        "Semiconductors & Semiconductor Equipment", "Telecommunication Services", "Media & Entertainment", "Utilities",
+    ), "onderneming")},
+    BRON: {"Banking": "bank", "Insurance": "verzekeraar", **dict.fromkeys((
+        "Basic Materials", "Industrial Goods", "Pharma, Biotech & Life Sciences", "Software & IT Services", "Energy Production & Services",
+        "Hardware & Electronics", "Health Care Equipment & Providers", "Food, Drinks & Tobacco", "Consumer Goods & Apparel",
+        "Media, Entertainment & Internet", "Leisure & Consumer Services", "Transport & Logistics", "Business Services", "Utilities", "Retail",
+        "Automotive", "Semiconductors", "Telecommunications", "Staples Retail", "Household & Personal Care",
+        # Een industrie binnen Investing, Lending & Payments (besluit Erwin, 2 januari 2027)
+        "Payments & Specialty Finance",
+    ), "onderneming")},
 }
+# De industrieën bij FinanceDatabase met een eigen regel, los van hun bedrijfsgroep.
+_EIGEN_REGEL = {"Conglomerates", "Payments & Specialty Finance"}
 
 
 class Indeling(NamedTuple):
@@ -43,11 +50,10 @@ class Indeling(NamedTuple):
     sleutel: str | None = None       # waarop FinanceDatabase de groep gaf
     waarschuwing: str | None = None
 
-
-def model(groep):
-    """Het rekenmodel bij een bedrijfsgroep van GICS of FinanceDatabase, of None."""
-    return ("verzekeraar" if groep == "Insurance" else "bank" if groep in ("Banks", "Banking")
-            else "onderneming" if groep in _ONDERNEMING else None)
+    @property
+    def model(self):
+        """Het rekenmodel bij de bedrijfsgroep van deze bron, of None."""
+        return None if self.fout else _MODELLEN[self.bron].get(self.groep)
 
 
 def indeling(bestanden):
@@ -67,15 +73,9 @@ def indeling(bestanden):
 def eerdere(bestanden):
     """De indeling waarmee een eerdere levering haar rekenmodel koos, onder de naam voor een nieuwe levering; leeg zonder rekenmodel."""
     gebruikt = indeling(bestanden)
-    if not gebruikt or gebruikt.fout or not model(gebruikt.groep):
+    if not gebruikt or not gebruikt.model:
         return {}
-    naam = BRON if gebruikt.bron == BRON else "EODHD"
-    return {EERDER[naam]: next(b for n in (naam, EERDER[naam]) if (b := bestanden.get(n)) and b.opgehaald_op == gebruikt.opgehaald_op)}
-
-
-def namen():
-    """De bestanden waarin een levering een indeling kan hebben."""
-    return (*EERDER, *EERDER.values())
+    return {EERDER[gebruikt.bron]: next(b for n in (gebruikt.bron, EERDER[gebruikt.bron]) if (b := bestanden.get(n)) and b.opgehaald_op == gebruikt.opgehaald_op)}
 
 
 def vraag(isin, lei, cik):
@@ -110,7 +110,7 @@ def _weeg(rijen):
     groepen = sorted({_groep(rij) for rij in rijen})
     (meest, keer), *rest = Counter(rijen).most_common()
     fout = (f"{BRON} wijst deze onderneming aan verschillende rekenmodellen toe ({', '.join(groepen)})."
-            if len({model(g) for g in groepen}) > 1 else None)
+            if len({_MODELLEN[BRON].get(g) for g in groepen}) > 1 else None)
     if any(k == keer for _, k in rest):
         return groepen[0], None, None, fout, f"{BRON} noemt meer indelingen even vaak."
     sector, _, industrie = meest
@@ -120,7 +120,7 @@ def _weeg(rijen):
 def _groep(rij):
     """De bedrijfsgroep, of de industrie die een eigen regel heeft."""
     _, groep, industrie = rij
-    return _CONGLOMERAAT if industrie == _CONGLOMERAAT else groep
+    return industrie if industrie in _EIGEN_REGEL else groep
 
 
 def _eodhd(bestand):
@@ -128,6 +128,6 @@ def _eodhd(bestand):
     algemeen = lezer.eodhd(bestand.inhoud)
     sector, industrie = lezer.gics(bestand.inhoud)
     groep = algemeen.groep if algemeen else ""
-    strijdig = (groep in ("Banks", "Insurance") and sector and sector != "Financials" or model(groep) == "onderneming" and sector in ("Financials", "Real Estate")
+    strijdig = (groep in ("Banks", "Insurance") and sector and sector != "Financials" or _MODELLEN["EODHD"].get(groep) == "onderneming" and sector in ("Financials", "Real Estate")
                 or industrie == "Industrial Conglomerates")
     return Indeling("EODHD", bestand.opgehaald_op, groep, sector, industrie, "De GICS-indeling is onduidelijk." if strijdig else None)

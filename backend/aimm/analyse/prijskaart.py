@@ -254,7 +254,7 @@ def _afmbronnen(a):
         ("", a["vindplaats"], "Open het AFM-register (XML)") if a.get("vindplaats") else None, naam="AFM", kop="AFM-register geplaatst kapitaal")]
     if toets:
         uit.append(_blok("De melding is ouder dan het laatste verslageinde en telt alleen als zij hooguit 5% afwijkt.", toets.get("reden"),
-                         f"{groot(toets['naam'])} · {_aandelen(toets['maat'])} · de melding {_ligt(toets['verschil'], 'dat aantal')}" if toets.get("maat") else None,
+                         f"{groot(toets['naam'])} · {'hoogstens ' if toets.get('grens') else ''}{_aandelen(toets['maat'])} · de melding {_ligt(toets['verschil'], 'dat aantal')}" if toets.get("maat") else None,
                          kop="Past deze melding bij het jaarverslag?", feiten=[toets.get("feit")], naam="jaarverslag"))
     return uit
 

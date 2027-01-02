@@ -90,6 +90,10 @@ GEVALLEN = {
     "verversen, geen bedrijfsgroep": (A, None, [], True, NL, [*HERKEND, "FinanceDatabase", *STUKKEN], "opgehaald", ()),
     "geen bedrijfsgroep en geen eerdere indeling": (None, None, [], False, NL, [*HERKEND, "FinanceDatabase"], "geen rekenmodel kiezen", ()),
     "verversen, FinanceDatabase en AFM antwoorden niet": (A, None, [], True, NL, ALLES, "opgehaald", None),
+    # De laatst bevestigde indeling telt, ook uit een verversing die daarna mislukte.
+    "verversen, geen bedrijfsgroep na een mislukte verversing": (A, None, [], True, NL, [*HERKEND, "FinanceDatabase", *STUKKEN], "opgehaald", ()),
+    # Zonder rekenmodel deelt een aandeel ook geen bestaande levering. Banks is een groep van GICS, niet van FinanceDatabase.
+    "onderneming al bekend, geen rekenmodel voor de groep": (None, A, [], False, NL, HERKEND, "Geen passend rekenmodel", ("Banks",)),
     "verversen, tegenstrijdige rekenmodellen": (A, None, [], True, NL, HERKEND, "verschillende rekenmodellen", ("Banking", "Retail")),
 }
 
@@ -144,6 +148,8 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
                         levering = opslag.bewaar_levering(sleutel, isin, CODE[isin], {**bestanden(sleutel, isin), "rapport.zip": bron("rapport")})
                         opslag.koppel(aandeel, sleutel, levering)
                         opslag.kies(sleutel, levering)
+                if "mislukte verversing" in geval:
+                    opslag.bewaar_levering(A, NL, CODE[NL], {**koppeling(NL), **financedatabase(NL, "Retail"), **gleif(LEI_A)}, volledig=False)
             if "beschadigd" in geval:
                 # De identificatie blijft heel; alleen de leescontrole van de hele levering ziet dit.
                 pad = tmp_path / "bronnen" / bron("rapport").digest[:2] / bron("rapport").digest
@@ -156,6 +162,10 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
             if uitkomst in ("hergebruikt", "gedeeld", "opgehaald"):
                 levering = vraag()
                 assert (levering.soort, levering.sleutel) == (uitkomst, A)
+                if groepen == ():
+                    with app.verbinding() as db:
+                        eerder = {n for n in Jaarcijfers(db).levering(levering.levering).bestanden if n.endswith("eerder")}
+                    assert eerder == {"FinanceDatabase eerder" if "mislukte verversing" in geval else "EODHD eerder"}
             else:
                 with pytest.raises(ValueError, match=uitkomst):
                     vraag()

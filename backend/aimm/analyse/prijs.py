@@ -41,7 +41,7 @@ from .zonderkas import eindkapitaal
 # blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. De marge geldt als het aantal zonder bewijs over de soorten wordt
 # nagerekend (`_nagerekend`), voor het aantal van meer soorten samen (`_alle_soorten`) en voor een oudere melding bij de AFM (`_geplaatst`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 46
+PRIJSVERSIE = 47
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -823,19 +823,29 @@ def _geplaatst(aantal, koers, eenheid, uit_winst):
 
 
 def _oude_melding(waarde, jaarcijfer, uit_winst):
-    """Of een melding van vóór het verslageinde past bij het gewogen aantal over het boekjaar, en anders bij het aantal uit de winst."""
+    """Of een melding van vóór het verslageinde past bij het gewogen aantal over het boekjaar, en anders bij het aantal uit de winst. Zij past pas
+    als geen aantal binnen de afronding meer dan 5% afwijkt. Is van de winst voor gewone aandeelhouders alleen een bovengrens bekend, dan is ook
+    het aantal hoogstens zo hoog: dat kan een te hoge melding weerleggen, maar geen melding bevestigen."""
     if jaarcijfer:
-        naam, maten = "het gewogen verwaterde aantal over het boekjaar", [jaarcijfer["waarde"]]
+        midden, marge = Decimal(jaarcijfer["waarde"]), Decimal(jaarcijfer["feit"].get("marge", 0))
+        naam, maten, grens = "het gewogen verwaterde aantal over het boekjaar", (midden, midden - marge, midden + marge), False
     elif uit_winst and "waarde" in uit_winst:
         naam, maten = "het aantal uit winst en winst per aandeel", [uit_winst[k] for k in ("waarde", "laag", "hoog")]
+        grens = bool(uit_winst.get("grens") or uit_winst.get("onzeker"))
     else:
         return {"reden": "Het jaarverslag geeft geen gewogen aantal en geen aantal uit winst en winst per aandeel om haar te toetsen."}
+    grof = "Het jaarverslag is te grof afgerond om haar te toetsen."
     if not all(maten):
-        return {"naam": naam, "reden": "De winst per aandeel is te grof afgerond om haar te toetsen."}
-    uit = {"naam": naam, "maat": str(maten[0]), "verschil": str(_verschil(waarde, maten[0]) * 100), **({"feit": jaarcijfer["feit"]} if jaarcijfer else {})}
+        return {"naam": naam, "reden": grof}
+    uit = {"naam": naam, "maat": str(maten[0]), "verschil": str(_verschil(waarde, maten[0]) * 100), **({"grens": "hoogstens"} if grens else {}),
+           **({"feit": jaarcijfer["feit"]} if jaarcijfer else {})}
+    afwijkend = f"Het aantal wijkt meer dan 5% af van {naam}."
+    if grens:
+        return {**uit, "reden": afwijkend if _verschil(waarde, maten[2]) > MARGE else
+                "Van de winst voor gewone aandeelhouders is alleen een bovengrens bekend. Het aantal uit winst en winst per aandeel kan lager zijn en bevestigt haar niet."}
     if abs(_verschil(waarde, maten[0])) > MARGE:
-        return {**uit, "reden": f"Het aantal wijkt meer dan 5% af van {naam}."}
-    return uit if all(abs(_verschil(waarde, m)) <= MARGE for m in maten) else {**uit, "reden": "De winst per aandeel is te grof afgerond om haar te toetsen."}
+        return {**uit, "reden": afwijkend}
+    return uit if all(abs(_verschil(waarde, m)) <= MARGE for m in maten) else {**uit, "reden": grof}
 
 
 def _verschil(aantal, maat):

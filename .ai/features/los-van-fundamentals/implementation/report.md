@@ -15,31 +15,51 @@ komen uit de jaarverslagen zelf.
 | NN (gevolgd sinds na de spec) | open | 22.019.030.000 EUR | 258.500.000, AFM 10-12-2026 |
 | Samsung | open | open, met de reden van de AFM | geen |
 | NFLX, DIS, ASML, BAC, MU, GOOGL, NKE, GPC, TTE, MSFT | – | gelijk | gelijk |
-| **Adyen (gevolgd sinds na de spec)** | 26.787.482.102 EUR | **open; verversen stopt** | geen |
+| Adyen (gevolgd sinds na de spec) | 26.787.482.102 EUR | 26.896.278.562 EUR | 31.694.884, AFM 30-09-2026 |
 
-Bij alle gevolgde aandelen behalve Adyen zijn rekenmodel, boekjaren, jaarcijfers en koers / winst na verversing gelijk.
+Bij deze aandelen zijn rekenmodel, boekjaren, jaarcijfers en koers / winst na verversing gelijk.
 
-## Vraag aan de eigenaar: Adyen
+## Twee besluiten van Erwin, 2 januari 2027
 
-FinanceDatabase deelt Adyen in bij `Investing, Lending & Payments`. De spec geeft die groep geen rekenmodel
-("geen, zoals nu"). Voor Adyen was dat niet zo: EODHD noemde `Commercial & Professional Services`, dus het model was
-onderneming. Gevolg, met de echte bronnen nagegaan:
+- **Betaalbedrijven als onderneming.** De industrie `Payments & Specialty Finance` krijgt het ondernemingsmodel, zoals
+  `Conglomerates` een eigen regel heeft. Adyen is daarmee live ververst: koers / winst blijft 25,25 en de melding "geen passend
+  rekenmodel" vervalt. De andere industrieën in `Investing, Lending & Payments` houden geen model. Of het model bij
+  kredietverstrekkers in deze industrie past, zoals Affirm en ORIX, is niet onderzocht.
+- **Wel in de lijst, zonder cijfers.** Een aandeel zonder passend rekenmodel komt in Mijn aandelen en in de CSV-import, met
+  bezit en koers. De jaarcijfers ontbreken, met de reden. De toevoegroute is daarom niet gewijzigd.
 
-- Verversen stopt met "Geen passend rekenmodel voor deze bedrijfsgroep (Investing, Lending & Payments)". De opgeslagen
-  jaarcijfers en koers / winst (25,2) blijven staan, met de oude indeling van EODHD.
-- De beurswaarde wordt open. De reden raadt aan te verversen, wat bij Adyen nu niet kan.
+De spec zegt op beide punten nog iets anders (de tabel bij Rekenmodel, "kan ik niet toevoegen" en proef 7). Die tekst is aan
+de Supervisor.
 
-De eenvoudigste remedie is één regel in de tabel van de spec: de industrie `Payments & Specialty Finance` (1.219 regels)
-krijgt het model onderneming. Die industrie bevat ook andere financiers; of het model daar past, is niet onderzocht.
-Ik heb de spec gevolgd en dit niet gebouwd.
+## Herstel na review: de aanname en waar zij besliste
+
+De bouw nam aan dat een bedrag of keuze zonder haar bewijs verder mag: de bedrijfsgroep zonder haar bron, de indeling zonder
+het oordeel van Normalisatie, het gewogen aantal zonder zijn afronding en het aantal uit de winst zonder zijn status. Dat besliste op
+deze plaatsen: de ene tabel voor twee bronnen (R1-F5), de keuze van de eerdere indeling in de applicatie (R1-F3), het delen
+van een levering vóór de modeltoets (R1-F1), het twee keer lezen van het gewogen aantal (R1-F2) en de 5%-toets van een oudere
+AFM-melding (R1-F4 en R1-F6).
+
+| Bevinding | Nu | Bewijs |
+|---|---|---|
+| R1-F1 | Zonder rekenmodel stopt de opvraag vóór een bestaande levering wordt gedeeld | GOOG toegevoegd naast GOOGL, met nagebootste groep `Banks`: geen jaarcijfers, reden zichtbaar. Met het echte antwoord: gedeeld |
+| R1-F2 | Prijs gebruikt het gewogen aantal dat per boekjaar al is genormaliseerd, met zijn afronding | Netflix: 4.343.863.000 met marge 500, hetzelfde gegeven op beide plaatsen |
+| R1-F3 | Normalisatie kiest met dezelfde regel en hetzelfde bewijs als Mijn aandelen | Ahold: verversing van 00:40:46 UTC mislukt na de indeling; de volgende, zonder bedrijfsgroep, gebruikt de indeling van 00:40:46 |
+| R1-F4 | Een bovengrens kan een te hoge melding weerleggen, maar geen melding bevestigen. De afronding van het gewogen aantal telt ook mee | Test met bewezen winst (telt) en met een bovengrens (open) |
+| R1-F5 | Elke bron heeft een eigen tabel met groepen | `Banks` uit FinanceDatabase geeft geen model |
+| R1-F6 | De 5%-toets op winst ÷ winst per aandeel geldt ook voor banken en verzekeraars | Dezelfde test, met een bank |
+
+**Behouden.** `scripts/vergelijk.sh a15626ec`, 20 ondernemingen: modellen, identificatie en bijlagen gelijk. Van de jaarcijfers wijzigt
+alleen de toegevoegde afronding bij het gewogen aantal (HEIA, ASML, AAPL, GOOGL, NKE, GPC), naast versienummers. Ahold,
+Sligro, Shell, ASR, NN en Adyen zijn live ververst en geven de bedragen uit de tabel hierboven; Netflix is gelijk. DIS, MU en MSFT
+zijn na dit herstel niet opnieuw doorgerekend; hun uitkomst komt uit de eerste bouw. Dat geldt ook voor de overgangsproef en de schermproef.
 
 ## Invoer, route en uitkomst
 
-**Voor en na, 17 gevolgde aandelen.** De actuele leveringen, koersen en rente van de live database (alleen gelezen) zijn
+**Voor en na, 17 gevolgde aandelen (eerste bouw).** De actuele leveringen, koersen en rente van de live database (alleen gelezen) zijn
 doorgerekend met `af6ed2a3` en met de werkmap. Zoeken en ID Mapping waren live, FinanceDatabase en de AFM volledige
 downloads van 1 en 2 januari 2027. Zie de tabel hierboven.
 
-**`scripts/vergelijk.sh af6ed2a3`** op `loop-65`: 20 ondernemingen. De verschillen in jaarcijfers en analyse betreffen
+**`scripts/vergelijk.sh af6ed2a3`** (eerste bouw) op `loop-65`: 20 ondernemingen. De verschillen in jaarcijfers en analyse betreffen
 alleen het aantal aandelen met zijn herkomst, ophaaldata, versienummers, het nieuwe veld voor de waarschuwing en de
 verplaatste tabelregel voor het verwaterde aantal. Eén bronlabel verloor het woord EODHD.
 
@@ -53,25 +73,25 @@ verplaatste tabelregel voor het verwaterde aantal. Eén bronlabel verloor het wo
 | 4 Twee soorten bij de AFM (nagebootst) | Beurswaarde open met die reden; zes boekjaren en koers / winst 14,6 blijven |
 | 5 AFM antwoordt niet (nagebootst) | Zelfde beurswaarde, met de ophaaldatum van proef 1 |
 | 6 Oude levering van Netflix | 10 boekjaren, koers / winst 24,64 en beurswaarde gelijk; de lijst noemt EODHD bij de indeling |
-| 7 Geen bedrijfsgroep (nagebootst) | Verversen lukt met waarschuwing en de eerdere indeling met haar eigen datum. Toevoegen zonder eerdere indeling stopt met de reden; dat laatste is alleen in de databasetest getoetst |
+| 7 Geen bedrijfsgroep (nagebootst) | Verversen lukt met waarschuwing en de eerdere indeling met haar eigen datum. Wolters Kluwer toegevoegd via de gewone route, zonder eerdere indeling: in de lijst met koers, zonder jaarcijfers, met "Zonder bedrijfsgroep kan AIMM geen rekenmodel kiezen" |
 | 8 ASR | Verzekeraar; 16,75 mld EUR; koers / boekwaarde minstens 1,95 |
 
 **Scherm.** Mijn aandelen en de uitgeklapte herkomsttabel lopen op 1440 en 360 px niet over.
 
-**Controles op de eindversie.** `check.sh`: 594 tests en de frontendtypes geslaagd. `architectuur.sh`: geen schendingen.
-`opslagcontrole.sh`: 42 van 42 leveringen. De overgangsproef van CIK naar LEI geeft bij elke stap de uitkomst uit de README;
+**Controles op de eindversie.** `check.sh`: 599 tests en de frontendtypes geslaagd. `architectuur.sh`: geen schendingen.
+`opslagcontrole.sh`: 44 van 44 leveringen. De overgangsproef van CIK naar LEI geeft bij elke stap de uitkomst uit de README;
 haar nagebootste bronnen zijn aangepast.
 
 ## Tests en scripts
 
 - Nieuw, als gevallen in bestaande tests: meer soorten en een oude melding bij de AFM, geen bedrijfsgroep met en zonder eerdere
-  indeling, tegenstrijdige rekenmodellen, uitval van FinanceDatabase en AFM, en valuta over boekjaren heen.
+  indeling en na een mislukte verversing, een bestaande levering zonder rekenmodel, tegenstrijdige rekenmodellen, uitval van FinanceDatabase en AFM, en valuta over boekjaren heen.
 - Vervallen: de test op bedragen uit Fundamentals met haar bestand `AD.AS-2026-12-14.json`.
 - `vergelijk.py` speelt de volgorde van ophalen niet meer na; het vergelijkt identificatie, jaarcijfers, analyse en bijlagen.
 
 ## Grenzen en restrisico's
 
-- Na livegang blijft de beurswaarde van Ahold, Sligro, Shell, ASR en NN open tot ieder aandeel één keer is ververst.
+- Na livegang blijft de beurswaarde van Ahold, Sligro, Shell, ASR, NN en Adyen open tot ieder aandeel één keer is ververst.
   Het scherm zegt dat.
 - De AFM telt uitgegeven aandelen. Ingekochte aandelen kunnen meetellen, dus de beurswaarde kan te hoog zijn. Herkomst zegt dat.
 - FinanceDatabase en de AFM leveren alleen hun hele bestand (20 en 10 MB) en dat komt bij elke verversing opnieuw binnen.

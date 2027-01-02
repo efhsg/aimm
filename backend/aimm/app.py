@@ -1855,6 +1855,13 @@ class Verdienkracht:
             opslag = Jaarcijfers(db, self.cache)
             return self.cache.eerdere(sleutels, ook=[opslag.item(i) for s in sleutels for i in opslag.leveringen(s)])
 
+    def laatste_indeling(self, isin, sleutels):
+        """De levering waaruit Normalisatie de laatst bevestigde indeling kiest, uit hetzelfde bewijs als voor Mijn aandelen, of None."""
+        with verbinding() as db:
+            opslag, (nu, *_) = Jaarcijfers(db, self.cache), werk_indelingen_bij(db)
+            keuze = normalisatie.kies_indeling(opslag.indelingen_van(isin, sleutels, nu))
+            return keuze and opslag.identificatie(keuze["id"])
+
     def koersbegin(self, sleutels):
         """De eerste koersdag van alle noteringen van deze onderneming, of None als die van een ervan niet bekend is. De koers van dit aandeel
         komt zo nodig nu binnen; Prijs gebruikt daarna hetzelfde bestand."""

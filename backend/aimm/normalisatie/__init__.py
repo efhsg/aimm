@@ -170,7 +170,6 @@ def zonder_groep(kenmerken):
     return not kenmerken.groep
 
 
-INDELINGEN = bedrijfsindeling.namen()
 eerdere_indeling = bedrijfsindeling.eerdere
 
 
@@ -240,7 +239,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 183
+PUBLICATIEKEUZE = 184
 # Vanaf deze publicatiekeuze legt een reeks het bewijs voor `prijsreeks` vast zoals nu. Vindt een nieuwe publicatiekeuze meer of ander bewijs,
 # zoals een extra soort of een ruimere herkenning van jaarverslagen, dan wordt zij hier de grens.
 BEWIJS_SINDS = 157

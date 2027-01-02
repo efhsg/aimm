@@ -172,7 +172,7 @@ def esef(feiten, toelichtingen, bron, bestanden):
     # IFRS kent geen standaardbegrip voor de verhouding van een splitsing; dan tellen alleen gelijke vergelijkende cijfers.
     return {"winst": winst, "verslagen": verslagen, "boekjaren": winstreeks.boekjaren(verslagen),
             "vervanging": max(omgeruild, key=lambda v: v["datum"], default=None),
-            "aantal": actueel_aantal({**_uitstaand(recent, feiten, bron), "jaarcijfer": _verwaterd(recent, feiten, bron), "enige_soort": _enige_soort(
+            "aantal": actueel_aantal({**_uitstaand(recent, feiten, bron), "enige_soort": _enige_soort(
                 recent, toelichtingen, bron, boekjaar(date.fromisoformat(eind)), soorten,
                 [(pub, v.klassen) for pub, v in verklaard.items() if pub in recent and v.klassen])}, bestanden)}
 
@@ -357,9 +357,11 @@ def _enige_soort(publicaties, toelichtingen, bron, jaar, soorten, oordelen):
         if gelezen else f"Het jaarverslag over {jaar} bevat geen tekstblok over het aandelenkapitaal.")}
 
 
-def _verwaterd(publicaties, feiten, bron):
-    """Het gewogen gemiddelde verwaterde aantal over het laatste boekjaar volgens alle indieningen van het jaarverslag samen, of None als
-    het ontbreekt of niet eenduidig is."""
+def gewogen_esef(feiten, bron):
+    """Het gewogen gemiddelde verwaterde aantal over het laatste boekjaar volgens alle geldende indieningen van het jaarverslag samen, of None
+    als het ontbreekt of niet eenduidig is. Voor een model dat dit aantal niet al per boekjaar normaliseert."""
+    eind = max(p.verslagperiode for p in feiten)
+    publicaties = geldend(sorted((p for p in feiten if p.verslagperiode == eind), key=lambda p: p.referentie), bron)[0]
     opgaven = [(waarde, f.marge, pub, f) for pub in publicaties for f in feiten.get(pub, ())
                if f.begrip == _IFRS["verwaterd"] and f.in_aandelen and not f.uitsplitsing and f.periode and f.periode[0]
                and f.periode[1].isoformat() == pub.verslagperiode and _jaarlang(f.periode[0], pub.verslagperiode) and (waarde := _getal(f.waarde))]
@@ -367,8 +369,8 @@ def _verwaterd(publicaties, feiten, bron):
     if not waarde:
         return None
     pub, f = next((pub, f) for w, m, pub, f in opgaven if (w, m) == (waarde, marge))
-    return {"waarde": f"{waarde:f}", "feit": _feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (f.periode[0], pub.verslagperiode),
-                                                   f.begrip, f"{waarde:f}", "aandelen", f.id)}
+    return {"waarde": f"{waarde:f}", "feit": {**_feit(bron, pub.referentie, pub.gepubliceerd, pub.bekend_op, (f.periode[0], pub.verslagperiode),
+                                                      f.begrip, f"{waarde:f}", "aandelen", f.id), **({"marge": str(marge)} if marge else {})}}
 
 
 def actueel_aantal(stand, bestanden):
@@ -425,25 +427,43 @@ def sec(feiten, alle, bestanden, bron):
 
     return {"winst": winst, "verslagen": verslagen, "zonder_winst": _zonder_winst(alle, bestanden, verslagen),
             "boekjaren": winstreeks.boekjaren(verslagen[-MAX_BOEKJAREN - 1:], splitsingen),
-            "aantal": {**_voorblad(alle, bestanden, bron), **_controlecijfers(feiten, eind, bron)}}
+            "aantal": _voorblad(alle, bestanden, bron)}
 
 
-def _controlecijfers(feiten, eind, bron):
-    """Het gewogen verwaterde aantal over het laatste boekjaar en dat over de nieuwste gemelde periode in een 10-Q of 10-K. Van perioden met
-    hetzelfde einde telt de kortste, van verslagen over dezelfde periode het laatst ingediende. None bij tegenspraak."""
-    gemeld = [r for tag, eenheid, r in regels(feiten) if samengesteld(US_GAAP, tag) == _US["verwaterd"] and eenheid == "shares"
-              and r.get("form") in _VERSLAG and r.get("start") and eind <= r["end"] <= r["filed"]]
+def gewogen_sec(feiten, eind, bron):
+    """Het gewogen verwaterde aantal over het laatste boekjaar uit het laatst ingediende 10-K daarover, of None. Voor een model dat dit aantal
+    niet al per boekjaar normaliseert."""
+    return _nieuwste([r for r in _gewogen(feiten, eind) if r["form"] in _JAARVERSLAG and r["end"] == eind and _jaarlang(r["start"], eind)], bron)
 
-    def nieuwste(opgaven):
-        laatste = max(((r["end"], r["start"], r["filed"], r["accn"]) for r in opgaven), default=None)
-        waarden = {_getal(r.get("val")) for r in opgaven if (r["end"], r["start"], r["filed"], r["accn"]) == laatste}
-        if len(waarden) != 1 or not (waarde := waarden.pop()) or waarde < 0:
-            return None
-        tot, van, ingediend, nummer = laatste
-        return {"waarde": f"{waarde:f}", "feit": _feit(bron, nummer, ingediend, ingediend, (van, tot), _US["verwaterd"], f"{waarde:f}", "aandelen")}
 
-    return {"jaarcijfer": nieuwste([r for r in gemeld if r["form"] in _JAARVERSLAG and r["end"] == eind and _jaarlang(r["start"], eind)]),
-            "controle": nieuwste(gemeld)}
+def _gewogen(feiten, eind):
+    return [r for tag, eenheid, r in regels(feiten) if samengesteld(US_GAAP, tag) == _US["verwaterd"] and eenheid == "shares"
+            and r.get("form") in _VERSLAG and r.get("start") and eind <= r["end"] <= r["filed"]]
+
+
+def _nieuwste(opgaven, bron):
+    """Van perioden met hetzelfde einde telt de kortste, van verslagen over dezelfde periode het laatst ingediende. None bij tegenspraak."""
+    laatste = max(((r["end"], r["start"], r["filed"], r["accn"]) for r in opgaven), default=None)
+    waarden = {_getal(r.get("val")) for r in opgaven if (r["end"], r["start"], r["filed"], r["accn"]) == laatste}
+    if len(waarden) != 1 or not (waarde := waarden.pop()) or waarde < 0:
+        return None
+    tot, van, ingediend, nummer = laatste
+    return {"waarde": f"{waarde:f}", "feit": _feit(bron, nummer, ingediend, ingediend, (van, tot), _US["verwaterd"], f"{waarde:f}", "aandelen")}
+
+
+def met_gewogen_aantal(aandeel, jaarcijfer, feiten=None, bron=None):
+    """De gegevens per aandeel met het ene gewogen verwaterde aantal over het laatste boekjaar, overal waar de analyse het gebruikt: als
+    `jaarcijfer`, bij `soorten` als het uit hetzelfde 10-K komt, en met `feiten` van de SEC als `controle` zolang geen verslag een nieuwere
+    periode meldt."""
+    aantal = {**aandeel["aantal"], "jaarcijfer": jaarcijfer}
+    if feiten is not None:
+        bekend = (jaarcijfer["feit"]["eind"], jaarcijfer["feit"]["start"]) if jaarcijfer else ("", "")
+        nieuwer = [r for r in _gewogen(feiten, aandeel["winst"]["eind"]) if (r["end"], r["start"]) > bekend]
+        aantal["controle"] = _nieuwste(nieuwer, bron) if nieuwer else jaarcijfer
+    if verslag := (aantal.get("soorten") or {}).get("verslag"):
+        zelfde = jaarcijfer and (jaarcijfer["feit"]["referentie"], jaarcijfer["feit"]["eind"]) == (verslag["referentie"], verslag["eind"])
+        aantal["soorten"] = {**aantal["soorten"], "verwaterd": jaarcijfer if zelfde else None}
+    return {**aandeel, "aantal": aantal}
 
 
 def _zonder_winst(alle, bestanden, verslagen):
@@ -596,21 +616,13 @@ def _per_serie(feiten, jaarverslag, vanaf):
     return uit
 
 
-def vul_verwaterd(soorten, boekjaren):
-    """Zet bij `soorten` het gewogen verwaterde aantal dat `boekjaren` (`ondernemingen/aandeelhouders.py`) voor het boekjaar van hetzelfde 10-K
-    vaststelde. De gemiddelde winst rekent met dat aantal; de beurswaarde wordt zo aan hetzelfde feit getoetst."""
-    if verslag := soorten.get("verslag"):
-        aantallen = [j["aantal"] for j in boekjaren if "aantal" in j]
-        soorten["verwaterd"] = next((a for a in aantallen if (a["feit"]["referentie"], a["feit"]["eind"]) == (verslag["referentie"], verslag["eind"])), None)
-
-
 def _soorten(feiten, alle, jaarverslag, bron):
     """Bij meer soorten gewone aandelen het aantal van alle soorten samen, met wat het laatste 10-K erover meldt om het te toetsen, of de
     reden waarom er geen aantal is. None als het voorblad geen twee soorten noemt. Of het aantal telt, beslist de analyse.
 
     `opgaven`, van oud naar nieuw: de som van het voorblad en elk totaal dat een balans sindsdien rechtstreeks meldt. `winst`: elke gewone
     winst per aandeel over het boekjaar, met `lid` als zij voor één soort geldt. Een bedrag zonder uitsplitsing komt uit Companyfacts, een bedrag
-    per soort uit de instantie, want daar laat Companyfacts het weg. `verwaterd` vult `vul_verwaterd` voor het boekjaar van `verslag`."""
+    per soort uit de instantie, want daar laat Companyfacts het weg. `verwaterd` vult `met_gewogen_aantal` voor het boekjaar van `verslag`."""
     ingediend, nummer = jaarverslag
 
     def feit(begrip, start, eind, waarde, eenheid):

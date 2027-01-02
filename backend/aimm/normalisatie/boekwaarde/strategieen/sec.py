@@ -42,6 +42,7 @@ def sec(feiten, bestanden, cik, bron):
     if not gevonden:
         return {}
     aandeel = per_aandeel.sec(feiten, bron.feiten, bestanden, bron)
+    aandeel = per_aandeel.met_gewogen_aantal(aandeel, per_aandeel.gewogen_sec(feiten, aandeel["winst"]["eind"], bron), feiten, bron)
     return {"per_aandeel": aandeel, "boekwaarde": _sec(gevonden, feiten, bestanden, cik, bron,
                                                        aandeel["aantal"]["enige_soort"]["stand"] == "bewezen")}
 

@@ -39,7 +39,7 @@ def bestand(inhoud, moment=NU):
 
 
 def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", soort="publicatie", cfi="ESVUFR",
-          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", gemeld="2026-09-30", andere=(), bedragen=None, verslagen=()):
+          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", gemeld="2026-09-30", andere=(), bedragen=None, verslagen=(), bankwinst=None):
     reeks = {**ONDERNEMING, "per_aandeel": {
         "verslagen": verslagen,
         "winst": {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False,
@@ -49,6 +49,12 @@ def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", s
                    "meldingen": [{"datum": gemeld, "soorten": [{"isin": ISIN, "waarde": aantal}, *({"isin": i, "waarde": w} for i, w in andere)]}],
                    "jaarcijfer": {"waarde": "5604436725", "feit": {"waarde": "5604436725"}},
                    "enige_soort": {"stand": soorten, "reden": "Reden.", "bronnen": [], "gemeld": soorten == "meer"}}}}
+    if bankwinst:
+        # Een bank zonder gemeld gewogen aantal: dan toetst winst ÷ winst per aandeel een oudere melding.
+        del reeks["per_aandeel"]["aantal"]["jaarcijfer"]
+        reeks["per_aandeel"]["boekjaren"] = [{"jaar": 2025, "eind": "2025-12-31", "bedragen": {
+            "alle": {"waarde": winst, "gemeld": winst, "valuta": "USD", "splitsingen": [], "breuken": [], "feit": {}}}}]
+        reeks |= {"model": "bank", "boekwaarde": {"boekjaar": 2025, "eind": "2025-12-31", "bekend_op": "2026-03-18", "valuta": "USD", "reden": "Proef.", "winst": {"feiten": [{}], **bankwinst}}}
     bronnen = {
         "koers": bestand([{"date": dag, "close": koers}]),
         "splitsingen 1900-01-01": bestand([{"date": splitsing, "split": "2/1"}] if splitsing else [], geteld),
@@ -70,6 +76,9 @@ def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", s
     # Een melding van vóór het verslageinde telt alleen als zij bij het gewogen aantal over het boekjaar past.
     ({"gemeld": "2025-06-30"}, "15.9", "250070"),
     ({"gemeld": "2025-06-30", "aantal": "4500000000"}, "15.9", None),
+    # Zonder gewogen aantal telt dat uit de winst, ook bij een bank; een bovengrens van de winst bevestigt geen melding.
+    ({"gemeld": "2025-06-30", "bankwinst": {"waarde": "16813310175"}}, "15.9", "250070"),
+    ({"gemeld": "2025-06-30", "bankwinst": {"waarde": "16813310175", "grens": "hoogstens", "grens_reden": "Reden."}}, "15.9", None),
     ({"cfi": "EDSNDR"}, None, None),
     ({"winst": "-1.20"}, None, "250070"),
     # Een splitsing vóór de melding raakt de winst, niet het aantal; erna raakt zij beide.
@@ -386,7 +395,7 @@ def test_soorten_met_een_andere_winst_per_aandeel_krijgen_geen_gezamenlijke_beur
                      f'<g:EarningsPerShareBasic contextRef="j{s}" unitRef="p" decimals="2">{w}</g:EarningsPerShareBasic>' for s, n, w in (("A", 281, winst_a), ("B", 1202, "2.10"))) + "</x>")
     jaarfeit = {"accn": "1", "form": "10-K", "filed": "2026-07-15", "start": "2025-06-01", "end": "2026-05-31", "val": 1}
     gemeld = per_aandeel._voorblad({"us-gaap": {"NetIncomeLoss": {"units": {"USD": [jaarfeit]}}}}, {"1_htm.xml": Bronbestand(NU, xml.encode())}, Bron())
-    per_aandeel.vul_verwaterd(gemeld["soorten"], [{"jaar": 2026, "aantal": {"waarde": "1481", "feit": {"referentie": "1", "eind": "2026-05-31"}}}])
+    gemeld = per_aandeel.met_gewogen_aantal({"aantal": gemeld}, {"waarde": "1481", "feit": {"referentie": "1", "eind": "2026-05-31"}})["aantal"]
     koers = {"waarde": "32.47", "valuta": "USD", "datum": "2026-12-21"}
     aantal = _alle_soorten({**gemeld, "controle": {"datum": "2026-11-30", "waarde": "1487"}}, gemeld["soorten"], koers)
     uit = _beurswaarde(koers, {"soort": "gewoon"}, aantal, {"tot": "2026-12-22", "lijst": []})

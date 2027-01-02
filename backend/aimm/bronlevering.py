@@ -77,6 +77,13 @@ class Gedeeld:
     def eerdere(self, sleutels):
         return self.cache.eerdere(sleutels, *self.zoek)
 
+    def laatste_indeling(self, isin, sleutels):
+        """De levering waaruit Normalisatie de laatst bevestigde indeling kiest, of None."""
+        leveringen = [cache.levering(item) for cache, item, _ in self.cache.identificaties(*self.zoek) if item["onderneming"] in sleutels]
+        keuze = normalisatie.kies_indeling([{"id": i, "opgehaald_op": normalisatie.opgehaald_op(v.bestanden), "eigen": v.isin == isin,
+                                             "indeling": normalisatie.indeling(v)} for i, v in enumerate(leveringen)])
+        return keuze and leveringen[keuze["id"]]
+
     def lees(self, verwijzingen):
         return self.cache.lees(verwijzingen, self.zoek[2])
 
@@ -125,25 +132,16 @@ def _bewaard(opslag, eerdere, bron, identificatie):
             if (bestand := opslag.lees(verwijzingen))}
 
 
-def _eerdere_indeling(opslag, eerdere):
-    """De indeling waarmee de nieuwste eerdere levering met een rekenmodel dat koos, met haar eigen ophaaldatum, of leeg."""
-    for verwijzingen in eerdere:
-        gelezen = {naam: bestand for naam in normalisatie.INDELINGEN if naam in verwijzingen and (bestand := opslag.lees([verwijzingen[naam]]))}
-        if gevonden := normalisatie.eerdere_indeling(gelezen):
-            return gevonden
-    return {}
-
-
 def lever(opslag, isin, code, *, ververs=False):
     """De enige ingang voor het ophalen van financiële bronleveringen, voor één verzoek.
 
     Eerst vraagt zij Opslag wat beschikbaar is voor het verzoek en een bestaande registratie, ook bij
     verversen. Een lees- of koppelingsfout stopt daar, zonder opvraag. Een bruikbare levering wordt
     hergebruikt, behalve bij uitdrukkelijk verversen. Daarna volgen de identificatie en de controle
-    van de koppeling. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
+    van de koppeling. Zonder rekenmodel stopt zij met de reden. Heeft de onderneming al een bruikbare levering, dan deelt deze notering die.
     Alleen anders volgt de volledige levering. De aanroeper bepaalt met `opslag` waar zij staat:
     `beschikbaar(isin, code)`, `bevestigingen()`, `bevestiging(verwijzing)`, `onderneming(sleutel, vervangt)`,
-    `eerdere(sleutels)`, `koersbegin(sleutels)`, `lees(verwijzingen)`, `bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)`,
+    `eerdere(sleutels)`, `laatste_indeling(isin, sleutels)`, `koersbegin(sleutels)`, `lees(verwijzingen)`, `bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)`,
     `deel(sleutel, code, kenmerken, identificatie)`, `bewaar_bestand(naam, bestand)`, `cache.verzoeksloten()` en
     `bewaar(sleutel, isin, code, bestanden, bijlagen, kenmerken, bevestiging, identificatie)`.
 
@@ -199,14 +197,14 @@ def lever(opslag, isin, code, *, ververs=False):
         # Dezelfde toets tegen wat Opslag al over deze onderneming weet, vóór elke verdere opvraag.
         normalisatie.controleer_koppeling(opslag.onderneming(sleutel, vervangt), sleutel, kenmerken)
         if normalisatie.zonder_groep(kenmerken):
-            if oud := _eerdere_indeling(opslag, opslag.eerdere({sleutel, *vervangt})):
+            if (vorige := opslag.laatste_indeling(isin, {sleutel, *vervangt})) and (oud := normalisatie.eerdere_indeling(vorige.bestanden)):
                 bestanden.update(oud)
                 kenmerken = normalisatie.identiteit(bestanden, isin, code, bevestiging and opslag.bevestiging(bevestiging))
         vastgelegd = opslag.bewaar_identificatie(sleutel, isin, code, bestanden, kenmerken, bevestiging, eigen)
-        if not ververs and (gedeeld := opslag.deel(sleutel, code, kenmerken, vastgelegd)) is not None:
-            return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
         if reden := normalisatie.zonder_jaarstukken(kenmerken):
             raise ValueError(reden)
+        if not ververs and (gedeeld := opslag.deel(sleutel, code, kenmerken, vastgelegd)) is not None:
+            return Bronlevering("gedeeld", sleutel, gedeeld, tuple(opgevraagd), vervangt)
 
         eerdere, sloten = opslag.eerdere({sleutel, *vervangt}), opslag.cache.verzoeksloten()
         # Elke bron eenmaal; Normalisatie kiest de volgende op grond van wat er al is.
