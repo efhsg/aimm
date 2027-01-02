@@ -1828,7 +1828,9 @@ def _overzicht(v, bij, genoemd, standen, historie, begin, beginstanden, peildatu
         if x.vraag == "aandeel" and x.r["product"]:
             naamloos[_naamdelen(x.r["product"])].append(x)
     for regels in naamloos.values():
-        uit.append({"isin": None, "naam": regels[0].r["product"], "notering": None, "stand": None, "reden": next((x.hint for x in regels if x.hint), None), "punten": _punten(regels), **_gesplitst(regels), "aanname": None, "beginstand": None, "begin": False, "regel": regels[0].key, "later": False})
+        # Deze regel gaat open en krijgt het aandeel dat de belegger op de kaart kiest.
+        x = _te_openen(regels)
+        uit.append({"isin": None, "naam": x.r["product"], "notering": None, "stand": None, "reden": next((x.hint for x in regels if x.hint), None), "punten": _punten(regels), **_gesplitst(regels), "aanname": None, "beginstand": None, "begin": False, "regel": x.key, "later": False})
     geplaatst = {x.key for regels in [*bij.values(), *naamloos.values()] for x in regels}
     rest = [x for x in v.regels if x.key not in geplaatst]
     return sorted(uit, key=lambda a: (a["naam"].casefold(), a["isin"] or "")), _punten(rest), _waarschuwingen(rest)

@@ -298,6 +298,11 @@ def test_zonder_isin_beslist_alleen_de_belegger_bij_welk_aandeel_een_regel_hoort
         voorstel, weer, zelfde = ing(deel, boekingen=na, opgeslagen=bewaard)
         assert weer == na and zelfde == bewaard and not voorstel["wijzigt"]
     assert voorstel["aantallen"]["controleren"] == 1 and not voorstel["posities"]
+    # De kaart opent de aangeboden koop en past de keuze daarop toe, niet op een eerdere open koop met dezelfde naam.
+    _, _, open_ = ing([("02", 1)])
+    for deel, key in (([("03", 2)], "0:2"), ([], f"s{open_[0]['id']}")):
+        kaart = next(a for a in ing(deel, opgeslagen=open_)[0]["aandelen"] if a["isin"] is None)
+        assert kaart["regel"] == kaart["punten"][0]["key"] == key and kaart["punten"][0]["aantal"] == len(deel) + 1
 
 
 def test_een_herziene_aandeelkeuze_verhuist_alles_of_niets():
