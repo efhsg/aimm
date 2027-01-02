@@ -239,6 +239,26 @@ def _verschil(boeking, k, post, koppelingen):
     return f"Je boeking past niet meer bij de gekoppelde bronregels. In de bron: {_naam(k['regel'], k['post']).lower()} van samen {_omvang(sum(_hoeveel(p) for _, p in delen), post)} op {dagen} bij {plek}."
 
 
+def _kostenverschil(boeking, koppelingen):
+    """Wat de gekoppelde bronregels aan kosten noemen, naast wat er is geboekt: die som en de melding. None zonder verschil of als de bedragen niet te vergelijken zijn."""
+    if boeking["soort"] != "kosten" or boeking["bedrag"] is None or any(k["rekening"] != boeking["rekening"] for k in koppelingen):
+        return None
+    posten = [_posten(k["regel"])[k["post"]] for k in koppelingen]
+    if any((p["soort"], p["valuta"]) != ("kosten", boeking["valuta"]) for p in posten):
+        return None
+    bron, geboekt, valuta = sum(p["bedrag"] for p in posten), boeking["bedrag"], boeking["valuta"]
+    if geboekt == bron:
+        return None
+    verschil = gemeld(str(abs(geboekt - bron)), valuta)
+    # Eigen invoer mag groter zijn dan wat er nu aan hangt: een andere bronregel kan de rest verklaren.
+    if not all(k["aangemaakt"] for k in koppelingen) and geboekt * bron > 0 and abs(geboekt) > abs(bron):
+        slot = f"{verschil} {'meer' if geboekt > bron else 'minder'}. Of dat te {'veel' if geboekt > bron else 'weinig'} is, staat niet vast: een andere bronregel kan het nog verklaren."
+    else:
+        slot = f"{verschil} te {'veel' if geboekt > bron else 'weinig'}."
+    namen = {_naam(k["regel"], k["post"]) for k in koppelingen}
+    return bron, f"{namen.pop() if len(namen) == 1 else 'Kosten'} volgens de gekoppelde bronregels: {gemeld(str(bron), valuta)}. Door jou geboekt: {gemeld(str(geboekt), valuta)}. Dat is {slot}"
+
+
 def bronvermelding(boeking, koppelingen):
     """Waar een boeking in de exports staat, en waarom zij daar niet meer bij past. `koppelingen`: alles wat aan deze boeking hangt."""
     uit = []
@@ -298,6 +318,11 @@ class _Regel:
     def band(self):
         """De boeking die deze regel, of de versie die zij vervangt, eerder verklaarde."""
         return (self.vervangt or self).vast.get(0, (None,))[0]
+
+    @property
+    def geldt(self):
+        """De regel waarvan de koppelingen na de import gelden. Nam een gewijzigde versie geen boeking over, dan houdt het plan voor Opslag de koppelingen van de vorige."""
+        return self.vervangt if self.vervangt and not self.koppel else self
 
     @property
     def gevolgen(self):
@@ -839,23 +864,35 @@ class _Voorstel:
 
     def _toets_koppelingen(self):
         """Of elke boeking nog past bij alle bronregels die na deze import aan haar hangen, ook als die nu niet allemaal zijn aangeboden."""
-        boekingen, per, verschillen = {b["id"]: b for rij in self.boekingen.values() for b in rij}, defaultdict(list), defaultdict(list)
+        boekingen, per = {b["id"]: b for rij in self.boekingen.values() for b in rij}, defaultdict(list)
+        afwijkend, details = set(), defaultdict(list)     # per getoonde regel
         for x, stil in [*((x, True) for x in self.stil), *((x, False) for x in self.regels)]:
             if x.weg or x.r["betekenis"] in _VERKLAARD:
                 continue
-            # Een gewijzigde versie heeft alleen de koppelingen die zij overnam: een vervallen post hoort bij de vorige versie.
-            links = x.koppel if x.vervangt or x.koppel and not stil and x.status != "controleren" else x.vast
-            for n, (id, gemaakt) in sorted(links.items()):
-                per[id].append((x, {"post": n, "aangemaakt": gemaakt, "regel": x.r, "bestand": x.bestand, "rekening": self.rekening, **self.rekeningen[self.rekening]}))
+            y = x.geldt
+            for n, (id, gemaakt) in sorted((y.koppel if y.koppel and not stil and x.status != "controleren" else y.vast).items()):
+                per[id].append((x, stil, {"post": n, "aangemaakt": gemaakt, "regel": y.r, "bestand": y.bestand, "rekening": self.rekening, **self.rekeningen[self.rekening]}))
         for id, bij_boeking in per.items():
-            for (x, _), bron in zip(bij_boeking, bronvermelding(boekingen[id], [k for _, k in bij_boeking]) if id in boekingen else ()):
-                if bron["verschil"] and bron["verschil"] not in verschillen[x.key]:
-                    verschillen[x.key].append(bron["verschil"])
+            getoond = [x for x, stil, _ in bij_boeking if not stil]
+            if id not in boekingen or not getoond:
+                continue
+            boeking, koppelingen = boekingen[id], [k for _, _, k in bij_boeking]
+            bronnen = bronvermelding(boeking, koppelingen)
+            kosten = _kostenverschil(boeking, koppelingen)
+            # Naast het kostenverschil blijft alleen over wat ook met het juiste bedrag nog afwijkt, zoals de dag.
+            rest = bronvermelding({**boeking, "bedrag": kosten[0]}, koppelingen) if kosten else bronnen
+            for (x, _, _), bron, ook in zip(bij_boeking, bronnen, rest):
+                afwijkend |= {x.key} if ook["verschil"] else set()
+                # Bij een gewijzigde bronregel staat al dat de boeking bleef zoals zij was.
+                details[x.key] += filter(None, (bron["verschil"] if not x.vervangt else None, kosten and kosten[1]))
+            if kosten:
+                # Eén boeking, één melding, ook als er meer regels aan hangen.
+                getoond[0].waarschuwingen.append(kosten[1])
         for x in self.regels:
-            # Bij een gewijzigde bronregel staat al dat de boeking bleef zoals zij was.
-            if verschillen[x.key] and not x.vervangt:
+            if x.key in afwijkend and not x.vervangt:
                 x.waarschuwingen.append("Je boeking wijkt af van de bron en blijft staan.")
-                x.reden = " ".join(filter(None, (x.reden, *verschillen[x.key], "Je boeking blijft staan.")))
+            if details[x.key]:
+                x.reden = " ".join(filter(None, (x.reden, *dict.fromkeys(details[x.key]), "Je boeking blijft staan.")))
 
     def _afrekening(self, x):
         """Een geldbeweging bij een koop of verkoop wijzigt nooit het aantal stukken. Zij kan wel laten zien dat er een transactie ontbreekt."""
@@ -915,9 +952,10 @@ class _Voorstel:
                     x.status = "verwerkt"
         for x in self.regels:
             for n, (id, gemaakt) in sorted(x.koppel.items()):
-                if x.reden and n not in x.vast and not gemaakt and x.r["betekenis"] not in _VERKLAARD and (rest := self.rest.get(id)):
+                # Wat er van eigen kosten overblijft, noemt `_kostenverschil`.
+                if x.reden and not n and n not in x.vast and not gemaakt and x.r["betekenis"] not in _VERKLAARD and (rest := self.rest.get(id)):
                     x.waarschuwingen.append("Een deel van je eigen boeking is nog niet door de bron verklaard.")
-                    x.reden += f" Van je {'eigen kosten' if n else 'boeking'} is {_omvang(rest, _posten(x.r)[n])} nog niet door de bron verklaard."
+                    x.reden += f" Van je boeking is {_omvang(rest, _posten(x.r)[n])} nog niet door de bron verklaard."
 
     def _tel_eigen(self):
         """Wat eigen boekingen nog kunnen verklaren, na wat eerdere imports daaraan koppelden."""

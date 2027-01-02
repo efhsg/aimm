@@ -222,6 +222,30 @@ def test_kosten_houden_hun_eigen_koppeling():
     assert weer == rest and voorstel["regels"][0]["status"] == "verwerkt"
 
 
+def test_kostenverschil_volgt_de_koppelingen_die_na_de_import_gelden():
+    """Een eigen kostenboeking voor twee kopen: het verschil klopt direct en bij herimport, ook als het plan de gewijzigde versie niet bewaart."""
+    def koop(n, kosten, order):
+        return regel(n, f"{-31 * n},00", order, kosten=kosten)
+    def kosten(voorstel):
+        return [w["tekst"] for w in voorstel["aandelen"][0]["nieuwe_waarschuwingen"] if "osten volgens" in w["tekst"]]
+    eigen = {**boeking(100, "kosten", "2026-01-06", 0), "aantal": None, "bedrag": Decimal(5), "valuta": "EUR"}
+    csv = [KOP + koop(5, "-2,00", "o1") + koop(2, "-3,00", "o2")]
+    _, na, bewaard = importeer([eigen], csv, {k: {"kosten": {1: 100}} for k in ("0:2", "0:3")})
+    eerste = next(b["id"] for b in na if b["aantal"] == 5)
+    for o in bewaard:
+        o["koppelingen"] = [{**k, "boeking": None if k["boeking"] == eerste else k["boeking"]} for k in o["koppelingen"]]
+    na = [{**b, "bedrag": Decimal(4)} if b["id"] == 100 else b for b in na if b["id"] != eerste]
+    for nieuw, samen, tekort in (("", 5, 1), ("-3,00", 6, 2)):
+        anders, keuze = [KOP + koop(5, nieuw, "o1") + koop(2, "-3,00", "o2")], {"0:2": {"versie": "gewijzigd"}}
+        tekst = [f"Transactiekosten volgens de gekoppelde bronregels: {samen},00 EUR. Door jou geboekt: 4,00 EUR. Dat is {tekort},00 EUR te weinig."]
+        voorstel, weer, daarna = importeer(na, anders, keuze, bewaard)
+        assert kosten(voorstel) == tekst and weer == na
+        voorstel, weer, _ = importeer(na, anders, keuze, daarna)
+        assert kosten(voorstel) == tekst and weer == na
+        hersteld = [{**b, "bedrag": Decimal(samen)} if b["id"] == 100 else b for b in na]
+        assert not kosten(importeer(hersteld, anders, keuze, daarna)[0])
+
+
 A, C = "US02079K3059", "US02079K1079"
 KOP_ING = ("Datum;Naam;Aantal;Type;Waarde valuta;Waarde;Gerealiseerd rendement valuta;Gerealiseerd rendement;Koers valuta;Koers;Wisselkoers;Nummer;Via;Transactiedatum;Valutadatum;Boekdatum;"
            "Afwikkelingsdatum;Orderbedrag valuta;Orderbedrag;ING kosten valuta;ING kosten;Belasting valuta;Belasting;Notabedrag valuta;Notabedrag;Rente methode;Rentedagen;Opgelopen rente valuta;Opgelopen rente\n")

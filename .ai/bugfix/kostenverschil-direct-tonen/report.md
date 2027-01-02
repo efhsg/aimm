@@ -42,3 +42,56 @@ onvergelijkbare valuta. Een hersteld verschil verdwijnt.
    door 3 EUR. De vervanging wordt nu wel bewaard. Direct en bij herimport
    zie ik 6 EUR gekoppeld, 4 EUR geboekt en 2 EUR te weinig. Er komt geen
    extra kostenboeking bij.
+
+## Reparatie
+
+**Foute aanname:** een gewijzigde bronregel vervangt altijd de vorige. Nam zij geen boeking over, dan bewaart het plan voor
+Opslag haar niet en blijven de eerdere koppelingen gelden. De toets telde die niet mee.
+
+**Herstel** in [bronimport.py](../../../backend/aimm/analyse/bronimport.py):
+
+- `_Regel.geldt` wijst de regel aan waarvan de koppelingen na de import gelden. `_toets_koppelingen` beoordeelt die,
+  ook bij een vervanging.
+- `_kostenverschil` telt de gekoppelde kosten per boeking op en noemt som, geboekt bedrag en verschil met valuta. Het scherm
+  toont die waarschuwing al buiten de inklapper en is niet gewijzigd. Eén boeking geeft één melding, ook bij meer regels.
+- De algemene melding ‘Je boeking wijkt af van de bron’ blijft alleen als ook iets anders afwijkt, zoals de dag.
+- Is een eigen boeking groter dan haar gekoppelde kosten, dan noemt AIMM het bedrag maar niet ‘te veel’: een andere
+  bronregel kan de rest verklaren. Dit vervangt bij kosten de melding zonder bedragen dat een deel nog niet is verklaard,
+  en is nu ook bij herimport zichtbaar. Bij een geïmporteerde kostenboeking staat ‘te veel’ wel vast.
+
+**Bereik:** Portefeuille bijwerken en CSV importeren, DEGIRO en ING, op de aandeelkaart en in de regeldetails. Importkeuzes,
+boekingen en wat Opslag bewaart, veranderen niet.
+
+### Bewijs
+
+Proef uit Acceptatie met fictieve exports via de API-functies van Portefeuille bijwerken en Transacties, op een eigen
+PostgreSQL-schema. Vooraf staat één aandeel als beginpositie, omdat Transacties geen losse kosten zonder begin toelaat.
+
+| Stap | Geval 1: kosten vervallen | Geval 2: 2 wordt 3 EUR |
+|---|---|---|
+| Oorspronkelijke export, boeking 4 EUR, koop weg | 5,00 gekoppeld, 4,00 geboekt, 1,00 EUR te weinig | Gelijk |
+| ‘Dezelfde boeking, nu gewijzigd’ | 5,00, 4,00, 1,00 EUR te weinig | 6,00, 4,00, 2,00 EUR te weinig |
+| Herimport | Gelijk | Gelijk |
+| Eigen kosten hersteld | Kostenmelding weg | Kostenmelding weg (bij 6 EUR) |
+
+De koop blijft weg en er komt geen boeking bij.
+
+Losse proeven op Analyse: een geïmporteerde post van 2 EUR gaf bij 3 EUR ‘1,00 EUR te veel’ en bij 1,25 EUR ‘0,75 EUR te
+weinig’. In USD, zonder bedrag of als dividend kwam alleen de algemene melding. Een eigen boeking van 6 EUR bij 5 EUR
+gekoppeld gaf ‘1,00 EUR meer’ met het voorbehoud. Het verschil klopte ook als alleen de eerste regel was aangeboden en als
+bij een blijvende koop alleen de kosten vervielen. ING gaf bij 1, 2 en 5 EUR tegen 2 EUR in de bron: te weinig, niets, te veel.
+
+`test_kostenverschil_volgt_de_koppelingen_die_na_de_import_gelden` bewaakt beide acceptatiegevallen.
+`test_bronimport.py`, `test_bijwerken.py`, `test_bezit.py`, `test_isinwissel.py` en de architectuurcontrole slagen. De volledige
+testreeks en een browserproef zijn niet gedraaid.
+
+### Open
+
+- In geval 1 stelt AIMM bij een volgende import de vraag over de gewijzigde regel opnieuw, zoals voorheen. Het
+  kostenverschil staat er ook zonder antwoord.
+- Staat de kostenboeking op een andere rekening of in een andere valuta dan de bron, dan noemt AIMM geen verschil. De algemene
+  melding blijft dan.
+- Is van een boeking alleen een gewijzigde regel aangeboden en die vraag nog onbeantwoord, dan verschijnt het verschil pas na
+  het antwoord.
+- Vervalt een geïmporteerde kostenpost terwijl de koop blijft, dan hangt haar boeking aan geen bronregel meer en volgt geen
+  bedrag.
