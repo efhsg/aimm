@@ -9,6 +9,7 @@ via rollen, templates, skills, commando’s en PromptManager zelf? Onderscheid w
 vraagt, wat de software afdwingt en wat agents aantoonbaar deden.
 
 Meet in eerdere Loops hoe vaak een probleem voorkomt en wat het kost, en verklaar het daarna.
+Welke fout voorkomt een regel, komt die nog voor en vangt de software haar al af?
 Welke instructies botsen, veroorzaken onnodig werk of belemmeren het eigen oordeel?
 Zoek de eenvoudigste verbetering in een helderder doel of het schrappen van overbodige
 regels. Behoud wat werkt en houd één bron per afspraak bereikbaar voor alle betrokken agents.
