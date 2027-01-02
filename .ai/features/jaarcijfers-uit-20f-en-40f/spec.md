@@ -68,8 +68,8 @@ terwijl het verslag anders heet.
 3. Wat nu vaststaat, verandert niet. De nieuwe valutaregel geldt alleen waar de keuze anders openblijft.
 4. Een open bedrag met reden gaat voor een bedrag dat alleen waarschijnlijk is.
 
-CLAUDE.md noemt SEC/XBRL "voor Amerikaanse verslaggeving". Deze stap leest dat als verslaggeving bij de SEC, ook van een
-Canadese of Chinese onderneming. **Dit vraagt Erwins akkoord vóór de bouw.**
+Erwin ging op 2 januari 2027 akkoord met SEC/XBRL als bron voor ondernemingen van buiten de VS die een 20-F of 40-F
+indienen en geen ESEF-verslag hebben. [CLAUDE.md](../../../CLAUDE.md#architectuur) legt dat vast.
 
 ## Acceptatietest eigenaar
 
