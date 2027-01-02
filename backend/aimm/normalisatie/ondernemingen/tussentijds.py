@@ -18,7 +18,7 @@ from ..identificatie import sec_bron
 from ..lezers import identificatie as naamlezer
 from ..lezers.sec import indieningen, regels
 from ..lezers.xbrl import US_GAAP, boekjaar, per_aandeel as per_stuk, samengesteld
-from ..per_aandeel import _getal
+from ..per_aandeel import WEEK as _WEEK, _getal
 from ..sec_kandidaat import (INDIENINGEN, JAARVERSLAG as _BUITENLANDS_JAARVERSLAG, KOPPELING as _KOPPELING, NAMEN, WINST as _WINST, ZOEKFOUT,
                              bedragen, instantie as _instantie, kandidaten as _kandidaten, lijst as _lijst)
 
@@ -30,8 +30,6 @@ VORMEN = _KWARTAALBERICHT | _BUITENLANDS
 _VOLGORDE = ("gevonden", "mislukt", "koppeling", "geen_nieuwer", "geen")
 # Korter is geen verslagperiode, zoals de dagen na het einde van een kwartaal.
 _KORTST = timedelta(days=80)
-# In een wekenjaar kan dezelfde periode een week meer tellen.
-_WEEK = timedelta(days=8)
 _DAG, _MAAND, _JAAR = timedelta(days=1), timedelta(days=31), timedelta(days=370)
 
 

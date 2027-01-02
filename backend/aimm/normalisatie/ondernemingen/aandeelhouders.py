@@ -46,7 +46,7 @@ _ESEF = _Grondslag(
     _IFRS_GEDEELD["winst_aandeelhouders"], _IFRS_GEDEELD["nettowinst"],
     (*(b for b in _IFRS["winstverdeling"] if b != _IFRS_GEDEELD["winst_aandeelhouders"]), _IFRS_GEDEELD["eigen_vermogen"]["minderheid"]),
     (_IFRS["afstoting"]["resultaat"],), ((_IFRS["kasstroom"]["groepswinst_voortgezet"], _IFRS_GEDEELD["nettowinst"]),),
-    (_IFRS_GEDEELD["voor_belasting"],), _IFRS_GEDEELD["winstbelasting"], _IFRS["aandeelhouders"]["aantal"], (_IFRS_GEDEELD["boekwaarde"],),
+    (_IFRS_GEDEELD["voor_belasting"],), _IFRS_GEDEELD["winstbelasting"], _IFRS_GEDEELD["per_aandeel"]["verwaterd"], (_IFRS_GEDEELD["boekwaarde"],),
     tuple(_IFRS_GEDEELD["boekwaarde"]["andere_instrumenten"]), _IFRS_GEDEELD["eigen_vermogen"]["aandeelhouders"],
     koppeltabellen.ifrs("vermogensverloop"))
 _SEC = _Grondslag(
@@ -54,7 +54,7 @@ _SEC = _Grondslag(
     (_US["kasstroom"]["minderheid"], _US_GEDEELD["eigen_vermogen"]["minderheid"]),
     tuple(_US["aandeelhouders"]["afgestoten"]),
     ((_US["kasstroom"]["groepswinst_voortgezet"], _US_GEDEELD["groepswinst"]), (_US["kasbrug"]["voortgezet_moeder"], _US_GEDEELD["nettowinst"])),
-    (_US_GEDEELD["voor_belasting"], _US_GEDEELD["voor_belasting_oud"]), _US_GEDEELD["belasting"], _US["aandeelhouders"]["aantal"],
+    (_US_GEDEELD["voor_belasting"], _US_GEDEELD["voor_belasting_oud"]), _US_GEDEELD["belasting"], _US_GEDEELD["per_aandeel"]["verwaterd"],
     ({**_US_GEDEELD["boekwaarde"], "winst_gewoon": _US["aandeelhouders"]["winst_gewoon"]}, _US_GEDEELD["boekwaarde"]),
     (*_US_GEDEELD["preferent_kapitaal"], _US_GEDEELD["per_aandeel"]["preferent_uitstaand"]),
     _US_GEDEELD["eigen_vermogen"]["aandeelhouders"], koppeltabellen.us_gaap("vermogensverloop"))

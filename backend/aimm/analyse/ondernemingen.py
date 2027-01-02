@@ -6,7 +6,7 @@ from .groei import groei, winstgroei as winstgroei
 from .herinvestering import herinvestering
 from .herkomst import formule, met
 from .jaargrenzen import met_jaargrenzen
-from .kapitaalallocatie import aandeelhouderswinst as aandeelhouderswinst, kapitaalallocatie
+from .kapitaalallocatie import kapitaalallocatie
 from .brugkaart import brugkaart
 from .kasbrug import kasbrug
 from .kaskaart import kaskaart

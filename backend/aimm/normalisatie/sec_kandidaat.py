@@ -42,7 +42,7 @@ def kandidaten(kenmerken, bestanden):
     if kenmerken.cik:
         return [kenmerken.cik]
     gleif = bestanden.get("GLEIF")
-    return naamgenoten(bestanden[NAMEN].inhoud, naamlezer.namen(bestanden["EODHD"].inhoud, gleif and gleif.inhoud))
+    return naamgenoten(bestanden[NAMEN].inhoud, naamlezer.namen(kenmerken.naam, gleif and gleif.inhoud))
 
 
 def ingediend(cik, bestanden):

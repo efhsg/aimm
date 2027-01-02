@@ -37,11 +37,20 @@ def aandeelhouderswinst(reeks):
     rijen, winsten, bronnen = ({r["jaar"]: r for r in lijst or () if "jaar" in r}
                                for lijst in (reeks.get("jaren"), aandeel.get("boekjaren"), reeks.get("aandeelhouders")))
     rij, winst = rijen.get(jaar, {}), winsten.get(jaar, {})
-    bron = bronnen.get(jaar, {})
+    bron = bronnen.get(jaar) or _uit_boekwaarde(reeks.get("boekwaarde") or {}, jaar)
     laatste, bedrag = _boekjaar(rij, winst, bron, {}), _per_aandeel(winst.get("bedragen", {}))
     return {"jaar": jaar, "per_aandeel": bedrag if "reden" in bedrag else {**bedrag, "marge": _marge_per_aandeel(bron, bedrag)},
             "gemeld": {**laatste["gemeld"], **({"feit": bron["aantal"]["feit"]} if "aantal" in bron else {})}, "afgeleid": laatste["afgeleid"],
             "winsten": {j: _winst_gewoon(rijen.get(j, {}), bron) for j, bron in bronnen.items()}}
+
+
+def _uit_boekwaarde(boekwaarde, jaar):
+    """Bij een bank of verzekeraar staat de winst voor gewone aandeelhouders bij de boekwaarde. Een grens blijft een grens."""
+    winst = boekwaarde.get("winst") or {}
+    if boekwaarde.get("boekjaar") != jaar or "waarde" not in winst:
+        return {"teller": {"reden": winst.get("reden")}}
+    return {"eind": boekwaarde["eind"], "valuta": boekwaarde["valuta"],
+            "teller": {"waarde": winst["waarde"], "feiten": winst["feiten"], "status": winst.get("grens") or "bewezen"}}
 
 
 def _winst_gewoon(rij, bron):

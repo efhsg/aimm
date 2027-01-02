@@ -3,8 +3,7 @@
 Draait in het api-image zonder netwerk en zonder database (zie vergelijk.sh). De huidige Opslag
 leest de selectie, controleert vóór het rekenen haar SHA-256 en de aanwezigheid van elk bestand en
 controleert elk bestand bij het lezen. Per versie ontvangt een eigen proces die leveringen en bouwt
-er zijn eigen `Levering` van. Het speelt de stappen van `app.verzamel` na met alleen de bestanden die
-per stap beschikbaar waren, en normaliseert en analyseert elke levering. Per onderdeel vergelijkt het
+er zijn eigen `Levering` van. Het identificeert, normaliseert en analyseert elke levering. Per onderdeel vergelijkt het
 de SHA-256 van de JSON met gesorteerde sleutels. Bij jaarcijfers en analyse volgt per levering, boekjaar
 en veld elk verschil met de oude en nieuwe waarde; een lege waarde heet open, een ontbrekend veld afwezig.
 Een technische fout bij het lezen of verwerken van een levering maakt de vergelijking ongeldig, ook als
@@ -28,12 +27,9 @@ import sys
 import time
 from dataclasses import asdict
 
-ONDERDELEN = ["model", "identificatie", "jaarcijfers", "analyse",
-              "identificatiebronnen", "aanvullende_bronnen", "bijlagen"]
+ONDERDELEN = ["model", "identificatie", "jaarcijfers", "analyse", "bijlagen"]
 # Van deze onderdelen toont de vergelijking ook elk veldverschil.
 PER_VELD = ["jaarcijfers", "analyse"]
-# De bestanden die app.verzamel per bron ophaalt; de rest van een levering zijn bijlagen.
-PER_BRON = {"GLEIF": ("GLEIF", "FIRDS"), "SEC": ("SEC",), "ESEF-register": ("ESEF-register",)}
 
 
 def _hash(waarde):
@@ -41,38 +37,23 @@ def _hash(waarde):
     return hashlib.sha256(tekst.encode()).hexdigest()
 
 
-def _kenmerken(normalisatie, k):
+def _kenmerken(k):
     return {**asdict(k), "model": k.model, "onderneming": k.onderneming}
 
 
 def _levering(normalisatie, analyse, levering):
-    """Speel app.verzamel na voor één opgeslagen levering."""
-    alle, isin, code = levering.bestanden, levering.isin, levering.code
-    bestanden = {"EODHD": alle["EODHD"]}
-    k = normalisatie.identiteit(bestanden, isin, code, levering.bevestiging)
-    stappen = [_kenmerken(normalisatie, k)]
-    identificatiebronnen = normalisatie.identificatiebronnen(k, isin)
-    for bron in identificatiebronnen:
-        bestanden.update({n: alle[n] for n in PER_BRON.get(bron, ()) if n in alle})
-        k = normalisatie.identiteit(bestanden, isin, code, levering.bevestiging)
-        stappen.append(_kenmerken(normalisatie, k))
-    sleutel = normalisatie.onderneming(isin, [k])
-    aanvullend = normalisatie.aanvullende_bronnen(k)
-    for bron in aanvullend:
-        bestanden.update({n: alle[n] for n in PER_BRON.get(bron, ()) if n in alle})
-    bijlagen = normalisatie.bijlagen(k, bestanden)
+    """De uitkomsten van één opgeslagen levering."""
+    k = normalisatie.identiteit(levering.bestanden, levering.isin, levering.code, levering.bevestiging)
     reeks = normalisatie.normaliseer(levering)
     uitkomst = analyse.analyseer(reeks)
     # Opslag bewaart beide als JSON; een waarde die dat niet is, maakt de levering ongeldig.
     json.dumps(reeks), json.dumps(uitkomst)
     return {
         "model": {"identificatie": k.model, "jaarcijfers": reeks.get("model")},
-        "identificatie": {"stappen": stappen, "sleutel": sleutel},
+        "identificatie": {"kenmerken": _kenmerken(k), "sleutel": normalisatie.onderneming(levering.isin, [k])},
         "jaarcijfers": reeks,
         "analyse": uitkomst,
-        "identificatiebronnen": identificatiebronnen,
-        "aanvullende_bronnen": aanvullend,
-        "bijlagen": bijlagen,
+        "bijlagen": normalisatie.bijlagen(k, levering.bestanden),
     }
 
 

@@ -7,13 +7,14 @@ de boekjaren 2020 t/m 2024. De ESEF-verslagen van Ahold Delhaize, onder een fict
 Alles komt uit de gedeelde broncache. C is Apple (CIK 320193) uit dezelfde cache.
 """
 
+import bz2
 import io
 import json
 import sys
 import zipfile
 from collections import Counter
 from urllib.error import HTTPError
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from aimm import app
 from aimm.noteringen import Notering
@@ -43,15 +44,21 @@ class Bronnen:
     def __call__(self, verzoek, timeout=None):
         adres = urlsplit(verzoek.full_url)
         pad = unquote(adres.path)
-        bron, inhoud = self._antwoord(adres.hostname, pad)
+        bron, inhoud = self._antwoord(adres, pad)
         self.gevraagd[bron] += 1
         if inhoud is None:
             raise HTTPError(verzoek.full_url, 404, "nagebootst", None, None)
         return Antwoord(inhoud)
 
-    def _antwoord(self, host, pad):
+    def _antwoord(self, adres, pad):
+        host = adres.hostname
         if host == "eodhd.com":
-            return "EODHD", self._eodhd(pad.rsplit("/", 1)[1])
+            return "EODHD", self._eodhd(pad.rsplit("/", 1)[1], parse_qs(adres.query)) if pad.startswith(("/api/search/", "/api/id-mapping")) else None  # geen koersen
+        if host == "github.com":
+            return "FinanceDatabase", bz2.compress("".join(
+                ["isin,lei,cik,sector,industry_group,industry\n", *(f"{isin},,,Consumer Discretionary,Automotive,Auto Components\n" for isin, *_ in (A, B))]).encode())
+        if host == "www.afm.nl":
+            return "AFM", b"<register><vermelding><ISIN>NL0000000000</ISIN></vermelding></register>"
         if host == "api.gleif.org":
             return "GLEIF", b'{"data": []}'
         if host == "registers.esma.europa.eu":
@@ -67,12 +74,12 @@ class Bronnen:
             return "SEC", self._companyfacts() if "companyfacts" in pad else self.sec["SEC-indieningen"].inhoud
         return "SEC-bijlagen", self._bijlage(pad)
 
-    def _eodhd(self, code):
-        """Zonder ISIN, zoals bij veel noteringen: de hoofdticker bevestigt haar en FIRDS geeft de LEI bij het ISIN."""
-        bron = json.loads(self.sec["EODHD"].inhoud)
-        bron["General"].update(ISIN=None, Code=code.split(".")[0], PrimaryTicker=code,
-                               CIK=str(self.cik if code == B[1] else CIK))
-        return json.dumps(bron).encode()
+    def _eodhd(self, vraag, query):
+        """Zoeken noemt naam en valuta, ID Mapping het ISIN en de CIK. De LEI bij het ISIN geeft FIRDS."""
+        isin, code, naam = next(n for n in (A, B) if n[0] == (query["filter[isin]"][0] if vraag == "id-mapping" else vraag))
+        ticker, beurs = code.split(".")
+        return json.dumps({"data": [{"symbol": code, "isin": isin, "lei": None, "cik": str(self.cik if code == B[1] else CIK)}]} if vraag == "id-mapping" else
+                          [{"Code": ticker, "Exchange": beurs, "Name": naam, "Currency": "USD" if code == A[1] else "EUR", "ISIN": isin}]).encode()
 
     def _companyfacts(self):
         bron = json.loads(self.sec["SEC"].inhoud)

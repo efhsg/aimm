@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 from ..boekjaren import MAX_BOEKJAREN
 from . import grondslag, verslagvaluta
-from .lezers import esef as lezer, identificatie as leverancier
+from .lezers import esef as lezer
 from .lezers.xbrl import IFRS, boekjaar, jaarperiode
 from .publicaties import laatste
 
@@ -110,7 +110,7 @@ def esef(bestanden, lei, publicaties, onderbouwing=None, *, per_rol=False, vindp
         per_einde[einde].append(verslag.publicatie)
     geldig = {pub for pubs in per_einde.values() for pub in laatste(pubs)}
     keuzes = verslagvaluta.keuzes({verslag.publicatie: (einde, verslag.feiten) for einde, verslag in gelezen},
-                                  lambda: leverancier.groepsbedragen(bestanden["EODHD"].inhoud) if "EODHD" in bestanden else {}, geldig)
+                                  geldig)
     for einde, verslag in gelezen:
         keuze, geldt = keuzes[verslag.publicatie], verslag.publicatie in geldig
         if per_aandeel is not None:

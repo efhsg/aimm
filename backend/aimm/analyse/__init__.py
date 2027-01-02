@@ -37,6 +37,7 @@ from .isinwissel import WISSELGEVOLG as WISSELGEVOLG
 from .isinwissel import wisseldagen as wisseldagen
 from .isinwissel import wisselketen as wisselketen
 from .jaarcijfers import met_jaarcijfers
+from .kapitaalallocatie import aandeelhouderswinst
 from .kerncijfers import PERIODEN, gemiddelde
 from .kerntegels import met_kerntegels
 from .positie import met_keuzes as met_keuzes
@@ -65,7 +66,7 @@ from .winstbrugcijfers import met_winstbrugcijfers
 from .zonderkas import met_zonder_kas
 
 
-ANALYSEVERSIE = 66
+ANALYSEVERSIE = 67
 # Vanaf welke versie Rapportage elke uitkomst nog kan tonen zoals zij toen was. Een nieuwere versie verhoogt alleen de grens van de uitkomst waarvan de
 # vorm wijzigt: Prijs rekent bij een onleesbaar bronbestand met de jaarcijfers van de bewaarde Verdienkracht, en die blijft dan geldig.
 # Verdienkracht: `jaargrenzen` bij elk jaarbedrag, los van de schermperiode. Beide: elk cijfer van elke kaart in de vorm van `cijfer.py`.
@@ -92,7 +93,7 @@ def prijs(reeks: dict | None, gegevens: dict) -> dict:
     model = _MODELLEN.get(reeks and reeks["model"])
     op_boekwaarde = bool(model and model.PRIJS_OP_BOEKWAARDE)
     verdienkracht = analyseer(reeks) if model and not op_boekwaarde else {}
-    aandeelhouders = model.aandeelhouderswinst(reeks) if model and not op_boekwaarde else None
+    aandeelhouders = aandeelhouderswinst(reeks) if model else None
     winstgroei = model.winstgroei(verdienkracht, reeks, PRIJSJAREN) if model and not op_boekwaarde else None
     return _prijs(reeks, gegevens, verdienkracht, ANALYSEVERSIE, op_boekwaarde, aandeelhouders, winstgroei)
 
@@ -108,7 +109,7 @@ def analyseer(reeks: dict) -> dict:
     aandeelhouders, uitkering = reeks.get("aandeelhouders") or (), reeks.get("uitkering") or ()
     weerbaarheid = reeks.get("weerbaarheid") or ()
     reeks = {k: v for k, v in reeks.items() if k not in ("per_aandeel", "boekwaarde", "uitkering", "aandeelhouders", "weerbaarheid",
-                                                   "verslagtekst", "verversing")}  # voor Duiding en voor Normalisatie zelf
+                                                   "verslagtekst", "verversing", "indelingswaarschuwing")}  # voor Duiding en voor Normalisatie zelf
     reeks = {**reeks, "analyseversie": ANALYSEVERSIE, "max_boekjaren": MAX_BOEKJAREN}
     model = _MODELLEN.get(reeks["model"])
     if reeks["reden"]:

@@ -7,7 +7,7 @@ import pytest
 from aimm.normalisatie import controleer_koppeling
 from aimm.normalisatie.identificatie import Identificatie
 
-APPLE = Identificatie("Technology Hardware & Equipment", 320193)
+APPLE = Identificatie("Technology Hardware & Equipment", 320193, model="onderneming")
 LEI = "HWUPKR0MPOU8FGXBT394"
 
 

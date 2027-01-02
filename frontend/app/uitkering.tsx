@@ -21,9 +21,7 @@ type Uitkomst = { waarde?: string; status?: string; geschat?: true; grens?: stri
 type Veld = "dividend" | "inkoop" | "som" | "kas" | "verschil" | "van_de_kas";
 /** De invoer van `verschil` noemt de bedragen die de grafiek toont; bij teken 0 telt een bedrag niet mee. */
 type Jaar = { jaar: number } & Record<Veld, Punt>;
-export type Rekendag = { status?: string; datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string;
-  /** Waarom de beurswaarde, en dus elk rendement erop, een schatting is. */
-  beurs_geschat?: string };
+export type Rekendag = { status?: string; datum?: string; koers?: string; wisselkoers?: string | null; terugval?: string; beurswaarde?: string; koersvaluta?: string };
 /** `backend/aimm/analyse/uitkeringskaart.py` vult haar. */
 export type Uitkering = { reden: string; periode: { kas?: undefined; van_de_kas: Punt } } | {
   reden?: undefined; reeksen: Record<Veld, Reeks>; jaren: Jaar[];

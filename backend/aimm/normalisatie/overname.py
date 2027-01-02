@@ -4,23 +4,23 @@ Zijn alle verslagen, cijferberichten en rekenregels gelijk, dan is ook de uitkom
 bestand met zijn SHA-256, en van de bestanden die ook zonder nieuwe cijfers wijzigen alleen wat de regels eruit gebruiken. Een
 nieuw of gewijzigd verslag of cijferbericht vraagt altijd volledige verwerking over alle verslagen samen.
 
-Buiten `invoer` valt alleen wat `neem_over` zelf uit de nieuwe levering haalt: het aantal aandelen bij EODHD en de zoek- en ophaaldatums.
+Buiten `invoer` valt alleen wat `neem_over` zelf uit de nieuwe levering haalt: het aantal in het AFM-register en de zoek- en ophaaldatums. De waarschuwing over de indeling telt niet.
 Gebruikt een regel voortaan iets anders uit een bestand in `_WISSELEND` of uit een lijst met indieningen, dan hoort dat in een van beide.
 """
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from hashlib import sha256
 
-from . import grondslag, per_aandeel
+from ..brondata import IDENTIFICATIE
+from . import geplaatst, grondslag, per_aandeel
 from .lezers.esef import opgave, register
-from .lezers.identificatie import groepsbedragen
 from .lezers.sec import indieningen, opgeslagen_instanties, oudere_lijsten
 from .ondernemingen import tussentijds
 from .sec_kandidaat import INDIENINGEN, JAARVERSLAG, NAMEN, kandidaten, lijst
 
 _REGISTER = "ESEF-register"
-_WISSELEND = {"EODHD", "GLEIF", "FIRDS", NAMEN, _REGISTER}
+_WISSELEND = {*IDENTIFICATIE, geplaatst.BRON, NAMEN, _REGISTER}
 _JAARVERSLAGEN = per_aandeel._JAARVERSLAG | JAARVERSLAG
 
 
@@ -43,10 +43,7 @@ def invoer(sleutel, kenmerken, bestanden):
         recent = {naam: oudere_lijsten(bestanden[naam].inhoud) for naam in (INDIENINGEN, *map(lijst, ciks)) if naam in bestanden}
         lijsten = {*recent, *(naam for ouder in recent.values() for naam in ouder)} & bestanden.keys()
         nummers = publicaties.keys() | opgeslagen_instanties(bestanden)
-        # Bij parallelle valuta's in een ESEF-verslag wegen de groepsbedragen van EODHD mee in de keuze.
-        eodhd = groepsbedragen(bestanden["EODHD"].inhoud) if verslagen else {}
-        delen = [sleutel, asdict(kenmerken), ciks, verslagen, recent,
-                 {f"{dag}": {naam: f"{bedrag:f}" for naam, bedrag in posten.items()} for dag, posten in eodhd.items()},
+        delen = [sleutel, asdict(replace(kenmerken, waarschuwing=None)), ciks, verslagen, recent,
                  {naam: [i for i in indieningen(bestanden[naam].inhoud) if _telt(i, nummers)] for naam in lijsten},
                  {naam: None if naam in _WISSELEND | lijsten else b.digest for naam, b in bestanden.items()}]
     except (AttributeError, KeyError, TypeError, ValueError):
@@ -60,7 +57,7 @@ def neem_over(reeks, kenmerken, bestanden):
     tellend = [bestanden["SEC"]] if reeks["model"] == "bank" and "SEC" in bestanden else bestanden.values()
     reeks = {**reeks, "opgehaald_op": max(b.opgehaald_op for b in tellend).isoformat()}
     if aandeel := reeks.get("per_aandeel"):
-        reeks["per_aandeel"] = aandeel = {**aandeel, "aantal": per_aandeel.aantal(aandeel["aantal"], bestanden["EODHD"], aandeel["verslagen"])}
+        reeks["per_aandeel"] = aandeel = {**aandeel, "aantal": per_aandeel.actueel_aantal(aandeel["aantal"], bestanden)}
         if "gezocht_op" in (stand := aandeel.get("tussentijds") or {}):
             aandeel["tussentijds"] = {**stand, "gezocht_op": tussentijds.gezocht_op(kenmerken, bestanden)}
     return reeks

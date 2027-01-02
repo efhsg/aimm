@@ -46,8 +46,10 @@ class Bronstand:
         return self.lees()
 
 
-# De bestanden die een notering aan een onderneming koppelen.
-IDENTIFICATIE = ("EODHD", "GLEIF", "FIRDS")
+# Het bestand waarmee EODHD de notering koppelt; elke levering heeft er één. `EODHD` is het Fundamentals-bestand van een oudere levering.
+KOPPELING = ("EODHD-koppeling", "EODHD")
+# De bestanden die een notering aan een onderneming koppelen, met de indeling van die onderneming.
+IDENTIFICATIE = (*KOPPELING, "EODHD-zoeken", "FinanceDatabase", "FinanceDatabase eerder", "EODHD eerder", "GLEIF", "FIRDS")
 
 
 @dataclass(frozen=True)

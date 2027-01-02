@@ -82,20 +82,20 @@ def werk_indelingen_bij(db):
     """Leg de indeling vast van elke levering in database en register die nog niet is beoordeeld, zonder bronvraag.
 
     Geeft wat nu afwijkt: per levering met onleesbaar bewijs de indeling die nog geldt, de reden per levering, en waarom het
-    register niet te lezen is of None. Is alleen een ander register dan EODHD onleesbaar, dan geldt wat het EODHD-bestand zelf
-    bewijst; zonder leesbaar EODHD-bestand geldt niets. Dat wordt niet bewaard, zodat herstel van het bestand vanzelf doorwerkt."""
+    register niet te lezen is of None. Is alleen GLEIF of FIRDS onleesbaar, dan geldt wat de bestanden zonder die registers
+    bewijzen; anders geldt niets. Dat wordt niet bewaard, zodat herstel van het bestand vanzelf doorwerkt."""
     opslag, nu, onleesbaar, registerfout = Jaarcijfers(db), {}, {}, None
     try:
         opslag.neem_register_op()
     except (Ontbreekt, ValueError) as fout:
         registerfout = str(fout)
-    for levering, beoordeeld in opslag.met_eodhd():
+    for levering, beoordeeld in opslag.met_koppeling():
         try:
             bron = opslag.identificatie(levering)
         except Bronfout as fout:
             onleesbaar[levering] = str(fout)
             try:
-                nu[levering] = normalisatie.indeling(opslag.met_alleen_eodhd(levering))
+                nu[levering] = normalisatie.indeling(opslag.zonder_register(levering, *normalisatie.REGISTERS))
             except Bronfout as fout:
                 nu[levering], onleesbaar[levering] = None, str(fout)
         else:
@@ -114,14 +114,13 @@ def met_indeling(db, *aandelen):
     ophaalstanden = Ophaalacties(db).standen()
     for a in aandelen:
         van = leveringen.get(a["id"], ())
-        keuze = normalisatie.kies_indeling(van) or {"id": None, "bevestigd": False, "sector": None, "industrie": None, "reden": None}
-        opgehaald_op = keuze["opgehaald_op"] if keuze["bevestigd"] else None
+        keuze = normalisatie.kies_indeling(van) or dict.fromkeys(("id", "gekoppeld_op", "bevestigd", "bron", "opgehaald_op", "sector", "industrie", "waarschuwing", "reden"))
         opvraag = ophaalstanden.get((a["id"], a["code"]), Ophaalstand())
         stand, reden = "bekend", None
         if not keuze["sector"]:
             # Een bevestigd of nu onleesbaar bestand van na het begin van de opvraag zegt meer over de sector dan haar latere fout.
             leesfout = None if keuze["bevestigd"] else onleesbaar.get(keuze["id"])
-            moment = keuze["opgehaald_op"] if keuze["bevestigd"] or leesfout else None
+            moment = keuze["gekoppeld_op"] if keuze["bevestigd"] or leesfout else None
             if opvraag.bezig:
                 stand = "bezig"
             elif opvraag.fout and not (moment and opvraag.begonnen_op and moment >= opvraag.begonnen_op):
@@ -131,11 +130,11 @@ def met_indeling(db, *aandelen):
             else:
                 stand = "nieuw"
         # Een nieuwer bestand of een register dat niet te lezen is, kan een andere indeling noemen.
-        nieuwer = [onleesbaar[v["id"]] for v in van
-                   if opgehaald_op and v["id"] in onleesbaar and v["opgehaald_op"] > opgehaald_op] + [registerfout] * bool(registerfout)
+        nieuwer = [keuze["waarschuwing"], *(onleesbaar[v["id"]] for v in van
+                   if keuze["bevestigd"] and v["id"] in onleesbaar and v["opgehaald_op"] > keuze["gekoppeld_op"]), registerfout]
         uit.append({**met_beursnaam(a), "indeling": {
-            "sector": keuze["sector"], "industrie": keuze["industrie"], "opgehaald_op": opgehaald_op,
-            "stand": stand, "reden": reden, "opmerking": " ".join(nieuwer) or None}})
+            **{k: keuze[k] for k in ("sector", "industrie", "bron", "opgehaald_op")},
+            "stand": stand, "reden": reden, "opmerking": " ".join(filter(None, nieuwer)) or None}})
     return uit
 
 
@@ -1083,12 +1082,13 @@ def _raakt_jaarcijfers(opslag, reeksen, actueel, onleesbaar):
 
 
 def opmerking(opslag, reeksen, actueel, onleesbaar=None):
-    """Wat er aan bronbestanden mankeert terwijl de getoonde jaarcijfers volledig en bijgewerkt zijn (geen `melding`), of None."""
+    """Wat er aan bronbestanden of de indeling mankeert terwijl de getoonde jaarcijfers volledig en bijgewerkt zijn (geen `melding`), of None."""
+    waarschuwing = normalisatie.indelingswaarschuwing(reeksen.get(actueel))
     if not (bronnen := bronmeldingen(opslag, actueel, onleesbaar)):
-        return None
+        return waarschuwing
     gevolg = (f"De jaarcijfers veranderen hierdoor niet. {PRIJSVOORBEHOUD}" if normalisatie.raakt_prijs(reeksen, actueel, onleesbaar)
               else "De getoonde cijfers veranderen hierdoor niet.")
-    return "\n".join([gevolg, *bronnen])
+    return "\n".join(filter(None, [gevolg, *bronnen, waarschuwing]))
 
 
 def _verwerkingsmelding(opslag, id, uitkomst, verouderd):
@@ -1980,6 +1980,13 @@ class Verdienkracht:
             opslag = Jaarcijfers(db, self.cache)
             return self.cache.eerdere(sleutels, ook=[opslag.item(i) for s in sleutels for i in opslag.leveringen(s)])
 
+    def laatste_indeling(self, isin, sleutels):
+        """De levering waaruit Normalisatie de laatst bevestigde indeling kiest, uit hetzelfde bewijs als voor Mijn aandelen, of None."""
+        with verbinding() as db:
+            opslag, (nu, *_) = Jaarcijfers(db, self.cache), werk_indelingen_bij(db)
+            keuze = normalisatie.kies_indeling(opslag.indelingen_van(isin, sleutels, nu))
+            return keuze and opslag.identificatie(keuze["id"])
+
     def koersbegin(self, sleutels):
         """De eerste koersdag van alle noteringen van deze onderneming, of None als die van een ervan niet bekend is. De koers van dit aandeel
         komt zo nodig nu binnen; Prijs gebruikt daarna hetzelfde bestand."""
@@ -2168,7 +2175,7 @@ def zet_klaar(lijst, verwacht, *codes):
 def _zet_klaar(cache, vermelding):
     item = vermelding.item
     isin, code, sleutel = item["isin"], item["code"], item["onderneming"]
-    naam, valuta = normalisatie.notering(cache.identificatie(item).bestanden)
+    naam, valuta = normalisatie.notering(cache.identificatie(item).bestanden, item["code"])
     ticker, _, beurs = code.rpartition(".")
     with verbinding() as db:
         aandeel, nieuw = Aandelen(db).voeg_toe(Notering(isin, naam, ticker, beurs, valuta))

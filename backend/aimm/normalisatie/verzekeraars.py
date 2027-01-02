@@ -20,7 +20,7 @@ def dossiers(feiten):
 
 def normaliseer(kenmerken, bestanden, publicaties):
     tijd = max(b.opgehaald_op for b in bestanden.values())
-    reeks = dict(model="verzekeraar", jaren=[], opgehaald_op=tijd.isoformat(), bron="EODHD (alleen identificatie)",
+    reeks = dict(model="verzekeraar", jaren=[], opgehaald_op=tijd.isoformat(), bron="Alleen identificatie",
                  reden="Geen geconsolideerde XBRL-jaarcijfers voor deze verzekeraar.")
     staten, vindplaatsen, verzameling = {}, {}, boekwaarde.esef_verzameling()
     if grondslag.esef(kenmerken, bestanden):

@@ -8,11 +8,11 @@ from pathlib import Path
 from ..brondata import Bronbestand
 from .eodhd import Eodhd
 from .sec import Sec
-from . import esef, eurex, sec as sec_bron
+from . import afm, esef, eurex, financedatabase, sec as sec_bron
 from .rente import rente
 
 
-def zoek_noteringen(tekst: str, beurs: str | None):
+def zoek_noteringen(tekst: str, beurs: str | None = None):
     return Eodhd(os.environ["EODHD_API_KEY"]).zoek(tekst, beurs)
 
 
@@ -31,13 +31,6 @@ def zoek_kenmerken(code: str):
 
 def zoek_isins(leis: set[str]):
     return esef.isins(leis, seconden=10)
-
-
-def haal_jaarcijfers(code: str) -> dict[str, Bronbestand]:
-    antwoord = Eodhd(os.environ["EODHD_API_KEY"]).jaarcijfers(code)
-    if antwoord.inhoud is None:
-        raise ValueError("EODHD kon geen jaarcijfers leveren.")
-    return {"EODHD": Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}
 
 
 def haal_prijsbron(soort: str, identificatie: str | tuple[str, str]) -> Bronbestand:
@@ -70,6 +63,9 @@ def haal_beursberichten(dag: date) -> Bronbestand:
     return Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)
 
 
+# De bronnen waarvan één vraag één bestand onder dezelfde naam geeft.
+_ENKEL = {"EODHD-zoeken": zoek_noteringen, "EODHD-koppeling": zoek_koppeling, "FinanceDatabase": financedatabase.regels, "AFM": afm.vermeldingen}
+
 # Per bron het bestand waarmee een eerdere levering haar verslagen beschreef; `ongewijzigd` vergelijkt daarmee.
 BESCHRIJVING = {"ESEF": "ESEF-register"}
 _BERICHT = ("_htm.xml",)
@@ -95,6 +91,11 @@ def haal_aanvulling(bron: str, identificatie, bewaard: Mapping[str, Bronbestand]
     """De bestanden van deze bron. Wat zij ongewijzigd noemt, staat gelezen in `bewaard` en wordt niet opgevraagd;
     een labelbestand daaruit geldt alleen als de taxonomie niet levert. Het ESEF-register vraagt `sloten`: paden die elk
     ophaalproces deelt, zodat alle processen samen de grens van dat register aanhouden."""
+    if bron in _ENKEL:
+        antwoord = _ENKEL[bron](identificatie)
+        if antwoord.inhoud is None:
+            raise ValueError(f"{antwoord.fout}.")
+        return {bron: Bronbestand(antwoord.opgehaald_op, antwoord.inhoud)}.items()
     if bron == "ESEF":
         return esef.levering(*identificatie, bewaard, sloten)
     if bron == "ESEF-register":

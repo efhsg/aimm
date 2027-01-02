@@ -1,7 +1,6 @@
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
@@ -22,15 +21,6 @@ def test_dubbele_xbrl_bedragen():
     assert beste_feit([afgerond, precies]) == beste_feit([precies, afgerond]) == precies
     assert beste_feit([precies, (38_000_000, 500_000)]) == (None, None)
     assert beste_feit([afgerond, precies, (37_021_000, 500)]) == (None, None)
-
-
-def test_geen_marge_uit_eodhd():
-    bron = json.loads(Path(__file__).with_name("AD.AS-2026-12-14.json").read_bytes())
-    bron["General"] = {"GicGroup": "Consumer Staples Distribution & Retail"}
-
-    levering = Bronbestand(datetime(2026, 12, 14, tzinfo=UTC), json.dumps(bron).encode())
-    analyse = analyseer(normaliseer({"EODHD": levering}))
-    assert not analyse["jaren"] and "XBRL" in analyse["reden"]
 
 
 def test_operationele_marge():

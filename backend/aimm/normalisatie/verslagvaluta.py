@@ -5,11 +5,13 @@ XBRL-feiten in het verslag. Hier valt per verslag en boekjaar eenmaal de keuze; 
 aandeel volgen haar. In volgorde beslist:
 
 1. het verslag zelf, als het voor dat boekjaar precies één van deze valuta's als presentatievaluta noemt;
-2. samenhangend bewijs over hetzelfde boekjaar: minstens twee groepsbedragen zijn exact gelijk aan die bij EODHD, of blijven gelijk in
-   het verslag over een ander jaar, terwijl dezelfde posten in elke andere valuta aantoonbaar verschillen en daar geen enkel bedrag gelijk
-   is. Een omrekening verandert met de wisselkoers. Een post die in een van de valuta's ontbreekt, bewijst geen verschil.
+2. samenhangend bewijs over hetzelfde boekjaar: minstens twee groepsbedragen blijven exact gelijk in het verslag over een ander jaar,
+   terwijl dezelfde posten in elke andere valuta aantoonbaar verschillen en daar geen enkel bedrag gelijk is. Een omrekening verandert
+   met de wisselkoers. Een post die in een van de valuta's ontbreekt, bewijst geen verschil;
+3. de andere boekjaren in hetzelfde verslag: een jaarrekening heeft één verslaggevingsvaluta. Wijzen zij naar één valuta, dan geldt die
+   ook voor een boekjaar zonder eigen bewijs.
 
-Een notering, de volgorde van de feiten en het valutalabel van EODHD tellen niet. Wijst het bewijs geen valuta aan, of meer dan één, dan
+Een notering en de volgorde van de feiten tellen niet. Wijst het bewijs geen valuta aan, of meer dan één, dan
 blijft het boekjaar open met de reden. Elk rapportpakket krijgt zijn eigen keuze, ook naast een ander pakket over hetzelfde jaar: welk
 pakket geldt, beslist daarna de publicatievolgorde. Een verslag dat zijn jaarrekening in één valuta geeft, valt hier buiten.
 """
@@ -33,8 +35,6 @@ _POSTEN = {_IFRS["omzet"]: ("omzet", "omzet"), _GEDEELD["voor_belasting"]: ("voo
 KERNPOSTEN = _POSTEN.keys()
 # Eén gelijk bedrag kan toeval zijn.
 _SAMENHANG = 2
-# EODHD dateert een jaarcijfer op het einde van de maand; een wekenjaar sluit enkele dagen eerder of later.
-_JAAREINDE = timedelta(days=10)
 
 
 class Keuze(NamedTuple):
@@ -56,25 +56,40 @@ def telt(keuzes, feit):
     return not raakt or any(k.valuta == munt for k in raakt)
 
 
-def keuzes(verslagen, leverancier, geldig=None):
+def keuzes(verslagen, geldig=None):
     """Per verslag de keuze voor elk boekjaar met parallelle valuta's. `verslagen`: per publicatie (einddatum, feiten).
-    `leverancier()` geeft per jaareinde de groepsbedragen bij EODHD en wordt alleen gevraagd als het nodig is.
     Alleen de publicaties in `geldig` bewijzen iets voor een ander verslag; standaard doen ze dat allemaal."""
     boeken = {pub: _boek(feiten) for pub, (_, feiten) in verslagen.items()}
     parallel = {pub: uit for pub, boek in boeken.items() if (uit := _parallel(boek))}
-    bedragen = leverancier() if parallel else {}
     uit = {pub: [] for pub in verslagen}
     for pub, perioden in parallel.items():
         einde, feiten = verslagen[pub]
+        gekozen = {}
         for (start, eind), munten in sorted(perioden.items()):
             andere = [(boekjaar(e), boeken[p][start, eind]) for p, (e, _) in verslagen.items()
                       if e != einde and (geldig is None or p in geldig) and (start, eind) in boeken[p]]
-            valuta, reden = _kies(boeken[pub][start, eind], munten, _genoemd(feiten, eind), _bij(bedragen, eind), andere)
+            gekozen[start, eind] = _kies(boeken[pub][start, eind], munten, _genoemd(feiten, eind), andere)
+        bewezen = {eind: valuta for (_, eind), (valuta, _) in gekozen.items() if valuta}
+        for (start, eind), (valuta, reden) in gekozen.items():
+            munten = perioden[start, eind]
+            if reden is None:
+                valuta, reden = _uit_het_verslag(bewezen, munten)
             namen = " en ".join(sorted(munten))
             uit[pub].append(Keuze(start, eind, munten, valuta, (
                 f"Het jaarverslag over {boekjaar(einde)} geeft de cijfers over {boekjaar(date.fromisoformat(eind))} in {namen}. "
                 + (f"{valuta} is de verslaggevingsvaluta: {reden}." if valuta else f"De verslaggevingsvaluta staat niet vast: {reden}."))))
     return uit
+
+
+def _uit_het_verslag(bewezen, munten):
+    """(valuta, reden) voor een boekjaar zonder eigen bewijs. `bewezen`: per jaareinde de valuta die hetzelfde verslag wel bewijst."""
+    valutas = set(bewezen.values())
+    if len(valutas) > 1:
+        return None, "het verslag wijst voor zijn andere boekjaren verschillende valuta's aan"
+    if not valutas & munten:
+        return None, "het verslag noemt haar niet, en de andere jaarverslagen wijzen niet eenduidig één valuta aan"
+    jaren = _opsomming([str(boekjaar(date.fromisoformat(eind))) for eind in sorted(bewezen)])
+    return valutas.pop(), f"hetzelfde verslag bewijst haar voor {jaren}, en een jaarrekening heeft één verslaggevingsvaluta"
 
 
 def _boek(feiten):
@@ -115,14 +130,8 @@ def _genoemd(feiten, eind):
             and f.uitsplitsing.keys() <= {"language"} and f.periode and f.periode[1].isoformat() == eind}
 
 
-def _bij(bedragen, eind):
-    slot = date.fromisoformat(eind)
-    dag = min(bedragen, key=lambda d: abs(d - slot), default=None)
-    return bedragen[dag] if dag and abs(dag - slot) <= _JAAREINDE else {}
-
-
-def _kies(per_munt, munten, genoemd, leverancier, andere):
-    """(valuta, waarop zij rust), of (None, waarom de keuze openblijft)."""
+def _kies(per_munt, munten, genoemd, andere):
+    """(valuta, waarop zij rust), (None, waarom de keuze openblijft), of (None, None) zonder eigen bewijs voor dit boekjaar."""
     teksten = " en ".join(f"“{t}”" for t in sorted(genoemd))
     codes = set().union(*map(genoemde_valuta, genoemd)) & munten
     if len(codes) == 1:
@@ -130,10 +139,6 @@ def _kies(per_munt, munten, genoemd, leverancier, andere):
     if genoemd and not codes:
         return None, f"het verslag noemt {teksten} als presentatievaluta, en dat is geen van deze valuta's"
     gronden = {}
-    bij_eodhd = {begrip: {leverancier[veld]: Decimal(0)} for begrip, (veld, _) in _POSTEN.items() if veld in leverancier}
-    if gevonden := _gelijk_in_een_valuta(per_munt, dict.fromkeys(munten, bij_eodhd)):
-        valuta, posten = gevonden
-        gronden.setdefault(valuta, []).append(f"{posten} zijn exact gelijk aan de bedragen bij EODHD, in de andere valuta niet")
     for jaar, ander in sorted(andere, key=lambda paar: paar[0]):
         if gevonden := _gelijk_in_een_valuta(per_munt, {m: ander.get(m, {}) for m in munten}):
             valuta, posten = gevonden
@@ -143,8 +148,7 @@ def _kies(per_munt, munten, genoemd, leverancier, andere):
     if len(gronden) == 1:
         (valuta, zinnen), = gronden.items()
         return valuta, "; ".join(zinnen)
-    return None, "het bewijs wijst meer dan één valuta aan" if gronden else (
-        "het verslag noemt haar niet, en EODHD en de andere jaarverslagen wijzen niet eenduidig één valuta aan")
+    return None, "het bewijs wijst meer dan één valuta aan" if gronden else None
 
 
 def _gelijk_in_een_valuta(per_munt, naast):
@@ -170,4 +174,4 @@ def _verschilt(links, rechts):
 
 
 def _opsomming(namen):
-    return f"{', '.join(namen[:-1])} en {namen[-1]}"
+    return " en ".join(filter(None, [", ".join(namen[:-1]), namen[-1]]))

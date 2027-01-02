@@ -6,6 +6,7 @@ from decimal import Decimal
 from functools import cache
 
 from .. import grondslag, herkomst, per_aandeel, voor_esef
+from ..identificatie import opgehaald_op
 from ..gedeeld import dossiers as sec_dossiers, herzieningen as sec_herzieningen, sec
 from ..jaarreeks import jaarreeks
 from ..lezers.sec import indiening, verwijzingen
@@ -27,8 +28,8 @@ def dossiers(feiten):
 
 
 def normaliseer(kenmerken, bestanden, publicaties):
-    reeks = dict(model="onderneming", jaren=[], bron="EODHD (alleen identificatie)",
-                 opgehaald_op=bestanden["EODHD"].opgehaald_op.isoformat())
+    reeks = dict(model="onderneming", jaren=[], bron="Alleen identificatie",
+                 opgehaald_op=opgehaald_op(bestanden).isoformat())
     aandeelfeiten, uitsplitsingen, minderheden = {}, {uitkering.AS: {}, None: {}}, {}
     pakketten, vindplaatsen, toelichtingen = {}, {}, {
         begrip: {} for begrip in (*afschrijvingen.TOELICHTINGEN, *leasebetalingen.TOELICHTINGEN,
@@ -161,8 +162,10 @@ def normaliseer(kenmerken, bestanden, publicaties):
     bewijzen = (aandeelhouders.sec(feiten, bron, bestanden, kenmerken.cik, bewijs) if reeks["bron"] == "SEC"
                 else aandeelhouders.esef(uitsplitsingen, pakketten, bron))
     per_boekjaar = aandeelhouders.boekjaren(jaren, (aandeel or {}).get("boekjaren", ()), bewijzen)
-    if soorten := (aandeel or {}).get("aantal", {}).get("soorten"):
-        per_aandeel.vul_verwaterd(soorten, per_boekjaar)
+    if aandeel:
+        # Dit aantal is hierboven per boekjaar genormaliseerd; Prijs gebruikt hetzelfde gegeven met hetzelfde bewijs.
+        gewogen = next((j["aantal"] for j in per_boekjaar if "aantal" in j and j["aantal"]["feit"]["eind"] == aandeel["winst"]["eind"]), None)
+        aandeel = per_aandeel.met_gewogen_aantal(aandeel, gewogen, *((feiten, bron, bestanden) if reeks["bron"] == "SEC" else ()))
     # Ook een verslag dat voor de resultaatreeks niet telt, kan een balans of betaalde rente bewijzen.
     verslagen = {pub.referentie: verslag(pub) for pub in {*pakketten, *(pub for opgaven in kas.values() for pub, _ in opgaven)}}
     winstposten.vul_aan(jaren, verslagen)

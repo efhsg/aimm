@@ -135,7 +135,7 @@ const CIJFERS: Record<Exclude<Kaart, "kwaliteit">, (bron: Bron) => Cijfer[]> = {
       ["koers / boekwaarde", verhoudingstekst(a.koers_boekwaarde)],
       [`rendement op boekwaarde ${a.boekwaarde.boekjaar ?? ""}`, verhoudingstekst(a.rendement, "%")], kw];
     const k = a?.kasrendement;
-    return [kw, [`kasrendement op de kas van ${k?.jaar ?? "het laatste jaar"}`, met(k?.waarde && begrensd(k, `${ongeveer(k)}${punt(k.waarde)}%`), k?.beurs_geschat,
+    return [kw, [`kasrendement op de kas van ${k?.jaar ?? "het laatste jaar"}`, met(k?.waarde && begrensd(k, `${ongeveer(k)}${punt(k.waarde)}%`),
       k?.terugval && `berekend op ${dag(k.datum!)}`, afleiding(k?.kasmaat?.markeringen), ...voorbehoud(k?.kasmaat, k?.valuta))]];
   },
   uitkering({ a }) {

@@ -24,7 +24,9 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
 ## Wat er staat
 
 - `frontend`: het scherm in de [huisstijl](frontend/app/globals.css).
-- `backend/aimm/ophalen`: ophalen bij EODHD, ESEF en SEC, en de rente op staatsleningen bij Eurostat en US Treasury.
+- `backend/aimm/ophalen`: ophalen bij EODHD (koersen, Zoeken en ID Mapping), FinanceDatabase (sector en bedrijfsgroep), het AFM-register
+  geplaatst kapitaal, ESEF en SEC, en de rente op staatsleningen bij Eurostat en US Treasury. FinanceDatabase en de AFM leveren alleen hun
+  hele bestand; daarvan blijven de regels van de onderneming ongewijzigd bewaard.
   Laat EODHD bij het zoeken een ISIN leeg, dan leveren de SEC en ESMA FIRDS kandidaten en bevestigt EODHD de notering.
   Alleen ophalen; het antwoord blijft ongewijzigd.
 - [Normalisatie](backend/aimm/normalisatie/__init__.py) normaliseert één levering tot jaarcijfers. [Jaarreeks](backend/aimm/normalisatie/jaarreeks.py)
@@ -116,7 +118,7 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   `opdrachten.md` bevat de vragen achter `/`: elke kop is de naam, de tekst eronder de vraag die in de editor komt.
   `denktijd.md` is de denktijd zolang de belegger er geen koos; scherm en server lezen haar daar allebei.
   De module [duiding](backend/aimm/duiding/__init__.py) maakt daar per beurt de modelinvoer van en voert het gesprek met Codex of Claude. Zie [De dialoog](#de-dialoog).
-- [Mijn aandelen](frontend/app/page.tsx) toont dezelfde selectie als lijst, per GICS-sector of per groep.
+- [Mijn aandelen](frontend/app/page.tsx) toont dezelfde selectie als lijst, per sector of per groep.
   [Het overzicht](frontend/app/overzicht.ts) combineert de zoekterm met persoonlijke lijst, positie of broker en sector of industrie.
   Een aandeel op meerdere lijsten telt één keer. De browser onthoudt de weergave en sortering, en per tabblad de zoekterm en filters.
   [Analyse](backend/aimm/analyse/bezit.py) bepaalt uit de boekingen, handmatig of [uit een CSV van DEGIRO of ING](backend/aimm/analyse/bronimport.py), de aantallen per rekening, per broker en samen,
@@ -124,12 +126,12 @@ Daarna staat AIMM op http://127.0.0.1:8504. De sleutels staan in `.env` (niet in
   De applicatie vraagt die berichten per kalenderdag op, na een geslaagde opvraag hoogstens eenmaal per dag, en noemt daarbij niets over de belegger. Opslag bewaart ze in `beursberichten` en een bevestigde wissel per rekening in `isinwissels`. Opslag bewaart de uitkomst bij de registratie. Na verkoop blijft de historie via **Eerder in portefeuille** bereikbaar.
   **Portefeuille bijwerken** verwerkt de exports van beide brokers in één transactie. [bijwerken.py](backend/aimm/analyse/bijwerken.py) beslist of elke groep volledig is en welke periode geldt. De applicatie voert de voorstellen per rekening na elkaar uit,
   zodat een aandeel bij twee brokers klopt, en draait ze bij de controle terug.
-  [Normalisatie](backend/aimm/normalisatie/__init__.py) leest
-  `GicSector` en `GicIndustry` letterlijk uit het EODHD-bestand van een levering (`indeling`) en kiest het nieuwste bestand dat de onderneming bevestigt (`kies_indeling`).
+  [Normalisatie](backend/aimm/normalisatie/bedrijfsindeling.py) leest sector, industrie en rekenmodel uit de regels van FinanceDatabase en valt
+  terug op de laatst bevestigde indeling, ook die uit een eerder opgehaald Fundamentals-bestand van EODHD. `kies_indeling` neemt de nieuwste die de onderneming bevestigt.
   Opslag bewaart de indeling per levering. De applicatie legt de getoetste identificatie vast vóór de jaarstukken, zodat de sector ook zonder jaarstukken
   blijft staan. Zo'n identificatie wijzigt geen registratie, overgang of gekozen levering. Zij groeit na een geslaagde opvraag uit tot de volledige levering.
-  Ook het bewijs van leveringen die alleen in het register staan, telt mee. Voor het aandeel zelf volstaat het exacte ISIN in
-  het EODHD-bestand, los van andere registers. Een indeling telt alleen zolang dat bestand in de broncache te lezen is.
+  Ook het bewijs van leveringen die alleen in het register staan, telt mee. Voor het aandeel zelf volstaat dat
+  EODHD precies dit ISIN aan de notering koppelt, los van andere registers. Een indeling telt alleen zolang haar bestand in de broncache te lezen is.
   Koers, koers / winst, rendement en beslissing komen per notering uit `GET /api/v1/aandelen/standen`, dat alleen opgeslagen uitkomsten leest. Elk veld faalt op zichzelf.
   [Analyse](backend/aimm/analyse/__init__.py) kiest met `kwaliteit` het rendement van het laatste boekjaar en zijn voorbehouden, zonder terugval naar een eerder jaar, en met `prijsindicator` koers / winst uit de uitkomst van Prijs. Zolang de bronnen na de koers nog binnenkomen, staat een notering op `aanvullen` en leest het scherm de standen opnieuw.
 - [Rapportage](frontend/app/verdienkracht/) toont de opgeslagen uitkomst. Zo geeft `kas.na_aankopen`
@@ -254,7 +256,7 @@ sh scripts/klaarzetten.sh AD.AS SHEL.LSE NKE.US
 
 Per noteringscode uit de standaardlijst zet de applicatie het aandeel van het oorspronkelijke
 verzoek in de aandelenlijst, zonder **Zoeken**. ISIN en noteringscode komen uit het verzoek;
-Normalisatie levert naam en noteringsvaluta uit het EODHD-bestand van de levering. Daarna volgen
+Normalisatie levert naam en noteringsvaluta uit de levering. Daarna volgen
 dezelfde identificatie en koppelingscontrole als bij het ophalen. De database legt de levering vast met haar
 oorspronkelijke verzoek en ophaaltijden; de bestanden blijven in de cache. `werk_bij` normaliseert, analyseert en kiest de actuele
 levering, zoals na het ophalen. Daarna toont **Verdienkracht** de onderneming zonder bronvraag.

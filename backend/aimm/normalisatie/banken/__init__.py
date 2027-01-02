@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from .. import boekwaarde, grondslag, herkomst, koppeltabellen, toelichtingsbewijs
 from ..gedeeld import eigen_vermogen, herzieningen, sec
+from ..identificatie import opgehaald_op
 from ..jaarreeks import jaarreeks
 from ..lezers.xbrl import IFRS, voorvoegsel
 from ..xbrl import esef, sluit_aan, zonder_pakket
@@ -210,8 +211,8 @@ def normaliseer(kenmerken, bestanden, publicaties):
         return _esef_reeks(kenmerken, bestanden, publicaties)
     verwacht_cik = kenmerken.cik
     bestand = bestanden.get("SEC")
-    reeks = {"model": "bank", "bron": "SEC" if bestand else "EODHD",
-             "opgehaald_op": (bestand or bestanden["EODHD"]).opgehaald_op.isoformat(), "jaren": []}
+    reeks = {"model": "bank", "bron": "SEC" if bestand else "Alleen identificatie",
+             "opgehaald_op": (bestand.opgehaald_op if bestand else opgehaald_op(bestanden)).isoformat(), "jaren": []}
     if not verwacht_cik and "GLEIF" in bestanden:
         return {**reeks, "reden": "Geen kostenratio. Er zijn geen eenduidige XBRL-jaarcijfers voor deze bank."}
     if not verwacht_cik:

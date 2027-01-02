@@ -29,8 +29,9 @@ de beurswaarde. De toerekening van het eigen vermogen op balansdatum blijft op h
 
 De beurswaarde van Samsung blijft open, net als nu. De andere tien houden exact dezelfde beurswaarde.
 
-**Wat vervalt.** Een aandeel zonder bedrijfsgroep of met tegenstrijdige rekenmodellen kan ik niet toevoegen, en soms ook
-niet verversen; [Rekenmodel](#de-regels) zegt wanneer. De [bronproef](bronproef.md#sector-en-rekenmodel) vond geen groep voor
+**Zonder passend rekenmodel.** Ik kan het aandeel toevoegen aan Mijn aandelen, ook via CSV, met mijn bezit en de koers.
+Bij een nieuwe toevoeging blijven de jaarcijfers uit en zie ik de reden. Bij verversen blijven de bestaande jaarcijfers
+staan als AIMM geen rekenmodel kan kiezen. [Rekenmodel](#de-regels) zegt wanneer. De [bronproef](bronproef.md#sector-en-rekenmodel) vond geen groep voor
 Avantium en MFE en tegenstrijdige rekenmodellen bij 47 ISIN's, geen daarvan bij de gevolgde aandelen.
 
 Zonder bruikbaar aantal blijft de beurswaarde open met de reden. Jaarcijfers en koers / winst
@@ -64,18 +65,24 @@ ISIN, of noemt zij de notering niet, dan stopt het ophalen met die reden, zoals 
 **Rekenmodel.** Zoek de onderneming in FinanceDatabase op ISIN, anders op LEI, anders op CIK. De eerste sleutel met een
 ingevulde bedrijfsgroep telt. Alleen als geen van de sleutels een groep oplevert of FinanceDatabase niet antwoordt,
 gebruikt Normalisatie bij verversen de laatst bevestigde indeling van dezelfde onderneming. Ik zie dan een waarschuwing
-met de oorspronkelijke bron en ophaaldatum. Zonder zo'n indeling stopt het toevoegen of verversen met de reden.
+met de oorspronkelijke bron en ophaaldatum. Zonder zo'n indeling blijven nieuwe jaarcijfers uit en zie ik de reden.
 
-| Bedrijfsgroep | Rekenmodel |
+| Bedrijfsgroep of industrie | Rekenmodel |
 |---|---|
 | Banking | bank |
 | Insurance | verzekeraar |
-| Investing, Lending & Payments · Real Estate Development & Services · REITs · industrie Conglomerates | geen, zoals nu |
+| Industrie Payments & Specialty Finance binnen Investing, Lending & Payments | onderneming |
+| Overige industrieën binnen Investing, Lending & Payments · Real Estate Development & Services · REITs · industrie Conglomerates | geen |
 | De andere groepen uit de [bronproef](bronproef.md#sector-en-rekenmodel) | onderneming |
 | Een onbekende groep | geen, met de reden |
 
+De regel voor Payments & Specialty Finance geldt voor de hele industrie (besluit Erwin, 2 januari 2027).
+Of het ondernemingsmodel ook past bij kredietverstrekkers in die industrie, zoals Affirm en ORIX, is niet onderzocht.
+
 Wijzen de regels van één onderneming naar verschillende rekenmodellen, dan blijft de keuze open met die reden.
-Bij een onbekende groep of tegenstrijdige rekenmodellen stopt het toevoegen of verversen, ook als er een eerdere indeling is.
+Bij een onbekende groep of tegenstrijdige rekenmodellen blijven nieuwe jaarcijfers uit, ook als er een eerdere indeling is.
+Zonder passend rekenmodel neemt AIMM evenmin jaarcijfers over uit een gedeelde levering. Het aandeel kan wel in Mijn aandelen
+komen, ook via CSV, met bezit en koers. Ik zie waarom de jaarcijfers ontbreken of niet zijn ververst (besluit Erwin, 2 januari 2027).
 Sector en industrie zijn die van de meest genoemde indeling. Staan er twee gelijk, dan blijven ze open.
 
 **Aantal aandelen.** XBRL gaat voor. Meldt het jaarverslag geen aantal, dan beoordeelt AIMM alleen de nieuwste
@@ -162,10 +169,15 @@ Ahold, Genuine Parts en ASR worden in de testomgeving live opgehaald. Samsung en
    jaarcijfers en koers / winst gelijk aan die van vóór deze stap. **Mijn aandelen** noemt EODHD bij de oude indeling.
 7. Laat FinanceDatabase voor Ahold antwoorden zonder bedrijfsgroep op ISIN, LEI of CIK. Na proef 1 lukt verversen
    met een waarschuwing en dezelfde indeling, bron en ophaaldatum als in proef 1. Voeg Ahold met hetzelfde antwoord
-   toe zonder eerdere indeling. AIMM stopt en meldt dat het zonder bedrijfsgroep geen rekenmodel kan kiezen.
+   toe zonder eerdere indeling. Ahold komt in Mijn aandelen met koers en eventueel bezit, ook bij CSV-import.
+   De jaarcijfers ontbreken en AIMM meldt dat het zonder bedrijfsgroep geen rekenmodel kan kiezen.
 8. Ververs ASR. Het rekenmodel blijft verzekeraar. Met de melding van 28 juli 2026 (201.954.754 aandelen) en de koers
    van 31 december 2026 is de beurswaarde 16,75 mld EUR in plaats van open, en koers / boekwaarde minstens 1,95. De
    boekwaarde zelf verandert niet. Bij een nieuwere koers of melding geldt dezelfde berekening.
+9. Ververs Adyen met de levering uit de gedeelde broncache. De industrie Payments & Specialty Finance geeft het
+   rekenmodel onderneming. Met de AFM-melding van 30 september 2026 van 31.694.884 aandelen en de koers uit de
+   herstelproef is de beurswaarde 26,90 mld EUR en blijft koers / winst 25,25. Bij een nieuwere koers of melding
+   geldt dezelfde berekening.
 
 ## Buiten deze stap
 

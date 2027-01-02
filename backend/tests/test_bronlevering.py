@@ -32,6 +32,16 @@ def eodhd(isin, cik=None):
     return {"EODHD": bron({"General": {"ISIN": isin, "CIK": cik, "GicGroup": "Energy", "GicSector": "Energy"}})}
 
 
+def koppeling(isin):
+    return {"EODHD-koppeling": bron({"data": [{"symbol": CODE[NL], "isin": isin, "lei": None, "cik": None}]})}
+
+
+def financedatabase(isin, *groepen, industrie="Proef"):
+    """De regels die Ophalen bij dit ISIN vindt, één per bedrijfsgroep."""
+    return {"FinanceDatabase": bron({"vindplaats": "", "gezocht": {"isin": isin, "lei": None, "cik": None}, "kop": "isin,lei,cik,sector,industry_group,industry\n",
+                                     "regels": [f'{isin},,,Proef,"{groep}",{industrie}\n' for groep in groepen]})}
+
+
 def gleif(lei):
     return {"GLEIF": bron({"data": [{"id": lei, "attributes": {"lei": lei}}]})}
 
@@ -54,10 +64,13 @@ def lijst(cache, naam, leveringen):
     return digest
 
 
-# geval: (sleutel van de eigen keuze, die van een ander aandeel, broncache, verversen, ISIN bij EODHD, opvragen, soort of melding)
+# geval: (sleutel van de eigen keuze, die van een ander aandeel, broncache, verversen, ISIN bij EODHD, opvragen, soort of melding, en anders dan
+# gewoonlijk de bedrijfsgroepen bij FinanceDatabase; None als zij en de AFM niet antwoorden)
 # De zoekopdracht naar tussentijdse berichten komt na de jaarstukken en mislukt hier steeds.
-ALLES = ["EODHD", "GLEIF", "ESEF-register", "ESEF", "SEC-namen"]
-HERKEND = ["EODHD", "GLEIF"]
+GEKOPPELD = ["EODHD-koppeling", "EODHD-zoeken"]
+HERKEND = [*GEKOPPELD, "FinanceDatabase", "GLEIF"]
+STUKKEN = ["ESEF-register", "AFM", "ESEF", "SEC-namen"]
+ALLES = [*HERKEND, *STUKKEN]
 BESCHADIGD = r"(?i)(?=.*rapport\.zip)(?=.*beschadigd)"  # bestand en soort fout bepalen het herstel
 GEVALLEN = {
     "eigen keuze": (A, None, [], False, NL, [], "hergebruikt"),
@@ -72,9 +85,29 @@ GEVALLEN = {
     "ander aandeel, beschadigd bestand": (None, A, [], False, NL, HERKEND, BESCHADIGD),
     "verversen, tegenstrijdige koppeling in Opslag": (A, None, [(C, NL)], True, NL, [], "verschillende ondernemingen"),
     "verversen, bron bevestigt de registratie niet": (C, None, [], True, NL, HERKEND, "bevestigt de eerder vastgestelde"),
-    "EODHD noemt een ander ISIN": (None, None, [], False, ANDER, ["EODHD"], "wijkt af van de registratie"),
-    "leeg EODHD-antwoord": (None, None, [], False, None, HERKEND, "Geen passend rekenmodel"),
+    "EODHD noemt een ander ISIN": (None, None, [], False, ANDER, GEKOPPELD, "wijkt af van de registratie"),
+    # Zonder bedrijfsgroep zoekt FinanceDatabase nog eens op de LEI van GLEIF; daarna geldt alleen de indeling uit een eerdere levering.
+    "verversen, geen bedrijfsgroep": (A, None, [], True, NL, [*HERKEND, "FinanceDatabase", *STUKKEN], "opgehaald", ()),
+    "geen bedrijfsgroep en geen eerdere indeling": (None, None, [], False, NL, [*HERKEND, "FinanceDatabase"], "geen rekenmodel kiezen", ()),
+    "verversen, FinanceDatabase en AFM antwoorden niet": (A, None, [], True, NL, ALLES, "opgehaald", None),
+    # De laatst bevestigde indeling telt, ook uit een verversing die daarna mislukte.
+    "verversen, geen bedrijfsgroep na een mislukte verversing": (A, None, [], True, NL, [*HERKEND, "FinanceDatabase", *STUKKEN], "opgehaald", ()),
+    # Zonder rekenmodel deelt een aandeel ook geen bestaande levering. Banks is een groep van GICS, niet van FinanceDatabase.
+    "onderneming al bekend, geen rekenmodel voor de groep": (None, A, [], False, NL, HERKEND, "Geen passend rekenmodel", ("Banks",)),
+    "verversen, tegenstrijdige rekenmodellen": (A, None, [], True, NL, HERKEND, "verschillende rekenmodellen", ("Banking", "Retail")),
 }
+
+
+@pytest.mark.parametrize("groep, industrie, model", [
+    ("Investing, Lending & Payments", "Payments & Specialty Finance", "onderneming"),
+    ("Investing, Lending & Payments", "Proef", None),
+    ("Banking", "Payments & Specialty Finance", "bank"),
+    ("Onbekend", "Payments & Specialty Finance", None),
+    ("Retail", "Conglomerates", None),
+])
+def test_een_regel_op_industrie_geldt_alleen_binnen_haar_eigen_groep(groep, industrie, model):
+    """Anders krijgt een bank of een onbekende groep ongemerkt het rekenmodel van een gewone onderneming."""
+    assert normalisatie.identiteit({**koppeling(NL), "EODHD-zoeken": bron([]), **financedatabase(NL, groep, industrie=industrie)}, NL, CODE[NL]).model == model
 
 
 @pytest.mark.parametrize("geval", GEVALLEN, ids=list(GEVALLEN))
@@ -82,7 +115,8 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
     url = os.environ["AIMM_TEST_DATABASE_URL"]
     from aimm import app  # vraagt de instellingen van de API, die er zonder database niet zijn
 
-    eigen, ander, in_cache, ververs, gemeld, verwacht, uitkomst = GEVALLEN[geval]
+    eigen, ander, in_cache, ververs, gemeld, verwacht, uitkomst, *groepen = GEVALLEN[geval]
+    groepen, = groepen or [("Retail",)]
     monkeypatch.setattr("aimm.opslag.BRONCACHE", tmp_path)
     monkeypatch.delenv("AIMM_EIGEN_OPSLAG", raising=False)
     cache, log = Broncache(tmp_path, voorlopig=normalisatie.voorlopig), []
@@ -102,9 +136,10 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
             raise ValueError("De bron antwoordt niet.")
         return inhoud
 
-    monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: ophalen(
-        "EODHD", eodhd(gemeld) if gemeld else {"EODHD": bron({})}))
-    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda naam, *_: ophalen(naam, {
+    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda naam, *_, **__: ophalen(naam, {
+        "EODHD-koppeling": koppeling(gemeld), "EODHD-zoeken": {"EODHD-zoeken": bron([])},
+        "FinanceDatabase": None if groepen is None else financedatabase(NL, *groepen),
+        "AFM": None if groepen is None else {"AFM": bron({"vindplaats": "", "gezocht": [], "vermeldingen": []})},
         "GLEIF": gleif(LEI_A), "ESEF-register": {"ESEF-register": bron({"data": [{"attributes": {"period_end": "2025-12-31"}}]})},
         "ESEF": [("rapport.zip", bron("rapport"))], "SEC-namen": None}[naam]))
 
@@ -125,6 +160,8 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
                         levering = opslag.bewaar_levering(sleutel, isin, CODE[isin], {**bestanden(sleutel, isin), "rapport.zip": bron("rapport")})
                         opslag.koppel(aandeel, sleutel, levering)
                         opslag.kies(sleutel, levering)
+                if "mislukte verversing" in geval:
+                    opslag.bewaar_levering(A, NL, CODE[NL], {**koppeling(NL), **financedatabase(NL, "Retail"), **gleif(LEI_A)}, volledig=False)
             if "beschadigd" in geval:
                 # De identificatie blijft heel; alleen de leescontrole van de hele levering ziet dit.
                 pad = tmp_path / "bronnen" / bron("rapport").digest[:2] / bron("rapport").digest
@@ -137,6 +174,10 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
             if uitkomst in ("hergebruikt", "gedeeld", "opgehaald"):
                 levering = vraag()
                 assert (levering.soort, levering.sleutel) == (uitkomst, A)
+                if groepen == ():
+                    with app.verbinding() as db:
+                        eerder = {n for n in Jaarcijfers(db).levering(levering.levering).bestanden if n.endswith("eerder")}
+                    assert eerder == {"FinanceDatabase eerder" if "mislukte verversing" in geval else "EODHD eerder"}
             else:
                 with pytest.raises(ValueError, match=uitkomst):
                     vraag()
@@ -149,7 +190,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
 
 
 def test_de_beheeropdracht_hergebruikt_een_levering_uit_de_lokale_cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(bronlevering, "haal_jaarcijfers", lambda code: pytest.fail("ongeoorloofde opvraag"))
+    monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda *_, **__: pytest.fail("ongeoorloofde opvraag"))
     cache, lokaal = Broncache(tmp_path / "cache", voorlopig=normalisatie.voorlopig), Broncache(tmp_path / "lokaal")
     lijst(lokaal, "export", [(A, NL)])
     levering = bronlevering.lever(bronlevering.Gedeeld(cache, "basis", lijst(cache, "basis", [(C, ANDER)]), lokaal), NL, CODE[NL])

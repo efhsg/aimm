@@ -1,4 +1,4 @@
-"""EODHD: jaarcijfers, koersen en het zoeken van aandelen."""
+"""EODHD: koersen en het zoeken en koppelen van noteringen."""
 
 from dataclasses import replace
 from urllib.parse import quote, urlencode
@@ -11,9 +11,6 @@ _URL = "https://eodhd.com/api"
 class Eodhd:
     def __init__(self, sleutel: str) -> None:
         self._sleutel = sleutel
-
-    def jaarcijfers(self, code: str) -> Antwoord:
-        return self._haal(f"fundamentals/{quote(code, safe='')}")
 
     def koersen(self, code: str) -> Antwoord:
         """Alle dagelijkse slotkoersen, ook van een valutapaar (`EURUSD.FOREX`)."""

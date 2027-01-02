@@ -376,7 +376,6 @@
       "ifrs-full:DividendsReceivedFromAssociatesClassifiedAsInvestingActivities"
     ],
     "aandeelhouders": {
-      "aantal": "ifrs-full:AdjustedWeightedAverageShares",
       "andere_uitkering": "ifrs-full:IncreaseDecreaseThroughOtherDistributionsToOwners",
       "andere_leden": [
         "ifrs-full:OtherEquityInterestMember",
@@ -601,6 +600,7 @@
       "winst_voortgezet": [
         "ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations"
       ],
+      "verwaterd": "ifrs-full:AdjustedWeightedAverageShares",
       "toelichting_kapitaal": "ifrs-full:DisclosureOfIssuedCapitalExplanatory",
       "soortas": "ifrs-full:ClassesOfShareCapitalAxis",
       "gewoon": "ifrs-full:OrdinarySharesMember",
