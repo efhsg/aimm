@@ -83,9 +83,12 @@ periode en eventuele standdatum. Eén bevestiging bewaart de wijzigingen samen.
 [Gebouwd en beproefd](../.ai/features/.archive/portefeuille-bijwerken/report.md)
 in AIMM #383, live sinds 2 januari 2027.
 
-Sinds AIMM #384 toont het voorstel [actuele afwijkingen](../.ai/bugfix/.archive/actuele-afwijkingen-tonen/report.md)
-direct bij het aandeel. Het [vervolg](../.ai/bugfix/.archive/gekoppelde-boeking-vergelijken/report.md)
-betreft een gewijzigde rekening en meerdere bronregels bij één boeking.
+Bij herimport toont AIMM [actuele afwijkingen](../.ai/bugfix/.archive/actuele-afwijkingen-tonen/report.md)
+direct bij het aandeel, ook na een handmatige wijziging. De [controle van gekoppelde boekingen](../.ai/bugfix/.archive/gekoppelde-boeking-vergelijken/report.md)
+houdt rekening met de oorspronkelijke rekening en telt deeluitvoeringen samen.
+AIMM #384 en #385 zijn live sinds 2 januari 2027. Vervallen na een verwijderde koop
+ook de kosten in de export, dan kan de algemene waarschuwing bij het kiezen van de
+gewijzigde regel eerder verschijnen dan het verschil met een eigen verzamelboeking voor kosten.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
 bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
