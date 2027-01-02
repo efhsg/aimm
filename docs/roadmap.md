@@ -70,7 +70,11 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md).
+Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
+bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
+in Beleggingen én Geld. Een lege omschrijving bewijst ook bij DEGIRO geen tegenboeking.
+[Gebouwd en beproefd](../.ai/features/.archive/tegenboekingen-zonder-isin/report.md)
+in AIMM #381, live sinds 2 januari 2027.
 
 De CSV-import herkent [tegenboekingen](../.ai/bugfix/.archive/tegenboekingen-herkennen/report.md)
 bij onbekende geldregels met een ISIN. Beide regels blijven verklaard zonder extra
