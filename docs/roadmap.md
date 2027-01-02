@@ -70,7 +70,7 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [tegenboekingen zonder ISIN bij ING](../.ai/features/tegenboekingen-zonder-isin/spec.md).
+In voorbereiding is [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md).
 
 De CSV-import herkent [tegenboekingen](../.ai/bugfix/.archive/tegenboekingen-herkennen/report.md)
 bij onbekende geldregels met een ISIN. Beide regels blijven verklaard zonder extra
@@ -343,6 +343,11 @@ tellen alleen jaren met vergelijkbare bruto kasinvesteringen én afschrijvingen 
   Wanneer verandert dat verschil het oordeel over de marge?
 - **Banken.** Het [herstel van de bankresultaten](../.ai/bugfix/.archive/bankresultaten-esef/report.md) gaf Nordea (2023–2025)
   en Santander (2021–2025) hun inkomsten en kostenratio terug. Nordea 2021 en 2022 en ING 2022 blijven open.
+- **Sectorbron, geparkeerd op 2 januari 2027.** [AIMM zonder EODHD Fundamentals](../.ai/features/los-van-fundamentals/spec.md)
+  neemt sector en rekenmodel over van FinanceDatabase, een lijst die vrijwilligers onderhouden. Hoe betrouwbaar en stabiel is zij, en is er
+  een betere openbare bron? In de [bronproef](../.ai/features/los-van-fundamentals/bronproef.md#sector-en-rekenmodel) klopte het rekenmodel bij
+  alle 36 noteringen; bij 47 ISIN's spreekt de bron zichzelf tegen. Ook open: past het gewone rekenmodel bij kredietverstrekkers als Affirm en
+  ORIX? De hele industrie `Payments & Specialty Finance` krijgt het (besluit Erwin, 2 januari 2027), omdat Adyen daaronder valt.
 - **Bedrijfsresultaat en kapitaalrendement.** Welke afleidingen, publicatiekeuzes
   en correcties voor [herzieningen](onderzoek/xbrl-aansluiting.md) en
   [afgestoten activiteiten](onderzoek/groei-en-herinvestering.md#sanofi--opella)
