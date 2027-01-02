@@ -45,8 +45,8 @@ def winst_per_aandeel(waarde, valuta):
 
 
 def gemeld(waarde, valuta):
-    """Een bedrag zoals de bron het meldt: met al haar decimalen en minstens twee."""
-    return per_aandeel(waarde, valuta, max(2, len(waarde.partition(".")[2])))
+    """Een bedrag zoals de bron het meldt: met al haar decimalen en minstens twee, ook als het als 1E-8 is geschreven."""
+    return per_aandeel(waarde, valuta, max(2, -Decimal(waarde).as_tuple().exponent))
 
 
 def opsomming(delen):
