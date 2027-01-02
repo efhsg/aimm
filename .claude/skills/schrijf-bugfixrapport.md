@@ -6,7 +6,8 @@ juiste ziet.
 
 **Wanneer.** Iets wijkt af van wat een spec, de architectuur of de bron zegt, en het herstel past bij één
 eigenaar. Vraagt het een nieuwe afspraak tussen modules of meer dan één soort beslissing, schrijf dan een
-[spec](schrijf-spec.md).
+[spec](schrijf-spec.md). Volgt dit op een vorige lus in hetzelfde onderdeel, beoordeel dan het patroon en niet het
+nieuwe geval: welke aanname delen ze, en verandert nog een lus het oordeel van de belegger?
 
 **Vorm.** `.ai/bugfix/<naam>/report.md` met Symptoom, Oorzaak, `## Gewenst gedrag` en `## Acceptatie`.
 De lus leest precies die twee koppen, zoals ze bij de start zijn, en review en acceptatie toetsen de bouw aan
