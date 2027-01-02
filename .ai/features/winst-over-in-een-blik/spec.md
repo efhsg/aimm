@@ -1,6 +1,6 @@
 # Tot welk rendement kan het bedrijf de nodige groei uit zijn winst betalen?
 
-**Status:** concept · [roadmap](../../../docs/roadmap.md) · ontwerp op het
+**Status:** accepted · [roadmap](../../../docs/roadmap.md) · ontwerp op het
 [canvas](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) (de schermen met "Gekozen") en als [vast
 blad](../../../docs/ontwerp/winst-over-in-een-blik/kaart.html) · opmaak volgens
 [design.md](../../../docs/ontwerp/design.md)
@@ -51,8 +51,8 @@ zonder kas. De kaart toont wat vaststaat, ook beide grenzen als het percentage t
 minstens drie jaren meetellen en het gemiddelde niet zeker negatief is. Het verandert het antwoord niet.
 
 **Het oordeel per punt.** Er zijn acht punten: vier rendementen op twee kasbedragen. Elk is genoeg, te weinig of open.
-**Genoeg of te weinig staat er alleen als geen bekend voorbehoud het kan omkeren.** Voor elk punt telt daarom wat de
-nodige groei minstens en hoogstens is:
+**Kan een voorbehoud uit deze tabel het oordeel omkeren, dan blijft het punt open.** De tabel geeft de grenzen van
+de nodige groei.
 
 | Wat van de kas niet vaststaat | Gevolg voor de nodige groei |
 |---|---|
@@ -68,8 +68,12 @@ hoogste mogelijke groei onder de laagste nodige ligt. Anders is het open. Negati
 De toets aan de rente op dezelfde kaart houdt nu al rekening met deze voorbehouden. Beide toetsen gebruiken voortaan
 dezelfde grenzen van de nodige groei, op één plek bepaald. De uitkomst van de rentetoets verandert niet.
 
-**Een schatting** heeft geen bekende grens en maakt een oordeel daarom niet open. Het antwoord zegt dan zelf dat het op
-een schatting rust.
+**Voorbehouden zonder bekende grens** maken een punt op zichzelf niet open. Bij een geschatte kas vermeldt het antwoord
+dat het op een schatting rust. De kaart toont ook waar de grondslag van de berekening het antwoord kan beïnvloeden.
+
+- Van de kas van de hele groep is dividend aan minderheidsaandeelhouders niet afgetrokken. Na aftrek kan meer groei nodig zijn.
+- Komt het aantal aandelen uit het AFM-register, dan kunnen ingekochte eigen aandelen meetellen. De beurswaarde en
+  de nodige groei kunnen daardoor te hoog zijn.
 
 **Het antwoord** noemt per kasbedrag het hoogste rendement waarvoor het genoeg is. De nodige groei stijgt met het
 rendement. Bij positief kapitaal loopt het oordeel daarom van genoeg via open naar te weinig.
@@ -83,8 +87,8 @@ rendement. Bij positief kapitaal loopt het oordeel daarom van genoeg via open na
 | alle te weinig | nog geen 7% |
 | alle open | staat niet vast |
 
-Het kasbedrag met het hoogste zekere rendement komt eerst. Bij gelijke stand of als geen van beide een zeker rendement
-heeft, komt het hoogste nog open rendement eerst. Is het antwoord voor beide gelijk, dan staat het er één keer, zonder
+Het kasbedrag met het hoogste rendement met oordeel "genoeg" komt eerst. Bij gelijke stand of als beide nergens
+"genoeg" scoren, komt het hoogste nog open rendement eerst. Is het antwoord voor beide gelijk, dan staat het er één keer, zonder
 kasbedrag. Voor elk kasbedrag waarvoor de vereiste groei ontbreekt, is het antwoord "Open", met de reden. Bij
 niet-positief kapitaal kan de toets al uitsluitsel geven waar de nodige groei zeker nul of lager is. Volgt op "te
 weinig" nog "open", vermeld dan tot welk rendement het te weinig is en dat het daarboven open blijft.
@@ -163,8 +167,6 @@ verwijzingen naar de vervallen kaart bij.
 - *Het antwoord* rekent met onafgeronde waarden en gaat voor de afgeronde percentages. Bij Genuine Parts staat bij 8%
   rendement 2,7% mogelijk naast 2,7% nodig. Toch is dat punt open: hoogstens 2,69 mogelijk, en 2,66 nodig als de
   ontvangsten meetellen.
-- *Een voorbehoud* gaat voor een stellig antwoord, ook als het oordeel nu stelliger is. Meer antwoorden staan dan niet
-  vast.
 - *Een grens* gaat voor een mooi antwoord. Bij Microsoft is 9,6% mogelijk en minstens 5,0 tot 8,0% nodig. Dat laatste
   kan meer zijn, dus het antwoord is "Dat staat niet vast." en nooit "minstens 10%".
 - *Er verandert niets aan de bedragen* gaat niet over het beeld: bedragen per jaar staan voortaan achter een klik.
@@ -178,11 +180,13 @@ acceptatie gebruikt dat bewijs voor dezelfde versie.
 
 1. **Shell** (47,06 EUR): "Tot en met 9% op de gemiddelde kas, 10% is onzeker. Op de kas van 2025 is 7% onzeker en hoger
    niet haalbaar." De kas is geschat en het antwoord zegt dat. Zonder de inkoop is het minstens 10%. De balk toont 1,0%
-   en 5,9%, en −0,4% zonder 2022. De kaart **Bleef er winst over voor die groei?** is weg.
+   en 5,9%, en −0,4% zonder 2022. De kaart vermeldt dat de nodige groei te hoog kan zijn als het AFM-register
+   ingekochte eigen aandelen meetelt. De kaart **Bleef er winst over voor die groei?** is weg.
 2. **Shell, uitgeklapt:** 2025 heeft winst 17.837, dividend 8.472, inkoop 13.879 en uitkomst −4.514 miljoen USD. Het
    gemiddelde is 2.557,8 en de delingen geven 0,99% en 5,94%.
 3. **Disney** (133,12 USD): "Nog geen 7%.", met 1,4% en 3,3%. Zonder de inkoop is het genoeg tot en met 8% op de kas van
-   2026 en tot en met 7% op de gemiddelde kas.
+   2026 en tot en met 7% op de gemiddelde kas. De kaart vermeldt dat na aftrek van dividend aan
+   minderheidsaandeelhouders meer groei nodig kan zijn.
 4. **Hier gaat het het eerst mis: grenzen.**
    - TotalEnergies (koers van 31 december 2026): op de kas van 2025 is 1,26% mogelijk en 1,21% nodig, maar
      leasebetalingen en rente zijn er nog niet af. 7% is dus onzeker en niet genoeg; hoger is niet haalbaar. Op de
@@ -204,7 +208,7 @@ acceptatie gebruikt dat bewijs voor dezelfde versie.
    genoeg is en wat de inkoop daarmee te maken heeft. Dit doet hij na de oplevering; de Loop wacht er niet op.
 
 De bestaande test van de grenzen bewaakt na aanpassing drie dingen. Een ondergrens van de nodige groei of een
-ontbrekende betaling bewijst nooit "genoeg". Niet in te delen ontvangsten die het kunnen omkeren, laten "te weinig" niet
+ontbrekende betaling uit de tabel bewijst nooit "genoeg". Niet in te delen ontvangsten die het kunnen omkeren, laten "te weinig" niet
 staan. Een onbekende inkoop telt nooit als nul.
 
 ## Buiten deze stap
@@ -247,8 +251,8 @@ bij 7, 8, 9 en 10%. Een vet patroon wijkt af van het oordeel dat nu live staat.
 - **Dertien punten gaan naar open.** Vier waren "te weinig" en slaan om als ontvangsten meetellen: Shell 7% op 2025 en
   10% op het gemiddelde, Ahold 7% en Genuine Parts 8% op het gemiddelde. Negen waren "genoeg" terwijl er nog een
   betaling af moet: ASML (vier) en TotalEnergies (vijf).
-- **Ook "zonder inkoop"** is genoeg alleen zeker bij Ahold, Shell en Disney. Bij Nike, ASML en TotalEnergies ontbreekt
-  het bedrag van een betaling, dus daar staat er geen zin over.
+- **Zonder inkoop** volgt alleen bij Ahold, Shell en Disney voor minstens één rendement "genoeg" uit de berekening.
+  Bij Nike, ASML en TotalEnergies ontbreekt het bedrag van een betaling, dus daar staat er geen zin over.
 - **Zonder vereiste groei:** Samsung (hoogstens 10,54%), Sandisk (hoogstens 5,04%), Marvell (−4,60%) en D'Ieteren
   (hoogstens −14,53%) houden de balk of het negatieve percentage. Adyen heeft geen positief kapitaal zonder kas en dus
   geen percentage.
