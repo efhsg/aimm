@@ -2,7 +2,7 @@
 
 ## Symptoom
 
-[AIMM #386, R2-F2](../.archive/kostenverschil-direct-tonen/report.md).
+[AIMM #386, R2-F2](../kostenverschil-direct-tonen/report.md).
 Op de versie van `d728225c` via `importeer` en `regel` uit
 `backend/tests/test_bronimport.py` gereproduceerd met de twee Shell-kopen
 uit #386, nu met de kosten door de import geboekt. Wijzig op de eerste koop
@@ -11,8 +11,8 @@ export meldt ‘0,00 EUR te weinig’. Bij 2,0000001 EUR staat ‘0,00 EUR te ve
 
 ## Oorzaak
 
-[Analyse](../../../backend/aimm/analyse/bronimport.py) geeft het verschil
-als tekst door aan [gemeld](../../../backend/aimm/analyse/notatie.py).
+[Analyse](../../../../backend/aimm/analyse/bronimport.py) geeft het verschil
+als tekst door aan [gemeld](../../../../backend/aimm/analyse/notatie.py).
 De schrijfstijl van een getal bepaalt daar het aantal decimalen. Voor 1E-8
 ontbreekt een punt, zodat de waarschuwing op de aandeelkaart nul toont.
 
@@ -36,9 +36,9 @@ de melding. Bij 1,25 EUR zie ik nog steeds 0,75 EUR te weinig.
 
 **Herstel:**
 
-- `gemeld` in [notatie.py](../../../backend/aimm/analyse/notatie.py) leest de decimalen uit de numerieke waarde.
+- `gemeld` in [notatie.py](../../../../backend/aimm/analyse/notatie.py) leest de decimalen uit de numerieke waarde.
 - Twee bedragen gingen in dezelfde schrijfwijze naar het scherm: je eigen boeking naast een bronregel (`_vergelijk`) en
-  het totaal onder ‘Nieuw’ (`_nieuw`), beide in [bronimport.py](../../../backend/aimm/analyse/bronimport.py). Die staan nu
+  het totaal onder ‘Nieuw’ (`_nieuw`), beide in [bronimport.py](../../../../backend/aimm/analyse/bronimport.py). Die staan nu
   voluit. Een eigen boeking zonder bedrag geeft daar nu geen bedrag door in plaats van de tekst ‘None’.
 
 **Bereik:** de melding op de aandeelkaart en in de regeldetails, voor DEGIRO en ING, met verschil, bronbedrag en geboekt
@@ -69,3 +69,47 @@ gelijk. `gemeld` toont `1E+1` als 10,00 en 1234.5 als 1.234,50. `_vergelijk` en 
   maar de bedragen van de bronregel zelf niet. Dit is uit de code afgeleid, niet beproefd. Herstel raakt de bewaarde
   bronregels en valt buiten deze bug.
 - Een bedrag met meer dan 28 cijfers in totaal past niet in de gewone rekenprecisie. Dat was al zo.
+
+<!-- promptmanager-loop-run-trace run=985 -->
+### Runspoor AIMM #390
+
+Dit runspoor vat het opgeslagen bewijs van AIMM #390 in PromptManager samen. Het detailbewijs staat bij die Loop in PromptManager, voor zover bewaard en toegankelijk. Het spoor bevat geen controlelogs, prompts of streamuitvoer, bevat geen nieuw AI-oordeel en beoordeelt of wijzigt eerdere tekst in dit verslag niet.
+
+#### Run
+
+- Loop: AIMM #390
+- Keten: `Bugfix`
+- Branch: `delivery/run-985-kostenverschil-precies-weergeven` (bronbranch `main`)
+- Gecontroleerde versie van de geaccepteerde release: inhoud `bebee84c2104`, spec `e13f933807dc`
+
+#### Release
+
+- Automatisch geaccepteerd op 2027-01-02 17:02:16 na een positieve acceptatieproef (item #17209).
+- Releasecommit: `bcf21a888064`
+- Mergecommit: `c42ff2343081`
+- Gedeployde commit: `c42ff2343081`
+- Back-upverwijzing: `[pad weggelaten]`
+- Eerdere releases, afwijzingen en terugdraaiingen in deze run: geen
+
+#### Controles
+
+- Opdracht `sh scripts/check.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bebee84c2104`, spec `e13f933807dc`
+- Opdracht `sh scripts/architectuur.sh`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bebee84c2104`, spec `e13f933807dc`
+- Opdracht `sh scripts/opslagcontrole.sh --bij-wijziging`: uitkomst green, exitstatus 0, gecontroleerde versie inhoud `bebee84c2104`, spec `e13f933807dc`
+- Eerdere controlerondes: 0
+
+#### Reviews
+
+- Reviewronde 1: rol `Bugfix: Review`, provider `codex`, model aangevraagd `gpt-6.3-astra`, uitgevoerd gpt-6.3-astra, oordeel PASS, score 9, gecontroleerde versie inhoud `bebee84c2104`, spec `e13f933807dc`, bevindingen: 1
+  - middel: Een nagebootste DEGIRO-export met 0,00000001 EUR kosten levert een correcte waarschuwing op, maar geeft de bronregel als 1E-8 door aan geldTekst, dat via naarVeld het minteken verwijdert en 1E8,00 EUR toont, waardoor de belegger de waarschuwing moeilijk kan controleren; dit is bij de onderzochte ec…
+  - Tegelijk met de controles (item #17204): controles green in 171 s, review in 77 s
+
+#### Acceptatieproeven
+
+- Versie `bcf21a888064`: AKKOORD
+
+#### Eigenaarsbesluiten
+
+- Geen eigenaarsbesluiten.
+
+Onveilig detail, zoals een geheime waarde of een absoluut lokaal pad, is weggelaten.

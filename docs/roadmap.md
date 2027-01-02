@@ -89,7 +89,7 @@ houdt rekening met de oorspronkelijke rekening en telt deeluitvoeringen samen.
 AIMM #384, #385 en #386 zijn live sinds 2 januari 2027.
 De [kostenmelding](../.ai/bugfix/.archive/kostenverschil-direct-tonen/report.md)
 toont de gekoppelde kosten, het geboekte bedrag en het verschil, ook na een gewijzigde export.
-De [weergave van heel kleine verschillen](../.ai/bugfix/kostenverschil-precies-weergeven/report.md) vraagt nog herstel.
+De [weergave van heel kleine verschillen](../.ai/bugfix/.archive/kostenverschil-precies-weergeven/report.md) vraagt nog herstel.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
 bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
