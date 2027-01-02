@@ -101,8 +101,8 @@ Waar canvas en spec verschillen, geldt de spec.
 - **Bedragen** staan op 0,1 miljard als het gemiddelde 1 miljard of meer is, en anders in hele miljoenen. Die eenheid
   geldt voor de hele kaart en wisselt niet met een keuze. Vanaf 1.000 miljard is het biljoenen. Zou een bedrag dat
   geen nul is als 0,0 verschijnen, dan staat het in miljoenen met die eenheid erbij.
-- **Hoe berekend?**, ingeklapt, bevat de som in hele bedragen, de som van het omslagpunt met twee decimalen, de 5%-grens, elke zin en elk voorbehoud die nu onder
-  de grafiek staan, en de tabel van **Bekijk bedragen**.
+- **Hoe berekend?**, ingeklapt, bevat de som in hele bedragen, de som van het omslagpunt met twee decimalen, de
+  5%-grens, elke zin en elk voorbehoud die nu onder de grafiek staan, en de tabel van **Bekijk bedragen**.
 - **Telefoon:** de keuzes staan direct onder het antwoord, zodat je het ziet veranderen. Alles past zonder zijwaarts
   schuiven.
 - **Gesprek en cijferpakket** houden alle scenario's zonder voorkeur, met dezelfde cijfers. Elk scenario krijgt het
@@ -142,24 +142,26 @@ eenmaal de oude en nieuwe uitkomsten; de acceptatie gebruikt dat bewijs voor dez
 
 1. **Shell** (47,06 EUR) opent op 8% en kas 2025 met "Te kort: ≈ 2,4 miljard USD per jaar". Eronder staat dat gemiddeld
    2,6 overbleef en de groei ≈ 5,0 vraagt, dat Shell in 2023, 2024 en 2025 meer uitkeerde dan het verdiende, en dat het
-   antwoord met de gemiddelde kas omdraait. Het omslagpunt is ≈ 7,0%, en ≈ 10,0% op de gemiddelde kas. In de grafiek vult een leeg vak de ruimte tussen 2,6 en 5,0.
-   Tik op het gemiddelde: 2.557,8, ≈ 5.002,9 en ≈ 2.445,1 miljoen USD.
+   antwoord met de gemiddelde kas omdraait. Het omslagpunt is ≈ 7,0%, en ≈ 10,0% op de gemiddelde kas.
+   In de grafiek vult een leeg vak de ruimte tussen 2,6 en 5,0. Tik op het gemiddelde: 2.557,8, ≈ 5.002,9 en ≈ 2.445,1 miljoen USD.
 2. **Shell, de twee andere varianten.** Met de gemiddelde kas: "De koers vraagt geen groei", zonder telling. Met 7% en
    kas 2025: "Ongeveer gelijk"; de bedragen zijn ≈ 2.570,3 en ≈ 12,5 miljoen USD te kort.
 3. **Shell, tik op 2025:** winst 17.837, dividend 8.472, inkoop 13.879 en uitkomst −4.514 miljoen USD. Er staat dat dit
    niet vanzelf een kastekort is. De link opent **Draagt de kas de uitkering?**.
-4. **Hier gaat het het eerst mis: grenzen.** Het omslagpunt van Genuine Parts is hoogstens 5,4% op de kas van 2025.
-   Micron heeft geen bruikbaar omslagpunt: daar hoort 14,5% groei bij. Genuine Parts (116,59 USD) heeft bij 8% en de gemiddelde kas minstens 1,1
-   miljoen USD te kort. Dat blijft "Te kort: minstens …" en wordt niet "Ongeveer gelijk". Het gemiddelde ligt tussen
-   159 en 283 miljoen. Micron (680,03 USD) vraagt bij 7% en kas 2026 minstens nul. Dat is "Open" en niet "De koers
-   vraagt geen groei". De staaf van 2024 heet "−35 miljoen" en niet "−0,0".
+4. **Hier gaat het het eerst mis: grenzen.**
+   - Genuine Parts (116,59 USD) heeft bij 8% en de gemiddelde kas minstens 1,1 miljoen USD te kort. Dat blijft
+     "Te kort: minstens …" en wordt niet "Ongeveer gelijk". Het gemiddelde ligt tussen 159 en 283 miljoen. Het
+     omslagpunt is hoogstens 5,4% op de kas van 2025.
+   - Micron (680,03 USD) vraagt bij 7% en kas 2026 minstens nul. Dat is "Open" en niet "De koers vraagt geen groei".
+     Er is geen bruikbaar omslagpunt, want daar hoort 14,5% groei bij. De staaf van 2024 heet "−35 miljoen" en niet
+     "−0,0".
 5. **Sligro** (9,41 EUR) staat in miljoenen: minstens ≈ 33 te kort. 2020 is open, telt niet mee en heeft geen staaf van nul.
 6. Op 375 pixels breed zijn bij Shell en Genuine Parts het antwoord, de keuzes, alle staven en de lijn te lezen zonder
    zijwaarts schuiven.
 7. **Navertellen.** Erwin laat iemand die de kaart niet kent Shell zien. Die vertelt vraag en antwoord na, en zegt wat
    een staaf onder nul wel en niet betekent. Dit doet hij na de oplevering; de Loop wacht er niet op.
 
-De kleinste automatische test bewaakt de twee grensgevallen van punt 4.
+De kleinste automatische test bewaakt de twee antwoorden van punt 4.
 
 ## Buiten deze stap
 
