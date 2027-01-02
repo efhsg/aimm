@@ -70,8 +70,12 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [Portefeuille bijwerken](../.ai/features/portefeuille-bijwerken/spec.md)
-voor de vervolgimport van DEGIRO en ING in één keer.
+Met [Portefeuille bijwerken](../.ai/features/.archive/portefeuille-bijwerken/spec.md)
+zie je vooraf welke CSV’s nodig zijn. Je kunt de zes bestanden van DEGIRO en ING
+tegelijk kiezen of één broker bijwerken. Controleer per broker de rekening,
+periode en eventuele standdatum. Eén bevestiging bewaart de wijzigingen samen.
+[Gebouwd en beproefd](../.ai/features/.archive/portefeuille-bijwerken/report.md)
+in AIMM #383, live sinds 2 januari 2027.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
 bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
