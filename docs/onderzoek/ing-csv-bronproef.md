@@ -95,6 +95,24 @@ eind 2025 en 2026 bij expliciet gekozen aandelenklassen. Onbewezen overboekingen
 
 ## Controle van de import in AIMM
 
+### Tegenboekingen zonder ISIN
+
+Voor [AIMM #381](../../.ai/features/.archive/tegenboekingen-zonder-isin/report.md)
+zijn de zes gepseudonimiseerde exports met vier historische peildata opnieuw
+beproefd in een afzonderlijke database. Geen geldpaar in de jaarbestanden heeft
+dezelfde omschrijving, boekdag, valutadag en munt met precies tegengestelde
+bedragen. De import verklaarde geen vals paar. Met dezelfde proefnoteringen en
+keuzes als vóór de wijziging sloten alle standen aan. Herimport gaf nul nieuwe boekingen.
+
+Het positieve geval is een gedragsproef met fictieve waarden in de waargenomen
+kolommen. Een volledig paar gaf vier verklaarde bronregels zonder boeking.
+Bij strijdige aandelenklasse, afwijkend nummer of een extra mogelijke partner
+bleven de regels open. De proef bewijst geen specifieke ING-correctiecode.
+Bij oude geldregels die nog geen afzonderlijk type en naam bewaren, kunnen de
+beide exports samen opnieuw nodig zijn.
+
+### Eerste importproef
+
 Op 1 januari 2027 is de import uit [AIMM #362](../../.ai/features/.archive/mijn-aandelen-ing-csv/report.md)
 afzonderlijk beproefd met de zes gepseudonimiseerde exports en de drie historische overzichten.
 De proef draaide in een eigen database met de backend van de uitgeleverde versie `1b45f7c6`.

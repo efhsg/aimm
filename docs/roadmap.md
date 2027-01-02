@@ -70,7 +70,14 @@ zodat het kleinere EODHD-pakket volstaat. De [bronproef](../.ai/features/los-van
 
 Alle vier de stappen voor **Mijn aandelen** staan live.
 
-In voorbereiding is [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md).
+In voorbereiding is [Portefeuille bijwerken](../.ai/features/portefeuille-bijwerken/spec.md)
+voor de vervolgimport van DEGIRO en ING in één keer.
+
+Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
+bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
+in Beleggingen én Geld. Een lege omschrijving bewijst ook bij DEGIRO geen tegenboeking.
+[Gebouwd en beproefd](../.ai/features/.archive/tegenboekingen-zonder-isin/report.md)
+in AIMM #381, live sinds 2 januari 2027.
 
 De CSV-import herkent [tegenboekingen](../.ai/bugfix/.archive/tegenboekingen-herkennen/report.md)
 bij onbekende geldregels met een ISIN. Beide regels blijven verklaard zonder extra
@@ -122,8 +129,8 @@ in AIMM #364, live sinds 1 januari 2027.
 
 In voorbereiding is [Blijft er genoeg winst over voor de groei die de koers vraagt?](../.ai/features/winst-over-in-een-blik/spec.md),
 geschreven op 2 januari 2027, nog niet gereviewd en nog niet gebouwd. De kaart uit stap 1 hieronder krijgt bovenaan één antwoord,
-met de melding of het omslaat bij de andere kas, en toont het tekort in de grafiek. De berekening blijft gelijk. Het
-[ontwerp](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) staat op het canvas.
+met de melding of het omslaat bij de andere kas, het rendement tot waar er genoeg overblijft, en het tekort in de grafiek.
+De bestaande bedragen blijven gelijk. Het [ontwerp](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) staat op het canvas.
 
 Dit is de voorgestelde volgorde voor de analyses. Erwin kiest per stap wat volgt.
 De dekking is geteld; een [weergave ervan](../.ai/features/.archive/dekking-per-onderneming/spec.md) in
