@@ -44,3 +44,36 @@ veranderen. Laat de bestaande importbeslissingen en bevestiging intact.
    testomgeving en herhaling zijn de uitleg en de opslagknop weg.
 2. Combineer dezelfde aanvulling met een nieuw dividend bij DEGIRO. Ik zie
    beide gevolgen, ook al blijven de aantallen aandelen gelijk.
+
+## Reparatie
+
+**Oorzaak.** `wijzigt` volgt uit het hele opslagplan: boekingen, bronregels, exportperioden en
+ISIN-wissels. Het voorstel vertelde het scherm alleen wat er met aandelen en open vragen gebeurt.
+Elke andere reden om op te slaan gaf dus een knop zonder uitleg.
+
+**Herstel.** [Analyse](../../../backend/aimm/analyse/bronimport.py) maakt in `_opslaguitleg` uit datzelfde
+plan per rekening de zinnen, en vergelijkt daarvoor elke bronregel met de opgeslagen versie.
+De geruststelling over boekingen verschijnt alleen als het plan geen boeking raakt, die over aantallen
+alleen als ook elke stand gelijk blijft. Wat wordt opgeslagen en hoe je bevestigt, is niet gewijzigd.
+
+**Bereik.** De uitleg staat vóór de knop, zonder uitklappen, bij Portefeuille bijwerken (per broker en
+rekening) en bij CSV importeren, dat hetzelfde voorstel en dezelfde stille knop had. Zij geldt voor
+DEGIRO en ING en noemt nieuwe en verhuisde boekingen, ISIN-wissels, nieuwe, aangevulde, gewijzigde en
+vervallen bronregels en nieuwe exportperioden.
+
+**Bewijs.** Invoer: een koop bij DEGIRO en een koop met afrekening bij ING, geïmporteerd via AIMM.
+Daarna zijn `type_en_naam` en `boekingsdag` uit de bewaarde ING-geldregel gehaald en zijn dezelfde
+exports opnieuw aangeboden. De test in [test_bijwerken.py](../../../backend/tests/test_bijwerken.py) en een
+browserproef op 1280 en 390 pixels breed gaven:
+
+| Geval | DEGIRO | ING | Alles bevestigen |
+|---|---|---|---|
+| Alleen aanvulling | Hier verandert niets. | 1 bestaande bronregel wordt aangevuld met de boekingsdag en de omschrijving. Geen nieuwe boeking. Je boekingen en aantallen blijven gelijk. | Zichtbaar |
+| Met nieuw dividend | 1 nieuwe boeking. 1 nieuwe bronregel wordt bewaard. De kaart toont het dividend van 5,00 USD. | Gelijk aan hierboven | Zichtbaar |
+| Herhaling na bevestigen | Geen uitleg | Geen uitleg | Weg |
+
+`sh scripts/check.sh` slaagt: 612 backendtests en de typecontrole.
+
+**Grenzen.** De proef gebruikt nagemaakte exports met Barrick in plaats van Alphabet, niet de zes eigen
+exports van de belegger. Het scherm CSV importeren is alleen met de typecontrole getoetst. De zinnen voor
+verhuizingen, ISIN-wissels, gewijzigde of vervallen bronregels en exportperioden zijn niet apart beproefd.

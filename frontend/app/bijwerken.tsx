@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { korteDag, type Posities } from "./bezit";
 import styles from "./csvimport.module.css";
-import { aantalVan, Aandelen, leesBestanden, Let, Transacties, useImportkeuzes, type Broker, type Controle, type Keuzes, type Resultaat } from "./csvimport";
+import { aantalVan, Aandelen, leesBestanden, Let, Opslaguitleg, Transacties, useImportkeuzes, type Broker, type Controle, type Keuzes, type Resultaat } from "./csvimport";
 import { Melding } from "./melding";
 import type { Optie } from "./noteringen";
 import { haal } from "./toegang";
@@ -185,6 +185,7 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
           {controle.groepen.map(g => <p key={g.broker}><b>{naam(g.broker, g.rekening)}</b> · {korteDag(g.van)} tot en met {korteDag(g.tot)} · {g.controle!.voorstel!.status.tekst}</p>)}
           {controle.groepen.some(g => g.controle!.voorstel!.regels.some(r => r.blijft_open)) && <Let>Er blijven regels open. Zij tellen nog niet mee. Je ziet ze na de import bij Mijn aandelen terug tot ze zijn opgehelderd.</Let>}
           {!controle.wijzigt && <Let soort="info">Er zijn geen wijzigingen. Er wordt niets opnieuw geboekt.</Let>}
+          {controle.wijzigt && <><h3>Dit wordt opgeslagen</h3>{controle.groepen.map(g => <Opslaguitleg key={g.broker} kop={naam(g.broker, g.rekening)} voorstel={g.controle!.voorstel!}/>)}</>}
           {controle.wijzigt && nodig.map(a => <label key={a.id} className={styles.vink}><input type="checkbox" checked={gegeven.includes(a.id)} disabled={bezig || !actueel}
             onChange={e => zetAkkoord({ bij: controle.kenmerk, soorten: e.target.checked ? [...gegeven, a.id] : gegeven.filter(s => s !== a.id) })}/><span><b>{a.broker}</b> · {a.tekst}</span></label>)}
         </section></div>
