@@ -1,5 +1,7 @@
 # Tegenboekingen zonder ISIN bij ING
 
+**Status:** accepted
+
 ## Resultaat
 
 Bij **CSV importeren** kan ik ook bij ING twee verder onbekende geldmutaties bij
@@ -8,7 +10,8 @@ de [ING-import](../.archive/mijn-aandelen-ing-csv/spec.md). Als het bewijs compl
 is, verklaart AIMM het paar vanzelf. Ik hoef geen tegenboeking te maken. Ik zie
 waarom de bedragen elkaar opheffen en vind alle betrokken bronregels terug via de
 details. De gewone importbevestiging bewaart de uitkomst. Herimport met overlap
-geeft geen nieuwe boeking of vraag over hetzelfde bewezen paar.
+geeft geen nieuwe boeking of vraag over hetzelfde bewezen paar. Ook na bevestiging
+kan ik de aandelenklasse per beleggingsregel herzien.
 
 ## Bewijs en grenzen
 
@@ -27,7 +30,14 @@ afzonderlijk aansluiten op precies één geldregel. Nummer en Transactienummer
 verbinden binnen de rekening twee weergaven van één mutatie. De twee mutaties
 hebben verschillende nummers. Controleer ook type en naam in de omschrijving,
 boek- en valutadag, getekend bedrag, munt en de overige afrekening. Een ontbrekende
-geldkant kan later worden aangevuld. Houd de herkomst van de keuze en de bron apart.
+geldkant kan later worden aangevuld. Ook een passende geldregel zonder bijbehorende
+beleggingsregel telt als mogelijke partner en blijft met de andere betrokken
+mutaties zichtbaar open. Houd de herkomst van de keuze en de bron apart.
+
+Bij ING tellen Notabedrag en Orderbedrag elk als herhaling van de Waarde als
+ze gelijk zijn aan de absolute Waarde in dezelfde munt. Een afwijkend bedrag
+of een andere munt houdt het paar open. Belasting, kosten of andere nevenbedragen
+ongelijk aan nul houden het paar open, ook als beide exports ze vermelden.
 
 Dit betreft uitsluitend onbekende geldmutaties bij een aandeel. Laat de bestaande
 verwerking van onder meer handel, uitkeringen, belasting, kosten en ISIN-wissels
@@ -41,7 +51,12 @@ Op `0c3ebf0c` eist [Analyse](../../../backend/aimm/analyse/bronimport.py)
 een ISIN uit de bron en kunnen twee lege omschrijvingen gelijk gelden.
 De [ING-lezer](../../../backend/aimm/normalisatie/lezers/ing.py) geeft bij een
 onbekende beleggingsregel zonder stukken de waarde bij de geldcomponenten mee.
+Een geldregel met de omschrijving ‘Kapitaalsuitkering Alphabet’ valt nu als
+algemene geldbeweging onder **Buiten de selectie**.
 De twee [ING-indelingen](../../../docs/onderzoek/ing-csv-bronproef.md) leveren geen ISIN.
+In de gekoppelde regels is Notabedrag de absolute Waarde. De lezer koppelt zowel
+Notabedrag als Orderbedrag aan de Waarde en geeft belasting en kosten ongeacht
+het bronteken als negatieve geldcomponenten door.
 
 De zes gepseudonimiseerde exports zijn opnieuw vergeleken. Bij koop, verkoop en
 uitbetaling sluiten de twee weergaven op nummer, naam, type, datums, waarde,
@@ -59,9 +74,16 @@ toetst de ongewijzigde echte invoer buiten de bouwomgeving.
    twee bijpassende regels met type en naam in de omschrijving. Zonder aandeelkeuze
    blijft het paar open. Bevestig dezelfde klasse bij beide. Alle vier de regels
    zijn verklaard zonder boeking, ook na bevestiging en herimport in omgekeerde
-   volgorde.
-2. Laat bij dezelfde gegevens een geldkant eerst weg en bied die later aan.
-   Pas met het volledige bewijs sluit het paar. Kies in een nieuwe proef bij
-   dezelfde naam twee verschillende klassen. Beide mutaties blijven open.
+   volgorde. Hetzelfde geldt met 12 EUR Notabedrag op beide beleggingsregels,
+   ook als op beide daarnaast 12 EUR Orderbedrag staat.
+2. Varieer proef 1 telkens afzonderlijk.
+   - Laat een geldkant eerst weg en bied die later aan. Pas met het volledige
+     bewijs sluit het paar.
+   - Voeg in Geld nog −12 EUR toe met dezelfde omschrijving en dagen, een eigen
+     nummer en geen regel in Beleggingen. Alle drie de mutaties staan zichtbaar open.
+   - Vermeld bij +12 EUR in beide exports 1,80 EUR Belasting. Beide mutaties blijven open.
+   - Kies bij dezelfde naam twee verschillende klassen. Beide mutaties blijven open.
+   - Bevestig het paar met klasse A en herzie daarna één beleggingsregel naar
+     klasse C. Beide mutaties staan weer open, ook na bevestiging en herimport.
 3. Herhaal de DEGIRO-proef met twee lege omschrijvingen. Alleen met de oorspronkelijke
    omschrijvingen wordt het paar afgehandeld. De afzonderlijke dividenden blijven staan.
