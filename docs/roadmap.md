@@ -146,7 +146,7 @@ in AIMM #364, live sinds 1 januari 2027.
    in AIMM #362, live sinds 1 januari 2027.
 
 In voorbereiding is [Tot welk rendement kan het bedrijf de nodige groei uit zijn winst betalen?](../.ai/features/winst-over-in-een-blik/spec.md),
-herschreven op 2 januari 2027, nog niet gereviewd en nog niet gebouwd. De kaart uit stap 1 hieronder vervalt. In de kaart
+herschreven en gereviewd op 2 januari 2027, nog niet gebouwd. De kaart uit stap 1 hieronder vervalt. In de kaart
 **Welke groei vraagt de koers?** komt een blok dat dit rendement noemt, de nodige groei tegenover de mogelijke groei zet, met en
 zonder inkoop, en laat zien of dat op één goed jaar rust. De bestaande bedragen blijven gelijk.
 Het [ontwerp](https://claude.ai/artifact/EVNv5rkZNqNB1fMnyjv7GT) staat op het canvas (keuze Erwin, 2 januari 2027).
