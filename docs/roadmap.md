@@ -86,10 +86,10 @@ in AIMM #383, live sinds 2 januari 2027.
 Bij herimport toont AIMM [actuele afwijkingen](../.ai/bugfix/.archive/actuele-afwijkingen-tonen/report.md)
 direct bij het aandeel, ook na een handmatige wijziging. De [controle van gekoppelde boekingen](../.ai/bugfix/.archive/gekoppelde-boeking-vergelijken/report.md)
 houdt rekening met de oorspronkelijke rekening en telt deeluitvoeringen samen.
-AIMM #384 en #385 zijn live sinds 2 januari 2027. Vervallen na een verwijderde koop
-ook de kosten in de export, dan kan de algemene waarschuwing bij het kiezen van de
-gewijzigde regel eerder verschijnen dan het verschil met een eigen verzamelboeking voor kosten.
-Het [herstel van de kostenmelding](../.ai/bugfix/.archive/kostenverschil-direct-tonen/report.md) volgt dit verschil tot en met de herimport.
+AIMM #384, #385 en #386 zijn live sinds 2 januari 2027.
+De [kostenmelding](../.ai/bugfix/.archive/kostenverschil-direct-tonen/report.md)
+toont de gekoppelde kosten, het geboekte bedrag en het verschil, ook na een gewijzigde export.
+De [weergave van heel kleine verschillen](../.ai/bugfix/kostenverschil-precies-weergeven/report.md) vraagt nog herstel.
 
 Bij [tegenboekingen zonder ISIN bij ING](../.ai/features/.archive/tegenboekingen-zonder-isin/spec.md)
 bevestigt de belegger de aandelenklasse bij beide mutaties. AIMM controleert elke mutatie
