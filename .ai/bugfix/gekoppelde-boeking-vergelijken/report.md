@@ -41,3 +41,48 @@ de waarschuwing. Dit betreft opnieuw aangeboden bronregels, ook zonder standbest
    Bied dezelfde regels opnieuw aan na wijziging van de eigen verkoop naar 35.
    Alleen bij 35 zie ik de afwijking direct, bij de oorspronkelijke en herstelde
    50 niet. Er blijft één verkoop.
+
+## Reparatie
+
+**Foute aanname:** een koppeling is per bronregel te beoordelen, los van de rekening en van wat er verder aan de boeking hangt.
+
+**Herstel** in [bronimport.py](../../../backend/aimm/analyse/bronimport.py): `_verschil` beoordeelt een boeking met alle
+koppelingen van die rekening samen.
+
+- **Door de import gemaakt:** rekening, soort, datum, aantal, bedrag en valuta zijn gelijk aan de bron. Rekening en soort ontbraken.
+- **Eigen invoer:** zij past zolang dezelfde bronregels er nu nog samen aan te koppelen zijn. Koppelen en achteraf toetsen
+  gebruiken daarvoor één regel, `_verklaart`. Een andere prijs en, bij één regel voor de hele boeking, tot drie dagen verschil
+  blijven dus toegestaan.
+
+`_toets_koppelingen` doet dit na het hele voorstel, met de koppelingen zoals zij na de import zijn. Ook een deeluitvoering
+die nu niet is aangeboden, telt mee in de som. De toets vervangt de vergelijking per regel in `_al_verwerkt` en boekt niets.
+
+**Bereik:** Portefeuille bijwerken en CSV importeren, voor DEGIRO en ING, ook bij kosten en dividend en bij een regel die in
+hetzelfde voorstel verhuist. De bronvermelding bij Transacties gebruikt dezelfde beslissing en noemt nu ook de rekening.
+Het scherm is niet gewijzigd: het toont deze waarschuwing al buiten de inklapper.
+
+### Bewijs
+
+Proef met fictieve exports via de API-functies van Portefeuille bijwerken en Transacties, op een eigen PostgreSQL-schema.
+
+| Geval | Uitkomst bij dezelfde bestanden, zonder standbestand |
+|---|---|
+| 10 Barrick, 5 januari 2026, 31 USD | Ingeklapt, geen waarschuwing |
+| Koop naar ING | Aandeel open, waarschuwing direct, stand DEGIRO 0, koop blijft bij ING, niets nieuws |
+| Koop terug naar DEGIRO | Waarschuwing weg, ingeklapt |
+| Shell, eigen verkoop 50 met regels van 20 en 30 | Geen waarschuwing |
+| Eigen verkoop naar 35 | Waarschuwing direct, één verkoop, niets nieuws |
+| Eigen verkoop terug naar 50 | Waarschuwing weg |
+
+Losse proeven op Analyse gaven ook een waarschuwing bij een gewijzigde soort, bij een ING-koop op een andere rekening en als
+alleen de regel van 20 opnieuw is aangeboden. Een andere eigen prijs en één gekoppelde regel met twee dagen verschil gaven er
+geen. Kosten, dividend en verhuizen volgen uit de code en zijn niet apart nagespeeld. De bestaande test over een gelijke stand
+bewaakt nu de som en de rekening. `test_bronimport.py`, `test_bijwerken.py`, `test_bezit.py`, `test_isinwissel.py` en de
+architectuurcontrole slagen. De volledige testreeks en een browserproef zijn niet gedraaid.
+
+### Open
+
+- Maakt de belegger een gekoppelde eigen boeking groter dan haar bronregels, dan volgt geen waarschuwing. Een deels verklaarde
+  boeking is bij het koppelen toegestaan, en de bron bewijst niet dat er geen uitvoering ontbreekt.
+- Verdeelt de belegger gelijke regels zonder ISIN over verschillende aandelen en biedt hij er minder aan dan eerder, dan is niet
+  bekend welke boeking erbij hoort. AIMM vergelijkt die dan niet en houdt de regel zichtbaar open.

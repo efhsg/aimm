@@ -419,6 +419,14 @@ def test_een_gelijke_stand_zonder_nieuwe_boeking_verbergt_geen_nieuws():
     voorstel, na, bewaard = importeer(eigen, deel, {"0:2": {"soort": "koppel", "boeking": 101}})
     assert na == eigen and beeld(voorstel) == (True, True, False)
     assert not beeld(importeer(na, deel, None, bewaard)[0])[0]
+    # Deeluitvoeringen tellen samen, ook als maar één ervan opnieuw is aangeboden. Een eigen prijs mag afwijken, een andere rekening niet.
+    o1, o2 = regel(-20, "620,00"), regel(-30, "930,00", "o2")
+    _, na, bewaard = importeer(eigen, [KOP + o1 + o2], {k: {"soort": "koppel", "boeking": 101} for k in ("0:2", "0:3")})
+    for wijziging, afwijkend in (({}, False), ({"bedrag": Decimal(30)}, False), ({"aantal": Decimal(35)}, True), ({"rekening": 2}, True)):
+        nu = [na[0], {**na[1], **wijziging}]
+        for csv in (KOP + o1 + o2, KOP + o1):
+            voorstel, weer, _ = importeer(nu, [csv], None, bewaard)
+            assert beeld(voorstel) == (afwijkend, afwijkend, False) and weer == nu and not voorstel["wijzigt"]
 
     rijen = [("06", 1), ("08", -1)]
     _, na, bewaard = ing(rijen, {"0:2": {"isin": A}, "0:3": {"isin": A}})
