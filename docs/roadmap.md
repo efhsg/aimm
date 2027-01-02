@@ -82,6 +82,7 @@ tegelijk kiezen of één broker bijwerken. Controleer per broker de rekening,
 periode en eventuele standdatum. Eén bevestiging bewaart de wijzigingen samen.
 [Gebouwd en beproefd](../.ai/features/.archive/portefeuille-bijwerken/report.md)
 in AIMM #383, live sinds 2 januari 2027.
+Bij een herimport ontbreekt nog de [uitleg bij aanvullende brongegevens](../.ai/bugfix/bronaanvulling-uitleggen/report.md).
 
 Bij herimport toont AIMM [actuele afwijkingen](../.ai/bugfix/.archive/actuele-afwijkingen-tonen/report.md)
 direct bij het aandeel, ook na een handmatige wijziging. De [controle van gekoppelde boekingen](../.ai/bugfix/.archive/gekoppelde-boeking-vergelijken/report.md)
