@@ -82,7 +82,8 @@ ververst ze volgens één eigen regel, en een mislukte opvraag laat het vorige b
 A1 bewaakt de modulegrenzen (en A6 dat Rapportage geen cijfers zelf benoemt). Een gedragstest bewaakt de volgorde en de uitzonderingen.
 
 **XBRL is verplicht voor financiële verslaggeving.** Gebruik ESEF/XBRL voor Europese en
-SEC/XBRL voor Amerikaanse verslaggeving. Voor historische jaarwinst per aandeel van vóór
+SEC/XBRL voor Amerikaanse verslaggeving. SEC/XBRL geldt ook voor een onderneming die haar jaarverslag als
+20-F of 40-F bij de SEC indient en geen ESEF-verslag heeft (akkoord Erwin, 2 januari 2027). Voor historische jaarwinst per aandeel van vóór
 het eerste ESEF-boekjaar mag ook een SEC/XBRL-jaarverslag van aantoonbaar dezelfde
 onderneming op dezelfde verslaggevingsgrondslag dienen (akkoord Erwin, 27 december 2026).
 Behoud bron, indieningsdag, vergelijkbaarheid en aandelenbasis. Deze aanvulling vervangt
