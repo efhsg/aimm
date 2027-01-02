@@ -4,11 +4,13 @@
 
 **Prime directive.** De belegger moet de kwaliteit van het bedrijf en de prijs van het
 aandeel kunnen beoordelen en elk oordeel kunnen herleiden tot betrouwbare bronnen.
+Bij eigen bezit sluiten aantallen, kosten en dividenden aan op de overzichten van de broker,
+voor zover de beslissing van de belegger ervan afhangt.
 Werk vanuit het [kwaliteitskader](docs/theorie/kwaliteitskader.md) terug naar de berekening en de benodigde gegevens.
 
 **Kernwaarde.** Wat kan de belegger anders of met meer vertrouwen concluderen over
-kwaliteit of prijs? Behoud wat vaststaat, maak onzekerheid zichtbaar en begrens alleen de
-conclusies die ervan afhangen.
+kwaliteit, prijs of eigen bezit? Behoud wat vaststaat, maak onzekerheid zichtbaar en
+begrens alleen de conclusies die ervan afhangen.
 
 Gebruik publiek toegankelijke bronnen en standaarden rechtstreeks zodra ze volstaan.
 Lijkt nabewerking nodig, onderzoek eerst hoe anderen dezelfde vraag oplossen en
@@ -32,12 +34,7 @@ analyse en rapportage elk zelfstandig draaien op wat de vorige stap heeft opgesl
 Duiding voert het gesprek over die uitkomsten.
 De applicatie coördineert de stappen. Modules communiceren via interfaces, starten elkaar
 niet, wachten niet op elkaar en lezen elkaars tabellen niet.
-In de code: ophalen `backend/aimm/ophalen`, normalisatie `backend/aimm/normalisatie`,
-opslag `backend/aimm/opslag.py`, analyse `backend/aimm/analyse`, duiding `backend/aimm/duiding`,
-rapportage `frontend/app` (met de serverroute in `frontend/pages/api`) en de applicatie
-`backend/aimm/app.py` met de centrale opvraag van financiële bronleveringen in
-`backend/aimm/bronlevering.py`, het opruimen in `backend/aimm/opruimen.py`, de gespreksroutes in
-`backend/aimm/dialoog.py` en het werkproces in `backend/aimm/werkproces.py`.
+In `backend/aimm` draagt elke module haar eigen naam en coördineert `app.py`. Rapportage staat in `frontend`.
 
 **Eén eigenaar per beslissing.** Wijzig een regel alleen bij de module die erover beslist.
 De rekenkern kent geen database, webframework of netwerk. Rapportage toont de opgeslagen
@@ -79,7 +76,6 @@ Bij een leesfout of onzekere koppeling stopt ze de opvraag en meldt ze de oorzaa
 Prijsbronnen horen bij de notering en vallen hierbuiten (akkoord Erwin, 29 december 2026);
 hetzelfde geldt voor staatsrente per valuta en openbare beursberichten (Eurex). De applicatie
 ververst ze volgens één eigen regel, en een mislukte opvraag laat het vorige bestand staan.
-A1 bewaakt de modulegrenzen (en A6 dat Rapportage geen cijfers zelf benoemt). Een gedragstest bewaakt de volgorde en de uitzonderingen.
 
 **XBRL is verplicht voor financiële verslaggeving.** Gebruik ESEF/XBRL voor Europese en
 SEC/XBRL voor Amerikaanse verslaggeving. SEC/XBRL geldt ook voor een onderneming die haar jaarverslag als
@@ -108,9 +104,7 @@ Ze bevatten geen code en geen extensiebegrippen. Strategieën per presentatiewij
 achter één interface wat uit een staat volgt. Een extensiebegrip telt alleen via de verankering
 of de rekenrelaties van de publicatie, nooit op naam. De presentatie bepaalt alleen de structuur:
 welke staat, welke presentatiewijze en welke kop. Ze bewijst niet dat een post in een totaal telt.
-De architectuurcontrole bewaakt deze opbouw en de modulegrenzen. Los een structuurschending op
-zonder uitkomsten te wijzigen. Vraagt een schending een nieuwe tabelregel of strategie, dan beslist
-de bouwer met bronbewijs.
+Los een structuurschending op zonder uitkomsten te wijzigen.
 
 **Onafhankelijke financiële modellen.** Normalisatie kiest het model eenmaal en geeft
 de keuze mee met de jaarcijfers. Bij twijfel blijft de keuze open. Analyse volgt de opgeslagen
@@ -137,7 +131,7 @@ welke conclusies standhouden.
 
 ### Automatische tests
 
-Alleen essentiële tests zijn toegestaan. Alle andere test zijn strict verboden en moeten actief worden verwijderd. Hergebruik bewijs van dezelfde versie. Voor zichtbaar gedrag volstaat doorgaans Erwins proef.
+Alleen essentiële tests zijn toegestaan. Alle andere test zijn strict verboden en moeten actief worden verwijderd. Hergebruik bewijs van dezelfde versie. Voor zichtbaar gedrag volstaat doorgaans de acceptatieproef.
 Schrijf of verlang alleen de kleinste automatische test voor een ernstig risico dat anders
 gemakkelijk onopgemerkt blijft. Een ontbrekende test is op zichzelf geen bevinding.
 
@@ -164,18 +158,11 @@ Schrijf een spec met [schrijf-spec](.claude/skills/schrijf-spec.md) en een bugfi
 Volg de [testinstructies](README.md#testen-in-de-worktree). Alles wat je leest, typt of toont,
 staat in het logboek en gaat naar de modelaanbieder. Bewijs daarom aan de uitkomst dat een geheim
 werkt en houd de waarde uit Git en testbestanden.
-Gebruik [toets-principes](.claude/skills/toets-principes.md) op verzoek.
 
 Meld wat vaststaat, wat onzeker blijft, waar Erwin kan reviewen en wat op `main` staat.
 Controleer Git vóór je een commit of push meldt. Meld een deployment apart.
 
 ### Vroeg toetsen in een Loop
 
-- Bouwer, monitor, review en acceptatie delen het bewijs voor dezelfde versie en invoer.
-  De bouwer vermeldt invoer, route en uitkomst in het verslag. De monitor toetst tijdens de
-  eerste bouw alleen wat nog onzeker is en het oordeel kan veranderen, op oorspronkelijke
-  invoer buiten de werkmap van de bouwer. Meld een wezenlijke fout via `loop/steer` met de
-  reproductie, verwachte en werkelijke uitkomst en verwante gevallen.
-- Bij een tweede fout in dezelfde regel heroverwegen bouwer en monitor eerst de
-  gedeelde aanname volgens [Doel](#doel) en [Principes](#principes). Toets het
-  herstel met dezelfde proef. Bewaar alleen de kleinste essentiële regressietest.
+Bouwer, monitor, review en acceptatie delen het bewijs voor dezelfde versie en invoer.
+De bouwer vermeldt invoer, route en uitkomst in het verslag.

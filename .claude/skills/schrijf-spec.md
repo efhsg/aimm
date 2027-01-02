@@ -1,8 +1,8 @@
 # Schrijf een spec
 
 **Doel.** Een Loop bouwt wat de spec belooft, een review toetst het daaraan en Erwin beproeft de uitkomst.
-De spec slaagt als die drie er zonder navraag hetzelfde uit lezen, en de belegger kwaliteit of prijs daarna
-beter of met meer vertrouwen beoordeelt. Zoek de beste gegevens, normalisatie en analyse die de bronnen
+De spec slaagt als die drie er zonder navraag hetzelfde uit lezen, en de belegger kwaliteit, prijs of eigen
+bezit daarna beter of met meer vertrouwen beoordeelt. Zoek de beste gegevens, normalisatie en analyse die de bronnen
 toelaten. Goed genoeg voor dat oordeel is genoeg. De review toetst de bouw aan elke zin en de acceptatie volgt
 de proef: beloof wat het oordeel nodig heeft.
 
