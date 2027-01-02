@@ -69,8 +69,8 @@ uit FinanceDatabase, aantallen uit XBRL en anders uit het AFM-register, zodat he
 AFM-aantal de peildatum en dat ingekochte aandelen kunnen meetellen. Ahold Delhaize, Sligro, Shell, ASR, NN en Adyen tonen hun beurswaarde
 na één verversing. Streefdatum voor de overstap bij EODHD is 31 januari 2027.
 
-[Jaarcijfers uit een 20-F en een 40-F](../.ai/features/jaarcijfers-uit-20f-en-40f/spec.md) is geschreven op 2 januari 2027 en nog niet
-getoetst of gebouwd. Ondernemingen van buiten Europa en de VS, zoals Pan American Silver, Barrick en Alibaba, krijgen dan jaarcijfers
+[Jaarcijfers uit een 20-F en een 40-F](../.ai/features/jaarcijfers-uit-20f-en-40f/spec.md) is geschreven en gereviewd op 2 januari 2027
+(AIMM #388) en nog niet gebouwd. Ondernemingen van buiten Europa en de VS, zoals Pan American Silver, Barrick en Alibaba, krijgen dan jaarcijfers
 volgens de bestaande regels voor IFRS en US GAAP. De [bronproef](../.ai/features/jaarcijfers-uit-20f-en-40f/bronproef.md) deed dat met tien
 ondernemingen. De [vervolgen](#andere-vragen-aan-de-normalisatie) gaan over certificaten, een ontbrekend bedrijfsresultaat, banken en de 6-K.
 
