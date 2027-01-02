@@ -820,7 +820,8 @@ class Bijwerkbevestiging(Bijwerkvraag):
 
 
 def _bijwerkgroepen(db, vraag):
-    """Elk bestand met de broker en het soort dat Normalisatie herkent, en per broker met bestanden de groep met de importvraag die daaruit volgt."""
+    """Elk bestand met de broker en het soort dat Normalisatie herkent, per broker de status van elke verwachte export,
+    en per broker met bestanden de groep met de importvraag die daaruit volgt."""
     opslag, vandaag = Bezit(db), datetime.now(TIJDZONE).date()
     bestanden, per, inhoud = [], {}, {}
     for b in vraag.bestanden:
@@ -850,7 +851,7 @@ def _bijwerkgroepen(db, vraag):
             broker=broker, rekening=Rekeningkeuze(id=groep["rekening"]), peildatum=groep["tot"], keuzes=keuze.keuzes,
             bestanden=[Importbestand.model_construct(naam=b["naam"], inhoud=inhoud[b["naam"]], bevestigd=bevestigd, van=b.get("van"), tot=b.get("tot"), standdag=b.get("opgegeven"), doel=b.get("doel")) for b in groep["bestanden"]])
         groepen.append(({"broker": broker, **wat, "aanname": groep["aanname"], "vragen": groep["vragen"], "bestanden": namen, "kenmerk": kenmerk, "bevestigd": bevestigd}, importvraag, keuze.akkoord))
-    return bestanden, groepen
+    return bestanden, [{"broker": broker, "bestanden": analyse.verwachte_bestanden(broker, per.get(broker, []))} for broker in opslag.BROKERS], groepen
 
 
 def _werk_portefeuille_bij(db, vraag, haal=False):
@@ -858,7 +859,7 @@ def _werk_portefeuille_bij(db, vraag, haal=False):
 
     De rekeningen gaan na elkaar: houden zij hetzelfde aandeel, dan rekent de tweede met wat de eerste boekt. Zolang één bestand of groep
     niet klopt of niet is bevestigd, is er geen voorstel en wordt er niets geschreven. Geeft ook per rekening het akkoord dat nog ontbreekt."""
-    bestanden, groepen = _bijwerkgroepen(db, vraag)
+    bestanden, verwacht, groepen = _bijwerkgroepen(db, vraag)
     klaar = bool(groepen) and all(g["bevestigd"] for g, _, _ in groepen) and not any(b["fout"] for b in bestanden)
     if klaar and haal:
         # Ontbrekende beursberichten komen binnen en worden bewaard vóór er iets in deze transactie staat.
@@ -880,7 +881,7 @@ def _werk_portefeuille_bij(db, vraag, haal=False):
     if klaar := klaar and all(c["voorstel"] for c in controles):
         for c, voorstel in zip(controles, analyse.bijgewerkt([c["voorstel"] for c in controles])):
             c["voorstel"] = voorstel
-    uit = {"bestanden": bestanden, "groepen": [{**groep, "controle": controle} for (groep, _, _), controle in zip(groepen, controles)],
+    uit = {"bestanden": bestanden, "verwacht": verwacht, "groepen": [{**groep, "controle": controle} for (groep, _, _), controle in zip(groepen, controles)],
            "klaar": klaar, "wijzigt": klaar and any(c["voorstel"]["wijzigt"] for c in controles)}
     return {**uit, "kenmerk": sha256(json.dumps(uit, sort_keys=True, default=str).encode()).hexdigest()}, missend
 

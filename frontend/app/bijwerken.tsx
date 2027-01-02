@@ -7,20 +7,21 @@ import { Melding } from "./melding";
 import type { Optie } from "./noteringen";
 import { haal } from "./toegang";
 
-/** Per broker de Nederlandstalige CSV’s en waarvoor zij dienen. De laatste is steeds de controle en mag ontbreken. */
-const VERWACHT: Record<Broker, { soort: string; naam: string; bij?: string; wat: string }[]> = {
-  DEGIRO: [
-    { soort: "transacties", naam: "Transactieoverzicht", bij: "Transactions.csv", wat: "Je aankopen en verkopen, met de kosten." },
-    { soort: "rekening", naam: "Rekeningoverzicht", bij: "Account.csv", wat: "Je dividend, inhoudingen en andere geldbewegingen." },
-    { soort: "portefeuille", naam: "Portefeuilleoverzicht", bij: "Portfolio.csv", wat: "Controleert je eindstand. Het boekt niets." },
-  ],
-  ING: [
-    { soort: "beleggingen", naam: "Beleggingstransacties", wat: "Je aankopen, verkopen en uitkeringen in stukken." },
-    { soort: "geld", naam: "Geldtransacties", wat: "De afrekeningen en andere geldbewegingen." },
-    { soort: "portefeuille", naam: "Historisch portefeuilleoverzicht", wat: "Controleert je eindstand. Het boekt niets." },
-  ],
+/** Hoe de export bij de broker heet en waarvoor zij dient. Welke exports nodig zijn en of zij er zijn, bepaalt de server. */
+const UITLEG: Record<Broker, Record<string, { naam: string; bij?: string; wat: string }>> = {
+  DEGIRO: {
+    transacties: { naam: "Transactieoverzicht", bij: "Transactions.csv", wat: "Je aankopen en verkopen, met de kosten." },
+    rekening: { naam: "Rekeningoverzicht", bij: "Account.csv", wat: "Je dividend, inhoudingen en andere geldbewegingen." },
+    portefeuille: { naam: "Portefeuilleoverzicht", bij: "Portfolio.csv", wat: "Controleert je eindstand. Het boekt niets." },
+  },
+  ING: {
+    beleggingen: { naam: "Beleggingstransacties", wat: "Je aankopen en verkopen, en je dividend in geld met de inhouding." },
+    geld: { naam: "Geldtransacties", wat: "De afrekeningen en andere geldbewegingen." },
+    portefeuille: { naam: "Historisch portefeuilleoverzicht", wat: "Controleert je eindstand. Het boekt niets." },
+  },
 };
-const BROKERS = Object.keys(VERWACHT) as Broker[];
+const BROKERS = Object.keys(UITLEG) as Broker[];
+const MERK = { niet_gekozen: ["geld", "–", "Nog niet gekozen"], ontbreekt: ["controleren", "!", "Ontbreekt"], optioneel: ["geld", "–", "Optioneel"], ontvangen: ["nieuw", "✓", "Ontvangen"], dubbel: ["controleren", "!", "Dubbel"] } as const;
 
 /** Wat de belegger bij één broker koos. Zonder eigen datum geldt het voorstel. `bevestigd`: het kenmerk van de groep die hij bevestigde. */
 type Invoer = { rekening?: number; van?: string; tot?: string; standdag?: string; bevestigd?: string };
@@ -31,7 +32,9 @@ type Groep = {
   van: string; tot: string; /** Of een grens van de periode een voorstel van AIMM is. */ aanname: boolean; stand: { datum: string; in_bestand: boolean; aanname: boolean } | null;
   /** Wat eerst te herstellen is. */ vragen: string[]; kenmerk: string; bevestigd: boolean; controle: Controle | null;
 };
-type Antwoord = { bestanden: Bestand[]; groepen: Groep[]; /** Of er een voorstel voor alle rekeningen samen is. */ klaar: boolean; wijzigt: boolean; kenmerk: string };
+/** Per broker elke verwachte export met haar status, in vaste volgorde. Ook zonder gekozen bestanden. */
+type Verwacht = { broker: Broker; bestanden: { soort: string; status: keyof typeof MERK }[] };
+type Antwoord = { bestanden: Bestand[]; verwacht: Verwacht[]; groepen: Groep[]; /** Of er een voorstel voor alle rekeningen samen is. */ klaar: boolean; wijzigt: boolean; kenmerk: string };
 
 /** De exports van DEGIRO en ING samen verwerken: kiezen en per rekening bevestigen, daarna één voorstel en één bevestiging. De server herkent de
     bestanden, stelt rekening en periode voor en bewaart tot de bevestiging niets. Dit scherm toont dat en geeft de keuzes door. */
@@ -42,6 +45,7 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
   const [invoer, zetInvoer] = useState<Record<Broker, Invoer>>({ DEGIRO: {}, ING: {} });
   const keuzes = { DEGIRO: useImportkeuzes(), ING: useImportkeuzes() };
   const [antwoord, zetAntwoord] = useState<{ bij?: Vraag; controle?: Antwoord; fout?: string }>({});
+  const [verwacht, zetVerwacht] = useState<Verwacht[]>([]);
   const [ronde, zetRonde] = useState(0);
   const [stap, zetStap] = useState<1 | 2>(1);
   const [transacties, zetTransacties] = useState<{ broker: Broker; key?: string }>();
@@ -62,12 +66,11 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
   }
   useEffect(() => { leesRekeningen(); }, []);
 
-  const vraag = useMemo<Vraag | undefined>(() => bestanden.length ? { bestanden, brokers: {
+  const vraag = useMemo<Vraag>(() => ({ bestanden, brokers: {
     DEGIRO: { ...invoer.DEGIRO, keuzes: keuzes.DEGIRO.keuzes }, ING: { ...invoer.ING, keuzes: keuzes.ING.keuzes },
-  } } : undefined, [bestanden, invoer, keuzes.DEGIRO.keuzes, keuzes.ING.keuzes]);
+  } }), [bestanden, invoer, keuzes.DEGIRO.keuzes, keuzes.ING.keuzes]);
 
   useEffect(() => {
-    if (!vraag) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       let uit: { controle?: Antwoord; fout?: string } = { fout: "AIMM kon de bestanden niet controleren. Er is niets gewijzigd." };
@@ -77,12 +80,14 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
         if (r.ok) uit = { controle: inhoud };
         else if (typeof inhoud.detail === "string") uit = { fout: inhoud.detail };
       } catch { /* de melding staat al klaar */ }
-      if (!controller.signal.aborted) zetAntwoord({ bij: vraag, ...uit });
-    }, 250);
+      if (controller.signal.aborted) return;
+      zetAntwoord({ bij: vraag, ...uit });
+      if (uit.controle) zetVerwacht(uit.controle.verwacht);
+    }, vraag.bestanden.length ? 250 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [vraag, ronde]);
 
-  const controle = vraag && antwoord.controle, actueel = !!vraag && antwoord.bij === vraag, fout = actueel ? antwoord.fout : undefined;
+  const controle = antwoord.controle, actueel = antwoord.bij === vraag, fout = actueel ? antwoord.fout : undefined;
   const groep = (broker: Broker) => controle?.groepen.find(g => g.broker === broker);
   const stuk = actueel && !controle?.klaar;
 
@@ -131,7 +136,7 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
   const naam = (broker: Broker, id?: number | null) => `${broker} · ${rekeningen?.find(r => r.id === id)?.naam ?? ""}`;
 
   async function bevestig() {
-    if (!actueel || !controle || !vraag) return;
+    if (!actueel || !controle) return;
     zetBezig(true);
     meld(undefined);
     let r: Response | undefined, inhoud;
@@ -151,6 +156,8 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
 
   const voorstelInBeeld = stap === 2 && !!controle?.klaar;
   let inhoud: ReactNode;
+  // De status van een bestand geldt alleen voor de selectie die is gecontroleerd.
+  const gezien = !!controle && antwoord.bij?.bestanden === bestanden;
   if (laadfout) inhoud = <Melding soort="fout" kop="Je rekeningen zijn niet geladen." knop={<button type="button" onClick={leesRekeningen}>Opnieuw proberen</button>}>Er is niets gewijzigd.</Melding>;
   else if (!rekeningen) inhoud = <p role="status" className="muted">Rekeningen laden…</p>;
   else if (!voorstelInBeeld) {
@@ -165,28 +172,26 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
         {bestanden.filter(b => !controle?.bestanden.some(x => x.naam === b.naam)).map(b => <p key={b.naam} role="status">{b.naam} · {fout ? "niet gecontroleerd" : "bestand lezen…"}</p>)}
         {onbekend.map(b => <div key={b.naam} role="alert" className={styles.bestand}><div><b>{b.naam}</b><Let soort="fout">{b.fout} Haal het weg om verder te gaan.</Let></div><Weg naam={b.naam} haalWeg={haalWeg}/></div>)}
       </section>
-      <div className={styles.brokerkaarten}>{BROKERS.map(b => <Brokerkaart key={b} broker={b} rekeningen={rekeningen.filter(r => r.broker === b)} bestanden={controle?.bestanden.filter(x => x.broker === b && bestanden.some(y => y.naam === x.naam)) ?? []}
+      <div className={styles.brokerkaarten}>{verwacht.map(({ broker: b, bestanden: soorten }) => <Brokerkaart key={b} broker={b} soorten={soorten} status={gezien ? undefined : fout ? "Niet gecontroleerd" : "Controleren…"} rekeningen={rekeningen.filter(r => r.broker === b)} bestanden={controle?.bestanden.filter(x => x.broker === b && bestanden.some(y => y.naam === x.naam)) ?? []}
         groep={groep(b)} invoer={invoer[b]} {...{ actueel, haalWeg }} wijzig={deel => wijzig(b, deel)} kiesRekening={r => kiesRekening(b, r)}/>)}</div>
     </div></div>;
   } else {
     const delen = (g: Groep) => ({ BROKER: g.broker, ...keuzes[g.broker].kies, kiesNotering, voorstel: g.controle!.voorstel!, actueel, rekening: g.controle!.rekening });
     const open = transacties && controle.groepen.find(g => g.broker === transacties.broker);
-    const iets = controle.groepen.some(g => g.controle!.voorstel!.aandelen.some(a => a.nieuw.length || a.gewijzigd));
     inhoud = open ? <Transacties key={open.broker} {...delen(open)} begin={transacties.key} terug={() => zetTransacties(undefined)}/>
       : <div className={styles.een}>
         {controle.groepen.map(g => <Aandelen key={g.broker} bijwerken {...delen(g)} open={key => zetTransacties({ broker: g.broker, key })}/>)}
         <div><section className={`card ${styles.vak}`}><h2>Klopt dit?</h2>
           {controle.groepen.map(g => <p key={g.broker}><b>{naam(g.broker, g.rekening)}</b> · {korteDag(g.van)} tot en met {korteDag(g.tot)} · {g.controle!.voorstel!.status.tekst}</p>)}
           {controle.groepen.some(g => g.controle!.voorstel!.regels.some(r => r.blijft_open)) && <Let>Er blijven regels open. Zij tellen nog niet mee. Je ziet ze na de import bij Mijn aandelen terug tot ze zijn opgehelderd.</Let>}
-          {!controle.wijzigt ? <Let soort="info">Er zijn geen wijzigingen. Er wordt niets opnieuw geboekt.</Let>
-            : !iets && <Let soort="info">Er zijn geen nieuwe boekingen. Bevestigen bewaart alleen de exportperiode en wat je bij de bronregels hebt gecontroleerd.</Let>}
+          {!controle.wijzigt && <Let soort="info">Er zijn geen wijzigingen. Er wordt niets opnieuw geboekt.</Let>}
           {controle.wijzigt && nodig.map(a => <label key={a.id} className={styles.vink}><input type="checkbox" checked={gegeven.includes(a.id)} disabled={bezig || !actueel}
             onChange={e => zetAkkoord({ bij: controle.kenmerk, soorten: e.target.checked ? [...gegeven, a.id] : gegeven.filter(s => s !== a.id) })}/><span><b>{a.broker}</b> · {a.tekst}</span></label>)}
         </section></div>
       </div>;
   }
 
-  return <section className={styles.import} aria-busy={!!vraag && !actueel}>
+  return <section className={styles.import} aria-busy={!actueel}>
     <div className={styles.kop}>
       <div><h1 ref={kop} tabIndex={-1}>Portefeuille bijwerken</h1><p className="muted">{voorstelInBeeld ? controle.groepen.map(g => naam(g.broker, g.rekening)).join(" en ") : "Mijn aandelen"}</p></div>
       <ol className={styles.stappen} aria-label="Voortgang">{["Bestanden", "Controleren en bevestigen"].map((n, i) => {
@@ -200,7 +205,7 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
     {rekeningen && <div className={`card ${styles.balk}`}>
       {!voorstelInBeeld ? <button type="button" onClick={sluit}>Annuleren</button>
         : <button type="button" disabled={bezig} onClick={() => transacties ? zetTransacties(undefined) : zetStap(1)}><span aria-hidden="true">‹</span> {transacties ? "Voorstel" : "Bestanden"}</button>}
-      <p role="status"><strong>{vraag && !actueel ? "Controleren…" : aantalVan(bestanden.length, "bestand", "bestanden")}</strong>
+      <p role="status"><strong>{bestanden.length > 0 && !actueel ? "Controleren…" : aantalVan(bestanden.length, "bestand", "bestanden")}</strong>
         <small>{voorstelInBeeld && !controle.wijzigt ? "Er is niets om op te slaan." : "Er is nog niets opgeslagen."}</small></p>
       {!voorstelInBeeld ? <button type="button" className="btn-primary" disabled={!actueel || !controle?.klaar} onClick={() => { meld(undefined); zetStap(2); }}>Voorstel bekijken <span aria-hidden="true">›</span></button>
         : transacties ? null
@@ -214,17 +219,17 @@ export function Bijwerken({ klaar, sluit }: { klaar: (r: Resultaat) => void; slu
 const Weg = ({ naam, haalWeg }: { naam: string; haalWeg: (naam: string) => void }) => <button type="button" className={styles.kruis} aria-label={`${naam} weghalen`} onClick={() => haalWeg(naam)}>×</button>;
 
 /** De verwachte bestanden van één broker met wat er is ontvangen, en daaronder de rekening, de periode en de ene bevestiging voor de groep. */
-function Brokerkaart({ broker, rekeningen, bestanden, groep: g, invoer, actueel, wijzig, kiesRekening, haalWeg }: {
-  broker: Broker; rekeningen: Posities["rekeningen"]; bestanden: Bestand[]; groep?: Groep; invoer: Invoer; actueel: boolean; wijzig: (deel: Invoer) => void; kiesRekening: (id?: number) => void; haalWeg: (naam: string) => void;
+function Brokerkaart({ broker, soorten, status: nogNiet, rekeningen, bestanden, groep: g, invoer, actueel, wijzig, kiesRekening, haalWeg }: {
+  broker: Broker; soorten: Verwacht["bestanden"]; /** Zolang de huidige selectie niet is gecontroleerd. */ status?: string; rekeningen: Posities["rekeningen"]; bestanden: Bestand[]; groep?: Groep; invoer: Invoer; actueel: boolean; wijzig: (deel: Invoer) => void; kiesRekening: (id?: number) => void; haalWeg: (naam: string) => void;
 }) {
   const mee = bestanden.length > 0 && !!g, rekeningnaam = rekeningen.find(r => r.id === g?.rekening)?.naam;
   return <section className={`card ${styles.vak}`} aria-label={broker}>
     <h2>{broker}</h2>
-    {VERWACHT[broker].map(({ soort, naam, bij, wat }, nr) => {
-      const deze = bestanden.filter(b => b.soort === soort), optioneel = nr === 2;
-      const [merk, teken, tekst] = deze.length > 1 ? ["controleren", "!", "Dubbel"] : deze.length ? ["nieuw", "✓", "Ontvangen"] : optioneel ? ["geld", "–", "Optioneel"] : mee ? ["controleren", "!", "Ontbreekt"] : ["geld", "–", "Nog niet gekozen"];
+    {soorten.map(({ soort, status }) => {
+      const { naam, bij, wat } = UITLEG[broker][soort]!, deze = bestanden.filter(b => b.soort === soort);
+      const [merk, teken, tekst] = nogNiet ? ["geld", "–", nogNiet] : MERK[status];
       return <div key={soort} className={styles.verwacht}>
-        <div className={styles.tussen}><b>{naam}{bij && <small>{bij}</small>}</b><span className={`${styles.merk} ${styles[merk!]}`}><i aria-hidden="true">{teken}</i>{tekst}</span></div>
+        <div className={styles.tussen}><b>{naam}{bij && <small>{bij}</small>}</b><span className={`${styles.merk} ${styles[merk]}`}><i aria-hidden="true">{teken}</i>{tekst}</span></div>
         <small>{wat}</small>
         {deze.map(b => <div key={b.naam} className={styles.bestand}><div><b>{b.naam}</b>
           <small>{soort === "portefeuille" ? aantalVan(b.regels, "regel", "regels") : !b.regels ? "Dit bestand bevat geen boekingen" : !b.van || !b.tot ? "Geen boekingsdatums gevonden" : b.van === b.tot ? `Boekingen van ${korteDag(b.van)}` : `Boekingen van ${korteDag(b.van)} tot en met ${korteDag(b.tot)}`}</small>

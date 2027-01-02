@@ -60,11 +60,13 @@ type Eindstand = {
   /** Ontbreekt zolang bij de naam in de export geen aandeel is gekozen. `regel` is dan de eerste regel waarvoor dat te kiezen is. */ isin: string | null; regel: string | null; naam: string;
   /** Van het gevolgde aandeel of de keuze van de belegger. */ notering: { code: string | null; beurs: string | null; valuta: string | null } | null;
   stand: Aantal | null; /** Waarom de stand ontbreekt, als dat niet al bij `punten` staat. */ reden: string | null; punten: Punt[]; waarschuwingen: Punt[];
+  /** Dezelfde waarschuwingen, gesplitst in wat deze import brengt en wat er al was. */ nieuwe_waarschuwingen: Punt[]; eerdere_waarschuwingen: Punt[];
   /** De dag van de eerste boeking in stukken, als de stand op de aanname rust dat er vooraf geen stukken waren. */ aanname: string | null; /** Wat het portefeuilleoverzicht hier voorstelt of bevestigt. */ beginstand: { soort: "nieuw" | "sluit_aan"; tekst: string } | null; /** Of een beginpositie op te geven is. */ begin: boolean; /** Of er boekingen na de peildatum zijn. */ later: boolean;
   /** De ISIN-wissels die bij dit aandeel uitkomen. */ wissels: Wissel[]; /** Of er een verschil, vraag, aanname, waarschuwing of nieuwe ISIN-wissel bij staat. */ aandacht: boolean;
   /** Wat dit voorstel bij het aandeel boekt, per soort. */ nieuw: { soort: Soort; keer: number; stukken: Aantal | null; bedrag: string | null; valuta: string | null }[];
   /** Of de stand op deze rekening wijzigt, en wat zij dan was. */ gewijzigd: boolean; was: Aantal | null;
-  /** Of het aandeel bij bijwerken in beeld staat: iets nieuws, een andere stand of een open vraag. */ bij_te_werken: boolean;
+  /** Wat aan bestaande boekingen verandert, zoals een verhuizing of koppeling. */ wijzigingen: string[];
+  /** Of het aandeel bij bijwerken in beeld staat: een wijziging, open vraag of nieuwe waarschuwing. */ bij_te_werken: boolean;
 };
 /** Een bewezen administratieve ISIN-wissel. `key`: de afboeking in de export. `status` en `tekst`: hoe ver zij is, uit de analyse. */
 type Wissel = { datum: string; van: string; naar: string; bron: string; titel: string; key: string; status: "wacht_op_notering" | "nieuw" | "verwerkt"; tekst: string };
@@ -707,7 +709,7 @@ export function Aandelen({ BROKER, voorstel, rekening, open, bijwerken = false, 
     {(bijwerken || !controles.length || voorstel.aandelen.length > 0 || voorstel.mogelijk.length > 0) && <section className={`card ${styles.regels}`}>
       <div className={styles.vak}><div className={styles.tussen}><h2>Aandelen op {BROKER} · {rekening}</h2><button type="button" onClick={() => open()}>Transacties tonen</button></div>
         <p className="muted">Eindstand op {dag}, volgens dit voorstel. {!bijwerken && !controles.length && `Vergelijk haar met het portefeuilleoverzicht van ${BROKER}.`}</p></div>
-      {bijwerken && rustig.length === voorstel.aandelen.length && <p className={styles.leeg}>Geen nieuwe transacties, gewijzigde posities of open vragen bij een aandeel.</p>}
+      {bijwerken && rustig.length === voorstel.aandelen.length && <p className={styles.leeg}>Geen wijzigingen, open vragen of nieuwe waarschuwingen bij een aandeel.</p>}
       {voorstel.aandelen.length ? <>{rustig.length < voorstel.aandelen.length && <ul>{voorstel.aandelen.filter(a => !rustig.includes(a)).map(rij)}</ul>}
         {rustig.length > 0 && <details className={styles.meerstanden}><summary>{aantalVan(rustig.length, "aandeel", "aandelen")} {bijwerken ? "zonder wijziging of open vraag" : "zonder verschil of open vraag"}{gewaarschuwd > 0 && `, ${gewaarschuwd} met een eerdere waarschuwing`}</summary><ul>{rustig.map(rij)}</ul></details>}</>
         : !bijwerken && <p className={styles.leeg}>In deze selectie staat geen aandeel.</p>}
@@ -767,6 +769,7 @@ function Aandeelrij({ BROKER, a, bijwerken, voorstel, rekening, open, keuzes, ki
         {bijwerken && a.stand && !a.gewijzigd && a.nieuw.length > 0 && <small>Aantal stukken ongewijzigd</small>}</div>
     </div>
     {bijwerken && a.nieuw.length > 0 && <div className={styles.feiten}>{a.nieuw.map(n => <Paar key={n.soort + n.valuta} kop={`Nieuw · ${n.keer} × ${SOORTNAAM[n.soort].toLowerCase()}`}>{n.stukken ? stuks(n.stukken) : geldTekst(n.bedrag!, n.valuta)}</Paar>)}</div>}
+    {bijwerken && a.wijzigingen.map(t => <Let key={t} soort="info">{t}</Let>)}
     {isin && !a.notering && wijzigt !== "notering" && <Noteringvoorstel isin={isin} kies={o => kiesNotering(isin, o)} meer={() => zetWijzigt("notering")}/>}
     {isin && wijzigt === "notering" && <Noteringkeuze isin={isin} nu={gekozen?.notering} kies={o => { kiesNotering(isin, o); zetWijzigt(undefined); }}/>}
     {regel && <>{wijzigt !== "aandeel" && <Let><b>Welk aandeel is dit?</b> {kandidaten ? `${aantalVan(kandidaten, "kandidaat", "kandidaten")} bij deze naam. ` : !gezochtOp[regel.product!] ? "Kandidaten zoeken… " : ""}Een gelijke naam bewijst geen gelijke klasse.{a.punten[0] && a.punten[0].aantal > 1 && ` Dit geldt voor ${a.punten[0].aantal} regels.`}</Let>}
@@ -780,7 +783,8 @@ function Aandeelrij({ BROKER, a, bijwerken, voorstel, rekening, open, keuzes, ki
     {!regel && <Punten punten={a.punten} open={open}/>}
     {a.beginstand && <Let soort={a.beginstand.soort === "nieuw" ? "info" : "goed"}>{a.beginstand.tekst}</Let>}
     {a.aanname && <Let soort="info">Aanname: vóór {korteDag(a.aanname)}, de eerste boeking in stukken, had je hier geen stukken.</Let>}
-    <Punten punten={a.waarschuwingen} open={open}/>
+    <Punten punten={bijwerken && a.bij_te_werken ? a.nieuwe_waarschuwingen : a.waarschuwingen} open={open}/>
+    {bijwerken && a.bij_te_werken && a.eerdere_waarschuwingen.length > 0 && <details><summary>{aantalVan(a.eerdere_waarschuwingen.length, "eerdere waarschuwing", "eerdere waarschuwingen")}</summary><Punten punten={a.eerdere_waarschuwingen} open={open}/></details>}
     {begin && !beginfout && wijzigt !== "begin" && <small>Beginpositie van {getal(begin.aantal)} st. op {korteDag(begin.datum)} is meegeteld.</small>}
     {beginfout && <Let soort="fout">{beginfout}</Let>}
     {verleden.map(v => <Let key={v.datum}>De eerdere regels komen op {korteDag(v.datum)} uit op {v.uitkomst ? aantalTekst(v.uitkomst) : "minder dan nul"} van {aantalTekst(v.begin)} st. {v.tekort} De beginpositie blijft staan{v.sluit_aan && "; vervangen kan daarna bij Transacties"}.</Let>)}

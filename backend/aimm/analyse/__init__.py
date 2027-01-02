@@ -19,6 +19,7 @@ from .bezit import open_punten as open_punten
 from .bezit import wijzig_bezit as wijzig_bezit
 from .bijwerken import bijgewerkt as bijgewerkt
 from .bijwerken import importgroep as importgroep
+from .bijwerken import verwachte_bestanden as verwachte_bestanden
 from .bronimport import OVERZICHT as OVERZICHT
 from .bronimport import boekingsdagen as boekingsdagen
 from .bronimport import bronvermelding as bronvermelding

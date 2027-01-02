@@ -268,6 +268,11 @@ class _Regel:
         return uit if self.vervangt or any(p["gevolg"] != "blijft" for p in uit) else []
 
     @property
+    def nieuws(self):
+        """Of deze import iets met de regel doet. Was zij al verwerkt en blijft zij gelijk, dan is ook haar waarschuwing van eerder."""
+        return not self.bekend or bool(self.verhuisd or self.gevolgen)
+
+    @property
     def onbekend(self):
         """Of de export hier een geldmutatie noemt die AIMM niet kent. Zij heeft nooit een boeking."""
         return self.r["betekenis"] == "onbekend"
@@ -1576,8 +1581,9 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         a["was"] = stand and stand["was"]
         a["gewijzigd"] = bool(stand) and stand["was"] != stand["wordt"]
         a["aandacht"] = vraagt or bool(a["waarschuwingen"])
-        # Een waarschuwing bij alleen eerder verwerkte regels is geen nieuws.
-        a["bij_te_werken"] = vraagt or bool(a["nieuw"]) or a["gewijzigd"]
+        a["wijzigingen"] = _zonder_nieuwe_boeking(v, a["isin"])
+        # Een gelijke stand zonder nieuwe boeking bewijst niet dat er niets is: een koppeling, verhuizing of nieuwe waarschuwing telt ook.
+        a["bij_te_werken"] = vraagt or a["gewijzigd"] or bool(a["nieuw"] or a["wijzigingen"] or a["nieuwe_waarschuwingen"])
     tellen = Counter(x.status for x in v.regels)
     gelijk = Counter((x.r["kenmerk"], x.bestand) for x in v.regels if x.r["betekenis"] == "uitvoering")
     gehad, regels, groepen = Counter(), [], {}
@@ -1649,6 +1655,23 @@ def _nieuw(boekingen):
              "bedrag": str(Decimal(som.numerator) / som.denominator) if soort in GELDSOORTEN else None, "valuta": munt} for (soort, munt), (n, som) in uit.items()]
 
 
+def _zonder_nieuwe_boeking(v, isin):
+    """Wat bij een aandeel verandert aan boekingen die er al waren: waarheen of waarvandaan zij verhuizen, en welke nu aan de bron hangen."""
+    paren, gekoppeld = defaultdict(set), set()
+    for x in v.regels:
+        if x.verhuisd and isin in (x.verhuisd, x.r["isin"]):
+            paren[x.verhuisd, x.r["isin"]] |= {id for id, _ in x.vast.values()}
+        elif x.r["isin"] == isin:
+            gekoppeld |= {x.koppel[p["post"]][0] for p in x.gevolgen if p["gevolg"] == "gekoppeld"}
+    uit = []
+    for (van, naar), ids in paren.items():
+        wat = "1 boeking verhuist" if len(ids) == 1 else f"{len(ids)} boekingen verhuizen" if ids else "Een bronregel zonder boeking verhuist"
+        uit.append(f"{wat} {f'naar {v.naam(naar)}' if van == isin else f'hierheen van {v.naam(van)}'}.")
+    if gekoppeld:
+        uit.append(f"{'1 bestaande boeking wordt' if len(gekoppeld) == 1 else f'{len(gekoppeld)} bestaande boekingen worden'} aan de bron gekoppeld.")
+    return uit
+
+
 def _punten(regels):
     """Wat de belegger bij deze regels nog moet controleren: elke vraag één keer, met de eerste regel waar zij geldt. Wat op een andere regel wacht, volgt daaruit."""
     return _per_tekst((x.kort or "Een bronregel vraagt om je controle.", x) for x in regels if x.status == "controleren" and not x.weg and not x.wacht_op)
@@ -1657,6 +1680,12 @@ def _punten(regels):
 def _waarschuwingen(regels):
     """Wat de belegger bij deze regels moet weten, ook als zij zijn overgenomen: elke soort één keer, met het aantal regels."""
     return _per_tekst((tekst, x) for x in regels if x.status != "geld" and not x.weg for tekst in dict.fromkeys((*(["Bij een bronregel zijn de kosten niet overgenomen, omdat ze niet goed te lezen zijn."] if x.r.get("let_op") else []), *x.waarschuwingen)))
+
+
+def _gesplitst(regels, vooraf=()):
+    """De waarschuwingen bij een aandeel, samen en gesplitst in wat deze import brengt en wat bij ongewijzigde, eerder verwerkte regels hoort."""
+    return {"waarschuwingen": [*vooraf, *_waarschuwingen(regels)], "nieuwe_waarschuwingen": [*vooraf, *_waarschuwingen([x for x in regels if x.nieuws])],
+            "eerdere_waarschuwingen": _waarschuwingen([x for x in regels if not x.nieuws])}
 
 
 def _per_tekst(paren):
@@ -1692,13 +1721,13 @@ def _overzicht(v, bij, genoemd, standen, historie, begin, beginstanden, peildatu
         vraagt = isin in v.aandelen and (isin in historie or isin in begin or any(x.vraag == "begin" for x in regels) or stand is None and not any(
             b["soort"] == "beginpositie" and b["rekening"] == v.rekening for b in v.boekingen.get(isin, [])))
         uit.append({"isin": isin, "naam": wat["naam"], "notering": {k: wat.get(k) for k in ("code", "beurs", "valuta")} if isin in v.aandelen else None, "stand": stand, "reden": reden,
-                    "punten": punten, "waarschuwingen": [*(_aanname(v, regels, isin, historie[isin]) if isin in historie else ()), *_waarschuwingen(regels)], "aanname": historie.get(isin), "beginstand": beginstanden.get(isin), "begin": vraagt, "regel": None,
+                    "punten": punten, **_gesplitst(regels, _aanname(v, regels, isin, historie[isin]) if isin in historie else []), "aanname": historie.get(isin), "beginstand": beginstanden.get(isin), "begin": vraagt, "regel": None,
                     "later": any(b["datum"] and b["datum"] > peildatum and b["soort"] not in GELDSOORTEN and v.rekening in (b["rekening"], b["naar"]) for b in v.boekingen.get(isin, []))})
     for x in v.regels:
         if x.vraag == "aandeel" and x.r["product"]:
             naamloos[_naamdelen(x.r["product"])].append(x)
     for regels in naamloos.values():
-        uit.append({"isin": None, "naam": regels[0].r["product"], "notering": None, "stand": None, "reden": next((x.hint for x in regels if x.hint), None), "punten": _punten(regels), "waarschuwingen": _waarschuwingen(regels), "aanname": None, "beginstand": None, "begin": False, "regel": regels[0].key, "later": False})
+        uit.append({"isin": None, "naam": regels[0].r["product"], "notering": None, "stand": None, "reden": next((x.hint for x in regels if x.hint), None), "punten": _punten(regels), **_gesplitst(regels), "aanname": None, "beginstand": None, "begin": False, "regel": regels[0].key, "later": False})
     geplaatst = {x.key for regels in [*bij.values(), *naamloos.values()] for x in regels}
     rest = [x for x in v.regels if x.key not in geplaatst]
     return sorted(uit, key=lambda a: (a["naam"].casefold(), a["isin"] or "")), _punten(rest), _waarschuwingen(rest)

@@ -398,3 +398,29 @@ def test_dividend_zonder_boeking_in_stukken_is_geen_bewezen_nul():
     # Een eerder dividend spreekt de aanname van nul stukken vooraf tegen.
     eerder = importeer([], [koop, dividend.replace("06-01-2026", "02-01-2026")])[0]
     assert eerder["aandelen"][0]["waarschuwingen"][0]["tekst"].startswith("Vóór de eerste boeking in stukken") and eerder["status"]["soort"] == "let_op"
+
+
+def test_een_gelijke_stand_zonder_nieuwe_boeking_verbergt_geen_nieuws():
+    """Een gewijzigde koopprijs, een deels verklaarde verkoop en een verhuizing blijven in beeld. Een herhaling brengt niets en laat een eerdere waarschuwing dicht."""
+    def beeld(voorstel, isin=ISIN):
+        a = next(a for a in voorstel["aandelen"] if a["isin"] == isin)
+        return a["bij_te_werken"], bool(a["nieuwe_waarschuwingen"]), bool(a["eerdere_waarschuwingen"])
+    _, na, bewaard = importeer([boeking(100, "beginpositie", "2026-01-02", 1)], [KOP + regel(10, "-310,00")])
+    anders = [KOP + regel(10, "-320,00", koers="32,0000")]
+    voorstel, na, bewaard = importeer(na, anders, {"0:2": {"versie": "gewijzigd"}}, bewaard)
+    assert beeld(voorstel) == (True, True, False) and not voorstel["aandelen"][0]["nieuw"] and not voorstel["aandelen"][0]["gewijzigd"]
+    voorstel, _, _ = importeer(na, anders, None, bewaard)
+    assert beeld(voorstel) == (False, False, True) and not voorstel["wijzigt"]
+
+    eigen = [boeking(100, "beginpositie", "2026-01-02", 100), boeking(101, "verkoop", "2026-01-06", 50)]
+    deel = [KOP + regel(-20, "620,00")]
+    voorstel, na, bewaard = importeer(eigen, deel, {"0:2": {"soort": "koppel", "boeking": 101}})
+    assert na == eigen and beeld(voorstel) == (True, True, False)
+    assert not beeld(importeer(na, deel, None, bewaard)[0])[0]
+
+    rijen = [("06", 1), ("08", -1)]
+    _, na, bewaard = ing(rijen, {"0:2": {"isin": A}, "0:3": {"isin": A}})
+    voorstel, na, bewaard = ing(rijen, {"0:2": {"isin": C}, "0:3": {"isin": C}}, na, bewaard)
+    assert voorstel["aantallen"]["verhuisd"] == 4 and not any(a["nieuw"] or a["gewijzigd"] for a in voorstel["aandelen"])
+    assert {a["isin"]: a["wijzigingen"] for a in voorstel["aandelen"] if a["bij_te_werken"]} == {A: [f"4 boekingen verhuizen naar {C}."], C: [f"4 boekingen verhuizen hierheen van {A}."]}
+    assert not any(a["bij_te_werken"] for a in ing(rijen, None, na, bewaard)[0]["aandelen"])
