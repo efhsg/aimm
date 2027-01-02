@@ -58,7 +58,7 @@ class Bronnen:
             return "FinanceDatabase", bz2.compress("".join(
                 ["isin,lei,cik,sector,industry_group,industry\n", *(f"{isin},,,Consumer Discretionary,Automotive,Auto Components\n" for isin, *_ in (A, B))]).encode())
         if host == "www.afm.nl":
-            return "AFM", b"<register><vermelding></vermelding></register>"
+            return "AFM", b"<register><vermelding><ISIN>NL0000000000</ISIN></vermelding></register>"
         if host == "api.gleif.org":
             return "GLEIF", b'{"data": []}'
         if host == "registers.esma.europa.eu":

@@ -19,13 +19,13 @@ from aimm.analyse.koersverantwoording import grens
 from aimm.analyse.koerswinst import koers_en_winst
 from aimm.analyse.prijs import _aantal, _alle_soorten, _basis, _beurswaarde, _herkomst, _jaarvakken, _nagerekend
 from aimm.brondata import Bronbestand
-from aimm.normalisatie import historie, koersreeks, per_aandeel, voor_esef, wissel
+from aimm.normalisatie import geplaatst, historie, koersreeks, per_aandeel, voor_esef, wissel
 from aimm.normalisatie.lezers import jaarverslag
 from aimm.normalisatie.lezers.identificatie import Handel
 from aimm.normalisatie.lezers.toelichting import enige_soort
 from aimm.normalisatie.ondernemingen import tussentijds
 from aimm.noteringen import Notering
-from aimm.ophalen import haal_aanvulling, sec
+from aimm.ophalen import afm, haal_aanvulling, sec
 from aimm.ophalen.web import Antwoord
 from aimm.opslag import Aandelen, Prijzen
 
@@ -39,7 +39,7 @@ def bestand(inhoud, moment=NU):
 
 
 def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", soort="publicatie", cfi="ESVUFR",
-          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", gemeld="2026-09-30", andere=(), bedragen=None, verslagen=(), bankwinst=None):
+          valuta="EUR", koers=44.62, dag="2026-12-21", geteld=NU, aantal="5604436725", gemeld="2026-09-30", andere=(), bedragen=None, verslagen=(), bankwinst=None, oud=None):
     reeks = {**ONDERNEMING, "per_aandeel": {
         "verslagen": verslagen,
         "winst": {"boekjaar": 2025, "eind": "2025-12-31", "valuta": "USD", "voortgezet": False,
@@ -49,6 +49,9 @@ def prijs(splitsing=None, soorten="bewezen", winst="3.00", vanaf="2026-03-12", s
                    "meldingen": [{"datum": gemeld, "soorten": [{"isin": ISIN, "waarde": aantal}, *({"isin": i, "waarde": w} for i, w in andere)]}],
                    "jaarcijfer": {"waarde": "5604436725", "feit": {"waarde": "5604436725"}},
                    "enige_soort": {"stand": soorten, "reden": "Reden.", "bronnen": [], "gemeld": soorten == "meer"}}}}
+    if oud:
+        reeks["per_aandeel"]["aantal"] = oud
+        reeks = normalisatie.prijsreeks({1: reeks}, 1)
     if bankwinst:
         # Een bank zonder gemeld gewogen aantal: dan toetst winst ÷ winst per aandeel een oudere melding.
         del reeks["per_aandeel"]["aantal"]["jaarcijfer"]
@@ -102,6 +105,40 @@ def test_een_uitkomst_verschijnt_alleen_op_een_gelijke_en_volledige_basis(geval,
     waarden = [uit[naam].get("waarde") for naam in ("koers_winst", "beurswaarde")]
     assert [w and f"{float(w) / deel:.{n}f}" for w, deel, n in zip(waarden, (1, 1e6), (1, 0))] == [kw, bw]
     assert uit["koers"]["waarde"] and uit["winst"]["jaar"]["waarde"]
+
+
+def test_een_oude_reeks_met_een_aantal_van_de_leverancier_houdt_koers_en_winst():
+    """Anders verdwijnen bij een onleesbaar bronbestand ook de koers en koers / winst, of telt het aantal uit Fundamentals nog mee."""
+    oud = {"bron": "EODHD", "isin": ISIN, "waarde": "5604436725", "ontbreekt": "", "begrip": "ifrs-full:NumberOfSharesIssued", "verslageinde": "2025-12-31",
+           "controle": {"datum": "2026-09-30", "waarde": "5604436725"}, "jaarcijfer": {"datum": "2025-12-31", "waarde": "5604436725"}, "enige_soort": {"stand": "bewezen", "bronnen": []}}
+    uit = prijs(oud=oud)
+    assert (uit["koers"]["waarde"], f"{float(uit['koers_winst']['waarde']):.1f}", uit["beurswaarde"].get("waarde")) == ("44.62", "15.9", None)
+
+
+def test_een_melding_onder_een_nieuwe_naam_hoort_bij_dezelfde_instelling(monkeypatch):
+    """Anders telt een ouder aantal mee, terwijl de nieuwste melding dit aandeel niet meer noemt."""
+    def vermelding(naam, kvk, dag, isin, aantal):
+        return (f"<vermelding><datumontstaanmelding>{dag} 00:00:00</datumontstaanmelding><statutairenaam>{naam}</statutairenaam><kvk>{kvk}</kvk><NieuweMeldingen>"
+                f"<Melding><ISIN>{isin}</ISIN><AantalGeplaatst>{aantal}</AantalGeplaatst></Melding></NieuweMeldingen></vermelding>")
+    register = "<register>" + vermelding("Oud N.V.", "1", "06/30/2026", ISIN, 90) + vermelding("Nieuw N.V.", "1", "09/30/2026", "", 80) + vermelding(
+        "Oud N.V.", "2", "10/30/2026", "", 70) + vermelding("Ander N.V.", "", "10/30/2026", "", 60) + "</register>"
+    # De AFM levert soms eerst een register zonder ISIN's; dat bewijst niet dat de onderneming ontbreekt.
+    antwoorden = iter(["<register><vermelding><statutairenaam>Oud N.V.</statutairenaam></vermelding></register>", register])
+    monkeypatch.setattr(afm, "haal", lambda *_, **__: Antwoord(NU, next(antwoorden).encode()))
+    stand = geplaatst.stand({"AFM": Bronbestand(NU, afm.vermeldingen([ISIN]).inhoud)})
+    assert [m["datum"] for m in stand["meldingen"]] == ["2026-06-30", "2026-09-30"]
+
+
+def test_een_ouder_gewogen_aantal_vervangt_dat_over_de_nieuwste_periode_niet():
+    """Anders slaagt de controle van het actuele aantal op een eerder kwartaal, terwijl het nieuwste verslag het gewogen aantal niet meldt."""
+    def feit(start, eind, waarde):
+        return {"accn": eind, "form": "10-Q", "filed": "2026-11-01", "start": start, "end": eind, "val": waarde}
+    juni, september = ("2026-04-01", "2026-06-30"), ("2026-07-01", "2026-09-30")
+    for gemeld, verwacht in (((juni, september), "101"), ((juni,), None)):
+        feiten = {"EarningsPerShareDiluted": {"units": {"USD/shares": [feit(*p, 1) for p in (juni, september)]}},
+                  "WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [feit(*p, {juni: 100, september: 101}[p]) for p in gemeld]}}}
+        aantal = per_aandeel.met_gewogen_aantal({"winst": {"eind": "2025-12-31"}, "aantal": {}}, None, feiten, Bron())["aantal"]
+        assert (aantal["controle"] and aantal["controle"]["waarde"]) == verwacht
 
 
 @pytest.mark.parametrize("geval, compleet", [

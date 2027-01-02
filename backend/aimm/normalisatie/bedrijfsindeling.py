@@ -31,29 +31,25 @@ _MODELLEN = {
         "Hardware & Electronics", "Health Care Equipment & Providers", "Food, Drinks & Tobacco", "Consumer Goods & Apparel",
         "Media, Entertainment & Internet", "Leisure & Consumer Services", "Transport & Logistics", "Business Services", "Utilities", "Retail",
         "Automotive", "Semiconductors", "Telecommunications", "Staples Retail", "Household & Personal Care",
-        # Een industrie binnen Investing, Lending & Payments (besluit Erwin, 2 januari 2027)
-        "Payments & Specialty Finance",
     ), "onderneming")},
 }
-# De industrieën bij FinanceDatabase met een eigen regel, los van hun bedrijfsgroep.
-_EIGEN_REGEL = {"Conglomerates", "Payments & Specialty Finance"}
+# De twee regels op industrie bij FinanceDatabase: een conglomeraat heeft nooit een rekenmodel, een betaalbedrijf alleen binnen deze groep
+# dat van een onderneming (besluit Erwin, 2 januari 2027).
+_CONGLOMERAAT = "Conglomerates"
+_BETAALBEDRIJF = ("Investing, Lending & Payments", "Payments & Specialty Finance")
 
 
 class Indeling(NamedTuple):
     bron: str
     opgehaald_op: datetime
     groep: str                       # leeg zonder bedrijfsgroep
+    model: str | None = None         # het rekenmodel, of None als het openblijft
     sector: str | None = None
     industrie: str | None = None
     fout: str | None = None          # waarom de keuze van het rekenmodel openblijft
     open: str | None = None          # waarom de sector openblijft
     sleutel: str | None = None       # waarop FinanceDatabase de groep gaf
     waarschuwing: str | None = None
-
-    @property
-    def model(self):
-        """Het rekenmodel bij de bedrijfsgroep van deze bron, of None."""
-        return None if self.fout else _MODELLEN[self.bron].get(self.groep)
 
 
 def indeling(bestanden):
@@ -106,21 +102,29 @@ def _financedatabase(bestand):
 
 
 def _weeg(rijen):
-    """(groep, sector, industrie, fout, open): de meest genoemde indeling, als alle regels hetzelfde rekenmodel geven."""
-    groepen = sorted({_groep(rij) for rij in rijen})
+    """(groep, model, sector, industrie, fout, open): de meest genoemde indeling, als alle regels hetzelfde rekenmodel geven."""
+    groepen, modellen = sorted({_groep(rij) for rij in rijen}), {_model(rij) for rij in rijen}
     (meest, keer), *rest = Counter(rijen).most_common()
     fout = (f"{BRON} wijst deze onderneming aan verschillende rekenmodellen toe ({', '.join(groepen)})."
-            if len({_MODELLEN[BRON].get(g) for g in groepen}) > 1 else None)
+            if len(modellen) > 1 else None)
+    model = None if fout else modellen.pop()
     if any(k == keer for _, k in rest):
-        return groepen[0], None, None, fout, f"{BRON} noemt meer indelingen even vaak."
+        return groepen[0], model, None, None, fout, f"{BRON} noemt meer indelingen even vaak."
     sector, _, industrie = meest
-    return _groep(meest), sector or None, industrie or None, fout, None
+    return _groep(meest), model, sector or None, industrie or None, fout, None
 
 
 def _groep(rij):
-    """De bedrijfsgroep, of de industrie die een eigen regel heeft."""
+    """De bedrijfsgroep zoals de belegger haar ziet, of de industrie als die over het rekenmodel beslist."""
     _, groep, industrie = rij
-    return industrie if industrie in _EIGEN_REGEL else groep
+    return industrie if industrie == _CONGLOMERAAT or (groep, industrie) == _BETAALBEDRIJF else groep
+
+
+def _model(rij):
+    _, groep, industrie = rij
+    if industrie == _CONGLOMERAAT:
+        return None
+    return "onderneming" if (groep, industrie) == _BETAALBEDRIJF else _MODELLEN[BRON].get(groep)
 
 
 def _eodhd(bestand):
@@ -128,6 +132,8 @@ def _eodhd(bestand):
     algemeen = lezer.eodhd(bestand.inhoud)
     sector, industrie = lezer.gics(bestand.inhoud)
     groep = algemeen.groep if algemeen else ""
-    strijdig = (groep in ("Banks", "Insurance") and sector and sector != "Financials" or _MODELLEN["EODHD"].get(groep) == "onderneming" and sector in ("Financials", "Real Estate")
+    model = _MODELLEN["EODHD"].get(groep)
+    strijdig = (groep in ("Banks", "Insurance") and sector and sector != "Financials" or model == "onderneming" and sector in ("Financials", "Real Estate")
                 or industrie == "Industrial Conglomerates")
-    return Indeling("EODHD", bestand.opgehaald_op, groep, sector, industrie, "De GICS-indeling is onduidelijk." if strijdig else None)
+    return Indeling("EODHD", bestand.opgehaald_op, groep, None if strijdig else model, sector, industrie,
+                    "De GICS-indeling is onduidelijk." if strijdig else None)

@@ -16,13 +16,19 @@ def stand(bestanden):
                 else "Deze jaarcijfers zijn opgehaald voordat AIMM het AFM-register raadpleegde. Ververs het aandeel om dat register te raadplegen."}
     uit = {"bron": BRON, "opgehaald_op": bestand.opgehaald_op.isoformat()}
     try:
-        gelezen, vindplaats = meldingen(bestand.inhoud)
+        gelezen, isins, vindplaats = meldingen(bestand.inhoud)
     except (KeyError, SyntaxError, TypeError, ValueError):
         return {**uit, "reden": "De bewaarde regels uit het AFM-register zijn onleesbaar."}
-    if not gelezen:
+    genoemd = [m for m in gelezen if isins & {s.isin for s in m.soorten}]
+    if not genoemd:
         return {**uit, "vindplaats": vindplaats, "reden": "Het AFM-register noemt deze onderneming niet."}
-    if len({m.instelling for m in gelezen}) > 1:
+    if not all(_zelfde_instelling(m, ander) for m in genoemd for ander in genoemd):
         return {**uit, "vindplaats": vindplaats, "reden": "Het AFM-register noemt deze effecten bij meer dan één instelling."}
     return {**uit, "vindplaats": vindplaats, "meldingen": [
-        {"datum": m.datum, "soorten": [{"isin": s.isin, "waarde": None if s.geplaatst is None else f"{s.geplaatst:f}"} for s in m.soorten]}
-        for m in gelezen]}
+        {"datum": datum, "soorten": [{"isin": s.isin, "waarde": None if s.geplaatst is None else f"{s.geplaatst:f}"} for s in soorten]}
+        for datum, soorten in dict.fromkeys((m.datum, m.soorten) for m in gelezen if any(_zelfde_instelling(m, g) for g in genoemd))]}
+
+
+def _zelfde_instelling(een, ander):
+    """Het KvK-nummer beslist, ook na een naamswijziging. Noemt een van beide er geen, zoals vaak bij buitenlandse instellingen, dan beslist de naam."""
+    return een.kvk == ander.kvk if een.kvk and ander.kvk else een.naam == ander.naam

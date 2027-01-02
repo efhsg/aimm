@@ -38,6 +38,8 @@ _SOORTEN = {_IFRS["gewoon"]: "gewoon", _IFRS["preferent"]: "preferent"}
 _PREFERENT = {_US["preferent_uitstaand"]: "Uitstaande preferente aandelen",
               _US["preferent_uitgegeven"]: "Uitgegeven preferente aandelen",
               **dict.fromkeys(_US["preferent_kapitaal"], "Preferent aandelenkapitaal")}
+# Waaraan een verslagperiode te herkennen is, los van het gewogen aantal.
+_RESULTAAT = {*_US["winst"], *_US["winst_voortgezet"], *_US["winst_onverwaterd"], koppeltabellen.us_gaap("gedeeld")["nettowinst"]}
 _JAARVERSLAG = {"10-K", "10-K/A"}
 _VERSLAG = _JAARVERSLAG | {"10-Q", "10-Q/A"}
 
@@ -373,6 +375,17 @@ def gewogen_esef(feiten, bron):
                                                       f.begrip, f"{waarde:f}", "aandelen", f.id), **({"marge": str(marge)} if marge else {})}}
 
 
+def eerder_aantal(aantal):
+    """Het aantal uit een reeks van een eerdere versie die nu niet opnieuw te normaliseren is. Wat uit Fundamentals kwam telt niet meer mee: het
+    aantal zelf, en een controlecijfer, dat herkenbaar is doordat er geen verslagfeit bij staat."""
+    if "opgaven" in aantal or aantal["bron"] == geplaatst.BRON:
+        controles = {k: aantal[k] if (aantal[k] or {}).get("feit") else None for k in ("jaarcijfer", "controle") if k in aantal}
+        if aantal["bron"] != "SEC":
+            controles.pop("controle", None)  # naast een ESEF-verslag was dat altijd het kwartaalcijfer uit Fundamentals
+        return {**{k: v for k, v in aantal.items() if k not in ("jaarcijfer", "controle")}, **controles}
+    return actueel_aantal({"bron": geplaatst.BRON, **{k: aantal[k] for k in ("begrip", "eenheid", "ontbreekt", "enige_soort", "per_soort") if k in aantal}}, {})
+
+
 def actueel_aantal(stand, bestanden):
     """De stand met wat deze levering er nu in het AFM-register over vindt. Meldt de publicatie het aantal zelf, dan verandert er niets."""
     if stand["bron"] != geplaatst.BRON:
@@ -437,7 +450,12 @@ def gewogen_sec(feiten, eind, bron):
 
 
 def _gewogen(feiten, eind):
-    return [r for tag, eenheid, r in regels(feiten) if samengesteld(US_GAAP, tag) == _US["verwaterd"] and eenheid == "shares"
+    return [r for eenheid, r in _vanaf(feiten, eind, {_US["verwaterd"]}) if eenheid == "shares"]
+
+
+def _vanaf(feiten, eind, begrippen):
+    """Elke opgave van deze begrippen over een periode tot en met `eind` of later, uit een 10-Q of 10-K."""
+    return [(eenheid, r) for tag, eenheid, r in regels(feiten) if samengesteld(US_GAAP, tag) in begrippen
             and r.get("form") in _VERSLAG and r.get("start") and eind <= r["end"] <= r["filed"]]
 
 
@@ -454,12 +472,17 @@ def _nieuwste(opgaven, bron):
 def met_gewogen_aantal(aandeel, jaarcijfer, feiten=None, bron=None):
     """De gegevens per aandeel met het ene gewogen verwaterde aantal over het laatste boekjaar, overal waar de analyse het gebruikt: als
     `jaarcijfer`, bij `soorten` als het uit hetzelfde 10-K komt, en met `feiten` van de SEC als `controle` zolang geen verslag een nieuwere
-    periode meldt."""
+    periode meldt. Na het boekjaar bepaalt het resultaat welke periode de nieuwste is. Ontbreekt daarover het gewogen aantal, dan is er geen
+    `controle`: een ouder aantal zegt niets over de nieuwste periode."""
     aantal = {**aandeel["aantal"], "jaarcijfer": jaarcijfer}
     if feiten is not None:
-        bekend = (jaarcijfer["feit"]["eind"], jaarcijfer["feit"]["start"]) if jaarcijfer else ("", "")
-        nieuwer = [r for r in _gewogen(feiten, aandeel["winst"]["eind"]) if (r["end"], r["start"]) > bekend]
-        aantal["controle"] = _nieuwste(nieuwer, bron) if nieuwer else jaarcijfer
+        eind, bekend = aandeel["winst"]["eind"], (jaarcijfer["feit"]["eind"], jaarcijfer["feit"]["start"]) if jaarcijfer else ("", "")
+        nieuwste = max((r["end"], r["start"]) for _, r in [*_vanaf(feiten, eind, {*_RESULTAAT, _US["verwaterd"]}), (None, {"end": eind, "start": ""})])
+        nieuwer = [r for r in _gewogen(feiten, eind) if (r["end"], r["start"]) > bekend]
+        if nieuwste[0] > eind:
+            aantal["controle"] = _nieuwste([r for r in nieuwer if (r["end"], r["start"]) == nieuwste], bron)
+        else:
+            aantal["controle"] = _nieuwste(nieuwer, bron) if nieuwer else jaarcijfer
     if verslag := (aantal.get("soorten") or {}).get("verslag"):
         zelfde = jaarcijfer and (jaarcijfer["feit"]["referentie"], jaarcijfer["feit"]["eind"]) == (verslag["referentie"], verslag["eind"])
         aantal["soorten"] = {**aantal["soorten"], "verwaterd": jaarcijfer if zelfde else None}

@@ -142,7 +142,7 @@ def test_alleen_een_bewezen_gelijke_uitkomst_wordt_overgenomen(monkeypatch):
         rijen = [("10-k", "10-K", "2026-02-01", "2025-12-31", 1, "", 0), *indieningen]
         feit = {"accn": "10-q", "form": "10-Q", "filed": "2026-08-01", "end": "2026-06-30", "val": winst}
         inhoud = {"EODHD": {"General": {"ISIN": "US0000000001", "CIK": 1, "GicGroup": "Energy"}},
-                  "AFM": {"vindplaats": "", "vermeldingen": [f"<vermelding><datumontstaanmelding>12/01/2026 00:00:00</datumontstaanmelding><NieuweMeldingen><Melding>"
+                  "AFM": {"vindplaats": "", "gezocht": ["US0000000001"], "vermeldingen": [f"<vermelding><datumontstaanmelding>12/01/2026 00:00:00</datumontstaanmelding><NieuweMeldingen><Melding><ISIN>US0000000001</ISIN>"
                                                              f"<AantalGeplaatst>{aantal}</AantalGeplaatst></Melding></NieuweMeldingen></vermelding>"]},
                   "SEC": {"cik": 1, "facts": {"us-gaap": {"EarningsPerShareDiluted": {"units": {"USD/shares": [feit]}}}}},
                   "SEC-indieningen": {"filings": {"recent": dict(zip(velden, zip(*rijen)))}}}

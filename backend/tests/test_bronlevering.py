@@ -36,10 +36,10 @@ def koppeling(isin):
     return {"EODHD-koppeling": bron({"data": [{"symbol": CODE[NL], "isin": isin, "lei": None, "cik": None}]})}
 
 
-def financedatabase(isin, *groepen):
+def financedatabase(isin, *groepen, industrie="Proef"):
     """De regels die Ophalen bij dit ISIN vindt, één per bedrijfsgroep."""
     return {"FinanceDatabase": bron({"vindplaats": "", "gezocht": {"isin": isin, "lei": None, "cik": None}, "kop": "isin,lei,cik,sector,industry_group,industry\n",
-                                     "regels": [f"{isin},,,Proef,{groep},Proef\n" for groep in groepen]})}
+                                     "regels": [f'{isin},,,Proef,"{groep}",{industrie}\n' for groep in groepen]})}
 
 
 def gleif(lei):
@@ -98,6 +98,18 @@ GEVALLEN = {
 }
 
 
+@pytest.mark.parametrize("groep, industrie, model", [
+    ("Investing, Lending & Payments", "Payments & Specialty Finance", "onderneming"),
+    ("Investing, Lending & Payments", "Proef", None),
+    ("Banking", "Payments & Specialty Finance", "bank"),
+    ("Onbekend", "Payments & Specialty Finance", None),
+    ("Retail", "Conglomerates", None),
+])
+def test_een_regel_op_industrie_geldt_alleen_binnen_haar_eigen_groep(groep, industrie, model):
+    """Anders krijgt een bank of een onbekende groep ongemerkt het rekenmodel van een gewone onderneming."""
+    assert normalisatie.identiteit({**koppeling(NL), "EODHD-zoeken": bron([]), **financedatabase(NL, groep, industrie=industrie)}, NL, CODE[NL]).model == model
+
+
 @pytest.mark.parametrize("geval", GEVALLEN, ids=list(GEVALLEN))
 def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, tmp_path, monkeypatch):
     url = os.environ["AIMM_TEST_DATABASE_URL"]
@@ -127,7 +139,7 @@ def test_opslag_gaat_voor_elke_opvraag_en_bepaalt_wat_er_wordt_opgehaald(geval, 
     monkeypatch.setattr(bronlevering, "haal_aanvulling", lambda naam, *_, **__: ophalen(naam, {
         "EODHD-koppeling": koppeling(gemeld), "EODHD-zoeken": {"EODHD-zoeken": bron([])},
         "FinanceDatabase": None if groepen is None else financedatabase(NL, *groepen),
-        "AFM": None if groepen is None else {"AFM": bron({"vindplaats": "", "vermeldingen": []})},
+        "AFM": None if groepen is None else {"AFM": bron({"vindplaats": "", "gezocht": [], "vermeldingen": []})},
         "GLEIF": gleif(LEI_A), "ESEF-register": {"ESEF-register": bron({"data": [{"attributes": {"period_end": "2025-12-31"}}]})},
         "ESEF": [("rapport.zip", bron("rapport"))], "SEC-namen": None}[naam]))
 

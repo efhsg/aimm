@@ -41,7 +41,7 @@ from .zonderkas import eindkapitaal
 # blijven binnen 3,5%; een deel van het totaal, zoals bij Nike (19%), valt erbuiten. De marge geldt als het aantal zonder bewijs over de soorten wordt
 # nagerekend (`_nagerekend`), voor het aantal van meer soorten samen (`_alle_soorten`) en voor een oudere melding bij de AFM (`_geplaatst`).
 MARGE = Decimal("0.05")
-PRIJSVERSIE = 47
+PRIJSVERSIE = 48
 # Vanaf zoveel jaren zeggen het laagste, middelste en hoogste getal iets, en ook een gemiddelde.
 MINIMUM = 3
 # Zo oud, in maanden, is de winst van het jaar ervoor aan het eind van een boekjaar: de oudste winst in de historie.
@@ -771,7 +771,7 @@ def _aantal(aantal, koers, eenheid, uit_winst=None):
     `methode` zegt hoe een jaarverslag het aantal op zijn einde vaststelt. Meldt het verslag geen aantal, dan staan er `meldingen` bij de AFM."""
     if not aantal:
         return None
-    if "opgaven" not in aantal:
+    if aantal["bron"] == "AFM":
         return _geplaatst(aantal, koers, eenheid, uit_winst)
     passend = [o for o in aantal["opgaven"] if o["peildatum"] <= koers.get("datum", "9999")]
     rest = {k: v for k, v in aantal.items() if k != "opgaven"}
@@ -902,7 +902,7 @@ def _gelijke_winst(winst, soorten):
 def _tegenover(aantal, maat, naam, wat):
     """Het verschil van het aantal met een ander gemeld aantal, met de reden als dat ontbreekt of te groot is."""
     if maat is None:
-        return {"naam": naam, "reden": f"{groot(wat)} is niet eenduidig gemeld. Niet te controleren of het aantal compleet is."}
+        return {"naam": naam, "reden": f"{groot(wat)} is niet eenduidig bekend. Niet te controleren of het aantal compleet is."}
     verschil = _verschil(aantal, maat["waarde"])
     return {"naam": naam, "maat": maat, "verschil": str(verschil * 100),
             **({"reden": f"Het aantal gewone aandelen wijkt meer dan 5% af van {wat}."} if abs(verschil) > MARGE else {})}
@@ -937,7 +937,7 @@ def _nagerekend(aantal, uit_winst):
     else:
         boekjaar |= {"waarde": str(uit_winst["waarde"]), **{k: uit_winst[k] for k in ("onzeker", "grens", "ruim") if uit_winst.get(k)}}
         if jaarcijfer is None:
-            boekjaar["reden"] = "Het jaarverslag meldt geen gewogen verwaterd aantal om het aantal uit de winst te controleren."
+            boekjaar["reden"] = "Er is geen gewogen verwaterd aantal uit het jaarverslag om het aantal uit de winst te controleren."
         else:
             verschil = _verschil(jaarcijfer["waarde"], uit_winst["waarde"])
             boekjaar["verschil"] = str(verschil * 100)
@@ -952,7 +952,7 @@ def _nagerekend(aantal, uit_winst):
         if abs(verschil) > MARGE:
             nu["reden"] = f"Het aantal wijkt te sterk af van het gewogen verwaterde aantal {over}."
     elif maat is None:
-        nu["reden"] = f"De verslagen melden geen gewogen verwaterd aantal {over} om het aantal te controleren."
+        nu["reden"] = f"Er is geen gewogen verwaterd aantal {over} uit de verslagen om het aantal te controleren."
     if "reden" in aantal:
         nu["reden"] = aantal["reden"]
     return {**aantal, "nagerekend": {"boekjaar": boekjaar, "nu": nu}}

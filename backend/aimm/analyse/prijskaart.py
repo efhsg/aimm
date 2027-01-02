@@ -219,7 +219,7 @@ def _gewogen(a):
     nieuwste, jaar = a.get("controle"), a.get("jaarcijfer")
     feiten = [stand["feit"] for stand in (nieuwste, None if _zelfde(nieuwste, jaar) else jaar) if stand]
     if not feiten:
-        return [_blok("De verslagen melden geen gewogen verwaterd aantal om dit aantal mee te vergelijken.", kop="Controle", naam="jaarverslag")]
+        return [_blok("Er is geen gewogen verwaterd aantal uit de verslagen om dit aantal mee te vergelijken.", kop="Controle", naam="jaarverslag")]
     return [_blok(*(_gewogenregel(f, a.get("waarde")) for f in feiten), "Dit gemiddelde telt ook aandelen mee die nog kunnen ontstaan, zoals uit opties. Het hoeft dus niet gelijk te zijn.",
                   kop="Controle: gewogen verwaterd aantal", feiten=feiten, naam="jaarverslag")]
 

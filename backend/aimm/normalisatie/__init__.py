@@ -239,7 +239,7 @@ def sec_bronnen(kenmerken, bestanden, opgevraagd=(), sinds=None):
 
 
 SEC_ZOEKFOUT = sec_kandidaat.ZOEKFOUT
-PUBLICATIEKEUZE = 184
+PUBLICATIEKEUZE = 185
 # Vanaf deze publicatiekeuze legt een reeks het bewijs voor `prijsreeks` vast zoals nu. Vindt een nieuwe publicatiekeuze meer of ander bewijs,
 # zoals een extra soort of een ruimere herkenning van jaarverslagen, dan wordt zij hier de grens.
 BEWIJS_SINDS = 157
@@ -336,8 +336,11 @@ def prijsreeks(reeksen: dict[int, dict | None], actueel: int | None) -> dict | N
         return (r.get("per_aandeel") or {}).get("tussentijds")
 
     reeks = reeksen.get(actueel)
-    if not reeks or verouderd(reeks) or not reeks.get("per_aandeel"):
+    if not reeks or not reeks.get("per_aandeel"):
         return reeks
+    if verouderd(reeks):
+        aantal = reeks["per_aandeel"].get("aantal")
+        return {**reeks, "per_aandeel": {**reeks["per_aandeel"], "aantal": per_aandeel.eerder_aantal(aantal)}} if aantal else reeks
     bevestigd = sorted((r for r in reeksen.values() if not verouderd(r) and r["bevestigd"]), key=_tijd)
     aandeel = {**reeks["per_aandeel"]}
     if eerder := sec_bewijs(reeksen, actueel):

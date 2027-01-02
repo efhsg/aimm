@@ -1,4 +1,4 @@
-"""De meldingen van één instelling uit het AFM-register geplaatst kapitaal, zoals Ophalen ze bewaarde."""
+"""De vermeldingen uit het AFM-register geplaatst kapitaal, zoals Ophalen ze bewaarde."""
 
 import json
 from datetime import datetime
@@ -13,22 +13,23 @@ class Soort(NamedTuple):
 
 
 class Melding(NamedTuple):
-    instelling: tuple
+    naam: str
+    kvk: str                    # leeg als het register geen nummer noemt
     datum: str
     soorten: tuple              # elke soort telt, ook als twee ervan hetzelfde aantal melden
 
 
 def meldingen(inhoud):
-    """(elke melding eenmaal, de vindplaats). Het register vermeldt een melding per soort opnieuw, telkens met al haar soorten."""
+    """(elke melding eenmaal, de gezochte ISIN's, de vindplaats). Het register vermeldt een melding per soort opnieuw, telkens met al haar soorten."""
     bron = json.loads(inhoud)
     uit = {_melding(ElementTree.fromstring(tekst)) for tekst in bron["vermeldingen"]}
-    return sorted(uit, key=lambda m: m.datum), bron["vindplaats"]
+    return sorted(uit, key=lambda m: m.datum), set(bron["gezocht"]), bron["vindplaats"]
 
 
 def _melding(vermelding):
     # Maand, dag en jaar; het tijdstip is altijd middernacht.
     dag = datetime.strptime(vermelding.findtext("datumontstaanmelding", "").split(" ")[0], "%m/%d/%Y").date()
-    return Melding((vermelding.findtext("statutairenaam"), vermelding.findtext("kvk")), dag.isoformat(),
+    return Melding(*((vermelding.findtext(veld) or "").strip() for veld in ("statutairenaam", "kvk")), dag.isoformat(),
                    tuple(sorted((Soort((m.findtext("ISIN") or "").strip() or None, _aantal(m.findtext("AantalGeplaatst")))
                                  for m in vermelding.iterfind(".//NieuweMeldingen/Melding")), key=str)))
 

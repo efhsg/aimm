@@ -28,10 +28,9 @@ Bij deze aandelen zijn rekenmodel, boekjaren, jaarcijfers en koers / winst na ve
 - **Wel in de lijst, zonder cijfers.** Een aandeel zonder passend rekenmodel komt in Mijn aandelen en in de CSV-import, met
   bezit en koers. De jaarcijfers ontbreken, met de reden. De toevoegroute is daarom niet gewijzigd.
 
-De spec zegt op beide punten nog iets anders (de tabel bij Rekenmodel, "kan ik niet toevoegen" en proef 7). Die tekst is aan
-de Supervisor.
+Beide besluiten staan in de geaccepteerde spec.
 
-## Herstel na review: de aanname en waar zij besliste
+## Eerste herstel: de aanname en waar zij besliste
 
 De bouw nam aan dat een bedrag of keuze zonder haar bewijs verder mag: de bedrijfsgroep zonder haar bron, de indeling zonder
 het oordeel van Normalisatie, het gewogen aantal zonder zijn afronding en het aantal uit de winst zonder zijn status. Dat besliste op
@@ -51,7 +50,28 @@ AFM-melding (R1-F4 en R1-F6).
 **Behouden.** `scripts/vergelijk.sh a15626ec`, 20 ondernemingen: modellen, identificatie en bijlagen gelijk. Van de jaarcijfers wijzigt
 alleen de toegevoegde afronding bij het gewogen aantal (HEIA, ASML, AAPL, GOOGL, NKE, GPC), naast versienummers. Ahold,
 Sligro, Shell, ASR, NN en Adyen zijn live ververst en geven de bedragen uit de tabel hierboven; Netflix is gelijk. DIS, MU en MSFT
-zijn na dit herstel niet opnieuw doorgerekend; hun uitkomst komt uit de eerste bouw. Dat geldt ook voor de overgangsproef en de schermproef.
+zijn na dit herstel niet opnieuw doorgerekend; hun uitkomst komt uit de eerste bouw. Dat geldt ook voor de schermproef.
+
+## Tweede herstel: de aanname en waar zij besliste
+
+De gedeelde aanname: wat ontbreekt, bewijst vanzelf iets. Een kwartaal zonder gewogen aantal gold als "geen nieuwer kwartaal" (R2-F1), een
+aantal zonder `opgaven` als AFM-melding (R2-F2), een vermelding onder een andere naam als een andere instelling (R2-F3), en een
+industrie gold zonder naar haar groep te kijken (R2-F4).
+
+| Bevinding | Nu | Bewijs |
+|---|---|---|
+| R2-F1 | Het resultaat in de 10-Q's en 10-K's bepaalt de nieuwste periode. Ontbreekt daarover het gewogen aantal, dan is er geen controle en blijft de beurswaarde open | Alphabet uit de broncache zonder de cijfers over september 2026: voorheen 3.457.687.500.000 USD op het junicijfer, nu open met de reden; koers / winst blijft 26,02. Ongewijzigd telt Alphabet gewoon. De controle van alle 19 verschillende SEC-leveringen in de cache is gelijk |
+| R2-F2 | Normalisatie haalt bij een oude reeks die niet opnieuw te verwerken is alleen weg wat uit Fundamentals kwam. Analyse herkent een AFM-aantal aan zijn bron | De 19 reeksen uit de live database met een vaste proefkoers: voorheen bij alle 19 een fout bij het openen van Prijs, nu koers en koers / winst bij alle 19. NFLX, BAC, GPC en TTE houden ook hun beurswaarde; bij de andere is zij open met de reden |
+| R2-F3 | Ophalen levert elke vermelding die de naam of een ingevuld KvK-nummer deelt. Normalisatie beslist: het KvK-nummer, en de naam als een van beide er geen noemt | Ahold met een nagebootste melding van 30 december onder een nieuwe naam en zonder ISIN: beurswaarde open met die reden. Met het echte register weer 31.453.490.607 EUR |
+| R2-F4 | De regel voor betaalbedrijven geldt alleen binnen `Investing, Lending & Payments` | Alle 25 groepen uit het huidige bestand geven het model uit de spec; `Banking` met deze industrie blijft bank, een onbekende groep krijgt geen model. Toevoegen, delen en verversen gebruiken dezelfde regel. Adyen live ververst: 26.896.278.562 EUR, koers / winst 25,25 |
+
+**Extra gevonden: het AFM-register komt soms zonder ISIN's.** De bron levert wisselend 9,7 MB (volledig) en 3,2 MB (alle 4.273
+vermeldingen, geen enkel ISIN); in één reeks van acht opvragen was het drie keer de kleine. AIMM las dat als "Het AFM-register noemt deze
+onderneming niet", waardoor Adyen na een gewone verversing zijn beurswaarde verloor. Zo'n antwoord telt nu als onvolledig:
+Ophalen vraagt tot vier keer, en daarna geldt de regel uit de spec voor een AFM die niet antwoordt. Daarna kwam Adyen wel goed door.
+
+Een oudere reeks zonder gewogen aantal uit de verslagen laat de beurswaarde open bij DIS, ASML, MU, GOOGL, NKE en MSFT.
+Dat speelt alleen zolang hun bronbestanden onleesbaar zijn; het controlecijfer van Fundamentals mag niet meer tellen.
 
 ## Invoer, route en uitkomst
 
@@ -78,14 +98,16 @@ verplaatste tabelregel voor het verwaterde aantal. Eén bronlabel verloor het wo
 
 **Scherm.** Mijn aandelen en de uitgeklapte herkomsttabel lopen op 1440 en 360 px niet over.
 
-**Controles op de eindversie.** `check.sh`: 599 tests en de frontendtypes geslaagd. `architectuur.sh`: geen schendingen.
+**Controles op de eindversie.** `check.sh`: 608 tests en de frontendtypes geslaagd. `architectuur.sh`: geen schendingen.
 `opslagcontrole.sh`: 44 van 44 leveringen. De overgangsproef van CIK naar LEI geeft bij elke stap de uitkomst uit de README;
-haar nagebootste bronnen zijn aangepast.
+haar nagebootste bronnen zijn aangepast. Zij is na het tweede herstel opnieuw gedraaid; de schermproef niet.
 
 ## Tests en scripts
 
 - Nieuw, als gevallen in bestaande tests: meer soorten en een oude melding bij de AFM, geen bedrijfsgroep met en zonder eerdere
   indeling en na een mislukte verversing, een bestaande levering zonder rekenmodel, tegenstrijdige rekenmodellen, uitval van FinanceDatabase en AFM, en valuta over boekjaren heen.
+- Nieuw bij het tweede herstel: een ontbrekend gewogen aantal over de nieuwste periode, een oude reeks met een aantal uit Fundamentals, een
+  naamswijziging en een onvolledig register bij de AFM, en de regel op industrie binnen haar groep.
 - Vervallen: de test op bedragen uit Fundamentals met haar bestand `AD.AS-2026-12-14.json`.
 - `vergelijk.py` speelt de volgorde van ophalen niet meer na; het vergelijkt identificatie, jaarcijfers, analyse en bijlagen.
 
@@ -94,7 +116,7 @@ haar nagebootste bronnen zijn aangepast.
 - Na livegang blijft de beurswaarde van Ahold, Sligro, Shell, ASR, NN en Adyen open tot ieder aandeel één keer is ververst.
   Het scherm zegt dat.
 - De AFM telt uitgegeven aandelen. Ingekochte aandelen kunnen meetellen, dus de beurswaarde kan te hoog zijn. Herkomst zegt dat.
-- FinanceDatabase en de AFM leveren alleen hun hele bestand (20 en 10 MB) en dat komt bij elke verversing opnieuw binnen.
+- FinanceDatabase en de AFM leveren alleen hun hele bestand (20 en 10 MB) en dat komt bij elke verversing opnieuw binnen, bij een onvolledig AFM-antwoord meer dan eens.
 - FinanceDatabase wordt door vrijwilligers onderhouden. Een gewijzigde groep kan een rekenmodel wijzigen of een verversing
   stoppen; bij uitval of een lege groep geldt de eerdere indeling.
 - Het huidige bestand noemt anders dan in de bronproef wel een groep voor MFE en Avantium.
