@@ -41,3 +41,47 @@ boekingen en importkeuzes. Het tonen van een waarschuwing boekt niets.
 2. Verwijder bij ING een eerder geïmporteerde dividendboeking en bied de eerdere
    exports opnieuw aan. Ik zie direct dat de boeking ontbreekt. De herimport
    brengt het dividend niet vanzelf terug.
+
+## Reparatie
+
+**Foute aanname:** is de bronregel bekend, dan is haar waarschuwing dat ook. `_Regel.nieuws` in
+[bronimport.py](../../../backend/aimm/analyse/bronimport.py) keek alleen naar wat de import met de regel doet.
+
+**Herstel:** ook een waarschuwing die deze controle zelf bij de regel vaststelt, telt als iets om nu te zien.
+Dat ene antwoord bepaalt al of het aandeel openstaat en of de waarschuwing buiten de inklapper staat. Het geldt dus
+voor DEGIRO en ING, met en zonder andere wijziging, en voor elk verschil in datum, aantal, bedrag of valuta en elke
+verwijderde boeking, ook bij de kosten van een transactie. Het scherm volgt dit zonder nieuwe logica.
+`_al_verwerkt` noemt een verschil nu ook als de belegger in hetzelfde voorstel een verwijderde post opnieuw opneemt.
+Eerst verdween de waarschuwing over de prijs door die keuze.
+
+Dit vervangt de keuze uit [het eerdere verslag](../../features/.archive/portefeuille-bijwerken/report.md) om een
+eigen wijziging bij een volgende import "eerder" te noemen. Een bewust gewijzigde of verwijderde boeking houdt het
+aandeel daardoor bij elke herimport open, zolang het verschil bestaat.
+
+### Bewijs
+
+Browserproef op 390 px via de echte schermen, API en database van de eigen testomgeving, met fictieve exports.
+De wijzigingen aan boekingen gingen via de API van Transacties, niet via het formulier.
+
+| Geval | Uitkomst |
+|---|---|
+| DEGIRO, 10 Barrick tegen 31 USD, herimport | Aandeel ingeklapt, geen waarschuwing |
+| Koop naar 310 USD, zelfde bestanden | Aandeel en waarschuwing direct zichtbaar, niets nieuws, koop blijft 310 |
+| Idem met een nieuw dividend | Dividend en waarschuwing direct zichtbaar, koop blijft 310 |
+| Terug naar 31 USD | Waarschuwing weg, aandeel ingeklapt |
+| ING, herimport zonder verschil | Aandeel ingeklapt |
+| ING, dividend verwijderd | Direct zichtbaar dat de boeking is verwijderd; zij komt niet terug |
+
+Een losse proef op Analyse gaf hetzelfde bij een gewijzigde datum, valuta en aantal, en bij een gewijzigde prijs met
+verwijderde kosten. De bestaande test over een gelijke stand legde de foute aanname vast. Hij eist nu dat de
+afwijking zichtbaar blijft en na herstel vervalt. `test_bronimport.py`, `test_bijwerken.py`, `test_bezit.py` en
+`test_isinwissel.py` slagen, net als de architectuurcontrole. De volledige testreeks is niet gedraaid.
+
+### Open
+
+- De melding dat kosten in de bron niet te lezen waren, blijft bij een herimport ingeklapt. Zij is geen verschil met
+  een boeking.
+- Wat AIMM als verschil herkent, is niet uitgebreid. Een boeking die alleen naar een andere rekening is verplaatst,
+  geeft geen waarschuwing. Hetzelfde geldt voor eigen invoer die elke gekoppelde bronregel apart nog dekt, maar
+  samen niet meer. Dit volgt uit de code en is niet nagespeeld.
+- Alleen aangeboden bronregels worden vergeleken. Een export zonder de gewijzigde boeking toont haar afwijking niet.

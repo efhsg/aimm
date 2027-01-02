@@ -401,7 +401,7 @@ def test_dividend_zonder_boeking_in_stukken_is_geen_bewezen_nul():
 
 
 def test_een_gelijke_stand_zonder_nieuwe_boeking_verbergt_geen_nieuws():
-    """Een gewijzigde koopprijs, een deels verklaarde verkoop en een verhuizing blijven in beeld. Een herhaling brengt niets en laat een eerdere waarschuwing dicht."""
+    """Een gewijzigde koopprijs, een deels verklaarde verkoop en een verhuizing blijven in beeld. Een herhaling toont alleen wat dan nog van de bron afwijkt."""
     def beeld(voorstel, isin=ISIN):
         a = next(a for a in voorstel["aandelen"] if a["isin"] == isin)
         return a["bij_te_werken"], bool(a["nieuwe_waarschuwingen"]), bool(a["eerdere_waarschuwingen"])
@@ -410,7 +410,9 @@ def test_een_gelijke_stand_zonder_nieuwe_boeking_verbergt_geen_nieuws():
     voorstel, na, bewaard = importeer(na, anders, {"0:2": {"versie": "gewijzigd"}}, bewaard)
     assert beeld(voorstel) == (True, True, False) and not voorstel["aandelen"][0]["nieuw"] and not voorstel["aandelen"][0]["gewijzigd"]
     voorstel, _, _ = importeer(na, anders, None, bewaard)
-    assert beeld(voorstel) == (False, False, True) and not voorstel["wijzigt"]
+    assert beeld(voorstel) == (True, True, False) and not voorstel["wijzigt"]
+    hersteld = [{**b, "bedrag": Decimal(32)} if b["soort"] == "koop" else b for b in na]
+    assert beeld(importeer(hersteld, anders, None, bewaard)[0]) == (False, False, False)
 
     eigen = [boeking(100, "beginpositie", "2026-01-02", 100), boeking(101, "verkoop", "2026-01-06", 50)]
     deel = [KOP + regel(-20, "620,00")]
