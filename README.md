@@ -150,9 +150,6 @@ De architectuurcontrole `sh scripts/architectuur.sh [map]` toetst de regels uit 
 `scripts/architectuur/regels.toml` en voorbeelden staan in `scripts/architectuur/voorbeelden/`.
 De controles draaien in de images van het project. De host heeft alleen Docker nodig.
 
-De PromptManager-runner voert geen programma’s uit vanuit `/tmp`. Maak tijdelijke builds en virtuele omgevingen
-in de worktree of onder `$HOME`.
-
 ## Werkmap en release
 
 Ontbreekt bij een zelfstandige implementatie de toegewezen worktree, vraag dan
