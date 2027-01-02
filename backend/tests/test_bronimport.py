@@ -346,6 +346,35 @@ def test_alleen_een_eenduidige_tegenboeking_vervalt():
     ander = geld("09:00", "-3,00", "Iets anders", NIEUW) + geld("09:30", "3,00", "Iets anders", NIEUW)
     voorstel, na, _ = importeer(begin, [KOP_REKENING + bij + geld("07:42", "-9,49") + ander])
     assert open_(voorstel) == ["-9.49", "9.50"] and na == begin
+    # Twee lege omschrijvingen bewijzen geen gelijkheid.
+    assert open_(importeer(begin, [KOP_REKENING + geld("07:22", "9,50", "") + geld("07:42", "-9,50", "")])[0]) == ["-9.50", "9.50"]
+
+
+def test_zonder_isin_vervalt_een_tegenboeking_alleen_met_volledig_bewijs():
+    """Dezelfde gekozen klasse en per beleggingsregel precies één geldregel. Elk ontbrekend of tegenstrijdig bewijsstuk houdt de mutaties open, ook na bevestiging."""
+    def controle(belegging=(), geld=(), keuzes=None, opgeslagen=(), belasting=";", nota="12", naam="Alphabet 1.25 USD"):
+        teksten = [KOP_ING + "".join(f"06-01-2026;Alphabet;;Kapitaalsuitkering;EUR;{q};;;;;;{n};;06-01-2026;05-01-2026;06-01-2026;;EUR;{nota};;;{belasting};EUR;{nota};;;;\n" for n, q in belegging),
+                   KOP_GELD + "".join(f"06-01-2026;Kapitaalsuitkering : {naam};Beleggen;EUR;{q};;{n};05-01-2026;;;{belasting}\n" for n, q in geld)]
+        gelezen = [{"naam": f"{n}.csv", **lees_overzicht("ING", tekst.encode("utf-16"))} for n, tekst in enumerate(teksten)]
+        voorstel, plan = importvoorstel(gelezen, list(opgeslagen), {i: {"naam": i, "code": i} for i in (A, C)}, {}, {1: {"broker": "ING", "naam": "Beleggen"}}, 1,
+                                        {"regels": {k: {"isin": i} for k, i in (keuzes or {}).items()}, "begin": {}}, None, date(2026, 12, 31))
+        assert not plan["boekingen"]
+        # Een paar dat elkaar opheft, wijst niet op bezit: ook bij een gevolgd aandeel zonder stukken volgt geen vraag om een beginpositie.
+        assert voorstel["aantallen"]["controleren"] or voorstel["status"]["soort"] != "open" and not any(a["begin"] for a in voorstel["aandelen"])
+        bewaard = {o["id"]: o for o in opgeslagen} | {(id := r["id"] or 1000 + len(opgeslagen) + n): {**r, "id": id, "rekening": 1} for n, r in enumerate(plan["regels"])}
+        return [voorstel["aantallen"][s] for s in ("verwerkt", "controleren", "geld")], voorstel["wijzigt"], list(bewaard.values())
+
+    paar, zelfde = [(1, 12), (2, -12)], {"0:2": A, "0:3": A}
+    assert controle(paar, paar, zelfde)[0] == [4, 0, 0]
+    assert controle(paar, paar)[0] == controle(paar, paar, {"0:2": A, "0:3": C})[0] == controle(paar, paar, zelfde, belasting="EUR;1,80")[0] == controle(paar, paar, zelfde, nota="-12")[0] == controle(paar, paar, zelfde, naam="Alphabet C 1.25 USD")[0] == [0, 4, 0]
+    stand, _, half = controle(paar, paar[:1], zelfde)
+    assert stand == [0, 3, 0]
+    stand, _, bewaard = controle(geld=paar[1:], opgeslagen=half)
+    assert stand == [4, 0, 0] and controle(paar[::-1], paar[::-1], opgeslagen=bewaard)[:2] == ([4, 0, 0], False)
+    assert controle(geld=[(3, -12)], opgeslagen=bewaard)[0] == [0, 5, 0]
+    regel = next(o["id"] for o in bewaard if o["regel"]["overzicht"] == "beleggingen")
+    stand, _, herzien = controle(keuzes={f"s{regel}": C}, opgeslagen=bewaard)
+    assert stand == controle(paar, paar, opgeslagen=herzien)[0] == [0, 4, 0]
 
 
 def test_dividend_zonder_boeking_in_stukken_is_geen_bewezen_nul():

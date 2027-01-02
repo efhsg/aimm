@@ -32,6 +32,9 @@ _MET_GELD = {"effecten koop": "afrekening", "effecten verkoop": "afrekening", "u
 _ALGEMEEN = re.compile(r"\b(kosten|rente|storting|opname|overboeking|overschrijving|tarief|fee)\b", re.I)
 _OVER_EFFECTEN = re.compile(r"\b(effecten|dividend\w*|uitkering\w*|belasting|claim\w*|coupon\w*)\b", re.I)
 
+# Wat ING in een geldregel na het type en de naam zet: een bedrag met zijn munt, en bij een uitkering een vaste toelichting. Alleen deze vorm is waargenomen.
+_SLOT = re.compile(r"\s+\d+\.\d+ (EUR|USD)( CA: Toekennen/Uitkeren Coupon/ ?Dividenden)?$", re.I)
+
 
 def _datum(cel, wat):
     if dag := re.fullmatch(r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})", cel):
@@ -140,6 +143,8 @@ def _belegging(cel, regel):
     if betekenis in ("stukmutatie", "onbekend"):
         # Wat geen bewezen soort is, kan ook geld kosten of opleveren. Dat hoort zichtbaar bij de regel.
         regel.update(mutatiesoort=_MUTATIES.get(soort, "onbekend"), geld=_geldcomponent(cel), boekdatum=_lees(lambda: _datum(cel["boekdatum"], "De boekdatum")))
+    if betekenis == "onbekend" and (waarde := _lees(lambda: _bedrag(cel, "waarde"))):
+        regel.update(bedrag=str(waarde[0]), valuta=waarde[1])
     if soort in _MET_GELD:
         regel["afrekening"] = _afrekening(soort, cel["boekdatum"], cel["valutadatum"], _lees(lambda: _bedrag(cel, "waarde")), cel)
     if not regel["product"]:
@@ -172,7 +177,9 @@ def _belegging(cel, regel):
 
 def _geld(cel, regel):
     tekst = regel["omschrijving"]
-    soort = next((s for s in _MET_GELD if re.search(rf"\b{s}\b", tekst, re.I)), None)
+    # De toelichting achteraan noemt ook “Uitkeren”. Alleen het type en de naam zeggen om welke soort het gaat.
+    regel["type_en_naam"] = _SLOT.sub("", tekst)
+    soort = next((s for s in _MET_GELD if re.search(rf"\b{s}\b", regel["type_en_naam"], re.I)), None)
     regel["betekenis"] = _MET_GELD[soort] if soort else "onbekend" if _OVER_EFFECTEN.search(tekst) and not _ALGEMEEN.search(tekst) else "geld"
     regel["datum"] = _lees(lambda: _datum(cel["datum"], "De datum"))
     if not soort:
