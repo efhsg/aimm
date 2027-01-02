@@ -310,9 +310,14 @@ class _Regel:
         return self.opgeslagen is not None and self.opgeslagen["open"] is None
 
     @property
+    def aangeboden(self):
+        """Of deze regel in een bestand van deze import staat. Anders komt zij uit wat Opslag bewaart."""
+        return not self.key.startswith("s")
+
+    @property
     def rustend(self):
         """Of deze regel al eerder is weggestreept en nu niet is aangeboden. Zij blijft terug te vinden, maar hoort niet bij wat de belegger nu importeert."""
-        return self.tegen is not None and self.bekend and self.key.startswith("s")
+        return self.tegen is not None and self.bekend and not self.aangeboden
 
     @property
     def band(self):
@@ -887,7 +892,7 @@ class _Voorstel:
                 details[x.key] += filter(None, (bron["verschil"] if not x.vervangt else None, kosten and kosten[1]))
             if kosten:
                 # Hoort bij het aandeel: ook een boeking waarvan nu geen bronregel is aangeboden, kan te laag of te hoog zijn.
-                self.kostenverschillen[bij_aandeel[id]].append((kosten[1], next((x for x, stil, _ in bij_boeking if not stil), None)))
+                self.kostenverschillen[bij_aandeel[id]].append((kosten[1], [x for x, stil, _ in bij_boeking if not stil]))
         for x in self.regels:
             if x.key in afwijkend and not x.vervangt:
                 x.waarschuwingen.append("Je boeking wijkt af van de bron en blijft staan.")
@@ -1433,7 +1438,7 @@ def _eindcontrole(v, bestand, stand_op, raakt, mogelijk, wissels):
             meld("alleen_broker", naam, isin, broker=broker, tekst=reden)
         elif gebrek or not aimm:
             begin = [x for x in v.regels if x.status == "controleren" and x.r["betekenis"] == "positie"]
-            open_ = next((x for x in [*wachtend, *begin] if x.r["isin"] == isin or x.mogelijk and isin in {k["isin"] for k in v.kandidaten(x)["aandelen"]}), None)
+            open_ = _te_openen([x for x in [*wachtend, *begin] if x.r["isin"] == isin or x.mogelijk and isin in {k["isin"] for k in v.kandidaten(x)["aandelen"]}])
             meld("onbekend", naam, isin, broker=broker, aimm=aimm, tekst=" ".join(filter(None, (gebrek, reden))) or "De beginstand uit het portefeuilleoverzicht staat niet vast.", key=open_ and (open_.wacht_op or open_.key))
         elif not r:
             if naamloos and Fraction(aimm["exact"]):
@@ -1451,7 +1456,8 @@ def _eindcontrole(v, bestand, stand_op, raakt, mogelijk, wissels):
         if not x.r["isin"]:
             zonder[_naamdelen(x.r["product"]) or x.key].append(x)
     for regels in zonder.values():
-        meld("onbekend", regels[0].r["product"] or regels[0].plek, key=regels[0].wacht_op or regels[0].key,
+        x = _te_openen(regels)
+        meld("onbekend", x.r["product"] or x.plek, key=x.wacht_op or x.key,
              tekst=f"{'Een bronregel' if len(regels) == 1 else f'{len(regels)} bronregels'} tot en met deze dag {'kan' if len(regels) == 1 else 'kunnen'} stukken wijzigen, maar bij welk aandeel staat nog niet vast.")
     volgorde = ("verschil", "alleen_broker", "alleen_aimm", "onbekend", "sluit_aan")
     uit.sort(key=lambda p: (volgorde.index(p["soort"]), p["naam"].casefold(), p["isin"] or ""))
@@ -1683,7 +1689,7 @@ def importvoorstel(bestanden, opgeslagen, aandelen, registraties, rekeningen, re
         soort = {"uitvoering": "Koop" if r["aantal"] and not r["aantal"].startswith("-") else "Verkoop" if r["aantal"] else "Transactie", "stukmutatie": "Mutatie in stukken", "wissel": "ISIN-wissel",
                  "afrekening": "Afrekening", "nettobijschrijving": "Nettobijschrijving", "positie": "Beginstand", "uitkering": "Uitkering", "recht": "Uitkeringsrecht"}.get(r["betekenis"]) or _SOORT.get(r["betekenis"]) or r["omschrijving"]
         negatief = r["bedrag"] and r["betekenis"] in _SOORT and Decimal(r["bedrag"]) < 0
-        regels.append({"key": x.key, "bestand": x.bestand, "vindplaats": _vindplaats(r), "overzicht": OVERZICHT[r["overzicht"]], "eerder": x.key.startswith("s"),
+        regels.append({"key": x.key, "bestand": x.bestand, "vindplaats": _vindplaats(r), "overzicht": OVERZICHT[r["overzicht"]], "eerder": not x.aangeboden,
                        **{veld: r[veld] for veld in ("datum", "tijd", "valutadatum", "product", "isin", "aantal", "koers", "valuta", "bedrag", "kosten", "omschrijving")},
                        "isin_bron": bron_isin(r), "isin_toen": r.get("isin_toen") or r["isin"], "geld": r.get("geld") or [], "beurs": " · ".join(filter(None, (r["beurs"], r["uitvoeringsplaats"]))) or None, "soort": soort + (" · tegenboeking" if negatief else ""),
                        "deel": [gehad[k], gelijk[k]] if gelijk[k] > 1 else None, "aandeel": aandelen.get(r["isin"], {}).get("naam"),
@@ -1762,13 +1768,13 @@ def _zonder_nieuwe_boeking(v, isin):
 
 
 def _punten(regels):
-    """Wat de belegger bij deze regels nog moet controleren: elke vraag één keer, met de eerste regel waar zij geldt. Wat op een andere regel wacht, volgt daaruit."""
-    return _per_tekst((x.kort or "Een bronregel vraagt om je controle.", x) for x in regels if x.status == "controleren" and not x.weg and not x.wacht_op)
+    """Wat de belegger bij deze regels nog moet controleren: elke vraag één keer, met een regel waar zij geldt. Wat op een andere regel wacht, volgt daaruit."""
+    return _per_tekst((x.kort or "Een bronregel vraagt om je controle.", [x]) for x in regels if x.status == "controleren" and not x.weg and not x.wacht_op)
 
 
 def _waarschuwingen(regels):
     """Wat de belegger bij deze regels moet weten, ook als zij zijn overgenomen: elke soort één keer, met het aantal regels."""
-    return _per_tekst((tekst, x) for x in regels if x.status != "geld" and not x.weg for tekst in dict.fromkeys((*(["Bij een bronregel zijn de kosten niet overgenomen, omdat ze niet goed te lezen zijn."] if x.r.get("let_op") else []), *x.waarschuwingen)))
+    return _per_tekst((tekst, [x]) for x in regels if x.status != "geld" and not x.weg for tekst in dict.fromkeys((*(["Bij een bronregel zijn de kosten niet overgenomen, omdat ze niet goed te lezen zijn."] if x.r.get("let_op") else []), *x.waarschuwingen)))
 
 
 def _gesplitst(regels, vooraf=()):
@@ -1778,18 +1784,23 @@ def _gesplitst(regels, vooraf=()):
 
 
 def _per_tekst(paren):
-    uit = {}
-    for tekst, x in paren:
-        uit.setdefault(tekst, {"tekst": tekst, "key": x and x.key, "aantal": 0})["aantal"] += 1
-    return list(uit.values())
+    """Gelijke meldingen samen, met hun aantal. `paren`: per melding de tekst en de regels in beeld die erbij horen."""
+    uit = defaultdict(list)
+    for tekst, regels in paren:
+        uit[tekst].append(regels)
+    return [{"tekst": tekst, "key": (x := _te_openen([x for regels in per for x in regels])) and x.key, "aantal": len(per)} for tekst, per in uit.items()]
+
+
+def _te_openen(regels):
+    """De regel waarvan een melding de details opent: liefst een die nu is aangeboden, anders een eerdere die in beeld is. None zonder regel in beeld."""
+    return min(regels, key=lambda x: not x.aangeboden, default=None)
 
 
 def _aanname(v, regels, isin, vanaf):
     """Of de bron of een boeking al vóór de eerste boeking in stukken een geldbedrag bij dit aandeel noemt. Dan kan de aanname van nul stukken vooraf niet kloppen."""
-    geld = [(_dag(x.r["datum"]), x.key) for x in regels if not x.weg and x.geld and x.r["isin"] == isin and x.r["datum"]]
-    geld += [(b["datum"], None) for b in v.boekingen.get(isin, []) if b["soort"] in GELDSOORTEN and b["rekening"] == v.rekening and b["datum"]]
-    eerst, key = min(geld, key=lambda g: (g[0], g[1] is None), default=(date.max, None))
-    return [{"tekst": "Vóór de eerste boeking in stukken staat hier al een geldbedrag bij dit aandeel. Had je toen al stukken, geef dan een beginpositie op.", "key": key, "aantal": 1}] if eerst < _dag(vanaf) else []
+    eerder = [x for x in regels if not x.weg and x.geld and x.r["isin"] == isin and x.r["datum"] and _dag(x.r["datum"]) < _dag(vanaf)]
+    geboekt = any(b["soort"] in GELDSOORTEN and b["rekening"] == v.rekening and b["datum"] and b["datum"] < _dag(vanaf) for b in v.boekingen.get(isin, []))
+    return [{"tekst": "Vóór de eerste boeking in stukken staat hier al een geldbedrag bij dit aandeel. Had je toen al stukken, geef dan een beginpositie op.", "key": (x := _te_openen(eerder)) and x.key, "aantal": 1}] if eerder or geboekt else []
 
 
 def _overzicht(v, bij, genoemd, standen, historie, begin, beginstanden, peildatum):
@@ -1817,7 +1828,9 @@ def _overzicht(v, bij, genoemd, standen, historie, begin, beginstanden, peildatu
         if x.vraag == "aandeel" and x.r["product"]:
             naamloos[_naamdelen(x.r["product"])].append(x)
     for regels in naamloos.values():
-        uit.append({"isin": None, "naam": regels[0].r["product"], "notering": None, "stand": None, "reden": next((x.hint for x in regels if x.hint), None), "punten": _punten(regels), **_gesplitst(regels), "aanname": None, "beginstand": None, "begin": False, "regel": regels[0].key, "later": False})
+        # Deze regel gaat open en krijgt het aandeel dat de belegger op de kaart kiest.
+        x = _te_openen(regels)
+        uit.append({"isin": None, "naam": x.r["product"], "notering": None, "stand": None, "reden": next((x.hint for x in regels if x.hint), None), "punten": _punten(regels), **_gesplitst(regels), "aanname": None, "beginstand": None, "begin": False, "regel": x.key, "later": False})
     geplaatst = {x.key for regels in [*bij.values(), *naamloos.values()] for x in regels}
     rest = [x for x in v.regels if x.key not in geplaatst]
     return sorted(uit, key=lambda a: (a["naam"].casefold(), a["isin"] or "")), _punten(rest), _waarschuwingen(rest)

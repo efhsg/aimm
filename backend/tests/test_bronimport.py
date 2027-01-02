@@ -252,6 +252,13 @@ def test_kostenverschil_volgt_de_koppelingen_die_na_de_import_gelden():
         voorstel, weer, daarna = importeer(nu, anders, keuze, bewaard)
         for v in (voorstel, importeer(nu, anders, None, daarna)[0]):
             assert [t.endswith("3,00 EUR. Door jou geboekt op 6 januari 2026: 2,00 EUR. Dat is 1,00 EUR te weinig.") for t in kosten(v)] == [True] * tekort and weer == nu
+    # Twee gelijke verschillen: de ene aangeboden regel blijft te openen, ook als de andere boeking er geen heeft.
+    o1, o2 = koop(5, "-2,00", "o1"), koop(2, "-2,00", "o2")
+    _, nu, oud = importeer([], [KOP + o1 + o2])
+    nu = [{**b, "bedrag": Decimal(1)} if b["soort"] == "kosten" else b for b in nu]
+    for tekst, key in ((o1, "0:2"), (o2, "0:2"), (koop(3, "", "o3"), None)):
+        meldingen = importeer(nu, [KOP + tekst], None, oud)[0]["aandelen"][0]["nieuwe_waarschuwingen"]
+        assert [(w["key"], w["aantal"]) for w in meldingen if "osten volgens" in w["tekst"]] == [(key, 2)]
     # Het verschil zelf is hier 1E-8: de waarde bepaalt de weergave, niet de schrijfwijze.
     nu = [{**b, "bedrag": Decimal("4.99999999")} if b["id"] == 100 else b for b in na]
     assert [t.endswith("4,99999999 EUR. Dat is 0,00000001 EUR te weinig.") for t in kosten(importeer(nu, csv, None, bewaard)[0])] == [True]
@@ -291,6 +298,11 @@ def test_zonder_isin_beslist_alleen_de_belegger_bij_welk_aandeel_een_regel_hoort
         voorstel, weer, zelfde = ing(deel, boekingen=na, opgeslagen=bewaard)
         assert weer == na and zelfde == bewaard and not voorstel["wijzigt"]
     assert voorstel["aantallen"]["controleren"] == 1 and not voorstel["posities"]
+    # De kaart opent de aangeboden koop en past de keuze daarop toe, niet op een eerdere open koop met dezelfde naam.
+    _, _, open_ = ing([("02", 1)])
+    for deel, key in (([("03", 2)], "0:2"), ([], f"s{open_[0]['id']}")):
+        kaart = next(a for a in ing(deel, opgeslagen=open_)[0]["aandelen"] if a["isin"] is None)
+        assert kaart["regel"] == kaart["punten"][0]["key"] == key and kaart["punten"][0]["aantal"] == len(deel) + 1
 
 
 def test_een_herziene_aandeelkeuze_verhuist_alles_of_niets():
