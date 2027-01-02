@@ -6,6 +6,8 @@
 - **Tegenboeking.** Twee onbekende geldmutaties bij een aandeel die elkaar precies opheffen, verklaren elkaar en boeken niets. `tegenboeking` weegt het
   bewijs. Is er meer dan één mogelijke partner, dan blijven ze open.
 - **Eigen invoer.** Een boeking van de belegger verklaart zoveel als zij groot is. Alleen zijn keuze koppelt haar, ook bij de kosten van een transactie.
+- **Koppeling als geheel.** Of een boeking nog bij haar bronregels past, volgt uit alle koppelingen van die rekening samen, na wat deze import wijzigt.
+  Een geïmporteerde boeking blijft gelijk aan de bron. Eigen invoer past zolang dezelfde regels er nu nog aan te koppelen zijn.
 - **Elke post apart.** Een transactie en haar kosten zijn eigen boekingen: elk kan nieuw, gekoppeld of verwijderd zijn.
 - **Opnieuw beoordeeld.** Een open regel, een verklaring en een koppeling met een splitsing gelden zolang de gegevens van nu ze dragen.
 - **Aandeel.** Noemt een export geen ISIN, dan wijst alleen de belegger het aandeel aan, per regel. Tot dan kan de regel bij elke kandidaat horen.
@@ -79,6 +81,39 @@ def _hoeveel(b):
     if b["soort"] in GELDSOORTEN:
         return Fraction(b["bedrag"]) if b["bedrag"] is not None else None
     return Fraction(b["aantal"]) / Fraction(b["deler"]) if b["aantal"] is not None and b["deler"] else None
+
+
+def _kern(b):
+    """Waarin een geïmporteerde boeking gelijk is aan haar bron, naast de rekening."""
+    return b["soort"], b["datum"], b["aantal"] and _hoeveel(b), b["bedrag"], b["valuta"]
+
+
+def _afstand(b, r):
+    """Hoeveel dagen een eigen boeking van een bronregel afwijkt."""
+    return min(abs((b["datum"] - _dag(d)).days) for d in (r["datum"], r["valutadatum"]) if d)
+
+
+def _verklaart(b, rest, r, post):
+    """Of eigen boeking `b`, waarvan nog `rest` over is, deze post van regel `r` helemaal kan verklaren. None als zij een andere gebeurtenis is."""
+    q, geld = _hoeveel(post), post["soort"] in GELDSOORTEN
+    if not rest or b["soort"] != post["soort"] or not b["datum"] or geld and b["valuta"] != post["valuta"]:
+        return None
+    afstand = _afstand(b, r)
+    if afstand and (afstand > _DAGEN or rest != q):
+        return None
+    # Eigen kosten kunnen die van meer uitvoeringen samen zijn; een ander geldbedrag is er precies één.
+    return rest * q > 0 and abs(rest) >= abs(q) and (not geld or rest == q or r["betekenis"] == "uitvoering")
+
+
+def _past(b, delen):
+    """Of eigen boeking `b` al deze posten (regel, post) samen nog kan verklaren, zoals bij het koppelen."""
+    rest = _hoeveel(b)
+    # Wat alleen past als er niets overblijft, komt als laatste.
+    for r, post in sorted(delen, key=lambda d: bool(b["datum"] and _afstand(b, d[0])) or d[1]["soort"] in GELDSOORTEN and d[0]["betekenis"] != "uitvoering"):
+        if not _verklaart(b, rest, r, post):
+            return False
+        rest -= _hoeveel(post)
+    return True
 
 
 def _omvang(q, post):
@@ -188,27 +223,35 @@ def wisselbronnen(wissel, bronregels):
     return [{"bestand": bij[k]["bestand"], "vindplaats": _vindplaats(bij[k]["regel"])} for k in wissel["kenmerken"] if k in bij]
 
 
+def _verschil(boeking, k, post, koppelingen):
+    """Waarom een boeking niet meer bij koppeling `k` past, of None. `koppelingen`: alles wat aan deze boeking hangt."""
+    elders, plek = boeking["rekening"] != k["rekening"], f"{k['broker']} · {k['naam']}"
+    if k["aangemaakt"]:
+        if not elders and _kern(boeking) == _kern(post):
+            return None
+        wat = _omvang(_hoeveel(post), post) if post["bedrag"] is None else f"{f'{getal(post['aantal'], 6)} × ' if post['aantal'] else ''}{gemeld(str(post['bedrag']), post['valuta'])}"
+        return f"Door jou gewijzigd. In de bron: {', '.join(filter(None, (elders and plek, boeking['soort'] != post['soort'] and _naam(k['regel'], k['post']).lower(), dagtekst(k['regel']['datum']), wat)))}."
+    # Eigen invoer kan meer regels van een rekening verklaren.
+    delen = [(x["regel"], _posten(x["regel"])[x["post"]]) for x in koppelingen if not x["aangemaakt"] and x["rekening"] == k["rekening"] and x["regel"]["betekenis"] not in _VERKLAARD]
+    if not elders and _past(boeking, delen):
+        return None
+    dagen = opsomming(dagtekst(d) for d in sorted({r["datum"] for r, _ in delen}))
+    return f"Je boeking past niet meer bij de gekoppelde bronregels. In de bron: {_naam(k['regel'], k['post']).lower()} van samen {_omvang(sum(_hoeveel(p) for _, p in delen), post)} op {dagen} bij {plek}."
+
+
 def bronvermelding(boeking, koppelingen):
-    """Waar een boeking in de exports staat, en wat de belegger er daarna aan wijzigde."""
+    """Waar een boeking in de exports staat, en waarom zij daar niet meer bij past. `koppelingen`: alles wat aan deze boeking hangt."""
     uit = []
     for k in koppelingen:
         r = k["regel"]
         # Een mutatie die een splitsing of overboeking verklaart, heeft zelf geen boeking om mee te vergelijken.
         post = _posten(r)[k["post"]] if r["betekenis"] in ("uitvoering", "positie", *GELDSOORTEN) else None
         naam = r["kosten"][k["post"] - 1]["naam"] if k["post"] else None
-        verschil = None
-        if post and k["aangemaakt"] and any(boeking[v] != post[v] for v in ("datum", "aantal", "bedrag", "valuta")):
-            wat = _omvang(_hoeveel(post), post) if post["bedrag"] is None else f"{f'{getal(post['aantal'], 6)} × ' if post['aantal'] else ''}{gemeld(str(post['bedrag']), post['valuta'])}"
-            verschil = f"Door jou gewijzigd. In de bron: {dagtekst(r['datum'])}, {wat}."
-        elif post and not k["aangemaakt"]:
-            # Eigen invoer kan meer regels verklaren, maar samen nooit meer dan zij groot is.
-            samen = sum(_hoeveel(_posten(x["regel"])[x["post"]]) for x in koppelingen if not x["aangemaakt"] and x["regel"]["betekenis"] not in _VERKLAARD)
-            if boeking["soort"] != post["soort"] or abs(samen) > abs(_hoeveel(boeking) or 0):
-                verschil = f"Je boeking past niet meer bij de gekoppelde bronregels. Die zijn samen {_omvang(samen, post)}."
+        verschil = _verschil(boeking, k, post, koppelingen) if post else None
         # De afrekening in een andere valuta dan de koers hoort bij de bron, niet bij de prijs.
         geld = r.get("afrekening") if not k["post"] else None
         afrekening = f"afrekening {gemeld(geld['bedrag'], geld['valuta'])}" if geld and geld["valuta"] != r["valuta"] else None
-        uit.append({"broker": k["broker"], "rekening": k["naam"], "te_herzien": k.get("rekening") if r.get("zonder_isin") and r["isin"] else None, "overzicht": OVERZICHT[r["overzicht"]], "bestand": k["bestand"], "vindplaats": _vindplaats(r), "aangemaakt": k["aangemaakt"],
+        uit.append({"broker": k["broker"], "rekening": k["naam"], "te_herzien": k["rekening"] if r.get("zonder_isin") and r["isin"] else None, "overzicht": OVERZICHT[r["overzicht"]], "bestand": k["bestand"], "vindplaats": _vindplaats(r), "aangemaakt": k["aangemaakt"],
                     "detail": " · ".join(filter(None, (naam, r["tijd"], r["valutadatum"] and r["valutadatum"] != r["datum"] and f"valutadatum {dagtekst(r['valutadatum'])}", afrekening, not k["post"] and r.get("let_op")))), "verschil": verschil})
     return uit
 
@@ -341,6 +384,7 @@ class _Voorstel:
             self._stukken(isin)
             self._geld(isin)
         self._verhuis()
+        self._toets_koppelingen()
 
     def _antwoord(self, x, isin=None):
         """Wat de belegger bij deze regel antwoordde. Een antwoord over eigen invoer geldt alleen voor het aandeel waarbij de vraag is gesteld."""
@@ -782,10 +826,6 @@ class _Voorstel:
     def _al_verwerkt(self, x):
         """Elke post houdt haar eigen koppeling. Alleen wat ontbreekt, is opnieuw op te nemen."""
         mist = self._mist(x)
-        boekingen = {b["id"]: b for b in self.boekingen.get(x.r["isin"], [])}
-        verschillen = [bronvermelding(boekingen[p["boeking"]], [{**p, "regel": x.r, "bestand": "", "broker": "", "naam": ""}])[0]["verschil"] for p in x.opgeslagen["koppelingen"] if p["boeking"] in boekingen]
-        if any(verschillen):
-            x.waarschuwingen.append("Je boeking wijkt af van de bron en blijft staan.")
         keuze = self._antwoord(x)
         if mist and (keuze.get("soort") in ("opnieuw", "koppel", "apart") or keuze.get("kosten")) and x.r["isin"] in self.aandelen:
             x.acties = ["terug"]
@@ -794,8 +834,28 @@ class _Voorstel:
         eerder = [] if len(x.vast) == 0 else ["Eerder bevestigd voor deze rekening." if any(gemaakt for _, gemaakt in x.vast.values()) else "Eerder gekoppeld aan je eigen invoer."]
         if mist:
             x.waarschuwingen.append("Een boeking uit de bron heb je verwijderd. Zij blijft weg.")
-        x.zet("verwerkt", " ".join([*eerder, *(f"{v} Je wijziging blijft staan." for v in verschillen if v), *([mist] if mist else [])]))
+        x.zet("verwerkt", " ".join([*eerder, *([mist] if mist else [])]))
         x.acties = ["opnieuw"] if mist else []
+
+    def _toets_koppelingen(self):
+        """Of elke boeking nog past bij alle bronregels die na deze import aan haar hangen, ook als die nu niet allemaal zijn aangeboden."""
+        boekingen, per, verschillen = {b["id"]: b for rij in self.boekingen.values() for b in rij}, defaultdict(list), defaultdict(list)
+        for x, stil in [*((x, True) for x in self.stil), *((x, False) for x in self.regels)]:
+            if x.weg or x.r["betekenis"] in _VERKLAARD:
+                continue
+            # Een gewijzigde versie heeft alleen de koppelingen die zij overnam: een vervallen post hoort bij de vorige versie.
+            links = x.koppel if x.vervangt or x.koppel and not stil and x.status != "controleren" else x.vast
+            for n, (id, gemaakt) in sorted(links.items()):
+                per[id].append((x, {"post": n, "aangemaakt": gemaakt, "regel": x.r, "bestand": x.bestand, "rekening": self.rekening, **self.rekeningen[self.rekening]}))
+        for id, bij_boeking in per.items():
+            for (x, _), bron in zip(bij_boeking, bronvermelding(boekingen[id], [k for _, k in bij_boeking]) if id in boekingen else ()):
+                if bron["verschil"] and bron["verschil"] not in verschillen[x.key]:
+                    verschillen[x.key].append(bron["verschil"])
+        for x in self.regels:
+            # Bij een gewijzigde bronregel staat al dat de boeking bleef zoals zij was.
+            if verschillen[x.key] and not x.vervangt:
+                x.waarschuwingen.append("Je boeking wijkt af van de bron en blijft staan.")
+                x.reden = " ".join(filter(None, (x.reden, *verschillen[x.key], "Je boeking blijft staan.")))
 
     def _afrekening(self, x):
         """Een geldbeweging bij een koop of verkoop wijzigt nooit het aantal stukken. Zij kan wel laten zien dat er een transactie ontbreekt."""
@@ -885,20 +945,8 @@ class _Voorstel:
 
     def _kandidaten(self, x, post, isin=None):
         """Eigen boekingen die dezelfde gebeurtenis kunnen zijn, en of zij haar helemaal kunnen verklaren."""
-        dagen = [_dag(d) for d in (x.r["datum"], x.r["valutadatum"]) if d]
-        uit = []
-        for b in self.boekingen.get(isin or x.r["isin"], []):
-            rest = self.rest.get(b["id"])
-            if not rest or b["soort"] != post["soort"] or not b["datum"]:
-                continue
-            q, afstand = _hoeveel(post), min(abs((b["datum"] - d).days) for d in dagen)
-            geld = post["soort"] in GELDSOORTEN
-            if geld and b["valuta"] != post["valuta"]:
-                continue
-            if afstand == 0 or afstand <= _DAGEN and rest == q:
-                # Eigen kosten kunnen die van meer uitvoeringen samen zijn; een ander geldbedrag is er precies één.
-                uit.append((b, rest * q > 0 and abs(rest) >= abs(q) and (not geld or rest == q or x.r["betekenis"] == "uitvoering")))
-        return uit
+        mogelijk = ((b, _verklaart(b, self.rest.get(b["id"]), x.r, post)) for b in self.boekingen.get(isin or x.r["isin"], []))
+        return [(b, past) for b, past in mogelijk if past is not None]
 
     def _vraag_eigen(self, x):
         """Of de belegger eerst moet zeggen of een post zijn eigen boeking is. Elke post krijgt die vraag, ook de kosten bij een transactie: een antwoord geldt alleen voor de post waarover het ging."""
@@ -1159,7 +1207,7 @@ def elders(regels, opgeslagen, registraties, rekeningen, rekening):
             continue
         daar = [o["regel"] for o in opgeslagen if o["rekening"] == id and o["open"] is None and o["regel"]["betekenis"] != "geld"]
         kenmerken, orders = Counter(r["kenmerk"] for r in daar), {r["order"] for r in daar if r["order"]}
-        eigen = Counter((isin, b["soort"], b["datum"], b["aantal"] and _hoeveel(b), b["bedrag"], b["valuta"]) for isin, reg in registraties.items() for b in reg["boekingen"] if b["rekening"] == id)
+        eigen = Counter((isin, *_kern(b)) for isin, reg in registraties.items() for b in reg["boekingen"] if b["rekening"] == id)
         n = 0
         for r in regels:
             if kenmerken[r["kenmerk"]]:
@@ -1168,8 +1216,7 @@ def elders(regels, opgeslagen, registraties, rekeningen, rekening):
             elif r["overzicht"] == "rekening" and r["order"] in orders:
                 n += 1
             elif not r["gebrek"] and r["betekenis"] in ("uitvoering", *GELDSOORTEN) and r["order"] not in orders:
-                post = _posten(r)[0]
-                sleutel = (r["isin"], post["soort"], post["datum"], post["aantal"] and _hoeveel(post), post["bedrag"], post["valuta"])
+                sleutel = r["isin"], *_kern(_posten(r)[0])
                 if eigen[sleutel]:
                     eigen[sleutel] -= 1
                     n += 1
