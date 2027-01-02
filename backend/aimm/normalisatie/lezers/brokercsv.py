@@ -11,6 +11,10 @@ class Onleesbaar(ValueError):
     """Een waarde die niet eenduidig te lezen is. De tekst is de uitleg voor de belegger."""
 
 
+class Onbekend(ValueError):
+    """Dit bestand is geen overzicht van deze broker. Een andere ValueError van een lezer gaat over een bestand dat hij wel herkent."""
+
+
 def rijen(tekst, scheiding):
     """Elke rij met haar eerste en laatste regelnummer. csv.Error als de tekst geen CSV is."""
     lezer = csv.reader(StringIO(tekst, newline=""), strict=True, delimiter=scheiding)
@@ -40,7 +44,8 @@ def valuta(cel):
 
 
 def bronregel(overzicht, van, tot, betekenis, identiteit, **velden):
-    """Een bronregel met alles wat nog niet is gelezen leeg. Het kenmerk volgt uit de bronvelden in `identiteit`."""
-    return {"overzicht": overzicht, "van": van, "tot": tot, "datum": None, "tijd": None, "valutadatum": None, "product": None, "isin": None, "beurs": None, "uitvoeringsplaats": None,
+    """Een bronregel met alles wat nog niet is gelezen leeg. Het kenmerk volgt uit de bronvelden in `identiteit`. `boekingsdag`: de dag waarop de
+    broker de regel in een exportperiode zet, als die van `datum` kan afwijken."""
+    return {"overzicht": overzicht, "van": van, "tot": tot, "datum": None, "boekingsdag": None, "tijd": None, "valutadatum": None, "product": None, "isin": None, "beurs": None, "uitvoeringsplaats": None,
             "order": None, "omschrijving": None, "label": None, "betekenis": betekenis, "aantal": None, "koers": None, "valuta": None, "bedrag": None, "kosten": [], "gebrek": None,
             "kenmerk": sha256("\x1f".join([overzicht, *(" ".join(waarde.split()) for waarde in identiteit)]).encode()).hexdigest(), **velden}

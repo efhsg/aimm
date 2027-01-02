@@ -145,6 +145,37 @@
   font-weight: 400;
 }
 
+.brokerkaarten {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  align-items: start;
+  gap: var(--s5);
+}
+
+.import .brokerkaarten > :global(.card) {
+  margin: 0;
+}
+
+/* Eén verwacht bestand met zijn status en wat ervoor is ontvangen. */
+.verwacht {
+  display: grid;
+  gap: var(--s1);
+  padding-bottom: var(--s4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.verwacht .tussen {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.vink.groepsvink {
+  align-items: flex-start;
+  padding: var(--s3) 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
 .brokers {
   display: flex;
 }
@@ -595,6 +626,10 @@
 }
 
 /* Eén aandeel met zijn eindstand, en daaronder wat nog ontbreekt. */
+.een > div + div {
+  margin-top: var(--s5);
+}
+
 .een > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

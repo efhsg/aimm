@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from ..brondata import Bronbestand, Levering, kies
 from .identificatie import Identificatie, identificatie, sec_bron
 from .lezers import identificatie as lezer
+from .lezers.brokercsv import Onbekend
 from .lezers.degiro import degiro
 from .lezers.esef import register
 from .lezers.eurex import berichten as beursberichten
@@ -28,6 +29,16 @@ def lees_overzicht(broker, inhoud: bytes):
     if broker not in _OVERZICHTEN:
         raise ValueError(f"Import van {broker} is nog niet mogelijk.")
     return _OVERZICHTEN[broker](inhoud)
+
+
+def herken_overzicht(inhoud: bytes):
+    """Als `lees_overzicht`, met de `broker` waarvan de inhoud is. De naam van het bestand telt niet."""
+    for broker, lees in _OVERZICHTEN.items():
+        try:
+            return {"broker": broker, **lees(inhoud)}
+        except Onbekend:
+            continue
+    raise ValueError("AIMM herkent dit bestand niet als een van de Nederlandstalige CSV’s van DEGIRO of ING.")
 
 
 def identiteit(bestanden: dict[str, Bronbestand], isin=None, code=None, bevestiging: Levering | None = None):

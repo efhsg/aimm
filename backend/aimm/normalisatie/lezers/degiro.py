@@ -9,7 +9,7 @@ from decimal import Decimal
 from itertools import product
 
 from ...noteringen import geldig_isin
-from .brokercsv import Onleesbaar, bronregel, datum, koppen, rijen, valuta
+from .brokercsv import Onbekend, Onleesbaar, bronregel, datum, koppen, rijen, valuta
 
 _KOPPEN = {
     "transacties": ("datum", "tijd", "product", "isin", "beurs", "uitvoeringsplaats", "aantal", "koers", "", "lokale waarde", "", "waarde eur", "wisselkoers",
@@ -152,11 +152,12 @@ _VERVOLG = {"transacties": ("product", "order id"), "rekening": ("product", "oms
 
 
 def degiro(inhoud: bytes):
-    """Het soort overzicht en zijn bronregels. ValueError met de uitleg voor de belegger als het bestand geen ondersteund overzicht is."""
+    """Het soort overzicht en zijn bronregels. ValueError met de uitleg voor de belegger als het bestand geen ondersteund overzicht is.
+    Een export met alleen de kopregel heeft geen bronregels."""
     try:
         gelezen = rijen(inhoud.decode("utf-8-sig"), ",")
     except (UnicodeDecodeError, csv.Error):
-        raise ValueError(f"Dit bestand is niet als CSV te lezen. {_GEVRAAGD}") from None
+        raise Onbekend(f"Dit bestand is niet als CSV te lezen. {_GEVRAAGD}") from None
     kop = koppen(gelezen[0][2]) if gelezen else []
     if tuple(kop[:len(_PORTEFEUILLE)]) == _PORTEFEUILLE and not any(kop[len(_PORTEFEUILLE):]):
         if not (regels := [_positie(*rij) for rij in gelezen[1:] if any(rij[2])]):
@@ -165,7 +166,7 @@ def degiro(inhoud: bytes):
         return {"overzicht": "portefeuille", "kenmerk": None, "datum": None, "regels": regels}
     soort = next((naam for naam, vast in _KOPPEN.items() if tuple(kop[:len(vast)]) == vast and not any(kop[len(vast):])), None)
     if not soort:
-        raise ValueError(f"AIMM herkent de kolommen van dit bestand niet als een overzicht van DEGIRO. {_GEVRAAGD}")
+        raise Onbekend(f"AIMM herkent de kolommen van dit bestand niet als een overzicht van DEGIRO. {_GEVRAAGD}")
     velden, regels = _VELDEN[soort], []
     for van, tot, rij in gelezen[1:]:
         if not any(rij):
@@ -183,8 +184,6 @@ def degiro(inhoud: bytes):
             vorige["tot"] = tot
             continue
         regels.append({"van": van, "tot": tot, "cel": cel, "heel": heel})
-    if not regels:
-        raise ValueError(f"Dit overzicht bevat geen regels. {_GEVRAAGD}")
     return {"overzicht": soort, "kenmerk": None, "regels": [_regel(soort, **r) for r in regels]}
 
 
